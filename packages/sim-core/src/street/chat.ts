@@ -1,7 +1,8 @@
 import { FACING_DOWN, FACING_LEFT, FACING_RIGHT, FACING_UP } from '../agents/actions.ts';
+import { meet } from '../life/friends.ts';
 import { levelAt, relieveNeed, settleNeeds } from '../life/needs.ts';
 import { CELL_HIDDEN, NEED_COMPANY, TALLY_CHECKED, TALLY_LOOKED, TALLY_PAIRED } from '../life/store.ts';
-import { CHAT_RELIEF_PER_TICK, LOOK_BASE, LOOK_STEP } from '../life/table.ts';
+import { CHAT_RELIEF_PER_TICK, CHAT_STRENGTH, LOOK_BASE, LOOK_STEP } from '../life/table.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, dayOf, minuteOf } from '../time/calendar.ts';
@@ -187,7 +188,8 @@ function pause(world: World, blob: number, other: number, tick: number, length: 
 
 // Whether the looker and the waiter now chat: the waiter must be free, out, not already in a chat and near, the evening must leave
 // room for the least chat, and they must be able to stand a fitting way apart. A blob that stands steps up to the other before the
-// pair stops to face each other.
+// pair stops to face each other. Each remembers the other for the next time, unless they are of one household, who are family and
+// not friends (M3.2 Ruling 4).
 function tryChat(world: World, looker: number, waiter: number, tick: number): boolean {
   const { errands, life } = world;
   if (!isFreeOut(errands, waiter) || tick < life.chatUntil[waiter] || !isNear(world, looker, waiter)) return false;
@@ -195,6 +197,7 @@ function tryChat(world: World, looker: number, waiter: number, tick: number): bo
   if (length < CHAT_MIN_TICKS || !standApart(world, looker, waiter)) return false;
   pause(world, looker, waiter, tick, length);
   pause(world, waiter, looker, tick, length);
+  if (errands.homeCell[looker] !== errands.homeCell[waiter]) meet(life, looker, waiter, CHAT_STRENGTH);
   life.tally[TALLY_PAIRED]++;
   return true;
 }

@@ -1,6 +1,7 @@
 import { FACING_DOWN, FACING_UP } from '../agents/actions.ts';
 import { isFood } from '../goods/goods.ts';
 import { endStay, parkFree, startStaying } from '../life/activities.ts';
+import { fadeFriends } from '../life/friends.ts';
 import { mealEaten, settleNeeds } from '../life/needs.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { STREET_DRAW } from '../random/streams.ts';
@@ -160,9 +161,10 @@ function planShopping(world: World, i: number, tick: number, purpose: number): b
 }
 
 // The day's first plan, when a blob wakes in the small hours: work if it has a way to it, else the one shopping trip of a
-// workday, else nothing, and the day is its own.
+// workday, else nothing, and the day is its own. It is the one wake a blob has a day, so it is where its friends fade (Ruling 4).
 function planDay(world: World, i: number, tick: number): void {
   const day = dayOf(tick);
+  fadeFriends(world.life, i);
   if (planWork(world, i, day) || planShopping(world, i, tick, PURPOSE_FOOD) || planShopping(world, i, tick, PURPOSE_GOODS)) return;
   parkFree(world, i, tick);
 }

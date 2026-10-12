@@ -15,6 +15,9 @@ export const NEED_COMPANY = 3;
 // The reason a blob does what its life system chose: the need that most drove it, plus one, or 0 when none did.
 export const REASON_NONE = 0;
 
+// The blobs a blob remembers, six slots each (M3.2 Ruling 4), laid out a blob at a time in `Life.friendId` and `Life.friendStrength`.
+export const FRIENDS = 6;
+
 // A cell of the chat mailbox is 2 x 2 tiles. buildFields refuses a ground of over 256 tiles a side or MAX_FIELD_CELLS, so no town
 // with streets has more cells than this: the most is 5,002, on 81 x 243 tiles (computed over every allowed size).
 export const MAIL_CELLS = (MAX_FIELD_CELLS >> 2) + 129;
@@ -60,7 +63,11 @@ export interface Life {
   // A byte for each cell of the ground, y * width + x: CELL_HIDDEN where a site's image hides the ground, else the blobs that hold
   // the cell as a spot (M3.2 polish).
   readonly holds: Uint8Array;
-  // The hash's region, needs to the holds.
+  // The friends a blob remembers (life/friends.ts), FRIENDS slots a blob at i * FRIENDS + slot: the other blob + 1, or 0 for a free
+  // slot, and how close they are, from 1 to 255. A free slot holds a strength of 0.
+  readonly friendId: Int32Array;
+  readonly friendStrength: Uint8Array;
+  // The hash's region, needs to the friends.
   readonly byteOffset: number;
   readonly byteLength: number;
   // The ground each site covers in tiles, written when the streets open and outside the hash: the spots blobs stand on.
@@ -92,6 +99,8 @@ export function createLife(arena: Arena, agents: number): Life {
   const mailBlob = take(arena, Int32Array, MAIL_CELLS, false);
   const mailTick = take(arena, Int32Array, MAIL_CELLS, false);
   const holds = take(arena, Uint8Array, MAX_FIELD_CELLS, false);
+  const friendId = take(arena, Int32Array, agents * FRIENDS, false);
+  const friendStrength = take(arena, Uint8Array, agents * FRIENDS, false);
   const hashed = arena.top - needs.byteOffset;
   const areaX = take(arena, Int32Array, MAX_SITES, false);
   const areaY = take(arena, Int32Array, MAX_SITES, false);
@@ -115,6 +124,8 @@ export function createLife(arena: Arena, agents: number): Life {
     mailBlob,
     mailTick,
     holds,
+    friendId,
+    friendStrength,
     byteOffset: needs.byteOffset,
     byteLength: hashed,
     areaX,

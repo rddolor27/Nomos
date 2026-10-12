@@ -65,3 +65,14 @@ export const CROWD_CAP = 40;
 export const LOOK_BASE = 36_000;
 export const LOOK_STEP = 94;
 export const CHAT_RELIEF_PER_TICK = 250;
+
+// Friendships (life/friends.ts, M3.2 Ruling 4). A chat adds CHAT_STRENGTH to both blobs' strength for one another, to at most
+// STRENGTH_MAX, and each morning's plan takes FADE_PER_DAY off every slot, so a friend never met again is gone in about 64 days. A
+// newcomer takes a free slot, or the weakest under NEWCOMER_BELOW. A slot of FRIEND_STRENGTH or more is a friend, whom the blob
+// visits and its card lists: a chat a day reaches it on the second day (32, then 60), and one chat never does. On Highcourt a
+// threshold of 48 gave friends to 20% of the blobs after 10 days, where 64 gave 9% and 32 gave 37% (measured here, chats only, seed 42).
+export const STRENGTH_MAX = 255;
+export const CHAT_STRENGTH = 32;
+export const FADE_PER_DAY = 4;
+export const NEWCOMER_BELOW = 32;
+export const FRIEND_STRENGTH = 48;
