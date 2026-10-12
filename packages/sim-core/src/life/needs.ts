@@ -5,6 +5,7 @@ import {
   MODE_BED,
   MODE_BUSY,
   MODE_DOORSTEP,
+  MODE_FAMILY,
   MODE_GREEN,
   MODE_HOME,
   MODE_PLAZA,
@@ -33,6 +34,13 @@ export function modeOf(phase: number, activity: number): number {
   return phase === PHASE_STAYING && activity === ACTIVITY_VISIT ? MODE_TRAVEL : STILL_MODE[activity];
 }
 
+// The mode of a blob as it is: staying in at home is the family's when the blob has housemates, who are its household and its family
+// (Ruling 4), and the blob's own when it lives alone.
+export function modeAt(life: Life, errands: Errands, blob: number): number {
+  const mode = modeOf(errands.phase[blob], errands.activity[blob]);
+  return mode === MODE_HOME && life.housemates[blob] > 0 ? MODE_FAMILY : mode;
+}
+
 // What a mode takes off a need each tick: the rate when it is a relief, else nothing. The life system's drive for an outing is
 // the relief it brings (life/choose.ts).
 export function reliefOf(mode: number, need: number): number {
@@ -42,7 +50,7 @@ export function reliefOf(mode: number, need: number): number {
 // A need as of `tick` for a reader: the level at its last settle carried on at the rate of the mode the blob is in, and clamped. It
 // writes nothing, so the card can show a need that nothing has settled for hours.
 export function levelAt(life: Life, errands: Errands, blob: number, need: number, tick: number): number {
-  const perTick = NEED_RATES[modeOf(errands.phase[blob], errands.activity[blob]) * NEEDS + need];
+  const perTick = NEED_RATES[modeAt(life, errands, blob) * NEEDS + need];
   const level = life.needs[blob * NEEDS + need] + perTick * (tick - life.settleTick[blob]);
   return Math.min(MAX_LEVEL, Math.max(0, level));
 }
@@ -51,7 +59,7 @@ export function settleNeeds(life: Life, errands: Errands, blob: number, tick: nu
   const elapsed = tick - life.settleTick[blob];
   if (elapsed <= 0) return;
   life.settleTick[blob] = tick;
-  const rates = modeOf(errands.phase[blob], errands.activity[blob]) * NEEDS;
+  const rates = modeAt(life, errands, blob) * NEEDS;
   const base = blob * NEEDS;
   for (let need = 0; need < NEEDS; need++) {
     life.needs[base + need] = Math.min(MAX_LEVEL, Math.max(0, life.needs[base + need] + NEED_RATES[rates + need] * elapsed));

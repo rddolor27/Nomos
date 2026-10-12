@@ -11,13 +11,17 @@ export const MODE_PLAZA = 4;
 export const MODE_GREEN = 5;
 export const MODE_TRAVEL = 6;
 export const MODE_VISIT = 7;
+export const MODE_FAMILY = 8;
 
 // What each mode does to each need every tick, in units of a level of 0 to 65,535, for hunger, rest, fun and company. A positive
 // rate raises a need and a negative one relieves it. Work and errands are the busy mode: they wear down rest and use up fun and
 // company. A night in bed rests, and leisure relieves fun and company, most at the plaza. A walk out for leisure wears little.
 // Hunger is kept simple until Task 8 ties it to the day's portions: it rises awake, and the household's meals ease it in bed.
 // A visit indoors with a friend eases company most, and its host, who is at home, is eased by the same amounts in one lump
-// (life/visits.ts), so that both come away eased alike.
+// (life/visits.ts), so that both come away eased alike. Staying in at home with the others of the household, who are the family
+// (Ruling 4), eases company where staying in alone lets it grow. A stronger easing than 30 emptied the doorsteps of the company they
+// chat in: at -60 Highcourt had 414 chats on day 0 and 183 blobs with a friend after a week, at -30 514 and 241, and with no
+// easing 582 and 318 (measured here, seed 42).
 export const NEED_RATES = Int16Array.of(
   //  hunger  rest   fun  company
   -40, -130, -45, -45, // bed
@@ -28,6 +32,7 @@ export const NEED_RATES = Int16Array.of(
   20, -40, -260, -100, // a green
   20, 30, 15, 10, // on the way to or from leisure
   20, -30, -60, -250, // indoors on a visit
+  20, -30, 35, -30, // home, staying in with family
 );
 
 // A meal on the doorstep relieves hunger in one lump, a third of a waking day's rise at the awake rate (Ruling 1). Task 8 ties

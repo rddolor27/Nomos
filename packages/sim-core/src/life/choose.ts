@@ -32,6 +32,7 @@ import {
   DRIVE_SHIFT,
   MIN_ATTITUDE,
   MODE_DOORSTEP,
+  MODE_FAMILY,
   MODE_GREEN,
   MODE_HOME,
   MODE_PLAZA,
@@ -55,6 +56,7 @@ import { MIN_VISIT_TICKS, pickVisitee, startVisit } from './visits.ts';
 //   - the crowd: how many are at the site already, more being livelier, up to a cap. A visit has none.
 // The pick is a keyed draw weighted by score among the three best. Everything is integer: no Math beyond abs, min and max.
 const OPTIONS = 5;
+const OPTION_STAY = 0;
 const OPTION_DOORSTEP = 1;
 const OPTION_PLAZA = 2;
 const OPTION_GREEN = 3;
@@ -64,19 +66,21 @@ const MAX_Q16 = 65_535;
 // The target of an option that goes somewhere: a site for the plaza and the green, the friend's row for a visit. Staying in and the
 // doorstep have none, which is no way to walk, and an outing or visit with none is vetoed.
 const NO_OPTION_SITE = -1;
-// The mode each option puts a blob in while it lasts, whose rates are the relief it brings.
+// The mode each option puts a blob in while it lasts, whose rates are the relief it brings. Staying in is the family's for a blob
+// with housemates, which decide writes into optionMode before it scores.
 const OPTION_MODE = Uint8Array.of(MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN, MODE_VISIT);
 
 // Ticks to walk one tile along an axis. The Manhattan way in ticks puts a blob off a far site, and 4 ticks a tile along the longer
 // axis alone is the fewest a walk can take, since a diagonal step covers a tile of each axis in 5.66 ticks.
 const TILE_TICKS = runTicks(0, 1);
 
-// Scratch for one choice, written before it is read: each option's score, its site and its Manhattan way in ticks, the blob's
-// squared needs, and the three best options with their scores.
+// Scratch for one choice, written before it is read: each option's score, its site and its Manhattan way in ticks, its mode, the
+// blob's squared needs, and the three best options with their scores.
 const score = new Int32Array(OPTIONS);
 const siteOf = new Int32Array(OPTIONS).fill(NO_OPTION_SITE);
 const wayOf = new Int32Array(OPTIONS);
 const lowestOf = new Int32Array(OPTIONS);
+const optionMode = Uint8Array.from(OPTION_MODE);
 const urgency = new Int32Array(NEEDS);
 const bestOption = new Int32Array(TOP);
 const bestScore = new Int32Array(TOP);
@@ -95,7 +99,7 @@ function urgenciesOf(life: Life, blob: number): void {
 
 function driveOf(option: number, row: number): number {
   let relief = 0;
-  for (let need = 0; need < NEEDS; need++) relief += reliefOf(OPTION_MODE[option], need) * urgency[need];
+  for (let need = 0; need < NEEDS; need++) relief += reliefOf(optionMode[option], need) * urgency[need];
   return Math.min(MAX_Q16, OPTION_WEIGHTS[row + COL_FLOOR] + (relief >> DRIVE_SHIFT));
 }
 
@@ -207,7 +211,7 @@ function reasonOf(option: number): number {
   let reason = REASON_NONE;
   let most = 0;
   for (let need = 0; need < NEEDS; need++) {
-    const weight = reliefOf(OPTION_MODE[option], need) * urgency[need];
+    const weight = reliefOf(optionMode[option], need) * urgency[need];
     if (weight > most) {
       most = weight;
       reason = need + 1;
@@ -248,6 +252,7 @@ function decide(world: World, blob: number, tick: number): void {
   const fromY = tileOf(agents.y[blob]);
   findSites(world, sites, fromX, fromY);
   findFriend(world, blob, tick, fromX, fromY);
+  optionMode[OPTION_STAY] = life.housemates[blob] > 0 ? MODE_FAMILY : MODE_HOME;
   urgenciesOf(life, blob);
   for (let option = 0; option < OPTIONS; option++) score[option] = scoreOption(life, blob, option, left);
   rankOptions();

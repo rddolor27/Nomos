@@ -64,14 +64,17 @@ function assignFirmShops(world: World, shops: Shops): void {
   }
 }
 
-// Each blob's home door tile, household by household as spawnPeople seated them.
-function fillHomeCells(world: World, homes: Homes): void {
-  const { households, errands, ground } = world;
+// Each blob's home door tile and the others of its household, household by household as spawnPeople seated them.
+function fillHomes(world: World, homes: Homes): void {
+  const { households, errands, life, ground } = world;
   let blob = 0;
   for (let h = 0; h < households.count[0]; h++) {
     const home = households.home[h];
     const cell = homes.doorY[home] * ground.width + homes.doorX[home];
-    for (let member = 0; member < households.size[h]; member++) errands.homeCell[blob++] = cell;
+    for (let member = 0; member < households.size[h]; member++) {
+      errands.homeCell[blob] = cell;
+      life.housemates[blob++] = households.size[h] - 1;
+    }
   }
 }
 
@@ -90,7 +93,7 @@ export function createStreets(world: World, shops: Shops, homes: Homes): void {
   }
   for (let p = 0; p < shops.premises; p++) errands.shopStall[p] = shops.stall[p];
   assignFirmShops(world, shops);
-  fillHomeCells(world, homes);
+  fillHomes(world, homes);
   openLife(world.life, shops, ground, world.agents.count[0], globals[TICK], world.seed);
   globals[STREETS] = 1;
   const day = dayOf(globals[TICK]);

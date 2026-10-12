@@ -77,6 +77,9 @@ export interface Life {
   readonly areaY: Int32Array;
   readonly areaW: Int32Array;
   readonly areaH: Int32Array;
+  // The other blobs of each blob's household, written when the streets open and outside the hash, like the home door tile: its family,
+  // who ease one another's company at home (life/needs.ts).
+  readonly housemates: Uint8Array;
   // The blobs that walkStreets found free this tick, for the life system to choose for. It is empty between ticks and outside the
   // hash: a blob's own row says it is due, so a checkpoint needs no list.
   readonly due: Int32Array;
@@ -109,6 +112,7 @@ export function createLife(arena: Arena, agents: number): Life {
   const areaY = take(arena, Int32Array, MAX_SITES, false);
   const areaW = take(arena, Int32Array, MAX_SITES, false);
   const areaH = take(arena, Int32Array, MAX_SITES, false);
+  const housemates = take(arena, Uint8Array, agents, false);
   const due = take(arena, Int32Array, agents, false);
   const dueCount = take(arena, Int32Array, 1, false);
   const tally = take(arena, Int32Array, TALLIES, false);
@@ -136,6 +140,7 @@ export function createLife(arena: Arena, agents: number): Life {
     areaY,
     areaW,
     areaH,
+    housemates,
     due,
     dueCount,
     tally,
