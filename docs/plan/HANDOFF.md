@@ -148,6 +148,26 @@ Beyond the checkpoint's Open list:
 
 ## Log
 
+- 13 Oct: **M3.2 Task 7: friendships and visits** (1c2f38e..a74cec5).
+  - **Built:**
+    - `life/friends.ts`: six slots a blob, +32 a chat, −4 each morning, and a friend at 48 or more;
+    - `life/visits.ts`: a keyed pick among friends at home, weighted by strength, and `ACTIVITY_VISIT` 8;
+    - housemates easing company at home (`MODE_FAMILY`);
+    - `inspected.friends`: up to 3, strongest first.
+  - **7 days on Highcourt (seed 42 / seed 7):**
+    - 144 / 143 friend pairs, with 241 / 220 of 1,720 blobs having a friend;
+    - 140 / 120 visits made, and 3 / 5 turned back;
+    - nobody out at 23:00.
+  - **Pins:** the `streets` golden is `48f1d24f`, and Highcourt's pins are `1ec0296d` and `dcdbd1a3`. `42/phone` and the economy held.
+  - **Cost:** `life` takes 0.012 ms a tick at 10k, up from 0.010, and 0.029 at 25k. The arena grows 35 B a blob.
+  - **The engineer's rulings:**
+    - the friend threshold is 48;
+    - the fade runs in `planDay`;
+    - visits pick among friends at home, since a blind pick turned 169 of 219 visits back on day 6;
+    - a host on its doorstep goes in with its guest;
+    - housemates make no friends by chatting;
+    - the family's company easing is −30 a tick.
+  - **Next:** the card's Friends row and visit wording, a click radius for the ±8 px lanes, the fixtures, then the browser round. Task 8's Step 0 measurement runs beside it.
 - 13 Oct: **the drawing's follow-ups** (1fd3c30, 5a3ecb4, 5a45593).
   - **The ring** draws in two halves: the back half just before its blob, and the front half sorted after anything within 31 rows south, so a partner can't hide it.
   - **Lanes** are now −8, 0 and +8 px, by the same keyed rule. `pack` is unchanged at about 1.28 ms at 10,000 blobs.
