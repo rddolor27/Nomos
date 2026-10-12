@@ -19,7 +19,7 @@ import {
 } from '@nomos/sim-protocol';
 import { NO_CODE, PLACE_EMOTES, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlaceLayout } from '@nomos/sim-protocol/place';
 import { describe, expect, it } from 'vitest';
-import { NO_MARK, RING } from '../src/place/marker.ts';
+import { NO_MARK, QUAD_VALUES, RING, RING_BACK, RING_FRONT, RUN_VALUES } from '../src/place/marker.ts';
 import { personFrames } from '../src/place/people.ts';
 import { SOLID_DARK, SOLID_LIGHT, SOLID_X } from '../src/place/solid.ts';
 import { INSTANCE_SHORTS, PlaceSprites } from '../src/place/sprites.ts';
@@ -124,13 +124,15 @@ function drawnNames(agents: Agent[], marked = NO_MARK): string[] {
   return names;
 }
 
-// The solid quads of a ring, in order, each as its left, top, width and height in art px.
-function solidBoxes(agents: Agent[], marked: number): number[][] {
+// The solid quads of one colour a ring draws, in order, each as its left, top, width and height in art px.
+function solidBoxes(agents: Agent[], marked: number, colour: number): number[][] {
   const sprites = packed(agents, marked);
   const boxes: number[][] = [];
   for (let i = sprites.fixed; i < sprites.count; i++) {
     const at = INSTANCE_SHORTS * i;
-    if (sprites.data[at + 2] === SOLID_X) boxes.push([sprites.data[at], sprites.data[at + 1], sprites.data[at + 4], sprites.data[at + 5]]);
+    if (sprites.data[at + 2] === SOLID_X && sprites.data[at + 3] === colour) {
+      boxes.push([sprites.data[at], sprites.data[at + 1], sprites.data[at + 4], sprites.data[at + 5]]);
+    }
   }
   return boxes;
 }
@@ -145,9 +147,47 @@ function boundsOf(boxes: number[][]): number[] {
   ];
 }
 
-// A ring's solid quads as drawnNames lists them: every run's dark edge, then its cream.
-const RUNS = RING.length / 4;
-const RING_NAMES = [...Array<string>(RUNS).fill(`solid ${SOLID_DARK}`), ...Array<string>(RUNS).fill(`solid ${SOLID_LIGHT}`)];
+// A half of the ring's quads as drawnNames lists them, each as `solid` and the number of its colour, the dark edge first.
+function ringNames(half: Int8Array): string[] {
+  return Array.from({ length: half.length / QUAD_VALUES }, (_, q) => `solid ${half[QUAD_VALUES * q + 4]}`);
+}
+
+const BACK = ringNames(RING_BACK);
+const FRONT = ringNames(RING_FRONT);
+
+// A half's quads, each as its left, top, width, height and colour, from the ring's own table.
+function quadsOf(half: Int8Array): number[][] {
+  return Array.from({ length: half.length / QUAD_VALUES }, (_, q) => Array.from(half.subarray(QUAD_VALUES * q, QUAD_VALUES * (q + 1))));
+}
+
+// The whole ring as one list of quads: every run grown by a pixel in the dark edge, then each in cream over it.
+function wholeRing(): number[][] {
+  const quads: number[][] = [];
+  for (const [grow, colour] of [[1, SOLID_DARK], [0, SOLID_LIGHT]]) {
+    for (let r = 0; r < RING.length; r += RUN_VALUES) {
+      quads.push([RING[r] - grow, RING[r + 1] - grow, RING[r + 2] + 2 * grow, RING[r + 3] + 2 * grow, colour]);
+    }
+  }
+  return quads;
+}
+
+// What painting these quads in order leaves: each pixel and its colour, sorted.
+function pictureOf(quads: number[][]): string[] {
+  const pixels = new Map<string, number>();
+  for (const [x, y, w, h, colour] of quads) {
+    for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) pixels.set(`${px},${py}`, colour);
+  }
+  return Array.from(pixels, ([pixel, colour]) => `${pixel} ${colour}`).sort();
+}
+
+// The top row of the one speech bubble a crowd draws, in art px.
+function bubbleTop(agents: Agent[]): number {
+  const sprites = packed(agents, NO_MARK);
+  for (let i = sprites.fixed; i < sprites.count; i++) {
+    if (NAME_AT.get(sprites.data[INSTANCE_SHORTS * i + 2]) === 'icons/emote_speech') return sprites.data[INSTANCE_SHORTS * i + 1];
+  }
+  throw new Error('no speech bubble drawn');
+}
 
 const facing = (name: (typeof PLACE_FACINGS)[number]): number => PLACE_FACINGS.indexOf(name);
 const pose = (name: (typeof PLACE_POSES)[number]): number => PLACE_POSES.indexOf(name);
@@ -316,17 +356,51 @@ describe('the Town skin\'s people', () => {
     for (const word of words) expect(stopped(word)).toEqual([rows.map(() => 200), rows.map((i) => 300 + 4 * i)]);
   });
 
-  it('draw the selection ring under the marked blob only, in its depth, and take it away at -1', () => {
-    // Row 1 stands behind row 0. A ring goes down before its own blob's body, so the blob in front draws over a ring behind it,
-    // and a blob behind never covers a ring in front.
+  it("draw the selection ring's back half before the marked blob and its front half after, round it only, and take it away at -1", () => {
+    // Row 1 stands 10 px behind row 0. The back half goes down before its own blob's body, so a blob in front draws over it and a blob
+    // behind never covers it. The front half comes after the blob in front, which stands within a bubble's reach of it.
     const agents: Agent[] = [[100, 90, idler(0)], [104, 80, idler(1)]];
     const front = ['characters/blob_sun_stand_down', 'characters/face_neutral_down'];
     const behind = ['characters/blob_lilac_stand_down', 'characters/face_neutral_down'];
 
-    expect(drawnNames(agents, 1)).toEqual([...RING_NAMES, ...behind, ...front]);
-    expect(drawnNames(agents, 0)).toEqual([...behind, ...RING_NAMES, ...front]);
+    expect(drawnNames(agents, 1)).toEqual([...BACK, ...behind, ...front, ...FRONT]);
+    expect(drawnNames(agents, 0)).toEqual([...behind, ...BACK, ...front, ...FRONT]);
     expect(drawnNames(agents, NO_MARK)).toEqual([...behind, ...front]);
     expect(drawnNames(agents, 2)).toEqual([...behind, ...front]);
+  });
+
+  it("draw the ring's front half after a chatting partner on the tile south, whose bubble would hide it", () => {
+    // The pair stand a tile apart, each under its speech bubble, the northern one marked.
+    const pair: Agent[] = [[100, 80, chatter(0, FACING_DOWN)], [100, 96, chatter(1, FACING_UP)]];
+    const north = ['characters/blob_sun_stand_down', 'characters/face_neutral_down', 'icons/emote_speech'];
+    const south = ['characters/blob_lilac_stand_up', 'icons/emote_speech'];
+
+    expect(drawnNames(pair, 0)).toEqual([...BACK, ...north, ...south, ...FRONT]);
+    expect(drawnNames(pair, 1)).toEqual([...north, ...BACK, ...south, ...FRONT]);
+  });
+
+  it("sort the ring's front half as far south as a bubble can reach the ring: after a blob 31 rows on, before one 32 rows on", () => {
+    const own = ['characters/blob_sun_stand_down', 'characters/face_neutral_down'];
+    const partner = ['characters/blob_lilac_stand_down', 'characters/face_neutral_down', 'icons/emote_speech'];
+    const reached: Agent[] = [[100, 80, idler(0)], [100, 111, chatter(1, FACING_DOWN)]];
+    const clear: Agent[] = [[100, 80, idler(0)], [100, 112, chatter(1, FACING_DOWN)]];
+    const ringBottom = boundsOf(solidBoxes(reached, 0, SOLID_DARK))[3];
+
+    expect(drawnNames(reached, 0)).toEqual([...BACK, ...own, ...partner, ...FRONT]);
+    expect(drawnNames(clear, 0)).toEqual([...BACK, ...own, ...FRONT, ...partner]);
+    // The bubble's top row meets the edge's last row from 31 rows on, and falls a row short from 32.
+    expect([bubbleTop(reached), bubbleTop(clear)]).toEqual([ringBottom - 1, ringBottom]);
+  });
+
+  it('split the ring into a back half above the anchor row and a front half from it down, which together paint the whole ring', () => {
+    const back = quadsOf(RING_BACK);
+    const front = quadsOf(RING_FRONT);
+
+    expect(Math.max(...back.map(([, y, , h]) => y + h))).toBeLessThanOrEqual(0);
+    expect(Math.min(...front.map(([, y]) => y))).toBeGreaterThanOrEqual(0);
+    // Each half is cut from the same runs, so neither order of the two changes a pixel.
+    expect(pictureOf([...back, ...front])).toEqual(pictureOf(wholeRing()));
+    expect(pictureOf([...front, ...back])).toEqual(pictureOf(wholeRing()));
   });
 
   it("draw the ring 22 px wide and 9 tall round the marked blob's anchor, with a pixel of edge, where its lane puts it", () => {
@@ -334,11 +408,10 @@ describe('the Town skin\'s people', () => {
     const agents = Array.from({ length: 12 }, (_, i): Agent => [100, 80 + i, walker(i)]);
     const { x, y } = written(agents, agents).columns;
     const row = x.findIndex((px) => px !== 100);
-    const boxes = solidBoxes(agents, row);
 
     expect(row).toBeGreaterThanOrEqual(0);
-    expect(boundsOf(boxes.slice(RUNS))).toEqual([x[row] - 11, y[row] - 4, x[row] + 11, y[row] + 5]);
-    expect(boundsOf(boxes.slice(0, RUNS))).toEqual([x[row] - 12, y[row] - 5, x[row] + 12, y[row] + 6]);
+    expect(boundsOf(solidBoxes(agents, row, SOLID_LIGHT))).toEqual([x[row] - 11, y[row] - 4, x[row] + 11, y[row] + 5]);
+    expect(boundsOf(solidBoxes(agents, row, SOLID_DARK))).toEqual([x[row] - 12, y[row] - 5, x[row] + 12, y[row] + 6]);
   });
 
   it('draw no ring round a marked blob that is indoors, and nothing else of it', () => {

@@ -1,5 +1,5 @@
 import { NO_CODE, PLACE_FACINGS, PLACE_TILE_PX, type PlaceLayout, type PlacePeople } from '@nomos/sim-protocol/place';
-import { MARKER_QUADS, NO_MARK, RING, RUN_VALUES } from './marker.ts';
+import { MARKER_QUADS, NO_MARK, QUAD_VALUES, RING_BACK, RING_FRONT, RING_REACH } from './marker.ts';
 import {
   EAT_AT,
   EYES,
@@ -16,7 +16,7 @@ import {
   type Frames,
   type PersonFrames,
 } from './people.ts';
-import { SOLID_DARK, SOLID_LIGHT, SOLID_X } from './solid.ts';
+import { SOLID_X } from './solid.ts';
 
 // A sprite instance: its art-pixel corner, then its atlas x, y, w and h.
 export const INSTANCE_SHORTS = 6;
@@ -29,6 +29,14 @@ const EMOTE_Y = -15;
 // The eating loop runs four steps, 0, 1, 2, 1, over the body frame's three eating steps for the item, and the mouth alternates
 // 0, 1, 0, 1 with the step's low bit. A person's eat column is 1 plus the loop's step, so 0 is not eating.
 const EAT_POINT = Uint8Array.of(0, 1, 2, 1);
+// A blob south of the marked one can draw over the ring until its highest layer is past the ring's last row, 5 below the marked anchor.
+// That layer is the bubble, whose top row is 26 above the blob's anchor: the emote's 15 above the face (EMOTE_Y) and its frame's 11
+// above its own anchor, where a body reaches 15 and a job item 18. So the ring's front half sorts that far south, and every blob that
+// could cover it has drawn first.
+const BUBBLE_TOP = 26;
+const FRONT_KEY = BUBBLE_TOP + RING_REACH;
+// The sort key of a ring that is not drawn, past every row, so its item stays last.
+const NO_KEY = 0x7fffffff;
 
 // The sprite's top-left art pixel at (left, top).
 function putCorner(data: Int16Array, at: number, records: Int16Array, record: number, left: number, top: number): number {
@@ -59,13 +67,10 @@ function putSolid(data: Int16Array, at: number, left: number, top: number, w: nu
   return at + INSTANCE_SHORTS;
 }
 
-// The selection ring round the anchor (x, y): the dark edge, every run grown by a pixel, then the cream runs over it.
-function putMarker(data: Int16Array, at: number, x: number, y: number): number {
-  for (let r = 0; r < RING.length; r += RUN_VALUES) {
-    at = putSolid(data, at, x + RING[r] - 1, y + RING[r + 1] - 1, RING[r + 2] + 2, RING[r + 3] + 2, SOLID_DARK);
-  }
-  for (let r = 0; r < RING.length; r += RUN_VALUES) {
-    at = putSolid(data, at, x + RING[r], y + RING[r + 1], RING[r + 2], RING[r + 3], SOLID_LIGHT);
+// One half of the selection ring round the anchor (x, y), its dark edge first and the cream runs over it.
+function putRing(data: Int16Array, at: number, half: Int8Array, x: number, y: number): number {
+  for (let q = 0; q < half.length; q += QUAD_VALUES) {
+    at = putSolid(data, at, x + half[q], y + half[q + 1], half[q + 2], half[q + 3], half[q + 4]);
   }
   return at;
 }
@@ -169,11 +174,9 @@ function putOverlays(
 }
 
 // looks.py's layers from the person's look and pose, then placedraw.py's person_layers, with the carried item after the job
-// item. A look is hue look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24). A person indoors draws nothing, not even
-// its ring. A marked person stands in the selection ring, which goes down first so the body covers its back.
-export function putPerson(data: Int16Array, at: number, frames: PersonFrames, people: PlacePeople, j: number, marked = false): number {
+// item. A look is hue look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24). A person indoors draws nothing.
+export function putPerson(data: Int16Array, at: number, frames: PersonFrames, people: PlacePeople, j: number): number {
   if (streetOf(people.indoors, j) === 1) return at;
-  if (marked) at = putMarker(data, at, people.x[j], people.y[j]);
   const look = people.look[j];
   const hue = look % HUES;
   const pattern = Math.floor(look / (HUES * EYES));
@@ -203,6 +206,9 @@ function sortByRow(order: Int32Array, keys: Int32Array): void {
 // A place's sprites in placedraw.py's drawing order: the tiles row by row and the ground sprites by y, which never
 // change, then the standing sprites and people together by y and then index, standing sprites first. People move, so
 // pack() sorts and rewrites that last part in place.
+//
+// The selection ring takes two places in that order. Its back half goes in just before its blob, so the body covers it, and its front
+// half goes in as an item of its own, FRONT_KEY rows south of the blob, after every blob that could hide it.
 export class PlaceSprites {
   // The place's size in art px.
   readonly width: number;
@@ -218,8 +224,10 @@ export class PlaceSprites {
   private readonly standing: Int32Array;
   private readonly people: PlacePeople;
   private readonly frames: PersonFrames;
-  // Standing sprite i is item i and person j item firstPerson + j; keys holds each item's y.
+  // Standing sprite i is item i, person j item firstPerson + j and the ring's front half the last item, ringItem; keys holds each
+  // item's y.
   private readonly firstPerson: number;
+  private readonly ringItem: number;
   private readonly order: Int32Array;
   private readonly keys: Int32Array;
 
@@ -227,7 +235,7 @@ export class PlaceSprites {
     this.width = layout.width * PLACE_TILE_PX;
     this.height = layout.height * PLACE_TILE_PX;
     this.firstPerson = layout.standing.length / 3;
-    const items = this.firstPerson + layout.people.y.length;
+    this.ringItem = this.firstPerson + layout.people.y.length;
     this.records = frameRecords(layout.frames, frames);
     this.standing = layout.standing;
     this.people = layout.people;
@@ -235,8 +243,8 @@ export class PlaceSprites {
     this.fixed = layout.tiles.length + layout.ground.length / 3;
     this.data = new Int16Array(INSTANCE_SHORTS * (this.fixed + this.firstPerson + MOST_LAYERS * layout.people.y.length + MARKER_QUADS));
     putGround(this.data, putTiles(this.data, layout, this.records), layout.ground, this.records);
-    this.order = Int32Array.from({ length: items }, (_, i) => i);
-    this.keys = new Int32Array(items);
+    this.order = Int32Array.from({ length: this.ringItem + 1 }, (_, i) => i);
+    this.keys = new Int32Array(this.ringItem + 1);
     for (let i = 0; i < this.firstPerson; i++) this.keys[i] = layout.standing[3 * i + 2];
     this.drawn = this.fixed;
     this.marked = NO_MARK;
@@ -255,18 +263,30 @@ export class PlaceSprites {
 
   // Reads every person's columns again, so the caller moves people by rewriting them before a draw.
   pack(): void {
-    const { firstPerson, standing } = this;
-    for (let j = 0; j < this.people.y.length; j++) this.keys[firstPerson + j] = this.people.y[j];
-    sortByRow(this.order, this.keys);
+    const { firstPerson, ringItem, standing, people, keys, order } = this;
+    const ring = this.ringed();
+    for (let j = 0; j < people.y.length; j++) keys[firstPerson + j] = people.y[j];
+    keys[ringItem] = ring === NO_MARK ? NO_KEY : people.y[ring] + FRONT_KEY;
+    sortByRow(order, keys);
     let at = INSTANCE_SHORTS * this.fixed;
-    for (let i = 0; i < this.order.length; i++) {
-      const item = this.order[i];
+    for (let i = 0; i < order.length; i++) {
+      const item = order[i];
       if (item < firstPerson) {
         at = put(this.data, at, this.records, standing[3 * item], standing[3 * item + 1], standing[3 * item + 2]);
-      } else {
-        at = putPerson(this.data, at, this.frames, this.people, item - firstPerson, item - firstPerson === this.marked);
+      } else if (item < ringItem) {
+        const j = item - firstPerson;
+        if (j === ring) at = putRing(this.data, at, RING_BACK, people.x[j], people.y[j]);
+        at = putPerson(this.data, at, this.frames, people, j);
+      } else if (ring !== NO_MARK) {
+        at = putRing(this.data, at, RING_FRONT, people.x[ring], people.y[ring]);
       }
     }
     this.drawn = at / INSTANCE_SHORTS;
+  }
+
+  // The person the ring goes round: the marked one, if it is in the place and out of doors, else NO_MARK.
+  private ringed(): number {
+    const person = this.marked;
+    return person >= 0 && person < this.people.y.length && streetOf(this.people.indoors, person) === 0 ? person : NO_MARK;
   }
 }

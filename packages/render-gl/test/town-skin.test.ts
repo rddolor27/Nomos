@@ -158,14 +158,15 @@ describe("the Town skin's selection ring", () => {
     const ringed = frame(agents);
     skin.setSelected(-1);
     const cleared = frame(agents);
-    // The first fill of a frame is the background. The ring's are its dark edge, a pixel round each cream run, and then the cream.
+    // The first fill of a frame is the background. The ring's are its dark edge, a pixel round each cream run, and then the cream, for
+    // its back half and then its front: 28 in all, since the anchor's row cuts the two 3 px side runs and their edges in two.
     const quads = ringed.fills.slice(1);
-    const edge = quads.slice(0, quads.length / 2);
+    const edge = quads.filter(([style]) => style === '#020202');
+    const cream = quads.filter(([style]) => style === '#f6f0de');
 
     expect(bare.fills).toHaveLength(1);
-    expect(quads).toHaveLength(24);
-    expect(edge.every(([style]) => style === '#020202')).toBe(true);
-    expect(quads.slice(12).every(([style]) => style === '#f6f0de')).toBe(true);
+    expect(quads).toHaveLength(28);
+    expect([edge.length, cream.length]).toEqual([14, 14]);
     expect([Math.min(...edge.map(([, x]) => x)), Math.max(...edge.map(([, x, , w]) => x + w))]).toEqual([anchorX - 12, anchorX + 12]);
     expect([Math.min(...edge.map(([, , y]) => y)), Math.max(...edge.map(([, , y, , h]) => y + h))]).toEqual([anchorY - 5, anchorY + 6]);
     // The ring takes no sprite, so every sprite is drawn as before, and a cleared frame is the bare frame again.
