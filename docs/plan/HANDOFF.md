@@ -148,6 +148,12 @@ Beyond the checkpoint's Open list:
 
 ## Log
 
+- 13 Oct: **the drawing's follow-ups** (1fd3c30, 5a3ecb4, 5a45593).
+  - **The ring** draws in two halves: the back half just before its blob, and the front half sorted after anything within 31 rows south, so a partner can't hide it.
+  - **Lanes** are now −8, 0 and +8 px, by the same keyed rule. `pack` is unchanged at about 1.28 ms at 10,000 blobs.
+  - **Side effects:**
+    - **Click reach:** a click finds a blob by its sim point, so 36.7% of a left- or right-walking outer-lane walker's body lies beyond the 16 px reach. Raising `INSPECT_RADIUS_Q8` in `sim-worker` fixes it, after Task 7, which works in the same file.
+    - **One-tile paths:** an outer lane stands half over the verge.
 - 13 Oct, 00:05: **resumed** (owner): continue the approved queue, committing and updating as we go, since this session won't finish it.
   - **The order:**
     - M3.2 Task 7, friends and visits, beside the drawing's follow-ups: the ring's draw order and lanes of ±8 px;
