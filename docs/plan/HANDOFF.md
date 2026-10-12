@@ -148,6 +148,25 @@ Beyond the checkpoint's Open list:
 
 ## Log
 
+- 13 Oct: **M3.2 Task 8, Step 0 measured** (a scratch script in `dist/qa/step0/`, not committed). Highcourt, seeds 42 and 7, days 0–6, today's code. The model matched the live sim trip for trip.
+  - **What fits by 22:00:**
+    - workers' food 56.5% / 55.2%, and their goods 8.5% / 9.0%;
+    - others' food 95.1% / 95.3%, and their goods 81.7% / 81.2%.
+    - So the rule fires: over a third of workers' food can't be fetched after the shift.
+  - **Step 2b as written fails:** a morning stop that reaches work by 12:00 recovers 1 and 0 of the 2,196 / 2,330 misses. It walks the same legs backward in a window no longer than the evening's.
+  - **What moves it,** as the share of workers' food missed:
+
+    | Change | Missed |
+    | --- | --- |
+    | Walking at 3 ticks a tile | 17.9% |
+    | Walking at 2 ticks a tile | 3.3% |
+    | A 23:00 deadline | about 30% |
+    | 2b with a 14:00 arrival | about 24% |
+
+  - **The coordinator's call:** skip 2b as written. The walking pace goes to the owner, since they left it open to judge on screen.
+    - **The default,** if the owner hasn't answered when Task 8's Step 2 starts: walk twice as fast, at 2 ticks a tile. That feeds about 97% of workers and frees time for outings.
+    - It moves every street pin, and the renderer's step cadence must keep up.
+- **Bytes to watch:** after Task 7's card, "Initial JS, M0 stand-in" is near its 40 kB cap (limit 39.86 kB), so Task 8 will likely need the worker split or the owner's word on the budget.
 - 13 Oct: **M3.2 Task 7: friendships and visits** (1c2f38e..a74cec5).
   - **Built:**
     - `life/friends.ts`: six slots a blob, +32 a chat, −4 each morning, and a friend at 48 or more;
