@@ -33,7 +33,7 @@ const NAME_KEY = 7;
 const NAME = personName(NAME_KEY);
 const HOUSEMATES = [21, 22];
 // A town that wanders has no street life to report.
-const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [] };
+const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
 // Firm row 11, a bakery, pays 1,428.00 a month and the blob holds 3,100.00. It walks, lives in home row 6 with two
 // others, and wears look 77: hue 77 % 6 = 5, eyes floor(77 / 6) % 4 = 0 and pattern floor(77 / 24) = 3. Today it bought
 // bread (good 1) from firm row 3 and cloth (good 5) from firm row 40.
