@@ -6,6 +6,7 @@ import {
   ACTIVITY_PLAZA,
   ACTIVITY_SLEEP,
   ACTIVITY_STAY,
+  ACTIVITY_VISIT,
   ACTIVITY_WORK,
   NEED_COMPANY,
   NEED_FUN,
@@ -130,7 +131,7 @@ describe('the blob card in a town with streets', () => {
   it('puts what it is doing and how it feels first, then its needs and personality, and keeps the other rows', () => {
     const card = blobCard(AT_PLAZA);
     expect(labelsOf(card.now)).toEqual(['Doing', 'Feeling']);
-    expect(labelsOf(card.facts)).toEqual(['Job', 'Pay', 'Wallet', 'Home', 'Lives with']);
+    expect(labelsOf(card.facts)).toEqual(['Job', 'Pay', 'Wallet', 'Home', 'Lives with', 'Friends']);
     expect(labelsOf(card.more)).toEqual(['Bought today', 'Look']);
     const rows = rowsOf(AT_PLAZA);
     expect([rows.Doing, rows.Feeling, card.personality]).toEqual(['At the plaza: wants company', 'Lonely', 'Sociable, settled']);
@@ -177,6 +178,35 @@ describe('the blob card in a town with streets', () => {
     // The worker answers no partner once the chat is over or the partner is gone, whatever key was there, and the card falls back to
     // what the blob is doing.
     expect(doingOf({ partner: -1, partnerKey: partner })).toBe('At the plaza: wants company');
+  });
+
+  it('words a visit by its host: about to go, on the way, indoors with the friend and at the door of an empty house', () => {
+    const host = 21;
+    const name = personName(host);
+    const visiting = (phase: number): Partial<Inspected> => ({ activity: ACTIVITY_VISIT, phase, host, hostKey: host });
+    const words: [string, Partial<Inspected>][] = [
+      [`About to go to ${name}'s`, visiting(PHASE_LEAVING)],
+      [`Walking to ${name}'s`, visiting(PHASE_GOING)],
+      [`Visiting ${name}`, visiting(PHASE_ASLEEP)],
+      [`At ${name}'s door: nobody home`, visiting(PHASE_STAYING)],
+      // The worker holds no host once the visitor starts home, so the card has no name to give.
+      ['Walking home from a visit', { activity: ACTIVITY_VISIT, phase: PHASE_COMING, host: -1, hostKey: 0 }],
+    ];
+    expect(words.map(([, reply]) => doingOf(reply))).toEqual(words.map(([text]) => text));
+  });
+
+  it('lists the friends as the worker sends them, strongest first, and says so when there are none yet', () => {
+    const friends = [
+      { row: 12, nameKey: 12, strength: 255 },
+      { row: 3, nameKey: 3, strength: 90 },
+      { row: 20, nameKey: 20, strength: 48 },
+    ];
+    const friendsOf = (list: typeof friends): string => rowsOf({ ...AT_PLAZA, friends: list }).Friends;
+    expect(friendsOf(friends)).toBe(`${personName(12)}, ${personName(3)}, ${personName(20)}`);
+    expect(friendsOf(friends.slice(0, 1))).toBe(personName(12));
+    expect(friendsOf([])).toBe('No friends yet');
+    // A town that wanders has no friendships, so its card has no such row.
+    expect(rowsOf(IN_WORK).Friends).toBeUndefined();
   });
 
   it('feels the strongest need past three fifths of its range, and is content under that', () => {

@@ -10,14 +10,18 @@ import {
   ACTIVITY_PLAZA,
   ACTIVITY_SLEEP,
   ACTIVITY_STAY,
+  ACTIVITY_VISIT,
   ACTIVITY_WORK,
   GOOD_NAMES,
   MAX_LEVEL,
   NO_ACTIVITY,
+  PHASE_ASLEEP,
   PHASE_COMING,
   PHASE_GOING,
   PHASE_LEAVING,
+  PHASE_STAYING,
   type AppMessage,
+  type Friend,
   type Purchase,
   type WorkerMessage,
 } from '@nomos/sim-protocol';
@@ -42,12 +46,14 @@ const DOING = new Map<number, string>([
   [ACTION_WALK, 'Walking'],
 ]);
 // What a blob of a town with streets is doing (M3.2 Task 6), by its activity: where its trip goes, and where it stands when it is
-// not on the way. An activity with no words yet reads as out and about.
+// not on the way. An activity with no words yet reads as out and about. A visitor names its host only on the way there and at the
+// door, so on the way home a visit is "a visit".
 const TRIP_TO = new Map<number, string>([
   [ACTIVITY_WORK, 'work'],
   [ACTIVITY_FETCH, 'the shops'],
   [ACTIVITY_PLAZA, 'the plaza'],
   [ACTIVITY_GREEN, 'the green'],
+  [ACTIVITY_VISIT, 'a visit'],
 ]);
 const TRIP_VERB = new Map<number, string>([
   [PHASE_LEAVING, 'About to go to'],
@@ -109,6 +115,11 @@ function livesWith(members: readonly number[]): string {
   return members.length === 0 ? 'No one' : members.map((nameKey) => personName(nameKey)).join(', ');
 }
 
+// The worker sends the friends strongest first, at most three.
+function friendNames(friends: readonly Friend[]): string {
+  return friends.length === 0 ? 'No friends yet' : friends.map(({ nameKey }) => personName(nameKey)).join(', ');
+}
+
 // What the economy day sold the blob today, food first, each as the good and the shop it came from. The day sells in its first
 // 20 ticks, so a card opened in them may hold only some of it.
 function boughtToday(bought: readonly Purchase[]): string {
@@ -116,11 +127,21 @@ function boughtToday(bought: readonly Purchase[]): string {
   return sentence(bought.map(({ good, firm }) => `${GOOD_NAMES[good].toLowerCase()} at ${shopName(good, firm)}`).join(', '));
 }
 
-// What a blob of a town with streets is doing and why. A chat names its partner; a trip says where it goes or where it comes home
-// from; a free-time stay says which need sent the blob there, as the life system recorded it (the need + 1).
+// A visitor holds its host from setting off until it starts home, so these are its four phases: about to go, on the way, indoors with
+// the friend, and at the door of a house with nobody home.
+function visitDoing({ phase, hostKey }: Inspected): string {
+  const host = personName(hostKey);
+  if (phase === PHASE_ASLEEP) return `Visiting ${host}`;
+  if (phase === PHASE_STAYING) return `At ${host}'s door: nobody home`;
+  return `${TRIP_VERB.get(phase) ?? 'Going to'} ${host}'s`;
+}
+
+// What a blob of a town with streets is doing and why. A chat names its partner; a visit names its host; a trip says where it goes
+// or where it comes home from; a free-time stay says which need sent the blob there, as the life system recorded it (the need + 1).
 function streetDoing(reply: Inspected): string {
   const { activity, phase, reason } = reply;
   if (reply.partner >= 0) return `Chatting with ${personName(reply.partnerKey)}`;
+  if (reply.host >= 0) return visitDoing(reply);
   const verb = TRIP_VERB.get(phase);
   if (verb !== undefined) return `${verb} ${TRIP_TO.get(activity) ?? 'somewhere'}`;
   const standing = STANDING_AT.get(activity) ?? 'Out and about';
@@ -156,6 +177,11 @@ function hasLife(reply: Inspected): boolean {
   return reply.activity !== NO_ACTIVITY;
 }
 
+// Friendship is for a town with streets as well: the friends are made in its chats and visits.
+function friendRows(reply: Inspected): CardRow[] {
+  return hasLife(reply) ? [['Friends', friendNames(reply.friends)]] : [];
+}
+
 function nowRows(reply: Inspected): CardRow[] {
   const rows: CardRow[] = [['Doing', doing(reply)]];
   if (hasLife(reply)) rows.push(['Feeling', feeling(reply.needs)]);
@@ -182,6 +208,7 @@ export function blobCard(reply: Inspected): BlobCard {
       ['Wallet', formatCents(reply.cents)],
       ['Home', reply.home < 0 ? 'No home' : `House ${reply.home + 1}`],
       ['Lives with', livesWith(reply.members)],
+      ...friendRows(reply),
     ],
     more: [
       ['Bought today', boughtToday(reply.bought)],
