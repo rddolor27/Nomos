@@ -329,12 +329,14 @@ describe('the Town skin\'s people', () => {
     const right = written(rightBefore, rightNow).columns;
     const acrossDown = Array.from(down.x, (x) => x - 200);
 
-    expect([...new Set(acrossDown)].sort((a, b) => a - b)).toEqual([-5, 0, 5]);
+    expect([...new Set(acrossDown)].sort((a, b) => a - b)).toEqual([-8, 0, 8]);
     expect(Array.from(right.y, (y) => y - 300)).toEqual(acrossDown);
     expect([...down.y]).toEqual(rows.map((i) => 104 + 4 * i));
     expect([...right.x]).toEqual(rows.map((i) => 104 + 4 * i));
-    // The row keys the lane, so a frame at another alpha leaves it alone.
+    // The row keys the lane, so a frame at another alpha leaves it alone, and so does a street of fewer blobs.
     expect(Array.from(written(downBefore, downNow, 0.5).columns.x, (x) => x - 200)).toEqual(acrossDown);
+    const fewer = written(downBefore.slice(0, 20), downNow.slice(0, 20)).columns;
+    expect(Array.from(fewer.x, (x) => x - 200)).toEqual(acrossDown.slice(0, 20));
   });
 
   it('leave a sitter, a chatter, a stander and a worker where the sim puts them, in any row', () => {
