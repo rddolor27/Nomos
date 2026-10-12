@@ -14,9 +14,11 @@ export {
   ACTIVITY_VISIT,
   ACTIVITY_WORK,
   MAX_LEVEL,
+  PHASE_ASLEEP,
   PHASE_COMING,
   PHASE_GOING,
   PHASE_LEAVING,
+  PHASE_STAYING,
 } from '@nomos/sim-core';
 
 // The activity of a blob in a town that wanders, which has no street life to report.
@@ -107,14 +109,16 @@ export type WorkerMessage =
   // sold the blob today, from the errand store: the first food it bought and the first other good, in that order, and none
   // before it has bought any.
   //
-  // The last eight fields are the blob's life (M3.2 Tasks 6 and 7), read from the errand and life stores of a town with streets. activity
+  // The last ten fields are the blob's life (M3.2 Tasks 6 and 7), read from the errand and life stores of a town with streets. activity
   // is its ACTIVITY_* and phase its PHASE_* (where and how it is), reason what drove a free-time choice (0 for none, else the need
   // + 1), and needs the four levels from 0, met, to MAX_LEVEL, hunger, rest, fun and company, as of tick. partner is the row of the
   // blob it is chatting with, while the snapshot shows the chat, and partnerKey that blob's name key; they are -1 and 0 otherwise.
   // traits are sociable, homebody and restless, 0 to 255 each. A town that wanders has no street life, so there activity is
   // NO_ACTIVITY, and needs and traits are empty. friends (Task 7) are up to FRIENDS_SHOWN of the blob's friends, the strongest
   // first: those it remembers at FRIEND_STRENGTH or more, each with its row, name key and strength. A blob with none, and a town
-  // that wanders, have an empty list.
+  // that wanders, have an empty list. host is the row of the friend whose home the blob visits, and hostKey that blob's name key,
+  // from the tick it sets off until it starts home, which is while its activity is ACTIVITY_VISIT and it is not yet walking back;
+  // they are -1 and 0 otherwise.
   | {
       type: 'inspected';
       tick: number;
@@ -137,5 +141,7 @@ export type WorkerMessage =
       needs: number[];
       traits: number[];
       friends: Friend[];
+      host: number;
+      hostKey: number;
     }
   | EconomyMessage;

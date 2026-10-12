@@ -1,5 +1,6 @@
 import {
   ACTION_IDLE,
+  ACTIVITY_VISIT,
   FOCUS_PENDING,
   GENERIC,
   NEEDS,
@@ -70,6 +71,7 @@ const FIRST_VIEW_MINUTE = 420;
 const INSPECT_RADIUS_Q8 = TILE_PX * SUBPIXELS;
 const NO_EMPLOYER = -1;
 const NO_PARTNER = -1;
+const NO_HOST = -1;
 
 // The town an open message's map holds: its ground, the homes on it and the shops that give it streets. A site with no shops
 // wanders, as a stand-in town does.
@@ -99,7 +101,10 @@ interface Session {
 type SnapshotMessage = Extract<WorkerMessage, { type: 'snapshot' }>;
 type StatsMessage = Extract<WorkerMessage, { type: 'stats' }>;
 type InspectedMessage = Extract<WorkerMessage, { type: 'inspected' }>;
-type LifeReply = Pick<InspectedMessage, 'activity' | 'phase' | 'reason' | 'partner' | 'partnerKey' | 'needs' | 'traits' | 'friends'>;
+type LifeReply = Pick<
+  InspectedMessage,
+  'activity' | 'phase' | 'reason' | 'partner' | 'partnerKey' | 'needs' | 'traits' | 'friends' | 'host' | 'hostKey'
+>;
 
 // cpuSlowdown stands in for CDP's CPU throttling, which skips workers: the startup gate sets it (R5 load notes §2).
 export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: AppMessage): void } {
@@ -375,7 +380,18 @@ function noBlobReply(tick: number): InspectedMessage {
 
 // Nobody found, and a town that wanders, have no street life to report.
 function noLife(): LifeReply {
-  return { activity: NO_ACTIVITY, phase: 0, reason: 0, partner: NO_PARTNER, partnerKey: 0, needs: [], traits: [], friends: [] };
+  return {
+    activity: NO_ACTIVITY,
+    phase: 0,
+    reason: 0,
+    partner: NO_PARTNER,
+    partnerKey: 0,
+    needs: [],
+    traits: [],
+    friends: [],
+    host: NO_HOST,
+    hostKey: 0,
+  };
 }
 
 // The blob's friends for its card, the strongest first: each with its row, the name key its card words its name by, and its strength.
@@ -389,12 +405,19 @@ function friendsOf(world: World, agent: number): Friend[] {
   return friends;
 }
 
+// The friend whose home the blob is visiting: the life store holds it from the tick the visitor sets off until it starts home.
+function hostOf(world: World, agent: number): number {
+  const visiting = world.errands.activity[agent] === ACTIVITY_VISIT;
+  return visiting ? world.life.host[agent] - 1 : NO_HOST;
+}
+
 // What the errand and life stores say of a blob's day: its needs carried on to now, its chat partner while the snapshot shows the
-// bubble, so the card and the bubble agree, and its friends.
+// bubble, so the card and the bubble agree, its friends and the host of its visit.
 function lifeOf(world: World, tick: number, agent: number): LifeReply {
   if (world.globals[STREETS] !== 1) return noLife();
   const { agents, errands, life } = world;
   const partner = chattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
+  const host = hostOf(world, agent);
   const needs: number[] = [];
   for (let need = 0; need < NEEDS; need++) needs.push(levelAt(life, errands, agent, need, tick));
   return {
@@ -406,6 +429,8 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
     needs,
     traits: [life.sociable[agent], life.homebody[agent], life.restless[agent]],
     friends: friendsOf(world, agent),
+    host,
+    hostKey: host === NO_HOST ? 0 : agents.nameKey[host],
   };
 }
 

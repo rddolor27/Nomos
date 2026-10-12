@@ -1,6 +1,7 @@
 import {
   ACTION_WALK,
   ACTIVITY_PLAZA,
+  ACTIVITY_VISIT,
   ECONOMY_TICKS,
   FRIENDS,
   MAX_TOWNS,
@@ -61,7 +62,7 @@ const DAWN_TICK = 360;
 // One general shop selling every good, which gives a town on the small ground streets.
 const STREET_SHOPS = createShops([{ doorX: 32, doorY: 32, goods: 0xfe, stall: false }]);
 // What an answer says of the street life of nobody, or of a blob in a town that wanders.
-const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [] };
+const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
 
 function standInSite(map: ArrayBuffer): TownSite {
   return { ground: SMALL_GROUND, homes: createStandInTownHomes(SMALL_GROUND, map.byteLength) };
@@ -772,6 +773,29 @@ describe('the sim loop', () => {
       { row: 12, nameKey: agents.nameKey[12], strength: 200 },
       { row: 3, nameKey: agents.nameKey[3], strength: 90 },
     ]);
+  });
+
+  it('names the host of a visit while the visitor is on it, and none once it starts home or when it is on no visit', () => {
+    const page = fakePage({ streets: true });
+    const { agents, errands, life } = page.world();
+    const [agent, host] = [7, 12];
+    const hostOf = (): number[] => {
+      page.handle({ type: 'inspectAgent', agent });
+      const replies = page.ofType('inspected');
+      return [replies[replies.length - 1].host, replies[replies.length - 1].hostKey];
+    };
+
+    // The life store keeps the host as the row + 1, which it clears when the visitor starts home.
+    errands.activity[agent] = ACTIVITY_VISIT;
+    errands.phase[agent] = PHASE_GOING;
+    life.host[agent] = host + 1;
+    expect(hostOf()).toEqual([host, agents.nameKey[host]]);
+    life.host[agent] = 0;
+    expect(hostOf()).toEqual([-1, 0]);
+    // A host that was left in the store is not read once the blob is on another outing.
+    life.host[agent] = host + 1;
+    errands.activity[agent] = ACTIVITY_PLAZA;
+    expect(hostOf()).toEqual([-1, 0]);
   });
 
   it('names the chat partner while the snapshot shows the chat, and none before a chat or once it has ended', () => {
