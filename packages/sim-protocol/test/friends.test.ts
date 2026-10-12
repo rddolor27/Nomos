@@ -32,6 +32,7 @@ import {
   currentTick,
   decideLives,
   fadeFriends,
+  friendRowsOf,
   householdOf,
   levelAt,
   meet,
@@ -101,6 +102,20 @@ describe('the friends a blob remembers', () => {
     life.friendStrength[2] = 20;
     meet(life, 0, 8, CHAT_STRENGTH);
     expect([strengthOf(life, 0, 3), strengthOf(life, 0, 8), strengthOf(life, 0, 2)]).toEqual([0, CHAT_STRENGTH, 100]);
+  });
+
+  it("lists the strongest friends first, the lower slot at a tie, as many as the list holds, and none under a friend's 48", () => {
+    const life = lifeOf(10);
+    // Rows 1 to 5 in slots 0 to 4 at 100, 100, 200, 47 and 48, and the sixth slot free.
+    life.friendId.set([2, 3, 4, 5, 6, 0], 0);
+    life.friendStrength.set([100, 100, 200, 47, 48, 0], 0);
+    const three = new Int32Array(3);
+    expect(friendRowsOf(life, 0, three)).toBe(3);
+    expect(Array.from(three)).toEqual([3, 1, 2]);
+    const all = new Int32Array(8);
+    expect(friendRowsOf(life, 0, all)).toBe(4);
+    expect(Array.from(all.subarray(0, 4))).toEqual([3, 1, 2, 5]);
+    expect(friendRowsOf(life, 1, all)).toBe(0);
   });
 
   it('takes 4 off every slot each morning and frees a slot that reaches 0', () => {

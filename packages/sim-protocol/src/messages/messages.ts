@@ -11,6 +11,7 @@ export {
   ACTIVITY_PLAZA,
   ACTIVITY_SLEEP,
   ACTIVITY_STAY,
+  ACTIVITY_VISIT,
   ACTIVITY_WORK,
   MAX_LEVEL,
   PHASE_COMING,
@@ -77,6 +78,17 @@ export interface Purchase {
   firm: number;
 }
 
+// One of a blob's friends for its card (M3.2 Task 7): the friend's row, the name key to word its name by, and how close they are,
+// from FRIEND_STRENGTH (48) to 255.
+export interface Friend {
+  row: number;
+  nameKey: number;
+  strength: number;
+}
+
+// The most friends a card lists, the strongest first.
+export const FRIENDS_SHOWN = 3;
+
 export type WorkerMessage =
   | { type: 'ready'; agents: number }
   | { type: 'snapshot'; tick: number; count: number; buffer: ArrayBuffer }
@@ -95,12 +107,14 @@ export type WorkerMessage =
   // sold the blob today, from the errand store: the first food it bought and the first other good, in that order, and none
   // before it has bought any.
   //
-  // The last seven fields are the blob's life (M3.2 Task 6), read from the errand and life stores of a town with streets. activity
+  // The last eight fields are the blob's life (M3.2 Tasks 6 and 7), read from the errand and life stores of a town with streets. activity
   // is its ACTIVITY_* and phase its PHASE_* (where and how it is), reason what drove a free-time choice (0 for none, else the need
   // + 1), and needs the four levels from 0, met, to MAX_LEVEL, hunger, rest, fun and company, as of tick. partner is the row of the
   // blob it is chatting with, while the snapshot shows the chat, and partnerKey that blob's name key; they are -1 and 0 otherwise.
   // traits are sociable, homebody and restless, 0 to 255 each. A town that wanders has no street life, so there activity is
-  // NO_ACTIVITY, and needs and traits are empty.
+  // NO_ACTIVITY, and needs and traits are empty. friends (Task 7) are up to FRIENDS_SHOWN of the blob's friends, the strongest
+  // first: those it remembers at FRIEND_STRENGTH or more, each with its row, name key and strength. A blob with none, and a town
+  // that wanders, have an empty list.
   | {
       type: 'inspected';
       tick: number;
@@ -122,5 +136,6 @@ export type WorkerMessage =
       partnerKey: number;
       needs: number[];
       traits: number[];
+      friends: Friend[];
     }
   | EconomyMessage;

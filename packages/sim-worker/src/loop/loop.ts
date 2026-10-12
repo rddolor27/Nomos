@@ -13,12 +13,14 @@ import {
   checkpoint,
   currentTick,
   firstMemberOf,
+  friendRowsOf,
   householdOf,
   levelAt,
   minuteOf,
   nearestAgent,
   requestTown,
   step,
+  strengthOf,
   warmUp,
   type Ground,
   type Homes,
@@ -28,6 +30,7 @@ import {
   type World,
 } from '@nomos/sim-core';
 import {
+  FRIENDS_SHOWN,
   NO_ACTIVITY,
   TICK_MS,
   chattingAt,
@@ -40,6 +43,7 @@ import {
   writeSnapshot,
   type AppMessage,
   type EconomyMessage,
+  type Friend,
   type Purchase,
   type SnapshotPool,
   type Speed,
@@ -95,7 +99,7 @@ interface Session {
 type SnapshotMessage = Extract<WorkerMessage, { type: 'snapshot' }>;
 type StatsMessage = Extract<WorkerMessage, { type: 'stats' }>;
 type InspectedMessage = Extract<WorkerMessage, { type: 'inspected' }>;
-type LifeReply = Pick<InspectedMessage, 'activity' | 'phase' | 'reason' | 'partner' | 'partnerKey' | 'needs' | 'traits'>;
+type LifeReply = Pick<InspectedMessage, 'activity' | 'phase' | 'reason' | 'partner' | 'partnerKey' | 'needs' | 'traits' | 'friends'>;
 
 // cpuSlowdown stands in for CDP's CPU throttling, which skips workers: the startup gate sets it (R5 load notes §2).
 export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: AppMessage): void } {
@@ -371,11 +375,22 @@ function noBlobReply(tick: number): InspectedMessage {
 
 // Nobody found, and a town that wanders, have no street life to report.
 function noLife(): LifeReply {
-  return { activity: NO_ACTIVITY, phase: 0, reason: 0, partner: NO_PARTNER, partnerKey: 0, needs: [], traits: [] };
+  return { activity: NO_ACTIVITY, phase: 0, reason: 0, partner: NO_PARTNER, partnerKey: 0, needs: [], traits: [], friends: [] };
 }
 
-// What the errand and life stores say of a blob's day: its needs carried on to now, and its chat partner while the snapshot shows the
-// bubble, so the card and the bubble agree.
+// The blob's friends for its card, the strongest first: each with its row, the name key its card words its name by, and its strength.
+function friendsOf(world: World, agent: number): Friend[] {
+  const rows = new Int32Array(FRIENDS_SHOWN);
+  const count = friendRowsOf(world.life, agent, rows);
+  const friends: Friend[] = [];
+  for (let k = 0; k < count; k++) {
+    friends.push({ row: rows[k], nameKey: world.agents.nameKey[rows[k]], strength: strengthOf(world.life, agent, rows[k]) });
+  }
+  return friends;
+}
+
+// What the errand and life stores say of a blob's day: its needs carried on to now, its chat partner while the snapshot shows the
+// bubble, so the card and the bubble agree, and its friends.
 function lifeOf(world: World, tick: number, agent: number): LifeReply {
   if (world.globals[STREETS] !== 1) return noLife();
   const { agents, errands, life } = world;
@@ -390,6 +405,7 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
     partnerKey: partner === NO_PARTNER ? 0 : agents.nameKey[partner],
     needs,
     traits: [life.sociable[agent], life.homebody[agent], life.restless[agent]],
+    friends: friendsOf(world, agent),
   };
 }
 

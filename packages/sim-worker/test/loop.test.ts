@@ -2,6 +2,7 @@ import {
   ACTION_WALK,
   ACTIVITY_PLAZA,
   ECONOMY_TICKS,
+  FRIENDS,
   MAX_TOWNS,
   NEEDS,
   NEED_COMPANY,
@@ -60,7 +61,7 @@ const DAWN_TICK = 360;
 // One general shop selling every good, which gives a town on the small ground streets.
 const STREET_SHOPS = createShops([{ doorX: 32, doorY: 32, goods: 0xfe, stall: false }]);
 // What an answer says of the street life of nobody, or of a blob in a town that wanders.
-const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [] };
+const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [] };
 
 function standInSite(map: ArrayBuffer): TownSite {
   return { ground: SMALL_GROUND, homes: createStandInTownHomes(SMALL_GROUND, map.byteLength) };
@@ -751,6 +752,26 @@ describe('the sim loop', () => {
       needs: [1_200, 2_100, 27_400, 37_800],
       traits: [200, 30, 128],
     });
+  });
+
+  it("lists a street blob's three strongest friends, strongest first with their name keys, and leaves out those it only knows", () => {
+    const page = fakePage({ streets: true });
+    const { agents, life } = page.world();
+    const agent = 7;
+    const slots = agent * FRIENDS;
+    page.handle({ type: 'inspectAgent', agent });
+    expect(page.ofType('inspected')[0].friends).toEqual([]);
+
+    // Rows 12, 3, 20 and 25 are friends at 200, 90, 60 and 255, row 30 only an acquaintance at 40, and a slot is free. The ids are
+    // the rows + 1.
+    life.friendId.set([13, 4, 21, 26, 31, 0], slots);
+    life.friendStrength.set([200, 90, 60, 255, 40, 0], slots);
+    page.handle({ type: 'inspectAgent', agent });
+    expect(page.ofType('inspected')[1].friends).toEqual([
+      { row: 25, nameKey: agents.nameKey[25], strength: 255 },
+      { row: 12, nameKey: agents.nameKey[12], strength: 200 },
+      { row: 3, nameKey: agents.nameKey[3], strength: 90 },
+    ]);
   });
 
   it('names the chat partner while the snapshot shows the chat, and none before a chat or once it has ended', () => {
