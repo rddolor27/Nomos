@@ -10,7 +10,6 @@ import {
   STREETS,
   SUBPIXELS,
   SYSTEM_NAMES,
-  TILE_PX,
   checkpoint,
   currentTick,
   firstMemberOf,
@@ -67,8 +66,9 @@ const NIGHT_TO_MINUTE = 360;
 // the first screen would be an empty town, where 1,212 of Highcourt's 1,720 are out by 07:00. The run up to it is pacing only:
 // it moves no tick's state.
 const FIRST_VIEW_MINUTE = 420;
-// One tile.
-const INSPECT_RADIUS_Q8 = TILE_PX * SUBPIXELS;
+// A tile and a half, 24 px. A walker in an outer lane is drawn 8 px off the line the sim walks it down, and its body reaches 22.6 px
+// from the sim's point (measured over the blob's walk frames), so a click anywhere on it finds it. The nearest blob still wins.
+const INSPECT_RADIUS_Q8 = 24 * SUBPIXELS;
 const NO_EMPLOYER = -1;
 const NO_PARTNER = -1;
 const NO_HOST = -1;

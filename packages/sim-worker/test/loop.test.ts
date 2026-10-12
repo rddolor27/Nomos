@@ -12,6 +12,7 @@ import {
   PHASE_STAYING,
   PURCHASE_RING,
   STAT_WAGE_MEAN,
+  SUBPIXELS,
   TICKS_PER_DAY,
   createShops,
   createStandInTown,
@@ -608,7 +609,31 @@ describe('the sim loop', () => {
     expect(page.ofType('economy').map(({ day, days }) => [day, days])).toEqual([[2, 1]]);
   });
 
-  it('answers inspect with the nearest blob within a tile', () => {
+  it('finds a blob out to 24 px from a click and none past it, and the nearer of two in reach wins', () => {
+    const page = fakePage();
+    const { agents } = page.world();
+    // Far from every blob of the town, so only the three placed here are within reach.
+    const click = { x: -5_000, y: -5_000 };
+    const place = (agent: number, dx: number, dy: number): void => {
+      agents.x[agent] = (click.x + dx) * SUBPIXELS;
+      agents.y[agent] = (click.y + dy) * SUBPIXELS;
+    };
+    const found = (): number => {
+      page.handle({ type: 'inspect', ...click });
+      const replies = page.ofType('inspected');
+      return replies[replies.length - 1].agent;
+    };
+    const [outside, edge, nearer] = [3, 5, 8];
+
+    place(outside, 0, 25);
+    expect(found()).toBe(-1);
+    place(edge, 24, 0);
+    expect(found()).toBe(edge);
+    place(nearer, -14, 14);
+    expect(found()).toBe(nearer);
+  });
+
+  it('answers inspect with the nearest blob within the click radius', () => {
     const page = fakePage();
     const { agents, cash } = page.world();
     // A blob past the first, holding a balance no other wallet holds, so an answer from the wrong row or wallet shows.

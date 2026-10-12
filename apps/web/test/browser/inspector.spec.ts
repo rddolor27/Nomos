@@ -20,7 +20,8 @@ import { WEB } from './web.ts';
 test.use({ baseURL: WEB });
 
 const TOWN = '/?seed=42&tier=phone';
-const TILE_Q8 = TILE_PX * SUBPIXELS;
+// The worker's click radius, 24 world px, in Q8: a tile and a half.
+const INSPECT_RADIUS_Q8 = 24 * SUBPIXELS;
 const NO_BLOB = 'No blob here';
 const PHONE = { width: 390, height: 844 };
 // Keeps a click off the view's edges and the HUD laid over its top.
@@ -146,7 +147,7 @@ function cardOf(agent: number): Card {
 function agentAt(view: View, deviceX: number, deviceY: number): number {
   const x = view.camera.x + deviceX / view.camera.zoom;
   const y = view.camera.y + deviceY / view.camera.zoom;
-  return nearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), TILE_Q8);
+  return nearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8);
 }
 
 // What the worker answers for a device pixel. null is no blob.
@@ -160,7 +161,7 @@ function inView(view: View, clientX: number, clientY: number): boolean {
   return xInside && clientY >= view.hudBottom + MARGIN_CSS_PX && clientY <= view.height - MARGIN_CSS_PX;
 }
 
-// The first client pixel, on a grid a tile apart, clear of the HUD and the view's edges with no blob within a tile of it.
+// The first client pixel, on a grid a tile apart, clear of the HUD and the view's edges with no blob within the click radius of it.
 // Highcourt fills the view, so such a spot lies over a house or water, not off the town.
 function emptyPoint(view: View): [number, number] {
   for (let clientY = Math.ceil(view.hudBottom) + MARGIN_CSS_PX; clientY <= view.height - MARGIN_CSS_PX; clientY += TILE_PX) {
@@ -168,7 +169,7 @@ function emptyPoint(view: View): [number, number] {
       if (answerAt(view, clientX * view.dpr, clientY * view.dpr) === null) return [clientX, clientY];
     }
   }
-  throw new Error('a blob lies within a tile of every spot in view');
+  throw new Error('a blob lies within the click radius of every spot in view');
 }
 
 // The whole client pixel nearest the first blob drawn clear of the HUD and the view's edges, and past the first `skip` such
@@ -436,7 +437,7 @@ test('fills the card again for another blob, in the one dialog', async ({ page }
   await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
-test('says so when no blob is within a tile, and leaves an open card as it was', async ({ page }) => {
+test('says so when no blob is within the click radius, and leaves an open card as it was', async ({ page }) => {
   await openPaused(page);
   const [emptyX, emptyY] = emptyPoint(await viewOf(page));
   await page.mouse.click(emptyX, emptyY);
