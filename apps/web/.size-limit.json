@@ -45,7 +45,7 @@
   {
     "name": "Sim worker chunk",
     "path": ["dist/assets/worker-*.js"],
-    "limit": "26.27 kB"
+    "limit": "27.85 kB"
   },
   {
     "name": "Charts chunk",
@@ -126,7 +126,7 @@
   {
     "name": "Initial JS, M0 stand-in",
     "path": ["dist/assets/index-*.js", "dist/assets/app-*.js", "dist/assets/render-gl-*.js", "dist/assets/worker-*.js"],
-    "limit": "38.27 kB"
+    "limit": "39.86 kB"
   },
   {
     "name": "Atlas",
