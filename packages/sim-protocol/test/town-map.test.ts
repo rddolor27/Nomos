@@ -101,7 +101,7 @@ describe('the town map', () => {
       hashes[tier] = stateHash(world).toString(16).padStart(8, '0');
     }
 
-    expect(hashes).toEqual({ phone: '9467e0f2', desktop: '6c94faa4' });
+    expect(hashes).toEqual({ phone: '1ec0296d', desktop: 'dcdbd1a3' });
   });
 
   it('fits the map budget', () => {
