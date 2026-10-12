@@ -16,6 +16,7 @@ import {
   startOuting,
   stayIn,
 } from './activities.ts';
+import { NO_FRIEND } from './friends.ts';
 import { reliefOf } from './needs.ts';
 import { NEEDS, REASON_NONE, type Life } from './store.ts';
 import {
@@ -34,31 +35,37 @@ import {
   MODE_GREEN,
   MODE_HOME,
   MODE_PLAZA,
+  MODE_VISIT,
   OPTION_COLS,
   OPTION_WEIGHTS,
 } from './table.ts';
 import { TRAIT_MEAN } from './traits.ts';
+import { MIN_VISIT_TICKS, pickVisitee, startVisit } from './visits.ts';
 
 // The life system (M3.2 Ruling 2): each tick it chooses for the blobs walkStreets found free, in the order it listed them, which is
 // blob order. A blob chooses only when its end tick comes, so a day holds a handful of choices a blob and a tick holds a few.
 //
-// The options are the four ways to spend free time, in the order of the rows of table.ts: staying in, the doorstep, the plaza and
-// the nearest green. An option's score is a Q16 product of four ramps, and a zero vetoes it:
+// The options are the five ways to spend free time, in the order of the rows of table.ts: staying in, the doorstep, the plaza, the
+// nearest green and a visit to a friend, whom a keyed draw weighted by strength picks from the friends at home (life/visits.ts).
+// An option's score is a Q16 product of four ramps, and a zero vetoes it:
 //   - the drive: the relief the option brings, which is what its mode takes off each need a tick times how urgent the blob finds
 //     that need, urgency being the square of the level, so a need counts for little until it is high;
 //   - the attitude: the option's liking, moved by the blob's three traits;
 //   - the way: how much the walk puts it off, and nothing at all when it cannot be walked out, stood in and walked home by LIFE_END;
-//   - the crowd: how many are at the site already, more being livelier, up to a cap.
+//   - the crowd: how many are at the site already, more being livelier, up to a cap. A visit has none.
 // The pick is a keyed draw weighted by score among the three best. Everything is integer: no Math beyond abs, min and max.
-const OPTIONS = 4;
+const OPTIONS = 5;
 const OPTION_DOORSTEP = 1;
 const OPTION_PLAZA = 2;
 const OPTION_GREEN = 3;
+const OPTION_VISIT = 4;
 const TOP = 3;
 const MAX_Q16 = 65_535;
+// The target of an option that goes somewhere: a site for the plaza and the green, the friend's row for a visit. Staying in and the
+// doorstep have none, which is no way to walk, and an outing or visit with none is vetoed.
 const NO_OPTION_SITE = -1;
 // The mode each option puts a blob in while it lasts, whose rates are the relief it brings.
-const OPTION_MODE = Uint8Array.of(MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN);
+const OPTION_MODE = Uint8Array.of(MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN, MODE_VISIT);
 
 // Ticks to walk one tile along an axis. The Manhattan way in ticks puts a blob off a far site, and 4 ticks a tile along the longer
 // axis alone is the fewest a walk can take, since a diagonal step covers a tile of each axis in 5.66 ticks.
@@ -103,16 +110,21 @@ function attitudeOf(life: Life, blob: number, row: number): number {
 
 function crowdOf(life: Life, option: number, row: number): number {
   const site = siteOf[option];
-  if (site === NO_OPTION_SITE) return MAX_Q16;
+  if (site === NO_OPTION_SITE || option === OPTION_VISIT) return MAX_Q16;
   return Math.min(MAX_Q16, OPTION_WEIGHTS[row + COL_CROWD_BASE] + Math.min(life.crowd[site], CROWD_CAP) * OPTION_WEIGHTS[row + COL_CROWD_STEP]);
 }
 
-// How little the way puts the blob off, 0 when the site is none or cannot be had in the time left. The lowest way is the Chebyshev
+// The least ticks an option's stay may take: a visit lasts longer than a stay does.
+function leastStayOf(option: number): number {
+  return option === OPTION_VISIT ? MIN_VISIT_TICKS : MIN_STAY_TICKS;
+}
+
+// How little the way puts the blob off, 0 when the target is none or cannot be had in the time left. The lowest way is the Chebyshev
 // distance in ticks, the fewest a walk with diagonals can take.
 function wayLeftOf(option: number, row: number, left: number): number {
   const site = siteOf[option];
   if (site === NO_OPTION_SITE) return option >= OPTION_PLAZA ? 0 : MAX_Q16;
-  if (1 + 2 * lowestOf[option] + MIN_STAY_TICKS > left) return 0;
+  if (1 + 2 * lowestOf[option] + leastStayOf(option) > left) return 0;
   return Math.max(0, MAX_Q16 - wayOf[option] * OPTION_WEIGHTS[row + COL_SLOPE]);
 }
 
@@ -145,6 +157,21 @@ function findSites(world: World, sites: number, fromX: number, fromY: number): v
     if (kind[site] === SITE_PLAZA) considerSite(world, site, OPTION_PLAZA, fromX, fromY);
     else if (kind[site] === SITE_GREEN) considerSite(world, site, OPTION_GREEN, fromX, fromY);
   }
+}
+
+// Draws the friend the blob may visit and records it, with the Manhattan way to its door, as the visit's target: no friend at home
+// leaves the visit with none, and so vetoed. Whether a leg to the door exists is for startVisit to find, as for an outing.
+function findFriend(world: World, blob: number, tick: number, fromX: number, fromY: number): void {
+  siteOf[OPTION_VISIT] = NO_OPTION_SITE;
+  const friend = pickVisitee(world, blob, tick);
+  if (friend === NO_FRIEND) return;
+  const door = world.errands.homeCell[friend];
+  const doorX = door % world.ground.width;
+  const dx = Math.abs(doorX - fromX);
+  const dy = Math.abs((door - doorX) / world.ground.width - fromY);
+  siteOf[OPTION_VISIT] = friend;
+  wayOf[OPTION_VISIT] = TILE_TICKS * (dx + dy);
+  lowestOf[OPTION_VISIT] = TILE_TICKS * Math.max(dx, dy);
 }
 
 // Keeps the best TOP options by score, the lower option winning a tie, so the order of a pick never depends on anything but the scores.
@@ -189,10 +216,12 @@ function reasonOf(option: number): number {
   return reason;
 }
 
-// Whether the blob is on its way to the site of an outing option. An outing with no way passes the turn: the blob stays in.
+// Whether the blob is on its way to the site of an outing option or to a friend's home. An outing or a visit with no way passes the
+// turn: the blob stays in.
 function setOffFor(world: World, blob: number, tick: number, option: number, sites: number): boolean {
   if (option === OPTION_PLAZA) return startOuting(world, blob, tick, siteOf[option], ACTIVITY_PLAZA, sites);
   if (option === OPTION_GREEN) return startOuting(world, blob, tick, siteOf[option], ACTIVITY_GREEN, sites);
+  if (option === OPTION_VISIT) return startVisit(world, blob, tick, siteOf[option], sites);
   return false;
 }
 
@@ -215,16 +244,23 @@ function decide(world: World, blob: number, tick: number): void {
   }
   const { agents, errands, life } = world;
   const sites = sitesOf(errands);
-  findSites(world, sites, tileOf(agents.x[blob]), tileOf(agents.y[blob]));
+  const fromX = tileOf(agents.x[blob]);
+  const fromY = tileOf(agents.y[blob]);
+  findSites(world, sites, fromX, fromY);
+  findFriend(world, blob, tick, fromX, fromY);
   urgenciesOf(life, blob);
   for (let option = 0; option < OPTIONS; option++) score[option] = scoreOption(life, blob, option, left);
   rankOptions();
   begin(world, blob, tick, pickOption(world, blob, tick), sites, left);
 }
 
+// A due blob's end tick is this tick, so one with a later end is a host, whom a guest that arrived in this tick's walk kept in.
 export function decideLives(world: World): void {
-  const { life } = world;
+  const { errands, life } = world;
   const tick = world.globals[TICK];
   const due = life.dueCount[0];
-  for (let d = 0; d < due; d++) decide(world, life.due[d], tick);
+  for (let d = 0; d < due; d++) {
+    const blob = life.due[d];
+    if (errands.endTick[blob] === tick) decide(world, blob, tick);
+  }
 }

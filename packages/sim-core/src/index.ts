@@ -67,5 +67,6 @@ export * from './life/table.ts';
 export * from './life/needs.ts';
 export * from './life/seats.ts';
 export * from './life/friends.ts';
+export * from './life/visits.ts';
 export * from './life/activities.ts';
 export * from './life/choose.ts';

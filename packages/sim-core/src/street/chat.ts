@@ -8,7 +8,7 @@ import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, dayOf, minuteOf } from '../time/calendar.ts';
 import { tileOf, walkableAt } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
-import { ACTIVITY_DOORSTEP, PHASE_COMING, PHASE_STAYING, type Errands } from './errands.ts';
+import { ACTIVITY_DOORSTEP, ACTIVITY_VISIT, PHASE_COMING, PHASE_STAYING, type Errands } from './errands.ts';
 import { halt, pathTicks, runCount } from './motion.ts';
 import { RUN_BYTES } from './runs.ts';
 import { NIGHT_MINUTE, OPENING_MINUTE } from './timetable.ts';
@@ -41,9 +41,11 @@ const CHAT_SPAN = CHAT_MAX_TICKS - CHAT_MIN_TICKS + 1;
 const DRAW_CHAT = 6;
 
 // Out of doors and free: on its doorstep or in a site, or walking out to one or home from one. Work, shopping and meals are not
-// free time, so a blob on one of those errands never stops for a chat.
+// free time, so a blob on one of those errands never stops for a chat, and a visitor, on its way to a friend's door, is bound
+// for it as a worker is for its post.
 function isFreeOut(errands: Errands, blob: number): boolean {
-  return errands.phase[blob] >= PHASE_STAYING && errands.activity[blob] >= ACTIVITY_DOORSTEP;
+  const activity = errands.activity[blob];
+  return errands.phase[blob] >= PHASE_STAYING && activity >= ACTIVITY_DOORSTEP && activity !== ACTIVITY_VISIT;
 }
 
 function isLonely(world: World, blob: number, tick: number): boolean {

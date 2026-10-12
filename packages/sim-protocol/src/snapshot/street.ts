@@ -2,6 +2,7 @@ import {
   ACTION_SIT,
   ACTION_TALK,
   ACTIVITY_PLAZA,
+  ACTIVITY_VISIT,
   PHASE_BUYING,
   PHASE_COMING,
   PHASE_EATING,
@@ -17,7 +18,7 @@ import {
   type World,
 } from '@nomos/sim-core';
 import { SNAPSHOT_BYTES } from '../messages/messages.ts';
-import { EMOTE_BALL, EMOTE_COIN, EMOTE_HEART, EMOTE_MUSIC, EMOTE_SPEECH, packVisual } from './visual.ts';
+import { EMOTE_BALL, EMOTE_COIN, EMOTE_HEART, EMOTE_MUSIC, EMOTE_QUESTION, EMOTE_SPEECH, packVisual } from './visual.ts';
 
 // What a blob shows of its errand (M2.7) and of its free time (M3.2): the street's bits of its visual word, read from the errand and
 // life stores in one pass over the town. A town without streets never writes the stores, whose zeroes read as asleep and so as
@@ -34,6 +35,8 @@ const COIN_WORD = packVisual(0, 0, EMOTE_COIN, 0, 0, 0);
 const SIT_WORD = packVisual(0, ACTION_SIT, 0, 0, 0, 0);
 const TALK_WORD = packVisual(0, ACTION_TALK, EMOTE_SPEECH, 0, 0, 0);
 const SIT_TALK_WORD = packVisual(0, ACTION_SIT, EMOTE_SPEECH, 0, 0, 0);
+// A visitor at the door of an empty house stands under the question, its own idle action and the facing the sim gave it.
+const QUESTION_WORD = packVisual(0, 0, EMOTE_QUESTION, 0, 0, 0);
 
 // An outing's sign over a blob sitting in its site, by the kind of site: the ball at the plaza, music on a green and a heart by water.
 const SIGN_WORDS = new Uint32Array(SITE_WATER + 1).fill(SIT_WORD);
@@ -45,6 +48,7 @@ const SIGN_SHIFT = 5;
 const SIGN_STAGGER_MASK = 3;
 
 function sittingWord(errands: Errands, blob: number, tick: number): number {
+  if (errands.activity[blob] === ACTIVITY_VISIT) return QUESTION_WORD;
   if (errands.activity[blob] < ACTIVITY_PLAZA || ((tick >>> SIGN_SHIFT) + blob) & SIGN_STAGGER_MASK) return SIT_WORD;
   return SIGN_WORDS[errands.siteKind[errands.shop[blob]]];
 }

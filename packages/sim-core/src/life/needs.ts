@@ -1,4 +1,4 @@
-import { FIRST_WALKING, PHASE_LEAVING, type Errands } from '../street/errands.ts';
+import { ACTIVITY_VISIT, FIRST_WALKING, PHASE_LEAVING, PHASE_STAYING, type Errands } from '../street/errands.ts';
 import { NEEDS, NEED_HUNGER, type Life } from './store.ts';
 import {
   MEAL_RELIEF,
@@ -9,6 +9,7 @@ import {
   MODE_HOME,
   MODE_PLAZA,
   MODE_TRAVEL,
+  MODE_VISIT,
   NEED_RATES,
 } from './table.ts';
 
@@ -18,11 +19,18 @@ import {
 export const MAX_LEVEL = 65_535;
 
 // By activity: the mode of a blob standing still or waiting, then of one on its way (LEAVING, GOING and COMING).
-const STILL_MODE = Uint8Array.of(MODE_BED, MODE_BUSY, MODE_BUSY, MODE_BUSY, MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN);
-const MOVING_MODE = Uint8Array.of(MODE_BED, MODE_BUSY, MODE_BUSY, MODE_BUSY, MODE_HOME, MODE_DOORSTEP, MODE_TRAVEL, MODE_TRAVEL);
+const STILL_MODE = Uint8Array.of(
+  MODE_BED, MODE_BUSY, MODE_BUSY, MODE_BUSY, MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN, MODE_VISIT,
+);
+const MOVING_MODE = Uint8Array.of(
+  MODE_BED, MODE_BUSY, MODE_BUSY, MODE_BUSY, MODE_HOME, MODE_DOORSTEP, MODE_TRAVEL, MODE_TRAVEL, MODE_TRAVEL,
+);
 
+// A visitor stands in two ways: indoors with its friend, which is the visit, and at the door of an empty house, which is only a
+// moment of waiting and eases nothing.
 export function modeOf(phase: number, activity: number): number {
-  return phase === PHASE_LEAVING || phase >= FIRST_WALKING ? MOVING_MODE[activity] : STILL_MODE[activity];
+  if (phase === PHASE_LEAVING || phase >= FIRST_WALKING) return MOVING_MODE[activity];
+  return phase === PHASE_STAYING && activity === ACTIVITY_VISIT ? MODE_TRAVEL : STILL_MODE[activity];
 }
 
 // What a mode takes off a need each tick: the rate when it is a relief, else nothing. The life system's drive for an outing is

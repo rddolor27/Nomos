@@ -4,6 +4,7 @@ import { FADE_PER_DAY, NEWCOMER_BELOW, STRENGTH_MAX } from './table.ts';
 // What a blob remembers of the blobs it has met (M3.2 Ruling 4): FRIENDS slots a blob, each the other blob + 1 and a strength, in the
 // life store. A meeting adds to the strength on both sides, a morning takes a little off every slot, and a slot at FRIEND_STRENGTH
 // or more is a friend. Only a blob's own card shows its friends: no rule reads a look, a culture or a wallet to pick one.
+export const NO_FRIEND = -1;
 const NO_SLOT = -1;
 
 function slotOf(life: Life, blob: number, other: number): number {

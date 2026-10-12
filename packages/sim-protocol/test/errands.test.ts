@@ -7,6 +7,7 @@ import {
   ACTIVITY_PLAZA,
   ACTIVITY_SLEEP,
   ACTIVITY_STAY,
+  ACTIVITY_VISIT,
   ACTIVITY_WORK,
   FIRST_WALKING,
   PHASE_ASLEEP,
@@ -122,10 +123,11 @@ function peopleOf(world: World, home: number): number[] {
   return people;
 }
 
-// The activities each phase can have: the phase says where and how a blob is, and the activity why.
-const OUTINGS = [ACTIVITY_PLAZA, ACTIVITY_GREEN];
+// The activities each phase can have: the phase says where and how a blob is, and the activity why. A visit is indoors with the
+// friend (asleep), at the door of an empty house (staying), or on the way there and back.
+const OUTINGS = [ACTIVITY_PLAZA, ACTIVITY_GREEN, ACTIVITY_VISIT];
 const WHY: Readonly<Record<number, readonly number[]>> = {
-  [PHASE_ASLEEP]: [ACTIVITY_SLEEP, ACTIVITY_STAY],
+  [PHASE_ASLEEP]: [ACTIVITY_SLEEP, ACTIVITY_STAY, ACTIVITY_VISIT],
   [PHASE_LEAVING]: [ACTIVITY_WORK, ACTIVITY_FETCH, ...OUTINGS],
   [PHASE_WORKING]: [ACTIVITY_WORK],
   [PHASE_KEEPING]: [ACTIVITY_WORK],
@@ -257,7 +259,7 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     expect(stops[4].activity).not.toBe(ACTIVITY_WORK);
   });
 
-  it("keeps every blob's activity and good in step with its phase through a day, and shows all eight activities", () => {
+  it("keeps every blob's activity and good in step with its phase through a day, and shows all nine activities", () => {
     const world = highcourt();
     const seen = new Set<number>();
     let stray = 0;
@@ -277,6 +279,7 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
       ACTIVITY_DOORSTEP,
       ACTIVITY_PLAZA,
       ACTIVITY_GREEN,
+      ACTIVITY_VISIT,
     ]);
   });
 

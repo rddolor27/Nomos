@@ -3,6 +3,7 @@ import { isFood } from '../goods/goods.ts';
 import { endStay, parkFree, startStaying } from '../life/activities.ts';
 import { fadeFriends } from '../life/friends.ts';
 import { mealEaten, settleNeeds } from '../life/needs.ts';
+import { endVisit, startVisiting } from '../life/visits.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { STREET_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, dayOf, isRestDay } from '../time/calendar.ts';
@@ -12,6 +13,7 @@ import {
   ACTIVITY_EAT,
   ACTIVITY_FETCH,
   ACTIVITY_SLEEP,
+  ACTIVITY_VISIT,
   ACTIVITY_WORK,
   PHASE_ASLEEP,
   PHASE_BUYING,
@@ -247,27 +249,32 @@ function arriveHome(world: World, i: number, tick: number): void {
   else parkFree(world, i, tick);
 }
 
-// The last run is done: the blob is at the door it walked to, in the site it walked to, or at home.
+// The last run is done: the blob is at the door it walked to, in the site it walked to, at a friend's door, or at home.
 export function arrive(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const activity = errands.activity[i];
   if (errands.phase[i] === PHASE_COMING) arriveHome(world, i, tick);
   else if (activity === ACTIVITY_WORK) startWork(world, i, tick);
   else if (activity === ACTIVITY_FETCH) startBuying(world, i, tick);
+  else if (activity === ACTIVITY_VISIT) startVisiting(world, i, tick);
   else startStaying(world, i, tick);
 }
 
 // A blob whose phase has run out, at `tick`. Asleep at night means planning the day, and asleep by day means a stay indoors is
-// over and the blob is free again.
+// over and the blob is free again. A visitor, indoors with its friend or at the door of an empty house, starts home.
 export function wake(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const phase = errands.phase[i];
+  const visiting = errands.activity[i] === ACTIVITY_VISIT;
   if (phase === PHASE_ASLEEP) {
     if (errands.activity[i] === ACTIVITY_SLEEP) planDay(world, i, tick);
+    else if (visiting) endVisit(world, i, tick);
     else parkFree(world, i, tick);
   } else if (phase === PHASE_LEAVING) depart(world, i, tick);
-  else if (phase === PHASE_STAYING) endStay(world, i, tick);
-  else if (phase <= PHASE_BUYING) startHome(world, i, tick);
+  else if (phase === PHASE_STAYING) {
+    if (visiting) endVisit(world, i, tick);
+    else endStay(world, i, tick);
+  } else if (phase <= PHASE_BUYING) startHome(world, i, tick);
   else {
     errands.good[i] = 0;
     afterFood(world, i, tick);

@@ -67,7 +67,9 @@ export interface Life {
   // slot, and how close they are, from 1 to 255. A free slot holds a strength of 0.
   readonly friendId: Int32Array;
   readonly friendStrength: Uint8Array;
-  // The hash's region, needs to the friends.
+  // The blob + 1 whose home the blob is visiting (life/visits.ts), from the tick it sets out until it starts home, or 0.
+  readonly host: Int32Array;
+  // The hash's region, needs to the host.
   readonly byteOffset: number;
   readonly byteLength: number;
   // The ground each site covers in tiles, written when the streets open and outside the hash: the spots blobs stand on.
@@ -101,6 +103,7 @@ export function createLife(arena: Arena, agents: number): Life {
   const holds = take(arena, Uint8Array, MAX_FIELD_CELLS, false);
   const friendId = take(arena, Int32Array, agents * FRIENDS, false);
   const friendStrength = take(arena, Uint8Array, agents * FRIENDS, false);
+  const host = take(arena, Int32Array, agents, false);
   const hashed = arena.top - needs.byteOffset;
   const areaX = take(arena, Int32Array, MAX_SITES, false);
   const areaY = take(arena, Int32Array, MAX_SITES, false);
@@ -126,6 +129,7 @@ export function createLife(arena: Arena, agents: number): Life {
     holds,
     friendId,
     friendStrength,
+    host,
     byteOffset: needs.byteOffset,
     byteLength: hashed,
     areaX,

@@ -10,9 +10,10 @@ export const PURPOSE_FOOD = 1;
 export const PURPOSE_GOODS = 2;
 
 // Why a blob does what it does (M3.2 Ruling 3), where the phase says where and how it is. SLEEP is the night, or waiting for the
-// day to plan. A fetch is the trip to a premises for what the blob bought, there and home. The last four are free time, which the
-// life system hands out (life/choose.ts): STAY at home indoors, the DOORSTEP on its own door tile, and an outing to the PLAZA or to
-// a GREEN, there and home.
+// day to plan. A fetch is the trip to a premises for what the blob bought, there and home. The last five are free time, which the
+// life system hands out (life/choose.ts): STAY at home indoors, the DOORSTEP on its own door tile, an outing to the PLAZA or to a
+// GREEN, there and home, and a VISIT to a friend's home: walking there, indoors with the friend (PHASE_ASLEEP), or at the door of
+// an empty house (PHASE_STAYING), and home again.
 export const ACTIVITY_SLEEP = 0;
 export const ACTIVITY_WORK = 1;
 export const ACTIVITY_FETCH = 2;
@@ -21,6 +22,7 @@ export const ACTIVITY_STAY = 4;
 export const ACTIVITY_DOORSTEP = 5;
 export const ACTIVITY_PLAZA = 6;
 export const ACTIVITY_GREEN = 7;
+export const ACTIVITY_VISIT = 8;
 
 // Where and how a blob is in its day. A blob is indoors at home in ASLEEP, and in LEAVING until the tick it sets out, with its
 // trip's runs already in its row. It stands still until endTick at a post (WORKING indoors at the premises, KEEPING behind a

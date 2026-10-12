@@ -10,11 +10,14 @@ export const MODE_DOORSTEP = 3;
 export const MODE_PLAZA = 4;
 export const MODE_GREEN = 5;
 export const MODE_TRAVEL = 6;
+export const MODE_VISIT = 7;
 
 // What each mode does to each need every tick, in units of a level of 0 to 65,535, for hunger, rest, fun and company. A positive
 // rate raises a need and a negative one relieves it. Work and errands are the busy mode: they wear down rest and use up fun and
 // company. A night in bed rests, and leisure relieves fun and company, most at the plaza. A walk out for leisure wears little.
 // Hunger is kept simple until Task 8 ties it to the day's portions: it rises awake, and the household's meals ease it in bed.
+// A visit indoors with a friend eases company most, and its host, who is at home, is eased by the same amounts in one lump
+// (life/visits.ts), so that both come away eased alike.
 export const NEED_RATES = Int16Array.of(
   //  hunger  rest   fun  company
   -40, -130, -45, -45, // bed
@@ -24,6 +27,7 @@ export const NEED_RATES = Int16Array.of(
   20, 10, -260, -220, // the plaza
   20, -40, -260, -100, // a green
   20, 30, 15, 10, // on the way to or from leisure
+  20, -30, -60, -250, // indoors on a visit
 );
 
 // A meal on the doorstep relieves hunger in one lump, a third of a waking day's rise at the awake rate (Ruling 1). Task 8 ties
@@ -50,6 +54,7 @@ export const OPTION_WEIGHTS = Int32Array.of(
   0, 36_000, 8_000, 12_000, -4_000, 0, 65_535, 0, // the doorstep
   0, 44_000, 30_000, -22_000, 10_000, 60, 44_000, 700, // the plaza
   0, 38_000, 0, -14_000, 22_000, 80, 50_000, 300, // a green
+  0, 40_000, 26_000, -12_000, 4_000, 60, 65_535, 0, // a visit
 );
 
 // Relief is units a tick times an urgency in Q16, and this scales the plaza's 480 a tick of fun and company at full urgency to most
@@ -76,3 +81,5 @@ export const CHAT_STRENGTH = 32;
 export const FADE_PER_DAY = 4;
 export const NEWCOMER_BELOW = 32;
 export const FRIEND_STRENGTH = 48;
+// A visit at home is one more meeting, as a chat is.
+export const VISIT_STRENGTH = 32;

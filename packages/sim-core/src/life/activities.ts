@@ -210,3 +210,13 @@ export function endStay(world: World, blob: number, tick: number): void {
   startRun(world, blob, tick, runCount(errands.runs, blob * RUN_BYTES) - 1, true);
   errands.phase[blob] = PHASE_COMING;
 }
+
+// A blob on its doorstep goes in with a guest: it gives up its seat, steps back to its door and is indoors at home, staying in. Its
+// end tick stays as it was, for the visit to move on (life/visits.ts).
+export function goIndoors(world: World, blob: number): void {
+  const { errands, life } = world;
+  giveUpSeat(life, blob);
+  centreInCell(world, blob, errands.homeCell[blob]);
+  errands.phase[blob] = PHASE_ASLEEP;
+  errands.activity[blob] = ACTIVITY_STAY;
+}
