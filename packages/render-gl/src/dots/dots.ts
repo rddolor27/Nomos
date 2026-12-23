@@ -24,7 +24,7 @@ export function roleOfJob(job: number): Role {
   return 'citizen';
 }
 
-// GLSL's mix(prev, cur, alpha), or cur after a jump; exact at alpha 0 and 1, where the frames are compared.
+// GLSL's mix, or cur after a jump; exact at alpha 0 and 1, where frames are compared.
 export function easePosition(prev: number, cur: number, alpha: number, jump: boolean): number {
   return jump ? cur : prev * (1 - alpha) + cur * alpha;
 }
@@ -51,7 +51,7 @@ function isTouchingFill(mask: Uint8Array, side: number, x: number, y: number): b
   return false;
 }
 
-// (fill + 2)^2 cells, row-major, with a one-cell ring for the edge around the fill.
+// (fill + 2)^2 cells, row-major: the fill inside a one-cell ring for the edge.
 export function buildDotMask(shape: Shape, fill: number): Uint8Array {
   const side = fill + 2;
   const half = (fill - 1) / 2;
