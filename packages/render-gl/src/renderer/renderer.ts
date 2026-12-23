@@ -21,14 +21,13 @@ interface RendererState {
   dpr: number;
   skin: Skin;
   lod: 'auto' | 'fixed';
-  // pickAutoSkin's own last answer. Until the town is lent the drawn skin stays dots, so feeding that back instead would
-  // lose the hysteresis.
+  // pickAutoSkin's own last answer: feeding back the drawn skin, dots until a town is lent, would lose the hysteresis.
   level: 'dots' | 'town';
   drawnSkin: Skin;
   town: TownPainter | null;
 }
 
-// Room doubles, so births regrow the copies and buffers only now and then.
+// Doubling, so births regrow the buffers only now and then.
 function grow(retained: Retained, agents: number): void {
   const bytes = Math.max(agents, (retained.copies[0].length / SNAPSHOT_BYTES) * 2) * SNAPSHOT_BYTES;
   retained.copies = retained.copies.map((old) => {
@@ -61,7 +60,7 @@ function openCanvas2d(canvas: HTMLCanvasElement, retained: Retained): Painter {
   return painter;
 }
 
-// The agent count times the share of the map in view: an estimate that needs no pass over the agents.
+// An estimate that needs no pass over the agents.
 function countAgentsInView(state: RendererState, camera: Camera): number {
   const { map, count } = state.retained;
   if (!map) return count;
@@ -76,8 +75,7 @@ function pickSkinToDraw(state: RendererState, camera: Camera): Skin {
   return skin === 'town' && !state.town ? 'dots' : skin;
 }
 
-// A canvas that held a WebGL context never gives a 2D one, so the fallback draws on a shallow clone: every attribute,
-// id, class, ARIA and size included, but no context.
+// A canvas that held a WebGL context never gives a 2D one, so the fallback draws on a shallow clone.
 function replaceCanvas(old: HTMLCanvasElement): HTMLCanvasElement {
   const next = old.cloneNode(false) as HTMLCanvasElement;
   old.replaceWith(next);
@@ -198,7 +196,7 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
       const painter = state.painter;
       if (!painter || state.lost || state.canvas.width === 0 || state.canvas.height === 0) return;
       state.drawnSkin = pickSkinToDraw(state, camera);
-      // A lent town draws for the town skin, and steps aside, hiding its canvas, for any other.
+      // A lent town draws for the town skin, and hides its canvas for any other.
       state.drawn = state.town?.draw(camera, alpha, state) ?? painter.draw(camera, alpha);
     },
     setSkin(skin) {
