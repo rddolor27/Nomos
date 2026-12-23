@@ -7,7 +7,7 @@ import { chooseTier, detectDeviceClass, loadVerdict, saveVerdict, tierFromQuery,
 
 performance.mark('main:eval');
 
-// The user's own setting, so the start counts as their pause: hiding and showing the tab never resumes it (R2).
+// Counts as the user's pause, so a tab switch never resumes it (R2).
 function prefersReducedMotion(win: Window): boolean {
   return win.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -25,8 +25,7 @@ function readStorage(): Storage | null {
   }
 }
 
-// Sums each stats message's milliseconds until the verdict is in, then keeps it for this sim build. It applies from
-// the next start: a switch mid-run would write canonical state outside the day boundary (sim-core rules).
+// The verdict applies from the next start: switching mid-run would write canonical state outside the day boundary.
 function checkTier(app: App, storage: Storage | null): void {
   const tickMs: number[] = [];
   let judged = false;
@@ -44,16 +43,14 @@ function waitForNextTask(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-// Nothing waits on the economy panel: the app keeps the latest economy message for it, so it can mount after the page is
-// interactive, and a chunk that fails to load leaves the rest of the page alone.
+// Not awaited, so it can mount after interactive, and a failed chunk leaves the page alone.
 async function mountEconomyPanel(app: App): Promise<void> {
   const { mountEconomy } = await import('./panels/economy.ts');
   mountEconomy(requireElement(document, '#economy'), app);
 }
 
-// uPlot, the view input and, for ?dev=1 only, lil-gui download only after the first frame (R5), all at once, since one
-// after the other costs a round trip; each mount still runs in a task of its own, so input never waits behind them all
-// (load-memory.md §2).
+// Downloaded only after the first frame (R5), at once to save round trips; each mounts in its own task so input never
+// waits (load-memory.md §2).
 async function loadAfterFirstFrame(app: App, dev: boolean): Promise<void> {
   await app.firstFrame;
   const cameraInputModule = import('./view/camera-input.ts');
@@ -73,7 +70,7 @@ async function loadAfterFirstFrame(app: App, dev: boolean): Promise<void> {
   }
   performance.mark('app:interactive');
   mountEconomyPanel(app).catch((error: unknown) => console.error(error));
-  // Last, as nothing waits on it; its art and layout then load in idle time (web rules).
+  // Last, as nothing waits on it.
   await loadTownSkin(app);
 }
 
@@ -99,5 +96,5 @@ startApp(takeBoot(), document, start)
     if (device === 'phone' && tier === 'phone' && verdict === null) checkTier(app, storage);
     return loadAfterFirstFrame(app, dev);
   })
-  // startApp has already said in #status what failed; the console keeps the detail.
+  // startApp already told the user in #status.
   .catch((error: unknown) => console.error(error));
