@@ -71,17 +71,17 @@ test('draws a lent town for the town skin alone', async ({ page }) => {
   await page.evaluate(() => {
     window.harness.renderer?.setTown({ draw: (_camera, _alpha, view) => (view.drawnSkin === 'town' ? 7 : undefined) });
   });
-  const drawn = (): Promise<[string | undefined, number | undefined]> =>
+  const readDrawn = (): Promise<[string | undefined, number | undefined]> =>
     page.evaluate(() => {
       window.harness.push(0);
       window.harness.draw();
       return [window.harness.renderer?.drawnSkin, window.harness.renderer?.drawnAgents];
     });
 
-  expect(await drawn()).toEqual(['town', 7]);
+  expect(await readDrawn()).toEqual(['town', 7]);
   await findRadio(page, 'Dots').check();
-  expect(await drawn()).toEqual(['dots', 1_000]);
+  expect(await readDrawn()).toEqual(['dots', 1_000]);
   expect(await drawFrame(page)).toEqual({ skin: 'dots', dots: true });
   await findRadio(page, 'Town').check();
-  expect(await drawn()).toEqual(['town', 7]);
+  expect(await readDrawn()).toEqual(['town', 7]);
 });

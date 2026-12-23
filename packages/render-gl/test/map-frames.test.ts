@@ -11,7 +11,7 @@ const known = new Set(
 );
 const VIEWS: MapView[] = ['country', 'region'];
 
-function everyName(): string[] {
+function listEveryName(): string[] {
   const names: string[] = [];
   for (const view of VIEWS) {
     TIER_NAMES.forEach((_, tier) => names.push(getSettlementFrame(tier, view)));
@@ -29,7 +29,7 @@ function everyName(): string[] {
 
 describe('the map frames', () => {
   it('names a frame the sprite manifests hold, for every code in both views', () => {
-    expect(everyName().filter((name) => !known.has(name))).toEqual([]);
+    expect(listEveryName().filter((name) => !known.has(name))).toEqual([]);
   });
 
   it('picks tiles and peaks as mapdraw.py does', () => {

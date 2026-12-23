@@ -43,13 +43,13 @@ function writeGoldens(cases: Record<string, FrameStats>): void {
   writeFileSync(GOLDEN, `${JSON.stringify({ ...readGoldens(), ...cases }, null, 2)}\n`);
 }
 
-function withSortedCounts(stats: FrameStats): FrameStats {
+function toSortedCounts(stats: FrameStats): FrameStats {
   const counts = Object.fromEntries(Object.entries(stats.counts).sort(([a], [b]) => a.localeCompare(b)));
   return { ...stats, counts };
 }
 
 // The camera on the map's centre, snapped to whole device pixels.
-function centred(
+function buildCentredCamera(
   mapWidth: number,
   mapHeight: number,
   deviceWidth: number,
@@ -68,7 +68,7 @@ async function drawFrames(page: Page, width: number, height: number): Promise<Fr
     const map = window.harness.map;
     return [map?.width ?? 0, map?.height ?? 0];
   });
-  const cameras = ZOOMS.map((zoom) => centred(mapWidth, mapHeight, width, height, zoom));
+  const cameras = ZOOMS.map((zoom) => buildCentredCamera(mapWidth, mapHeight, width, height, zoom));
   return page.evaluate(
     async ({ cameras, agents }) => {
       const harness = window.harness;
@@ -89,7 +89,7 @@ async function drawFrames(page: Page, width: number, height: number): Promise<Fr
 }
 
 // Colours on one side only, and counts more than max(8, 0.5%) off the golden's.
-function mismatches(counts: Counts, golden: Counts): string[] {
+function findMismatches(counts: Counts, golden: Counts): string[] {
   const out: string[] = [];
   for (const colour of new Set([...Object.keys(golden), ...Object.keys(counts)])) {
     const want = golden[colour];
@@ -107,7 +107,7 @@ function mismatches(counts: Counts, golden: Counts): string[] {
 function checkFrame(frame: Frame, key: string, golden: FrameStats | undefined): void {
   const label = `${key} on ${frame.stats.backend}`;
   if (!golden) throw new Error(`no golden for ${key}: run pnpm --filter @nomos/render-gl golden`);
-  expect(mismatches(frame.stats.counts, golden.counts), label).toEqual([]);
+  expect(findMismatches(frame.stats.counts, golden.counts), label).toEqual([]);
 }
 
 for (const dpr of DPRS) {
@@ -120,7 +120,7 @@ for (const dpr of DPRS) {
     test.info().annotations.push({ type: 'backend', description: own[0].stats.backend });
     if (browserName === 'chromium') expect(own.map((frame) => frame.stats.backend)).toEqual(ZOOMS.map(() => 'webgl2'));
     if (UPDATE) {
-      writeGoldens(Object.fromEntries(own.map((frame) => [keyOf(frame.zoom, dpr), withSortedCounts(frame.stats)])));
+      writeGoldens(Object.fromEntries(own.map((frame) => [keyOf(frame.zoom, dpr), toSortedCounts(frame.stats)])));
     }
     const goldens = readGoldens();
     for (const frame of frames) {

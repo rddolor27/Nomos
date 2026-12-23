@@ -5,11 +5,11 @@ import { BACKGROUND, OUTLINE, RIM, contrastRatio, edgeFor } from '../src/dots/co
 
 const TOWN = new URL('../../../assets/maps/town.nmap', import.meta.url);
 
-function edgeContrast(ground: number): number {
+function computeEdgeContrast(ground: number): number {
   return contrastRatio(ground, edgeFor(ground) === 'outline' ? OUTLINE : RIM);
 }
 
-function hex(rgb: number): string {
+function toHexColour(rgb: number): string {
   return `#${rgb.toString(16).padStart(6, '0')}`;
 }
 
@@ -17,7 +17,7 @@ test('gives every ground an edge of at least 3:1', () => {
   const town = parseMap(new Uint8Array(readFileSync(TOWN)).buffer);
   const grounds = [...town.kinds.map((kind) => kind.rgb), BACKGROUND];
 
-  expect(grounds.filter((ground) => edgeContrast(ground) < 3).map(hex)).toEqual([]);
+  expect(grounds.filter((ground) => computeEdgeContrast(ground) < 3).map(toHexColour)).toEqual([]);
 });
 
 // The plan's "by construction" figure: #020202 and #F6F0DE bracket every luminance, and a grey of every level
@@ -25,5 +25,5 @@ test('gives every ground an edge of at least 3:1', () => {
 test('keeps 4.26:1 on every grey', () => {
   const greys = Array.from({ length: 256 }, (_, level) => level * 0x010101);
 
-  expect(Math.min(...greys.map(edgeContrast))).toBeGreaterThanOrEqual(4.26);
+  expect(Math.min(...greys.map(computeEdgeContrast))).toBeGreaterThanOrEqual(4.26);
 });

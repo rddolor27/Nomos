@@ -10,7 +10,7 @@ export interface PlacePixels {
 
 export const PLACE_NAMES: readonly string[] = fixtures.places.map((place) => place.name);
 
-function fixture(name: string): (typeof fixtures.places)[number] {
+function requireFixture(name: string): (typeof fixtures.places)[number] {
   const place = fixtures.places.find((p) => p.name === name);
   if (!place) throw new Error(`no fixture place ${name}`);
   return place;
@@ -18,7 +18,7 @@ function fixture(name: string): (typeof fixtures.places)[number] {
 
 // A fresh layout each call, its own columns as the map worker transfers them, so a caller may move its people freely.
 export function placeLayout(name: string): PlaceLayout {
-  const place = fixture(name);
+  const place = requireFixture(name);
   const { people } = place;
   return {
     width: place.width,

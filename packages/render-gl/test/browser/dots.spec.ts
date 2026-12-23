@@ -79,7 +79,7 @@ test('codes roles by shape and colour', async ({ page }) => {
       const map = harness.map;
       if (!map) throw new Error('boot set no map');
       const grass = map.kinds.findIndex((kind) => kind.name === 'grass');
-      const ringed = (tx: number, ty: number): boolean => {
+      const isRingedByGrass = (tx: number, ty: number): boolean => {
         for (let dy = -1; dy <= 1; dy++) {
           for (let dx = -1; dx <= 1; dx++) if (map.terrain[(ty + dy) * map.width + tx + dx] !== grass) return false;
         }
@@ -88,7 +88,7 @@ test('codes roles by shape and colour', async ({ page }) => {
       const tiles: [number, number][] = [];
       for (let ty = 1; ty < map.height - 1 && tiles.length < jobs.length; ty++) {
         for (let tx = 1; tx < map.width - 1 && tiles.length < jobs.length; tx += 2) {
-          if (ringed(tx, ty)) tiles.push([tx, ty]);
+          if (isRingedByGrass(tx, ty)) tiles.push([tx, ty]);
         }
       }
       harness.place(tiles.map(([tx, ty], i) => ({ x: tx * 16 + 8, y: ty * 16 + 8, job: jobs[i] })));
@@ -185,15 +185,15 @@ test('draws no dot for a blob that is indoors, through each backend', async ({ p
       harness.view({ x: 0, y: 0, zoom: 1 });
       const citizen = { x: 100, y: 100, job: 0 };
       const neighbour = { x: 140, y: 100, job: 0 };
-      const seen = (agents: { x: number; y: number; job: number; indoors?: boolean }[]): Record<string, number> => {
+      const countSeen = (agents: { x: number; y: number; job: number; indoors?: boolean }[]): Record<string, number> => {
         harness.place(agents);
         return harness.draw().counts;
       };
       out.push({
         backend,
-        alone: seen([citizen]),
-        both: seen([citizen, neighbour]),
-        home: seen([citizen, { ...neighbour, indoors: true }]),
+        alone: countSeen([citizen]),
+        both: countSeen([citizen, neighbour]),
+        home: countSeen([citizen, { ...neighbour, indoors: true }]),
       });
     }
     return out;

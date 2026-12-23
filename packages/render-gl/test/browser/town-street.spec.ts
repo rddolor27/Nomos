@@ -14,7 +14,7 @@ const ITEM_LEFT: Record<'down' | 'left' | 'right', number> = { down: STAND.x - 9
 
 // What is wrong with where a frame with bread in hand differs from one without: it must paint most of the 8 x 8 cell at the
 // hold point, and nothing outside it.
-function strayed(facing: keyof typeof ITEM_LEFT, box: Differing | null | undefined): string[] {
+function findStrayedPixels(facing: keyof typeof ITEM_LEFT, box: Differing | null | undefined): string[] {
   if (!box) return [`${facing}: nothing drawn`];
   const left = ITEM_LEFT[facing];
   const outside = box.left < left || box.right > left + 8 || box.top < ITEM_TOP || box.bottom > ITEM_TOP + 8;
@@ -70,7 +70,7 @@ for (const backend of BACKENDS) {
     test.skip(boxes === null, `no ${backend} in this browser`);
 
     expect(boxes?.up).toBeNull();
-    expect((['down', 'left', 'right'] as const).flatMap((facing) => strayed(facing, boxes?.[facing]))).toEqual([]);
+    expect((['down', 'left', 'right'] as const).flatMap((facing) => findStrayedPixels(facing, boxes?.[facing]))).toEqual([]);
   });
 }
 

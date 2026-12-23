@@ -56,17 +56,17 @@ test('draws 10,000 dots within the frame budget', async ({ page, browser }) => {
       const spent = new Float64Array(frames);
       return new Promise<number[]>((resolve) => {
         let n = 0;
-        const frame = (): void => {
+        const drawNextFrame = (): void => {
           const start = performance.now();
           const tick = Math.floor(n / perTick);
           if (n % perTick === 0) renderer.pushSnapshot({ tick, count: agents, buffer: buffers[tick % replays] });
           renderer.draw(camera, (n % perTick) / perTick);
           spent[n] = performance.now() - start;
           n++;
-          if (n < frames) requestAnimationFrame(frame);
+          if (n < frames) requestAnimationFrame(drawNextFrame);
           else resolve(Array.from(spent));
         };
-        requestAnimationFrame(frame);
+        requestAnimationFrame(drawNextFrame);
       });
     },
     {

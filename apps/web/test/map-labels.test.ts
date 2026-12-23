@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { tinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
+import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
 import { labelSet, placeLabels } from '../src/map/labels.ts';
 
-function twoCountries(): ReturnType<typeof tinyWorld> {
+function twoCountries(): ReturnType<typeof createTinyWorld> {
   const country = new Uint8Array(100).map((_, cell) => (cell % 10 < 5 ? 1 : 2));
-  return tinyWorld(10, 10, {
+  return createTinyWorld(10, 10, {
     country,
     countries: { capital: new Int32Array([0, 1]), colour: new Uint8Array([0, 1]) },
     settlements: {

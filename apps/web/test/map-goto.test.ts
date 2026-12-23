@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
+import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
 import { cameraOn, goToGroups, placeInFocus, placeInfo, placeUnder } from '../src/map/goto.ts';
 
 // Two countries on a 10 x 10 world. Settlements in id order, as [x, y, country]: country 2's capital is id 1, and id 3
@@ -14,10 +14,10 @@ const PLACES = [
 
 const TREE = 4 * 10 + 9;
 
-function twoCountries(): ReturnType<typeof tinyWorld> {
+function twoCountries(): ReturnType<typeof createTinyWorld> {
   const country = new Uint8Array(100).fill(1);
   country[TREE] = 2;
-  return tinyWorld(10, 10, {
+  return createTinyWorld(10, 10, {
     country,
     wonders: { kind: Uint8Array.of(1), cell: Int32Array.of(TREE) },
     countries: { capital: new Int32Array([0, 1]), colour: new Uint8Array([0, 1]) },

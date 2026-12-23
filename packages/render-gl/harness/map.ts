@@ -26,10 +26,10 @@ import {
   type MapRendererOptions,
   type MapView,
 } from '../src/map.ts';
-import { tinyWorld } from '../test/tiny-world.ts';
+import { createTinyWorld } from '../test/tiny-world.ts';
 import { ContextLoss } from './context-loss.ts';
 
-// A world as plain arrays, so a spec can hand it through evaluate. Cells left out take tinyWorld's grassland of
+// A world as plain arrays, so a spec can hand it through evaluate. Cells left out take createTinyWorld's grassland of
 // country 1, and colour lists each country's colour index. Roads are minor unless roadClass says otherwise. Landmarks
 // go in settlements' slots; sites are landmarks on cells of their own.
 export interface WorldSpec {
@@ -108,11 +108,11 @@ let frame = new Uint8Array(0);
 let frameWidth = 0;
 const contextLoss = new ContextLoss();
 
-function hex(colour: number): string {
+function toHexColour(colour: number): string {
   return `#${colour.toString(16).padStart(6, '0')}`;
 }
 
-function paths(list: number[][] = []): WorldMap['roads'] {
+function buildPaths(list: number[][] = []): WorldMap['roads'] {
   const offsets = [0];
   for (const path of list) offsets.push(offsets[offsets.length - 1] + path.length);
   return { offsets: Int32Array.from(offsets), cells: Int32Array.from(list.flat()) };
@@ -131,35 +131,35 @@ function settlementsOf(list: NonNullable<WorldSpec['settlements']> = []): WorldM
   };
 }
 
-function spots(list: [number, number][] = []): { kind: Uint8Array; cell: Int32Array } {
+function buildSpots(list: [number, number][] = []): { kind: Uint8Array; cell: Int32Array } {
   return { kind: Uint8Array.from(list, ([kind]) => kind), cell: Int32Array.from(list, ([, cell]) => cell) };
 }
 
-function filled(values: number[] | undefined, cells: number, value: number): number[] {
+function fillValues(values: number[] | undefined, cells: number, value: number): number[] {
   return values ?? Array<number>(cells).fill(value);
 }
 
 function worldOf(spec: WorldSpec): WorldMap {
   const cells = spec.width * spec.height;
   const colour = spec.colour ?? [0];
-  return tinyWorld(spec.width, spec.height, {
-    biome: Uint8Array.from(filled(spec.biome, cells, BIOME_NAMES.indexOf('grassland'))),
-    variant: Uint8Array.from(filled(spec.variant, cells, 0)),
-    country: Uint8Array.from(filled(spec.country, cells, 1)),
+  return createTinyWorld(spec.width, spec.height, {
+    biome: Uint8Array.from(fillValues(spec.biome, cells, BIOME_NAMES.indexOf('grassland'))),
+    variant: Uint8Array.from(fillValues(spec.variant, cells, 0)),
+    country: Uint8Array.from(fillValues(spec.country, cells, 1)),
     countries: { capital: new Int32Array(colour.length), colour: Uint8Array.from(colour) },
-    river: Uint8Array.from(filled(spec.river, cells, 0)),
-    receiver: Int32Array.from(filled(spec.receiver, cells, -1)),
-    roads: paths(spec.roads),
-    roadClass: Uint8Array.from(filled(spec.roadClass, spec.roads?.length ?? 0, 0)),
-    lanes: paths(spec.lanes),
+    river: Uint8Array.from(fillValues(spec.river, cells, 0)),
+    receiver: Int32Array.from(fillValues(spec.receiver, cells, -1)),
+    roads: buildPaths(spec.roads),
+    roadClass: Uint8Array.from(fillValues(spec.roadClass, spec.roads?.length ?? 0, 0)),
+    lanes: buildPaths(spec.lanes),
     bridges: Int32Array.from(spec.bridges ?? []),
     settlements: settlementsOf(spec.settlements),
-    wonders: spots(spec.wonders),
-    landmarks: spots(spec.sites),
+    wonders: buildSpots(spec.wonders),
+    landmarks: buildSpots(spec.sites),
   });
 }
 
-function tileNames(): Set<string> {
+function listTileNames(): Set<string> {
   const out = new Set<string>();
   for (const view of VIEWS) {
     for (let biome = 0; biome < BIOME_NAMES.length; biome++) {
@@ -169,7 +169,7 @@ function tileNames(): Set<string> {
   return out;
 }
 
-function onPage(name: string): boolean {
+function isOnPage(name: string): boolean {
   return /^(map|wonders|landmarks)\/map(8|16)_/.test(name) || name.startsWith('map/settlement_');
 }
 
@@ -177,14 +177,14 @@ function clear(name: string, u: number, v: number): boolean {
   return !solid.has(name) && (u + 2 * v) % 5 === 0;
 }
 
-function texel(index: number, u: number, v: number): number {
+function encodeTexel(index: number, u: number, v: number): number {
   return ((index + 1) << 16) | ((8 * u) << 8) | (8 * v);
 }
 
 function paintFrame(data: Uint8ClampedArray, rowWidth: number, index: number, placed: AtlasFrame): void {
   for (let v = 0; v < placed.h; v++) {
     for (let u = 0; u < placed.w; u++) {
-      const colour = texel(index, u, v);
+      const colour = encodeTexel(index, u, v);
       const alpha = clear(names[index], u, v) ? 0 : 255;
       data.set([colour >> 16, (colour >> 8) & 255, colour & 255, alpha], 4 * (v * rowWidth + placed.x + u));
     }
@@ -197,7 +197,7 @@ function testFrames(): Record<string, AtlasFrame> {
   for (const [sheet, manifest] of SHEETS) {
     for (const [name, made] of Object.entries(manifest.frames)) {
       const key = `${sheet}/${name}`;
-      if (!onPage(key)) continue;
+      if (!isOnPage(key)) continue;
       frames[key] = { x, y: 0, w: made.w, h: made.h, anchor: [made.anchor[0], made.anchor[1]] };
       x += made.w + 1;
     }
@@ -205,7 +205,7 @@ function testFrames(): Record<string, AtlasFrame> {
   return frames;
 }
 
-function lineColour(mark: number): number {
+function getLineColour(mark: number): number {
   const colours: Record<number, number> = {
     [RIVER]: LINE_COLOURS.river,
     [LANE]: LINE_COLOURS.lane,
@@ -218,7 +218,7 @@ function lineColour(mark: number): number {
   return mark >= BAND ? COUNTRY_COLOURS[mark - BAND] : colours[mark];
 }
 
-function flatColour(map: WorldMap, cell: number): number {
+function getFlatColour(map: WorldMap, cell: number): number {
   const k = map.country[cell];
   return k === 0 ? LINE_COLOURS.water : COUNTRY_COLOURS[map.countries.colour[k - 1]];
 }
@@ -226,30 +226,30 @@ function flatColour(map: WorldMap, cell: number): number {
 type Overlay = ReturnType<typeof buildOverlay>;
 
 // The overlay's mark at an art pixel, or 0 where the flat view hides water and routes.
-function shownMark(overlay: Overlay, ax: number, ay: number, flat: boolean): number {
+function getShownMark(overlay: Overlay, ax: number, ay: number, flat: boolean): number {
   const mark = overlay.pixels[ay * overlay.width + ax];
   return flat && mark >= RIVER && mark <= RAIL ? 0 : mark;
 }
 
 // The base pass's rule in plain TypeScript: what one art pixel shows under the icons.
-function under(map: WorldMap, overlay: Overlay, view: MapView, flat: boolean, ax: number, ay: number): number {
+function pickGroundColour(map: WorldMap, overlay: Overlay, view: MapView, flat: boolean, ax: number, ay: number): number {
   const tilePx = view === 'region' ? 16 : 8;
   if (ax < 0 || ay < 0 || ax >= overlay.width || ay >= overlay.height) return LINE_COLOURS.water;
-  const mark = shownMark(overlay, ax, ay, flat);
-  if (mark !== 0) return lineColour(mark);
+  const mark = getShownMark(overlay, ax, ay, flat);
+  if (mark !== 0) return getLineColour(mark);
   const cell = Math.floor(ay / tilePx) * map.width + Math.floor(ax / tilePx);
-  if (flat) return flatColour(map, cell);
-  return texel(names.indexOf(getTileFrame(map.biome[cell], map.variant[cell], view)), ax % tilePx, ay % tilePx);
+  if (flat) return getFlatColour(map, cell);
+  return encodeTexel(names.indexOf(getTileFrame(map.biome[cell], map.variant[cell], view)), ax % tilePx, ay % tilePx);
 }
 
 // The icons pass's rule: the last sprite over the art pixel whose texel is not clear, peaks aside in the flat view.
-function over(sprites: Int16Array, flat: boolean, ax: number, ay: number, colour: number): number {
+function applySpritesOver(sprites: Int16Array, flat: boolean, ax: number, ay: number, colour: number): number {
   let shown = colour;
   for (let at = 0; at < sprites.length; at += SPRITE_SHORTS) {
     const [x, y, srcX, , w, h, peak] = sprites.subarray(at, at + SPRITE_SHORTS);
     if ((flat && peak) || ax < x || ay < y || ax >= x + w || ay >= y + h) continue;
     const name = namesAt.get(srcX) ?? '';
-    if (!clear(name, ax - x, ay - y)) shown = texel(names.indexOf(name), ax - x, ay - y);
+    if (!clear(name, ax - x, ay - y)) shown = encodeTexel(names.indexOf(name), ax - x, ay - y);
   }
   return shown;
 }
@@ -272,7 +272,7 @@ function read2d(canvas: HTMLCanvasElement): void {
   frameWidth = canvas.width;
 }
 
-function booted(): { context: WebGL2RenderingContext; map: WorldMap } {
+function requireBooted(): { context: WebGL2RenderingContext; map: WorldMap } {
   if (!gl || !world) throw new Error('boot the map harness and give it a world first');
   return { context: gl, map: world };
 }
@@ -281,16 +281,16 @@ function booted(): { context: WebGL2RenderingContext; map: WorldMap } {
 type Want = (ax: number, ay: number) => number;
 
 // What WebGL2 draws: the base pass, then the icons.
-function glWant(map: WorldMap, view: MapView, flat: boolean): Want {
+function buildGlWant(map: WorldMap, view: MapView, flat: boolean): Want {
   const overlay = buildOverlay(map, view);
   const sprites = page ? buildIconSprites(map, page, view) : new Int16Array(0);
   const drawnFlat = flat || !page;
-  return (ax, ay) => over(sprites, drawnFlat, ax, ay, under(map, overlay, view, drawnFlat, ax, ay));
+  return (ax, ay) => applySpritesOver(sprites, drawnFlat, ax, ay, pickGroundColour(map, overlay, view, drawnFlat, ax, ay));
 }
 
 // The settlements of buildIconSprites' list, in its order, which is row order: plain icons, and walled or palisaded ones
 // at either view's scale.
-function townSprites(sprites: Int16Array): Int16Array {
+function keepTownSprites(sprites: Int16Array): Int16Array {
   const kept: number[] = [];
   for (let at = 0; at < sprites.length; at += SPRITE_SHORTS) {
     const name = namesAt.get(sprites[at + 2]) ?? '';
@@ -300,18 +300,18 @@ function townSprites(sprites: Int16Array): Int16Array {
 }
 
 // What the Canvas2D fallback draws: flat fills, then the settlement icons.
-function canvasWant(map: WorldMap, view: MapView): Want {
+function buildCanvasWant(map: WorldMap, view: MapView): Want {
   const tilePx = view === 'region' ? 16 : 8;
-  const sprites = page ? townSprites(buildIconSprites(map, page, view)) : new Int16Array(0);
+  const sprites = page ? keepTownSprites(buildIconSprites(map, page, view)) : new Int16Array(0);
   return (ax, ay) => {
     const inside = ax >= 0 && ay >= 0 && ax < map.width * tilePx && ay < map.height * tilePx;
-    const fill = inside ? flatColour(map, Math.floor(ay / tilePx) * map.width + Math.floor(ax / tilePx)) : LINE_COLOURS.water;
-    return over(sprites, false, ax, ay, fill);
+    const fill = inside ? getFlatColour(map, Math.floor(ay / tilePx) * map.width + Math.floor(ax / tilePx)) : LINE_COLOURS.water;
+    return applySpritesOver(sprites, false, ax, ay, fill);
   };
 }
 
 // A lost context reads back no pixels at all, which would otherwise match any reference.
-function mismatches(width: number, height: number, camera: MapCamera, view: MapView, want: Want): string[] {
+function findMismatches(width: number, height: number, camera: MapCamera, view: MapView, want: Want): string[] {
   if (frame.length !== 4 * width * height) return [`read ${frame.length / 4} pixels of a ${width} x ${height} frame`];
   const scale = camera.cellPx / (view === 'region' ? 16 : 8);
   const camX = Math.round(camera.x * camera.cellPx);
@@ -322,12 +322,12 @@ function mismatches(width: number, height: number, camera: MapCamera, view: MapV
     const py = Math.floor((at >> 2) / width);
     const shown = want(Math.floor((px + camX) / scale), Math.floor((py + camY) / scale));
     const got = (frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2];
-    if (got !== shown) wrong.push(`${px},${py}: got ${hex(got)}, want ${hex(shown)}`);
+    if (got !== shown) wrong.push(`${px},${py}: got ${toHexColour(got)}, want ${toHexColour(shown)}`);
   }
   return wrong;
 }
 
-function rendered(): { drawn: MapRenderer; map: WorldMap } {
+function requireRendered(): { drawn: MapRenderer; map: WorldMap } {
   if (!renderer || !world) throw new Error('boot the renderer and give it a world first');
   return { drawn: renderer, map: world };
 }
@@ -338,12 +338,12 @@ function readRenderer(drawn: MapRenderer): void {
   else read2d(drawn.canvas);
 }
 
-function shownFrame(camera: MapCamera, flat: boolean): RenderedFrame {
-  const { drawn, map } = rendered();
+function readShownFrame(camera: MapCamera, flat: boolean): RenderedFrame {
+  const { drawn, map } = requireRendered();
   readRenderer(drawn);
   const { width, height } = drawn.canvas;
-  const want = drawn.backend === 'webgl2' ? glWant(map, drawn.view, flat) : canvasWant(map, drawn.view);
-  const wrong = mismatches(width, height, camera, drawn.view, want);
+  const want = drawn.backend === 'webgl2' ? buildGlWant(map, drawn.view, flat) : buildCanvasWant(map, drawn.view);
+  const wrong = findMismatches(width, height, camera, drawn.view, want);
   return { backend: drawn.backend, view: drawn.view, swapped: drawn.canvas !== bootCanvas, wrong };
 }
 
@@ -368,7 +368,7 @@ window.mapHarness = {
     renderer?.setWorld(world);
   },
   async atlas() {
-    solid = tileNames();
+    solid = listTileNames();
     const frames = testFrames();
     names = Object.keys(frames);
     namesAt = new Map(names.map((name) => [frames[name].x, name]));
@@ -386,12 +386,12 @@ window.mapHarness = {
     renderer?.setAtlas(page);
   },
   check(camera, view, flat) {
-    const { context, map } = booted();
+    const { context, map } = requireBooted();
     base?.draw(camera, view, flat);
     icons?.draw(camera, view, flat);
     readBack(context);
     const { drawingBufferWidth: width, drawingBufferHeight: height } = context;
-    return mismatches(width, height, camera, view, glWant(map, view, flat));
+    return findMismatches(width, height, camera, view, buildGlWant(map, view, flat));
   },
   bootRenderer(width, height, options) {
     renderer?.dispose();
@@ -407,23 +407,23 @@ window.mapHarness = {
     return backend;
   },
   render(camera, flat) {
-    const { drawn } = rendered();
+    const { drawn } = requireRendered();
     drawn.setFlat(flat);
     drawn.draw(camera);
-    return shownFrame(camera, flat);
+    return readShownFrame(camera, flat);
   },
-  shown: shownFrame,
+  shown: readShownFrame,
   loseContext: () => contextLoss.lose(renderer?.canvas),
   restoreContext: () => contextLoss.restore(renderer?.canvas),
   pixel(x, y) {
     const at = 4 * (y * frameWidth + x);
-    return hex((frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2]);
+    return toHexColour((frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2]);
   },
   get colours() {
     return {
-      countries: COUNTRY_COLOURS.map(hex),
-      border: hex(LINE_COLOURS.border),
-      water: hex(LINE_COLOURS.water),
+      countries: COUNTRY_COLOURS.map(toHexColour),
+      border: toHexColour(LINE_COLOURS.border),
+      water: toHexColour(LINE_COLOURS.water),
     };
   },
 };

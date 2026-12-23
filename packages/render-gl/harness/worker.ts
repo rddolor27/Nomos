@@ -43,7 +43,7 @@ function send(worker: Worker, msg: AppMessage, transfer: Transferable[] = []): v
   worker.postMessage(msg, transfer);
 }
 
-function agentsOffWalk(map: MapV1, buffer: ArrayBuffer, count: number): number {
+function countAgentsOffWalk(map: MapV1, buffer: ArrayBuffer, count: number): number {
   const floats = new Float32Array(buffer, 0, count * SNAPSHOT_FLOATS);
   let off = 0;
   for (let i = 0; i < count; i++) {
@@ -68,7 +68,7 @@ async function spawn(seed: number): Promise<Spawn> {
       worker.addEventListener('message', ({ data }: MessageEvent<WorkerMessage>) => {
         if (data.type === 'ready') agents = data.agents;
         if (data.type !== 'snapshot') return;
-        const offWalk = agentsOffWalk(map, data.buffer, data.count);
+        const offWalk = countAgentsOffWalk(map, data.buffer, data.count);
         send(worker, { type: 'return', buffer: data.buffer }, [data.buffer]);
         resolve({ agents, tick: data.tick, count: data.count, offWalk });
       });

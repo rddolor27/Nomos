@@ -65,7 +65,7 @@ let frame = 0;
 let walking = 0;
 const contextLoss = new ContextLoss();
 
-function booted(): PlaceRenderer {
+function requireBooted(): PlaceRenderer {
   if (!renderer) throw new Error('boot the place harness first');
   return renderer;
 }
@@ -89,7 +89,7 @@ function pace(): void {
 
 
 // Each pixel repeated k times across and down, as PIL's Image.NEAREST resize does by a whole factor.
-function nearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, k: number): Uint8Array<ArrayBuffer> {
+function upscaleNearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, k: number): Uint8Array<ArrayBuffer> {
   const from = new Uint32Array(bytes.buffer, bytes.byteOffset, width * height);
   const to = new Uint32Array(width * k * height * k);
   for (let y = 0; y < height * k; y++) {
@@ -99,11 +99,11 @@ function nearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, 
 }
 
 // The bytes are read before the first await, in the task that called.
-function shownFrame(upscale = 1): Promise<ShownPlace> {
-  const drawn = booted();
+function readShownFrame(upscale = 1): Promise<ShownPlace> {
+  const drawn = requireBooted();
   const { backend, canvas } = drawn;
   const read = readFrame(canvas);
-  const bytes = upscale > 1 ? nearest(read, canvas.width, canvas.height, upscale) : read;
+  const bytes = upscale > 1 ? upscaleNearest(read, canvas.width, canvas.height, upscale) : read;
   const [width, height] = [canvas.width * upscale, canvas.height * upscale];
   return hashSha256(bytes).then((hash) => ({ backend, swapped: canvas !== bootCanvas, width, height, sha256: hash }));
 }
@@ -130,10 +130,10 @@ window.placeHarness = {
     return backend;
   },
   render(camera, upscale) {
-    booted().draw(camera);
-    return shownFrame(upscale);
+    requireBooted().draw(camera);
+    return readShownFrame(upscale);
   },
-  shown: () => shownFrame(),
+  shown: () => readShownFrame(),
   move(j, dx, dy) {
     if (!layout) throw new Error('boot the place harness first');
     layout.people.x[j] += dx;
@@ -154,7 +154,7 @@ window.placeHarness = {
   },
   time(frames, camera) {
     this.stop();
-    const drawn = booted();
+    const drawn = requireBooted();
     const spent: number[] = [];
     return new Promise((resolve) => {
       const tick = (): void => {

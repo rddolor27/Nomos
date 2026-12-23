@@ -1,11 +1,11 @@
 import { COUNTRY_COLOURS } from '@nomos/render-gl/map';
 import { describe, expect, it } from 'vitest';
-import { tinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
+import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
 import { legendRows } from '../src/map/legend.ts';
 
 describe('the map legend', () => {
   it("lists each country's colour, name, capital and settlement count", () => {
-    const map = tinyWorld(4, 1, {
+    const map = createTinyWorld(4, 1, {
       country: new Uint8Array([1, 1, 2, 2]),
       countries: { capital: new Int32Array([1, 0]), colour: new Uint8Array([3, 0]) },
       settlements: {

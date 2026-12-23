@@ -4,7 +4,7 @@ import type { PlaceBackend, PlaceRendererOptions } from '../src/place.ts';
 import type { Camera, Retained } from '../src/renderer/types.ts';
 import { TownSkin } from '../src/town.ts';
 import { placeLayout } from '../test/place-fixtures.ts';
-import { streetAgents, townAgents, type StreetAgent } from '../test/town-agents.ts';
+import { buildStreetAgents, buildTownAgents, type StreetAgent } from '../test/town-agents.ts';
 import { readFrame, hashSha256 } from './read-frame.ts';
 
 export interface ShownTown {
@@ -62,7 +62,7 @@ let booted: Booted | null = null;
 // Stands in for the dots' canvas, whose device size the skin takes.
 const dots = Object.assign(document.createElement('canvas'), VIEW_PX);
 
-function current(): Booted {
+function requireBooted(): Booted {
   if (!booted) throw new Error('boot the town harness first');
   return booted;
 }
@@ -77,19 +77,19 @@ function drawFrame(
   agents: Retained,
   selected: number,
 ): { backend: PlaceBackend; drawn: number | undefined; bytes: Uint8Array<ArrayBuffer>; width: number } {
-  const { skin } = current();
+  const { skin } = requireBooted();
   skin.setSelected(selected);
   const drawn = skin.draw(CAMERA, 1, { drawnSkin: 'town', retained: agents, canvas: dots, dpr: 1 });
   const { canvas } = skin;
   return { backend: backendOf(canvas), drawn, bytes: readFrame(canvas), width: canvas.width };
 }
 
-function shown(agents: Retained, selected = NO_ROW): Promise<ShownTown> {
+function drawAndHash(agents: Retained, selected = NO_ROW): Promise<ShownTown> {
   const { backend, drawn, bytes } = drawFrame(agents, selected);
   return hashSha256(bytes).then((hash) => ({ backend, drawn, sha256: hash }));
 }
 
-function differing(before: Uint8Array<ArrayBuffer>, after: Uint8Array<ArrayBuffer>, width: number): Differing | null {
+function findDifference(before: Uint8Array<ArrayBuffer>, after: Uint8Array<ArrayBuffer>, width: number): Differing | null {
   const box: Differing = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity, pixels: 0 };
   for (let i = 0; i < before.length; i += 4) {
     if (before[i] === after[i] && before[i + 1] === after[i + 1] && before[i + 2] === after[i + 2]) continue;
@@ -112,24 +112,24 @@ window.townHarness = {
     document.body.replaceChildren(canvas);
     atlas ??= loadAtlasPage('/atlas/atlas.json', '/atlas/atlas.webp');
     const skin = new TownSkin(canvas, layout, await atlas, options);
-    booted = { skin, agents: townAgents(layout) };
+    booted = { skin, agents: buildTownAgents(layout) };
     return backendOf(skin.canvas);
   },
   swap(name) {
     const layout = placeLayout(name);
-    const now = current();
+    const now = requireBooted();
     now.skin.setLayout(layout);
-    now.agents = townAgents(layout);
+    now.agents = buildTownAgents(layout);
   },
   render() {
-    return shown(current().agents);
+    return drawAndHash(requireBooted().agents);
   },
   renderAgents(agents, tick, selected) {
-    return shown(streetAgents(agents, tick), selected);
+    return drawAndHash(buildStreetAgents(agents, tick), selected);
   },
   differ(before, after, tick, selected = NO_ROW) {
-    const first = drawFrame(streetAgents(before, tick), NO_ROW);
-    const second = drawFrame(streetAgents(after, tick), selected);
-    return differing(first.bytes, second.bytes, first.width);
+    const first = drawFrame(buildStreetAgents(before, tick), NO_ROW);
+    const second = drawFrame(buildStreetAgents(after, tick), selected);
+    return findDifference(first.bytes, second.bytes, first.width);
   },
 };

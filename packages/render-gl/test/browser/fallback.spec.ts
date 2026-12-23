@@ -126,7 +126,7 @@ test('keeps reporting its backend after dispose', async ({ page }) => {
 test('matches WebGL2 pixel for pixel', async ({ page }) => {
   const results = await page.evaluate(async (agents) => {
     const harness = window.harness;
-    const frames = async (backend: 'auto' | 'canvas2d', zoom: number) => {
+    const drawFrames = async (backend: 'auto' | 'canvas2d', zoom: number) => {
       await harness.boot({ agents, backend });
       harness.push(0);
       const width = 320 * devicePixelRatio;
@@ -142,8 +142,8 @@ test('matches WebGL2 pixel for pixel', async ({ page }) => {
     };
     const out = [];
     for (let zoom = 1; zoom <= 4; zoom++) {
-      const gl = await frames('auto', zoom);
-      const c2d = await frames('canvas2d', zoom);
+      const gl = await drawFrames('auto', zoom);
+      const c2d = await drawFrames('canvas2d', zoom);
       let differ = 0;
       for (let i = 0; i < gl.rgba.length; i += 4) {
         if (gl.rgba[i] !== c2d.rgba[i] || gl.rgba[i + 1] !== c2d.rgba[i + 1] || gl.rgba[i + 2] !== c2d.rgba[i + 2]) differ++;

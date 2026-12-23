@@ -10,7 +10,7 @@ const ANCHOR: [number, number] = [9, 20];
 
 // Every stand-down body, pattern and neutral face, written with names as looks.py writes them. Frame i sits at atlas x = i,
 // so a layer's source x names its frame.
-function atlas(): { page: AtlasPage; nameAt: Map<number, string> } {
+function buildAtlasPage(): { page: AtlasPage; nameAt: Map<number, string> } {
   const names = LOOK_HUES.map((hue) => `characters/blob_${hue}_stand_down`);
   for (const pattern of LOOK_PATTERNS.slice(1)) {
     for (const hue of LOOK_HUES) names.push(`characters/pattern_${pattern}_${hue}_stand_down`);
@@ -29,7 +29,7 @@ interface Layer {
 }
 
 // A canvas that records what is drawn on it, as [x, y, width, height] of each layer in canvas pixels.
-function fakeCanvas(nameAt: Map<number, string>) {
+function createFakeCanvas(nameAt: Map<number, string>) {
   const layers: Layer[] = [];
   const context = {
     imageSmoothingEnabled: true,
@@ -42,8 +42,8 @@ function fakeCanvas(nameAt: Map<number, string>) {
 }
 
 function portraitOf() {
-  const { page, nameAt } = atlas();
-  const { canvas, context, layers } = fakeCanvas(nameAt);
+  const { page, nameAt } = buildAtlasPage();
+  const { canvas, context, layers } = createFakeCanvas(nameAt);
   return { portrait: new BlobPortrait(canvas as unknown as HTMLCanvasElement, page), canvas, context, layers };
 }
 

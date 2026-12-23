@@ -8,7 +8,7 @@ export const DPRS = [1, 1.5, 2] as const;
 // devicePixelContentBoxSize in CSS pixels, and Firefox 157 kept devicePixelRatio at 1 in the inspector spec (measured,
 // Chromium 153 and 156 and Firefox 157 on Windows), so their browsers launch at the scale too.
 // WebKit has no devicePixelContentBoxSize, so its context alone suffices.
-function atScale(engine: PlaywrightWorkerOptions['browserName'], options: LaunchOptions, dpr: number): LaunchOptions {
+function toScaledLaunch(engine: PlaywrightWorkerOptions['browserName'], options: LaunchOptions, dpr: number): LaunchOptions {
   if (engine === 'chromium') return { ...options, args: [...(options.args ?? []), `--force-device-scale-factor=${dpr}`] };
   if (engine !== 'firefox') return options;
   return { ...options, firefoxUserPrefs: { ...options.firefoxUserPrefs, 'layout.css.devPixelsPerPx': String(dpr) } };
@@ -20,7 +20,7 @@ export const test = base.extend<{ openAtScale: (dpr: number) => Promise<Page> }>
     const browsers: Browser[] = [];
     const errors: string[] = [];
     await use(async (dpr) => {
-      const browser = await playwright[browserName].launch(atScale(browserName, launchOptions, dpr));
+      const browser = await playwright[browserName].launch(toScaledLaunch(browserName, launchOptions, dpr));
       browsers.push(browser);
       const page = await browser.newPage({ baseURL, deviceScaleFactor: dpr });
       page.on('pageerror', (error) => errors.push(error.message));

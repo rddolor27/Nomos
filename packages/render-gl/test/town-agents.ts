@@ -31,7 +31,7 @@ function retainedOf(rows: Row[], tick: number): Retained {
 }
 
 // One agent for each person of a fixture place, at the person's anchor, in every look and facing in turn, and walking in turn.
-export function townAgents(layout: PlaceLayout): Retained {
+export function buildTownAgents(layout: PlaceLayout): Retained {
   const { x, y } = layout.people;
   const rows = Array.from(x, (px, i): Row => [px, y[i], packVisual(i % 96, i % 2 ? ACTION_WALK : ACTION_IDLE, 0, 0, FACINGS[i % 4], 0)]);
   return retainedOf(rows, 0);
@@ -52,7 +52,7 @@ export interface StreetAgent {
 
 const FACING_OF: Record<StreetAgent['facing'], number> = { down: FACING_DOWN, left: FACING_LEFT, up: FACING_UP, right: FACING_RIGHT };
 
-export function streetAgents(agents: readonly StreetAgent[], tick: number): Retained {
+export function buildStreetAgents(agents: readonly StreetAgent[], tick: number): Retained {
   const rows = agents.map((a): Row => {
     const action = a.walking ? ACTION_WALK : ACTION_IDLE;
     return [a.x, a.y, packVisual(a.look, action, 0, 0, FACING_OF[a.facing], 0, a.indoors ? 1 : 0, a.item ?? 0, a.eating ? 1 : 0)];

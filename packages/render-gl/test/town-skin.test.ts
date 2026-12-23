@@ -5,7 +5,7 @@ import type { Camera, Retained } from '../src/renderer/types.ts';
 import { TownSkin } from '../src/town/town-skin.ts';
 import { buildManifestFrames } from './manifest-frames.ts';
 import { placeLayout } from './place-fixtures.ts';
-import { townAgents } from './town-agents.ts';
+import { buildTownAgents } from './town-agents.ts';
 
 const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
@@ -30,7 +30,7 @@ interface FakeCanvas {
   getContext(): object;
 }
 
-function recordingContext(canvas: object, log: Drawn[], fills: Fill[]): object {
+function createRecordingContext(canvas: object, log: Drawn[], fills: Fill[]): object {
   return {
     canvas,
     fillStyle: '',
@@ -44,8 +44,8 @@ function recordingContext(canvas: object, log: Drawn[], fills: Fill[]): object {
   };
 }
 
-function recordingCanvas(log: Drawn[], fills: Fill[] = []): HTMLCanvasElement {
-  const canvas: FakeCanvas = { width: 0, height: 0, hidden: false, style: {}, getContext: () => recordingContext(canvas, log, fills) };
+function createRecordingCanvas(log: Drawn[], fills: Fill[] = []): HTMLCanvasElement {
+  const canvas: FakeCanvas = { width: 0, height: 0, hidden: false, style: {}, getContext: () => createRecordingContext(canvas, log, fills) };
   return canvas as unknown as HTMLCanvasElement;
 }
 
@@ -59,17 +59,17 @@ interface Frame {
 }
 
 // A skin on the Canvas2D backend with a recording canvas, and a way to draw one frame of agents with it.
-function rig(layout: PlaceLayout): { skin: TownSkin; frame(agents: Retained): Frame } {
+function createRig(layout: PlaceLayout): { skin: TownSkin; drawScene(agents: Retained): Frame } {
   const scene: Drawn[] = [];
   const ground: Drawn[] = [];
   const fills: Fill[] = [];
-  vi.stubGlobal('document', { createElement: () => recordingCanvas(ground) });
+  vi.stubGlobal('document', { createElement: () => createRecordingCanvas(ground) });
   vi.stubGlobal('requestAnimationFrame', () => 0);
-  const skin = new TownSkin(recordingCanvas(scene, fills), layout, PAGE, { backend: 'canvas2d' });
+  const skin = new TownSkin(createRecordingCanvas(scene, fills), layout, PAGE, { backend: 'canvas2d' });
   const dots = { ...VIEW_PX, style: {} } as unknown as HTMLCanvasElement;
   return {
     skin,
-    frame(agents) {
+    drawScene(agents) {
       scene.length = 0;
       ground.length = 0;
       fills.length = 0;
@@ -79,7 +79,7 @@ function rig(layout: PlaceLayout): { skin: TownSkin; frame(agents: Retained): Fr
   };
 }
 
-const bodies = (scene: Drawn[]): number => scene.filter(([name]) => name.startsWith('characters/blob_')).length;
+const countBodies = (scene: Drawn[]): number => scene.filter(([name]) => name.startsWith('characters/blob_')).length;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -88,36 +88,36 @@ afterEach(() => {
 describe("the Town skin's swap", () => {
   const large = placeLayout('capital');
   const small = placeLayout('coastal-town');
-  const largeAgents = townAgents(large);
-  const smallAgents = townAgents(small);
+  const largeAgents = buildTownAgents(large);
+  const smallAgents = buildTownAgents(small);
 
   it("draws a smaller town, its ground and buildings and the sim's agents, as a skin made on it does", () => {
-    const swapped = rig(large);
-    swapped.frame(largeAgents);
+    const swapped = createRig(large);
+    swapped.drawScene(largeAgents);
     swapped.skin.setLayout(small);
     // Before the sim's agents change, which the count of them would show, the town has already changed.
-    expect(swapped.frame(largeAgents).scene[0]).toEqual([GROUND, small.width * PLACE_TILE_PX, small.height * PLACE_TILE_PX]);
-    const after = swapped.frame(smallAgents);
-    const made = rig(small).frame(smallAgents);
+    expect(swapped.drawScene(largeAgents).scene[0]).toEqual([GROUND, small.width * PLACE_TILE_PX, small.height * PLACE_TILE_PX]);
+    const after = swapped.drawScene(smallAgents);
+    const made = createRig(small).drawScene(smallAgents);
 
     expect(after).toEqual(made);
     expect(after.drawn).toBe(smallAgents.count);
-    expect(bodies(after.scene)).toBe(smallAgents.count);
+    expect(countBodies(after.scene)).toBe(smallAgents.count);
     expect(after.ground).toHaveLength(small.tiles.length + small.ground.length / 3);
     // The ground is painted once for the swap, never again by a frame.
-    expect(swapped.frame(smallAgents)).toEqual({ ...made, ground: [] });
+    expect(swapped.drawScene(smallAgents)).toEqual({ ...made, ground: [] });
   });
 
   it('draws the first town again, exactly as before, when swapped back', () => {
-    const swapped = rig(large);
-    const first = swapped.frame(largeAgents);
+    const swapped = createRig(large);
+    const first = swapped.drawScene(largeAgents);
     swapped.skin.setLayout(small);
-    const between = swapped.frame(smallAgents);
+    const between = swapped.drawScene(smallAgents);
     swapped.skin.setLayout(large);
-    const back = swapped.frame(largeAgents);
+    const back = swapped.drawScene(largeAgents);
 
     expect(first.ground).toHaveLength(large.tiles.length + large.ground.length / 3);
-    expect(bodies(first.scene)).toBe(largeAgents.count);
+    expect(countBodies(first.scene)).toBe(largeAgents.count);
     expect(between.scene[0]).not.toEqual(first.scene[0]);
     expect(back).toEqual(first);
   });
@@ -125,20 +125,20 @@ describe("the Town skin's swap", () => {
 
 describe("the Town skin's selection ring", () => {
   const layout = placeLayout('coastal-town');
-  const agents = townAgents(layout);
+  const agents = buildTownAgents(layout);
   // Row 2 is a stander of the fixture's agents, so it stands where its person does.
   const ROW = 2;
   const [anchorX, anchorY] = [layout.people.x[ROW], layout.people.y[ROW]];
 
   it('goes under the blob of the selected row from the next draw, as solid fills round its anchor, and is gone once cleared', () => {
-    const { skin, frame } = rig(layout);
+    const { skin, drawScene } = createRig(layout);
     // The first frame paints the ground, which no later frame does.
-    frame(agents);
-    const bare = frame(agents);
+    drawScene(agents);
+    const bare = drawScene(agents);
     skin.setSelected(ROW);
-    const ringed = frame(agents);
+    const ringed = drawScene(agents);
     skin.setSelected(-1);
-    const cleared = frame(agents);
+    const cleared = drawScene(agents);
     // The first fill of a frame is the background. The ring's are its dark edge, a pixel round each cream run, and then the cream, for
     // its back half and then its front: 28 in all, since the anchor's row cuts the two 3 px side runs and their edges in two.
     const quads = ringed.fills.slice(1);

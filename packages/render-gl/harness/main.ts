@@ -115,7 +115,7 @@ function teardown(): void {
   toggle?.remove();
 }
 
-function newCanvas(): HTMLCanvasElement {
+function createViewCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.id = 'world';
   canvas.className = 'view';
@@ -130,7 +130,7 @@ async function loadTown(): Promise<MapV1> {
   return parseMap(await response.arrayBuffer());
 }
 
-function hex(r: number, g: number, b: number): string {
+function toHexColour(r: number, g: number, b: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
@@ -157,7 +157,7 @@ function countColours(): Record<string, number> {
   const counts: Record<string, number> = {};
   const { rgba } = frame;
   for (let i = 0; i < rgba.length; i += 4) {
-    const key = hex(rgba[i], rgba[i + 1], rgba[i + 2]);
+    const key = toHexColour(rgba[i], rgba[i + 1], rgba[i + 2]);
     counts[key] = (counts[key] ?? 0) + 1;
   }
   return counts;
@@ -178,7 +178,7 @@ function markTrueOnly(buffer: ArrayBuffer, count: number): void {
   }
 }
 
-function booted(): { renderer: WorldRenderer; map: MapV1 } {
+function requireBooted(): { renderer: WorldRenderer; map: MapV1 } {
   if (!renderer || !map) throw new Error('boot the harness first');
   return { renderer, map };
 }
@@ -199,7 +199,7 @@ window.harness = {
   async boot({ css = DEFAULT_CSS, agents: count = 0, backend: choice, restoreTimeoutMs, forceFallback = false } = {}) {
     map ??= await loadTown();
     teardown();
-    const canvas = newCanvas();
+    const canvas = createViewCanvas();
     stage = document.createElement('div');
     stage.append(canvas);
     document.body.append(stage);
@@ -224,7 +224,7 @@ window.harness = {
     camera = next;
   },
   push(replayFrame, { agents: count = agents, trueOnly = false } = {}) {
-    const run = booted();
+    const run = requireBooted();
     const buffer = pool.pop() ?? new ArrayBuffer(agents * SNAPSHOT_BYTES);
     fillReplayFrame(run.map, replayFrame, count, buffer);
     if (trueOnly) markTrueOnly(buffer, count);
@@ -233,7 +233,7 @@ window.harness = {
   },
   replayFrame(replayFrame) {
     const buffer = new ArrayBuffer(agents * SNAPSHOT_BYTES);
-    fillReplayFrame(booted().map, replayFrame, agents, buffer);
+    fillReplayFrame(requireBooted().map, replayFrame, agents, buffer);
     return buffer;
   },
   place(placed) {
@@ -244,11 +244,11 @@ window.harness = {
       view.setFloat32(i * SNAPSHOT_BYTES + 4, y, true);
       view.setUint32(i * SNAPSHOT_BYTES + 8, packVisual(0, 0, 0, job, 0, 0, indoors ? 1 : 0), true);
     });
-    booted().renderer.pushSnapshot({ tick: 0, count: placed.length, buffer });
+    requireBooted().renderer.pushSnapshot({ tick: 0, count: placed.length, buffer });
     return buffer;
   },
   draw(alpha = 1) {
-    const run = booted();
+    const run = requireBooted();
     run.renderer.draw(camera, alpha);
     readFrame(run.renderer);
     return { backend: run.renderer.backend, width: frame.width, height: frame.height, counts: countColours() };
@@ -256,7 +256,7 @@ window.harness = {
   // Reads the frame the last draw read back, counting rows from the top as the camera does.
   pixel(x, y) {
     const at = (y * frame.width + x) * 4;
-    return hex(frame.rgba[at], frame.rgba[at + 1], frame.rgba[at + 2]);
+    return toHexColour(frame.rgba[at], frame.rgba[at + 1], frame.rgba[at + 2]);
   },
   rgba() {
     return frame.rgba;
