@@ -9,9 +9,8 @@ function find(fileNames: readonly string[], pattern: RegExp, what: string): stri
   return fileName;
 }
 
-// Starts the sim worker and the map fetch while the HTML still parses, before the entry module loads (R5). The
-// no-op catch marks a failed fetch as handled, so it never reads as uncaught before the app awaits it and says why;
-// the failed flag keeps a worker error that fires before the app listens, so the app can still say so.
+// Starts the worker and map fetch while HTML parses (R5). The no-op catch marks a failed fetch handled until the app
+// awaits it; the failed flag keeps a worker error that fires before the app listens.
 export function bootTag(fileNames: readonly string[]): HtmlTagDescriptor {
   const worker = find(fileNames, WORKER, 'sim worker');
   const map = find(fileNames, TOWN_MAP, 'town map');
@@ -23,7 +22,7 @@ export function bootTag(fileNames: readonly string[]): HtmlTagDescriptor {
   return { tag: 'script', children, injectTo: 'head-prepend' };
 }
 
-// Build only: under vite dev no bundle exists, and the entry module starts both itself.
+// vite dev has no bundle; the entry module starts both itself.
 export function createEarlyBootPlugin(): Plugin {
   return {
     name: 'nomos-early-boot',
