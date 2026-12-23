@@ -75,7 +75,7 @@ async function placeShown(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__place?.ready), { timeout: 30_000 }).toBe(true);
 }
 
-function mapCamera(page: Page): Promise<string> {
+function readMapCamera(page: Page): Promise<string> {
   return page.evaluate(() => JSON.stringify(window.__map?.camera));
 }
 
@@ -106,7 +106,7 @@ test("enters a wonder's vista from the map, draws it, and returns to the map as 
   });
   await openMap(page);
   const name = await goToWonder(page);
-  const before = await mapCamera(page);
+  const before = await readMapCamera(page);
   // The first screen's Town skin loads the atlas in idle time, so only the town view's own chunk waits for an entry.
   expect(loaded.filter((path) => path.startsWith('/assets/')), 'the town view, before any entry').toEqual([]);
 
@@ -131,7 +131,7 @@ test("enters a wonder's vista from the map, draws it, and returns to the map as 
   await expect(page.locator('#place')).toBeHidden();
   await expect(enter).toBeFocused();
   await expect(page.locator('#map')).toHaveJSProperty('inert', false);
-  expect(await mapCamera(page)).toBe(before);
+  expect(await readMapCamera(page)).toBe(before);
 });
 
 test.describe('in one engine', () => {

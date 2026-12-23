@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
-import { buildCameraOn, goToGroups, placeInFocus, placeInfo, placeUnder } from '../src/map/goto.ts';
+import { buildCameraOn, goToGroups, findPlaceInFocus, describePlace, findPlaceUnder } from '../src/map/goto.ts';
 
 // Two countries on a 10 x 10 world. Settlements in id order, as [x, y, country]: country 2's capital is id 1, and id 3
 // sits two cells east of id 0. A giant tree, place 5, stands at (9, 4) in country 2.
@@ -62,22 +62,22 @@ describe('going to a settlement', () => {
 
   it('finds the settlement nearest a tap, within 1.5 cells', () => {
     const camera = { x: 0, y: 0, cellPx: 16 };
-    expect(placeUnder(map, camera, 2.5 * 16, 2.5 * 16, 1)).toBe(0);
-    expect(placeUnder(map, camera, 3.9 * 16, 2.5 * 16, 1)).toBe(3);
-    expect(placeUnder(map, camera, 7.1 * 16, 7.1 * 16, 1)).toBe(1);
-    expect(placeUnder(map, camera, 0.5 * 16, 9.5 * 16, 1)).toBe(-1);
+    expect(findPlaceUnder(map, camera, 2.5 * 16, 2.5 * 16, 1)).toBe(0);
+    expect(findPlaceUnder(map, camera, 3.9 * 16, 2.5 * 16, 1)).toBe(3);
+    expect(findPlaceUnder(map, camera, 7.1 * 16, 7.1 * 16, 1)).toBe(1);
+    expect(findPlaceUnder(map, camera, 0.5 * 16, 9.5 * 16, 1)).toBe(-1);
   });
 
   it('gives the tie between two settlements to the lower id, the larger place', () => {
-    expect(placeUnder(map, { x: 0, y: 0, cellPx: 16 }, 3.5 * 16, 2.5 * 16, 1)).toBe(0);
+    expect(findPlaceUnder(map, { x: 0, y: 0, cellPx: 16 }, 3.5 * 16, 2.5 * 16, 1)).toBe(0);
   });
 
   it('reaches 12 CSS px when a cell is smaller than 8', () => {
     // A tap at (0.5, 7.5) lies 5.39 cells from id 0, the nearest. At 4 device px a cell, 12 CSS px is 6 cells at DPR 2
     // but only 3 at DPR 1.
     const camera = { x: 0, y: 0, cellPx: 4 };
-    expect(placeUnder(map, camera, 0.5 * 4, 7.5 * 4, 2)).toBe(0);
-    expect(placeUnder(map, camera, 0.5 * 4, 7.5 * 4, 1)).toBe(-1);
+    expect(findPlaceUnder(map, camera, 0.5 * 4, 7.5 * 4, 2)).toBe(0);
+    expect(findPlaceUnder(map, camera, 0.5 * 4, 7.5 * 4, 1)).toBe(-1);
   });
 });
 
@@ -85,7 +85,7 @@ describe('entering a place', () => {
   const map = buildTwoCountries();
 
   it('finds a wonder too, numbered after the settlements', () => {
-    expect(placeUnder(map, { x: 0, y: 0, cellPx: 16 }, 9.2 * 16, 4.9 * 16, 1)).toBe(5);
+    expect(findPlaceUnder(map, { x: 0, y: 0, cellPx: 16 }, 9.2 * 16, 4.9 * 16, 1)).toBe(5);
   });
 
   it("centres the view on a wonder's cell, as on a settlement's", () => {
@@ -93,13 +93,13 @@ describe('entering a place', () => {
   });
 
   it("holds in focus the place at the view's centre, or none", () => {
-    expect(placeInFocus(map, buildCameraOn(map, 1, 640, 480, 1), 640, 480, 1)).toBe(1);
-    expect(placeInFocus(map, buildCameraOn(map, 5, 640, 480, 1), 640, 480, 1)).toBe(5);
-    expect(placeInFocus(map, { x: -10, y: -10, cellPx: 64 }, 640, 480, 1)).toBe(-1);
+    expect(findPlaceInFocus(map, buildCameraOn(map, 1, 640, 480, 1), 640, 480, 1)).toBe(1);
+    expect(findPlaceInFocus(map, buildCameraOn(map, 5, 640, 480, 1), 640, 480, 1)).toBe(5);
+    expect(findPlaceInFocus(map, { x: -10, y: -10, cellPx: 64 }, 640, 480, 1)).toBe(-1);
   });
 
   it('tells a settlement by name, tier and country, and a wonder by its kind', () => {
-    expect(placeInfo(map, NAMES, 2)).toEqual({ place: 2, name: 'town-2', kind: 'town', country: 'country-2' });
-    expect(placeInfo(map, NAMES, 5)).toEqual({ place: 5, name: 'Giant tree', kind: 'wonder', country: 'country-2' });
+    expect(describePlace(map, NAMES, 2)).toEqual({ place: 2, name: 'town-2', kind: 'town', country: 'country-2' });
+    expect(describePlace(map, NAMES, 5)).toEqual({ place: 5, name: 'Giant tree', kind: 'wonder', country: 'country-2' });
   });
 });

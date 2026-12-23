@@ -5,7 +5,7 @@ export interface MapInputTarget {
   // A positive delta moves the view right or down, in device px.
   pan(dxDevice: number, dyDevice: number): void;
   // Device px.
-  arrowPx(): number;
+  computeArrowPx(): number;
   fit(): void;
   close(): void;
   tap(deviceX: number, deviceY: number): void;
@@ -51,7 +51,7 @@ function onKey(view: HTMLElement, target: MapInputTarget, event: KeyboardEvent):
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const pan = PAN_KEYS.get(event.key);
   const zoom = ZOOM_KEYS.get(event.key);
-  if (pan) target.pan(pan[0] * target.arrowPx(), pan[1] * target.arrowPx());
+  if (pan) target.pan(pan[0] * target.computeArrowPx(), pan[1] * target.computeArrowPx());
   else if (zoom) zoomAtCentre(view, target, zoom);
   else if (event.key === 'Home') target.fit();
   else if (event.key === 'Escape') target.close();

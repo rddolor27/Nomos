@@ -196,7 +196,7 @@ function bindView(view: PlaceView): void {
   const target: MapInputTarget = {
     zoom: (steps, deviceX, deviceY) => zoom(view, steps, deviceX, deviceY),
     pan: (dxDevice, dyDevice) => moveCamera(view, panPlaceBy(view.camera, dxDevice, dyDevice)),
-    arrowPx: () => ARROW_TILES * PLACE_TILE_PX * view.camera.scale,
+    computeArrowPx: () => ARROW_TILES * PLACE_TILE_PX * view.camera.scale,
     fit: () => fitPlaceToView(view),
     close: () => leave(view),
     tap: () => undefined,
@@ -364,18 +364,18 @@ function showStatus(view: PlaceView): void {
   retry.hidden = hide;
 }
 
-function placeSize(layout: PlaceLayout): [number, number] {
+function computePlaceSize(layout: PlaceLayout): [number, number] {
   return [layout.width * PLACE_TILE_PX, layout.height * PLACE_TILE_PX];
 }
 
 function openCamera(view: PlaceView): void {
   if (!view.layout) return;
-  view.camera = openPlaceCamera(...placeSize(view.layout), view.deviceWidth, view.deviceHeight, view.dpr);
+  view.camera = openPlaceCamera(...computePlaceSize(view.layout), view.deviceWidth, view.deviceHeight, view.dpr);
   view.fitted = true;
 }
 
 function moveCamera(view: PlaceView, camera: PlaceCamera): void {
-  view.camera = view.layout ? clampPlaceCamera(camera, ...placeSize(view.layout), view.deviceWidth, view.deviceHeight) : camera;
+  view.camera = view.layout ? clampPlaceCamera(camera, ...computePlaceSize(view.layout), view.deviceWidth, view.deviceHeight) : camera;
   requestDraw(view);
 }
 
@@ -387,7 +387,7 @@ function zoom(view: PlaceView, steps: number, deviceX: number, deviceY: number):
 
 function fitPlaceToView(view: PlaceView): void {
   if (!view.layout || view.deviceWidth === 0 || view.deviceHeight === 0) return;
-  view.camera = fitPlaceCamera(...placeSize(view.layout), view.deviceWidth, view.deviceHeight);
+  view.camera = fitPlaceCamera(...computePlaceSize(view.layout), view.deviceWidth, view.deviceHeight);
   requestDraw(view);
 }
 

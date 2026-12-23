@@ -54,7 +54,7 @@ export function mountGoTo(select: HTMLSelectElement, groups: readonly GoToGroup[
 }
 
 // A tie goes to the lower step, showing more land.
-function closeStep(dpr: number): number {
+function pickCloseStep(dpr: number): number {
   const want = CLOSE_CSS_PX * dpr;
   let best = MAP_CELL_PX[0];
   for (const step of MAP_CELL_PX) {
@@ -63,32 +63,32 @@ function closeStep(dpr: number): number {
   return best;
 }
 
-export function placeCount(map: WorldMap): number {
+export function countPlaces(map: WorldMap): number {
   return map.settlements.cell.length + map.wonders.cell.length;
 }
 
-function placeCell(map: WorldMap, place: number): number {
+function findPlaceCell(map: WorldMap, place: number): number {
   const settlements = map.settlements.cell.length;
   return place < settlements ? map.settlements.cell[place] : map.wonders.cell[place - settlements];
 }
 
 export function buildCameraOn(map: WorldMap, place: number, deviceWidth: number, deviceHeight: number, dpr: number): MapCamera {
-  const cellPx = closeStep(dpr);
-  const cell = placeCell(map, place);
+  const cellPx = pickCloseStep(dpr);
+  const cell = findPlaceCell(map, place);
   const x = (cell % map.width) + 0.5 - deviceWidth / cellPx / 2;
   const y = Math.floor(cell / map.width) + 0.5 - deviceHeight / cellPx / 2;
   return { x, y, cellPx };
 }
 
 // -1 when out of reach; a tie goes to the lower place.
-export function placeUnder(map: WorldMap, camera: MapCamera, deviceX: number, deviceY: number, dpr: number): number {
+export function findPlaceUnder(map: WorldMap, camera: MapCamera, deviceX: number, deviceY: number, dpr: number): number {
   const reach = Math.max(TAP_CELLS, (TAP_CSS_PX * dpr) / camera.cellPx);
   const x = camera.x + deviceX / camera.cellPx;
   const y = camera.y + deviceY / camera.cellPx;
   let best = -1;
   let bestSquared = reach * reach;
-  for (let place = 0; place < placeCount(map); place++) {
-    const cell = placeCell(map, place);
+  for (let place = 0; place < countPlaces(map); place++) {
+    const cell = findPlaceCell(map, place);
     const dx = (cell % map.width) + 0.5 - x;
     const dy = Math.floor(cell / map.width) + 0.5 - y;
     if (dx * dx + dy * dy < bestSquared) {
@@ -99,8 +99,8 @@ export function placeUnder(map: WorldMap, camera: MapCamera, deviceX: number, de
   return best;
 }
 
-export function placeInFocus(map: WorldMap, camera: MapCamera, deviceWidth: number, deviceHeight: number, dpr: number): number {
-  return placeUnder(map, camera, deviceWidth / 2, deviceHeight / 2, dpr);
+export function findPlaceInFocus(map: WorldMap, camera: MapCamera, deviceWidth: number, deviceHeight: number, dpr: number): number {
+  return findPlaceUnder(map, camera, deviceWidth / 2, deviceHeight / 2, dpr);
 }
 
 function getCountryName(names: readonly string[], country: number): string {
@@ -108,7 +108,7 @@ function getCountryName(names: readonly string[], country: number): string {
 }
 
 // names holds the countries, then settlements.
-export function placeInfo(map: WorldMap, names: readonly string[], place: number): PlaceInfo {
+export function describePlace(map: WorldMap, names: readonly string[], place: number): PlaceInfo {
   const { settlements, wonders } = map;
   if (place < settlements.cell.length) {
     return {

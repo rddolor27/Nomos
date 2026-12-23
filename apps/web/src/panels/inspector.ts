@@ -120,7 +120,7 @@ function describePurchases(bought: readonly Purchase[]): string {
   return capitalise(bought.map(({ good, firm }) => `${GOOD_NAMES[good].toLowerCase()} at ${getShopName(good, firm)}`).join(', '));
 }
 
-function visitDoing({ phase, hostKey }: Inspected): string {
+function describeVisit({ phase, hostKey }: Inspected): string {
   const host = buildPersonName(hostKey);
   if (phase === PHASE_ASLEEP) return `Visiting ${host}`;
   if (phase === PHASE_STAYING) return `At ${host}'s door: nobody home`;
@@ -131,7 +131,7 @@ function visitDoing({ phase, hostKey }: Inspected): string {
 function describeStreetActivity(reply: Inspected): string {
   const { activity, phase, reason } = reply;
   if (reply.partner >= 0) return `Chatting with ${buildPersonName(reply.partnerKey)}`;
-  if (reply.host >= 0) return visitDoing(reply);
+  if (reply.host >= 0) return describeVisit(reply);
   const verb = TRIP_VERB.get(phase);
   if (verb !== undefined) return `${verb} ${TRIP_TO.get(activity) ?? 'somewhere'}`;
   const standing = STANDING_AT.get(activity) ?? 'Out and about';
@@ -149,7 +149,7 @@ function describeFeeling(needs: readonly number[]): string {
   return needs[strongest] > FELT_LEVEL ? NEED_WORDS[strongest][1] : 'Content';
 }
 
-function needLevels(needs: readonly number[]): Need[] {
+function buildNeedLevels(needs: readonly number[]): Need[] {
   return needs.map((level, need) => ({ name: capitalise(NEED_WORDS[need][0]), percent: Math.round((level * 100) / MAX_LEVEL) }));
 }
 
@@ -178,7 +178,7 @@ function buildNowRows(reply: Inspected): CardRow[] {
   return rows;
 }
 
-function workRows(reply: Inspected): CardRow[] {
+function buildWorkRows(reply: Inspected): CardRow[] {
   const { employer } = reply;
   return [
     ['Job', employer < 0 ? 'Out of work' : `Works at ${getShopName(reply.employerGood, employer)}`],
@@ -191,10 +191,10 @@ export function buildBlobCard(reply: Inspected): BlobCard {
     name: buildPersonName(reply.nameKey),
     look: reply.look,
     now: buildNowRows(reply),
-    needs: hasLife(reply) ? needLevels(reply.needs) : [],
+    needs: hasLife(reply) ? buildNeedLevels(reply.needs) : [],
     personality: hasLife(reply) ? describePersonality(reply.traits) : '',
     facts: [
-      ...workRows(reply),
+      ...buildWorkRows(reply),
       ['Wallet', formatCents(reply.cents)],
       ['Home', reply.home < 0 ? 'No home' : `House ${reply.home + 1}`],
       ['Lives with', describeHousemates(reply.members)],

@@ -7,7 +7,7 @@ export function seedFrom(search: string, random: () => number): number {
   return seed <= MAX_SEED ? seed : random();
 }
 
-export function backendFrom(search: string): 'auto' | 'canvas2d' {
+export function readBackendFromQuery(search: string): 'auto' | 'canvas2d' {
   return new URLSearchParams(search).has('canvas') ? 'canvas2d' : 'auto';
 }
 

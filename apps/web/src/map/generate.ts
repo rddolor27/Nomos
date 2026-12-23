@@ -49,12 +49,12 @@ export async function answerPlace(
   now: () => number,
 ): Promise<PlaceAnswer> {
   const ctx = contexts[msg.place];
-  if (!ctx) return placeError(msg.place, `the map worker has no place ${msg.place}; its world has ${contexts.length}`);
+  if (!ctx) return buildPlaceError(msg.place, `the map worker has no place ${msg.place}; its world has ${contexts.length}`);
   try {
     const { buildPlaceAnswer } = await import('./place-builder.ts');
     return buildPlaceAnswer(msg.place, ctx, now);
   } catch (error) {
-    return placeError(msg.place, messageOf(error));
+    return buildPlaceError(msg.place, messageOf(error));
   }
 }
 
@@ -71,6 +71,6 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function placeError(place: number, message: string): PlaceAnswer {
+function buildPlaceError(place: number, message: string): PlaceAnswer {
   return { reply: { type: 'place-error', place, message }, transfer: [] };
 }

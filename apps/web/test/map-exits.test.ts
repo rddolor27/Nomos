@@ -3,7 +3,7 @@ import { getLandmarkFrame, getPeakFrame, getSettlementFrame, getTileFrame, getWo
 import { NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import { generateWorld } from '@nomos/worldgen';
 import { describe, expect, it } from 'vitest';
-import { labelSet, placeLabels } from '../src/map/labels.ts';
+import { buildLabelSet, placeLabels } from '../src/map/labels.ts';
 
 // The map page holds every map-scale frame (tools/atlas/test_atlas.py), so the manifests stand in for it here.
 const known = new Set(
@@ -40,7 +40,7 @@ function isApart(x: Float64Array, y: Float64Array, i: number, j: number): boolea
 }
 
 function checkLabels(map: WorldMap, where: string): void {
-  const set = labelSet(map);
+  const set = buildLabelSet(map);
   set.width.fill(60);
   set.height.fill(14);
   const x = new Float64Array(set.count);

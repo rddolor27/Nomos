@@ -15,7 +15,7 @@ import {
 import type { PlaceError, PlaceReply, PlaceRequest } from '@nomos/sim-protocol/place';
 import type { MapAppMessage, MapWorkerMessage, WorldMap } from '@nomos/sim-protocol/world-map';
 import type { App } from '../app/app.ts';
-import { buildCameraOn, goToGroups, mountGoTo, placeInFocus, placeInfo, placeUnder, type PlaceInfo } from './goto.ts';
+import { buildCameraOn, goToGroups, mountGoTo, findPlaceInFocus, describePlace, findPlaceUnder, type PlaceInfo } from './goto.ts';
 import { mountLabels, type Labels } from './labels.ts';
 import { buildLegendRows, mountLegend } from './legend.ts';
 import { HOME_PLACE, LiveTown } from './live-town.ts';
@@ -247,7 +247,7 @@ function bindPanel(panel: MapPanel): void {
   const target: MapInputTarget = {
     zoom: (steps, deviceX, deviceY) => zoom(panel, steps, deviceX, deviceY),
     pan: (dxDevice, dyDevice) => setCamera(panel, panMapBy(panel.camera, dxDevice, dyDevice)),
-    arrowPx: () => PAN_CELLS * panel.camera.cellPx,
+    computeArrowPx: () => PAN_CELLS * panel.camera.cellPx,
     fit: refit,
     close: () => close(panel),
     tap: (deviceX, deviceY) => tapAt(panel, deviceX, deviceY),
@@ -353,15 +353,15 @@ function makeWorld(panel: MapPanel): void {
 
 // An unknown message is left alone.
 function onWorkerMessage(panel: MapPanel, data: MapWorkerMessage | PlaceReply | PlaceError): void {
-  if (data.type === 'place') placeAnswered(panel, data);
-  else if (data.type === 'place-error') placeFailed(panel, data.place, data.message);
+  if (data.type === 'place') acceptPlaceReply(panel, data);
+  else if (data.type === 'place-error') failPlaceRequest(panel, data.place, data.message);
   else if (data.type === 'world') {
     panel.making = false;
     adoptWorld(panel, data);
   }
 }
 
-function placeAnswered(panel: MapPanel, reply: PlaceReply): void {
+function acceptPlaceReply(panel: MapPanel, reply: PlaceReply): void {
   const pending = panel.pending;
   if (!pending || pending.place !== reply.place) return;
   clearTimeout(pending.timer);
@@ -369,7 +369,7 @@ function placeAnswered(panel: MapPanel, reply: PlaceReply): void {
   pending.onReply(reply);
 }
 
-function placeFailed(panel: MapPanel, place: number, why: string): void {
+function failPlaceRequest(panel: MapPanel, place: number, why: string): void {
   const pending = panel.pending;
   if (!pending || pending.place !== place) return;
   clearTimeout(pending.timer);
@@ -385,13 +385,13 @@ function requestPlace(panel: MapPanel, place: number, onReply: PendingPlace['onR
     onFail('the map worker has stopped');
     return;
   }
-  const timer = setTimeout(() => placeFailed(panel, place, 'the map worker did not answer'), PLACE_TIMEOUT_MS);
+  const timer = setTimeout(() => failPlaceRequest(panel, place, 'the map worker did not answer'), PLACE_TIMEOUT_MS);
   panel.pending = { place, onReply, onFail, timer };
   const request: PlaceRequest = { type: 'place', place };
   panel.worker.postMessage(request);
 }
 
-function placeHost(panel: MapPanel): PlaceHost {
+function getPlaceHost(panel: MapPanel): PlaceHost {
   panel.host ??= {
     map: panel.parts.section,
     backend: panel.app.renderer.backend === 'canvas2d' ? 'canvas2d' : 'auto',
@@ -406,9 +406,9 @@ function placeHost(panel: MapPanel): PlaceHost {
 
 function enter(panel: MapPanel, place: number, returnFocus: HTMLElement): void {
   if (!panel.world || panel.placeOpen || place < 0) return;
-  const info = placeInfo(panel.world.map, panel.world.names, place);
-  if (info.kind === 'wonder') enterWonder(panel, info, returnFocus);
-  else enterTown(panel, info);
+  const placeInfo = describePlace(panel.world.map, panel.world.names, place);
+  if (placeInfo.kind === 'wonder') enterWonder(panel, placeInfo, returnFocus);
+  else enterTown(panel, placeInfo);
 }
 
 // The town view, place pass and atlas are a chunk loaded on first entry.
@@ -417,7 +417,7 @@ function enterWonder(panel: MapPanel, info: PlaceInfo, returnFocus: HTMLElement)
   const entry = ++panel.entries;
   import('./place-view.ts')
     .then(({ openPlace }) => {
-      if (entry === panel.entries) openPlace(placeHost(panel), info, returnFocus);
+      if (entry === panel.entries) openPlace(getPlaceHost(panel), info, returnFocus);
     })
     .catch((error: unknown) => {
       panel.placeOpen = false;
@@ -457,7 +457,7 @@ function enterTown(panel: MapPanel, info: PlaceInfo): void {
 
 // Works with the map closed.
 function enterHome(panel: MapPanel): void {
-  if (panel.world) enterTown(panel, placeInfo(panel.world.map, panel.world.names, HOME_PLACE));
+  if (panel.world) enterTown(panel, describePlace(panel.world.map, panel.world.names, HOME_PLACE));
 }
 
 // The HUD's alert covers a closed map.
@@ -488,7 +488,7 @@ function mountWorld(panel: MapPanel, world: MapWorkerMessage): void {
 
 function tapAt(panel: MapPanel, deviceX: number, deviceY: number): void {
   if (!panel.world) return;
-  const place = placeUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr);
+  const place = findPlaceUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr);
   if (place >= 0 && place === panel.focus) enter(panel, place, panel.parts.section);
   else if (place >= 0) goTo(panel, place);
 }
@@ -513,7 +513,7 @@ function zoom(panel: MapPanel, steps: number, deviceX: number, deviceY: number):
     return;
   }
   if (!panel.world) return;
-  enter(panel, placeUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr), panel.parts.section);
+  enter(panel, findPlaceUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr), panel.parts.section);
 }
 
 // Until the page atlas arrives, or if it never does, the flat Countries view draws (Ruling 4).
@@ -581,14 +581,14 @@ function updateFocus(panel: MapPanel, world: MapWorkerMessage, view: MapView): v
   if (panel.camera === panel.focusCamera && view === panel.focusView) return;
   panel.focusCamera = panel.camera;
   panel.focusView = view;
-  const focus = view === 'region' ? placeInFocus(world.map, panel.camera, panel.deviceWidth, panel.deviceHeight, panel.dpr) : -1;
+  const focus = view === 'region' ? findPlaceInFocus(world.map, panel.camera, panel.deviceWidth, panel.deviceHeight, panel.dpr) : -1;
   if (focus === panel.focus) return;
   panel.focus = focus;
   const { enter, section } = panel.parts;
   // Hiding the focused button, as arrow keys on it pan the map, would drop focus to the page.
   if (focus < 0 && document.activeElement === enter) section.focus();
   enter.hidden = focus < 0;
-  if (focus >= 0) enter.textContent = `Enter ${placeInfo(world.map, world.names, focus).name}`;
+  if (focus >= 0) enter.textContent = `Enter ${describePlace(world.map, world.names, focus).name}`;
 }
 
 function drawNow(panel: MapPanel): void {

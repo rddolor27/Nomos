@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { backendFrom, devFrom, seedFrom } from '../src/app/query.ts';
+import { readBackendFromQuery, devFrom, seedFrom } from '../src/app/query.ts';
 
 const drawFixedSeed = () => 777;
 
@@ -29,8 +29,8 @@ test('draws a random seed when the parameter is missing or not a uint32', () => 
 });
 
 test('reads the backend', () => {
-  expect(['?canvas', '?canvas=1', '?x=1&canvas'].map(backendFrom)).toEqual(['canvas2d', 'canvas2d', 'canvas2d']);
-  expect(['', '?x=1', '?seed=42', '?canvasx'].map(backendFrom)).toEqual(['auto', 'auto', 'auto', 'auto']);
+  expect(['?canvas', '?canvas=1', '?x=1&canvas'].map(readBackendFromQuery)).toEqual(['canvas2d', 'canvas2d', 'canvas2d']);
+  expect(['', '?x=1', '?seed=42', '?canvasx'].map(readBackendFromQuery)).toEqual(['auto', 'auto', 'auto', 'auto']);
 });
 
 test('reads the developer flag, which only dev=1 turns on', () => {

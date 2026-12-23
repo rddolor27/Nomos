@@ -72,7 +72,7 @@ function watchForPlazaChat(watch: Watch): void {
     floats: new Float32Array(buffer, 0, count * 3),
     words: new Uint32Array(buffer, 0, count * 3),
   });
-  const speakersIn = (floats: Float32Array, words: Uint32Array, count: number): Speaker[] => {
+  const listSpeakersIn = (floats: Float32Array, words: Uint32Array, count: number): Speaker[] => {
     const speakers: Speaker[] = [];
     for (let agent = 0; agent < count; agent++) {
       if ((words[agent * 3 + 2] & watch.emoteMask) === watch.speech) speakers.push({ agent, x: floats[agent * 3], y: floats[agent * 3 + 1] });
@@ -88,7 +88,7 @@ function watchForPlazaChat(watch: Watch): void {
   };
   const isOnPlaza = ({ x, y }: Speaker): boolean => x >= left && x < right && y >= top && y < bottom;
   const findPairOnPlaza = (floats: Float32Array, words: Uint32Array, count: number): [Speaker, Speaker] | null => {
-    const speakers = speakersIn(floats, words, count);
+    const speakers = listSpeakersIn(floats, words, count);
     for (const first of speakers.filter(isOnPlaza)) {
       const partner = speakers.find((other) => other !== first && Math.hypot(other.x - first.x, other.y - first.y) <= watch.reach);
       if (partner && isAloneAt(first, floats, words, count) && isAloneAt(partner, floats, words, count)) return [first, partner];

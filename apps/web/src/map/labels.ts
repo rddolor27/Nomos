@@ -73,7 +73,7 @@ function addSettlements(set: LabelSet, map: WorldMap): void {
   });
 }
 
-export function labelSet(map: WorldMap): LabelSet {
+export function buildLabelSet(map: WorldMap): LabelSet {
   const set = createEmptyLabelSet(map.countries.capital.length + map.settlements.tier.length);
   addCountries(set, map);
   addSettlements(set, map);
@@ -138,7 +138,7 @@ function moveLabel(span: HTMLSpanElement, i: number, x: number, y: number, shown
 
 // Spans are measured once, and a style is written only when its place changes.
 export function mountLabels(layer: HTMLElement, map: WorldMap, names: readonly string[]): Labels {
-  const set = labelSet(map);
+  const set = buildLabelSet(map);
   const spans: HTMLSpanElement[] = [];
   for (let i = 0; i < set.count; i++) {
     const span = layer.ownerDocument.createElement('span');

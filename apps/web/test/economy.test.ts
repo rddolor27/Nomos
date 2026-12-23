@@ -1,6 +1,6 @@
 import { createEconomyFeed } from '@nomos/sim-protocol';
 import { describe, expect, it } from 'vitest';
-import { MEASURES, buildGoodsRows, fillSeries, tradeLines, type Measure } from '../src/panels/economy.ts';
+import { MEASURES, buildGoodsRows, fillSeries, formatTradeLines, type Measure } from '../src/panels/economy.ts';
 
 const SLOTS = 112;
 const BREAD_SERIES = 0;
@@ -86,7 +86,7 @@ describe('the economy panel', () => {
     feed.tradeUnits.set([2, 3, 2]);
     feed.tradeCents.set([6174, 9312, 6298]);
 
-    expect(tradeLines(feed)).toEqual([
+    expect(formatTradeLines(feed)).toEqual([
       '2 milk at Dairy 18, 62.98',
       '3 bread at Bakery 1, 93.12',
       '2 fish at Fishmonger 5, 61.74',
@@ -98,10 +98,10 @@ describe('the economy panel', () => {
     expect(fresh.days).toBe(0);
     for (const measure of MEASURES) expect(fillSeries(fresh, measure, valuesFor(measure))).toEqual([]);
     expect(buildGoodsRows(fresh)).toEqual([]);
-    expect(tradeLines(fresh)).toEqual([]);
+    expect(formatTradeLines(fresh)).toEqual([]);
 
     const quiet = buildThreeDayFeed();
     expect(quiet.trades).toBe(0);
-    expect(tradeLines(quiet)).toEqual([]);
+    expect(formatTradeLines(quiet)).toEqual([]);
   });
 });

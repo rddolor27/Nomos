@@ -96,7 +96,7 @@ export function buildGoodsRows(message: EconomyMessage): string[][] {
 }
 
 // Oldest first, never naming the buyer (M2.2b ruling 4).
-export function tradeLines(message: EconomyMessage): string[] {
+export function formatTradeLines(message: EconomyMessage): string[] {
   const lines: string[] = [];
   for (let trade = message.trades - 1; trade >= 0; trade--) {
     const good = message.tradeGood[trade];
@@ -139,7 +139,7 @@ class TradeList {
   }
 
   show(message: EconomyMessage): void {
-    const lines = tradeLines(message);
+    const lines = formatTradeLines(message);
     const day = COUNT.format(message.day);
     this.title.textContent = `Last trades of day ${day}`;
     this.none.textContent = `Nobody shopped on day ${day}.`;

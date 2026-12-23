@@ -102,7 +102,7 @@ function showMap(app: App, button: HTMLElement): void {
 }
 
 // Stays exactly "Map": the map's specs find it by name, and focus returns to it.
-function mapButton(doc: Document, app: App): HTMLButtonElement {
+function createMapButton(doc: Document, app: App): HTMLButtonElement {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = 'btn';
@@ -161,7 +161,7 @@ export function mountHud(root: HTMLElement, app: App, dev: boolean): void {
   const play = requireElement<HTMLButtonElement>(doc, '#play');
   bindPlay(play, app);
   const speedBar = new SpeedBar(doc, (speed) => app.setSpeed(speed));
-  play.after(speedBar.root, mapButton(doc, app));
+  play.after(speedBar.root, createMapButton(doc, app));
   bindSpeedKeys(root, app, speedBar);
   app.worker.addEventListener('error', () => speedBar.disable());
   const tick = createReadout(root, 'hud-tick', 'Tick ');
