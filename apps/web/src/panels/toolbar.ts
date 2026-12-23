@@ -1,5 +1,4 @@
-// The map's and the town view's bars, over the art, built from index.html's tokens. A view narrower than the full bar
-// shows its icons alone and folds the less-used actions into More, so the bar keeps to one row.
+// A narrow view shows icons alone and folds lesser actions into More, so the bar keeps to one row.
 const CSS = `
 #map, #place { container-type: inline-size; }
 .ui-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: 16px;
@@ -59,7 +58,7 @@ export function zoomGroup(doc: Document, zoomOut: HTMLElement, zoomIn: HTMLEleme
   return box;
 }
 
-// On a narrow view only the icon shows, and the label, hidden from sight, still names the button.
+// The visually hidden label still names the button.
 export function buildIconButton(doc: Document, icon: string, label: string, className: string): HTMLButtonElement {
   const button = doc.createElement('button');
   button.type = 'button';
@@ -74,7 +73,7 @@ export function buildIconButton(doc: Document, icon: string, label: string, clas
   return button;
 }
 
-// A disclosure, not an ARIA menu: More shows or hides the actions it holds, which stay plain buttons in tab order.
+// A disclosure, not an ARIA menu: the actions stay plain buttons in tab order.
 export class OverflowMenu {
   private readonly toggle: HTMLButtonElement;
   readonly root: HTMLElement;
@@ -112,7 +111,7 @@ export class OverflowMenu {
     if (!(next instanceof Node) || !this.root.contains(next)) this.setOpen(false);
   }
 
-  // Escape shuts an open menu before it reaches the view, which it would close, and focus goes back to More.
+  // Escape closes an open menu first, so it doesn't close the view.
   private onKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !this.isOpen()) return;
     event.stopPropagation();

@@ -6,15 +6,14 @@ import { SpeedBar, speedForKey } from './speed-bar.ts';
 const REFRESH_MS = 250;
 const TIER_LABELS: Record<Tier, string> = { phone: 'Phone tier', 'phone-plus': 'Phone-plus tier', desktop: 'Desktop tier' };
 
-// A page's first Intl formatter sets up ICU, about 100 ms at the startup gate's phone CPU rate before the first frame,
-// so the HUD groups digits itself.
+// Not Intl: a first formatter sets up ICU, about 100 ms at the startup gate's phone CPU rate before the first frame.
 export function formatCount(value: number): string {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 type Write = (text: string) => void;
 
-// Layout, not script, dominates HUD cost, so a text node is written only when its text changes (load-memory.md §1).
+// Layout dominates HUD cost, so text is written only when it changes (load-memory.md §1).
 function createTextWriter(node: Text): Write {
   let shown = node.data;
   return (text) => {
@@ -24,7 +23,7 @@ function createTextWriter(node: Text): Write {
   };
 }
 
-// A readout holds only its value, so tests and screen readers get the number without its label.
+// The value alone, so tests and screen readers get it without the label.
 function createReadout(root: HTMLElement, id: string, label = ''): Write {
   const doc = root.ownerDocument;
   const value = doc.createElement('span');
@@ -80,7 +79,7 @@ function bindPlay(play: HTMLButtonElement, app: App): void {
   play.disabled = false;
 }
 
-// The toggle reaches the renderer through the app, so a paused view still redraws in the skin chosen.
+// Through the app, so a paused view still redraws.
 function createSkinRenderer(app: App): SkinRenderer {
   return {
     setSkin(skin) {
@@ -95,14 +94,14 @@ function createSkinRenderer(app: App): SkinRenderer {
   };
 }
 
-// The map and its scene load only when asked for, in a chunk of their own (interfaces.md, In web).
+// Loaded on demand (interfaces.md, In web).
 function showMap(app: App, button: HTMLElement): void {
   import('../map/map-view.ts')
     .then(({ openMap }) => openMap(app, button))
     .catch((error: unknown) => console.error(error));
 }
 
-// Its name stays exactly "Map": the map's specs find it by that name, and it takes the focus back when the map closes.
+// Stays exactly "Map": the map's specs find it by name, and focus returns to it.
 function mapButton(doc: Document, app: App): HTMLButtonElement {
   const button = doc.createElement('button');
   button.type = 'button';
@@ -112,8 +111,7 @@ function mapButton(doc: Document, app: App): HTMLButtonElement {
   return button;
 }
 
-// A digit pressed on a HUD control picks a speed, as in the town view (view/camera-input.ts), so a click on a button
-// does not leave the keys dead.
+// So a digit still picks a speed after a click leaves focus on a button.
 function bindSpeedKeys(root: HTMLElement, app: App, bar: SpeedBar): void {
   root.addEventListener('keydown', (event) => {
     const speed = speedForKey(event);
@@ -124,8 +122,7 @@ function bindSpeedKeys(root: HTMLElement, app: App, bar: SpeedBar): void {
   });
 }
 
-// The developer readout, made for ?dev=1 only so it never crowds the row: each system's milliseconds a tick, and the
-// frame's last.
+// ?dev=1 only; milliseconds.
 class SystemRows {
   private readonly app: App;
   private readonly list: HTMLElement;
@@ -173,7 +170,7 @@ export function mountHud(root: HTMLElement, app: App, dev: boolean): void {
   const zoom = createReadout(root, 'hud-zoom');
   mountSkinToggle(root, createSkinRenderer(app), skinFromQuery(doc.location.search) ?? 'auto');
   const systems = dev ? new SystemRows(root, app) : null;
-  // The status line stays last, after everything mounted here.
+  // The status line stays last.
   root.append(requireElement(doc, '#status'));
 
   const refresh = (): void => {

@@ -11,7 +11,7 @@ interface Sample {
   values: (number | null)[];
 }
 
-// One chart's data: its caption, a label per series and the last SAMPLES samples, which the chart and its table share.
+// Shared by the chart and its table.
 export interface Plot {
   caption: string;
   labels: string[];
@@ -31,15 +31,13 @@ const MISSING = '–';
 const SYSTEMS_CAPTION = 'Tick time by system (ms)';
 const FRAME_CAPTION = 'Frame time (ms)';
 
-// Okabe-Ito sky blue, orange, yellow, bluish green, vermillion and reddish purple and Tol Bright grey (round 3's
-// colour-blind-safe palettes), each at least 3:1 against the page's --ui-bg, which the role colours' navy is not. An
-// eighth series repeats the first.
+// Okabe-Ito and Tol Bright grey (round 3's colour-blind-safe palettes), each at least 3:1 on --ui-bg.
 const SERIES_COLOURS = ['#56B4E9', '#E69F00', '#BBBBBB', '#F0E442', '#009E73', '#D55E00', '#CC79A7'];
-// Whole ticks only, so the x axis never labels a tick 7.5.
+// Whole ticks only.
 const TICK_INCREMENTS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000];
-// Whole days, and the economy's 21-day month, which is when its series step, so a step lands on a tick.
+// Days; 21 is the economy's month, when its series step.
 const DAY_INCREMENTS = [1, 7, 21, 42, 84];
-// The default 50 px would label every other month in the side column's 320 px.
+// uPlot's default 50 px labels every other month in the 320 px side column.
 const DAY_TICK_SPACE_PX = 36;
 const LEVEL_MIN_PAD = 0.005;
 const RANGE_PAD = 0.1;
@@ -47,7 +45,7 @@ const RANGE_PAD = 0.1;
 const NUMBER = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const MILLISECONDS = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// The axes take the page's text and a recessive grid from index.html's tokens, read once as the charts mount.
+// From index.html's tokens, read once at mount.
 function buildBaseAxis(root: HTMLElement): uPlot.Axis {
   const tokens = getComputedStyle(root);
   const grid = { stroke: tokens.getPropertyValue('--ui-raised').trim() };
@@ -128,7 +126,7 @@ export function buildDataTable(
   return buildElement('table', '', buildElement('caption', caption), buildElement('thead', '', buildElement('tr', '', ...columns)), tbody);
 }
 
-// Rewrites the rows in place, so a refresh makes no node and writes only the cells whose text changed.
+// Writes only changed cells.
 export function setRows(tbody: HTMLTableSectionElement, rows: readonly (readonly string[])[]): void {
   while (tbody.rows.length > rows.length) tbody.deleteRow(-1);
   for (let r = 0; r < rows.length; r++) {
@@ -165,7 +163,7 @@ function createView(root: HTMLElement, plot: Plot, axes: uPlot.Axis[]): View {
     buildChartData(plot),
     host,
   );
-  // The data table carries the same labels, so assistive tech skips uPlot's legend, a second table in the figure.
+  // Assistive tech skips uPlot's legend, as the data table has the same labels.
   chart.root.querySelector('.u-legend')?.setAttribute('aria-hidden', 'true');
   fitWidth(chart, host);
   return { plot, chart, tbody };
@@ -176,32 +174,27 @@ function render({ plot, chart, tbody }: View): void {
   setRows(tbody, buildTableCells(plot));
 }
 
-// A level that barely moves, such as a price that steps a few hundredths of a percent a month, keeps a half percent of
-// itself each side, so its step reads as a step and not a cliff; a larger move gets uPlot's own 10% pad.
+// A level that barely moves gets half a percent each side, so a step doesn't read as a cliff.
 export function computeLevelRange(_chart: uPlot, min: number | null, max: number | null): uPlot.Range.MinMax {
   if (min === null || max === null) return [null, null];
   const pad = Math.max((max - min) * RANGE_PAD, Math.abs(max) * LEVEL_MIN_PAD);
   return [min - pad, max + pad];
 }
 
-// 'level' suits a price or a wage, which a flat axis would hide, and 'zero' a rate, whose floor is 0.
+// A flat axis would hide a price or wage's level; a rate's floor is 0.
 const DAY_RANGES: Record<'level' | 'zero', uPlot.Scale.Range> = { level: computeLevelRange, zero: [0, null] };
 
 export interface DaySpec {
   title: string;
-  // The y axis' label, which carries the unit.
+  // Carries the unit.
   axis: string;
-  // A name for each series, which head the data table's columns and, for a chart of several, its legend.
   labels: readonly string[];
-  // For each series, an index into the series colours.
+  // Indexes into SERIES_COLOURS.
   colours: readonly number[];
   range: keyof typeof DAY_RANGES;
 }
 
-// One or more measures by day (M2.2b): the title, a line for each, labelled axes and a data table. A single series needs
-// no legend, as the title names it, and shows its latest value beside the title; several keep a legend of their names.
-// No chart has a cursor, since the table holds every value. The caller owns the arrays, one for each label, and refills
-// them in place; the uPlot views are made once here, one for each count of days.
+// M2.2b. No cursor, since the table holds every value. The caller refills the arrays in place.
 export class DayChart {
   private readonly chart: uPlot;
   private readonly tbody: HTMLTableSectionElement;
@@ -238,13 +231,12 @@ export class DayChart {
       this.views[0],
       host,
     );
-    // The data table carries the same names, so assistive tech skips the legend, a second table in the figure.
+    // The data table has the same names, so assistive tech skips the legend.
     this.chart.root.querySelector('.u-legend')?.setAttribute('aria-hidden', 'true');
     fitWidth(this.chart, host);
   }
 
-  // Draws the first `count` days of the arrays. The rows are the data table, newest first, and the second cell of the
-  // first is the latest value of the first series.
+  // Rows are newest first; rows[0][1] is the first series' latest value.
   show(count: number, rows: readonly (readonly string[])[]): void {
     this.chart.setData(this.views[count]);
     setRows(this.tbody, rows);
@@ -252,8 +244,7 @@ export class DayChart {
   }
 }
 
-// Nothing is drawn until the first stats arrive, which name the systems. After that the charts and tables follow once a
-// second.
+// Draws nothing until the first stats, which name the systems.
 export function mountCharts(root: HTMLElement): Charts {
   let plots: [Plot, Plot] | null = null;
   let views: View[] | null = null;

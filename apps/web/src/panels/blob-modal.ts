@@ -4,36 +4,32 @@ import './blob-modal.css';
 
 export type CardRow = readonly [label: string, value: string];
 
-// One need and how full it is, in whole percents of its range.
+// Percent.
 export interface Need {
   name: string;
   percent: number;
 }
 
-// What the modal shows of one blob, already worded: panels/inspector.ts, the one module that may name a blob, makes it.
+// Already worded: panels/inspector.ts is the one module that may name a blob.
 export interface BlobCard {
   name: string;
-  // The blob's look, 0 to 95, which its portrait is drawn from.
+  // 0 to 95.
   look: number;
-  // Under the name, in the order shown: what the blob is doing and how it feels.
   now: readonly CardRow[];
-  // The needs, drawn as bars in the sim's order, and the personality in one line. A town that wanders has neither, so it
-  // gives no needs and an empty personality.
+  // A town that wanders has no needs and an empty personality.
   needs: readonly Need[];
   personality: string;
-  // What the blob has, in the order shown.
   facts: readonly CardRow[];
-  // Rows kept behind the More button.
   more: readonly CardRow[];
 }
 
 const LOOK_NOTE = 'Looks are random at birth and change nothing in the sim.';
-// The needs and the personality say what they are, so their labels are for screen readers.
+// Screen readers only.
 const NEEDS_LABEL = 'Needs';
 const PERSONALITY_LABEL = 'Personality';
 const MORE_LABEL = 'More';
 const CLOSE_LABEL = 'Close';
-// CSS pixels to an art pixel in the portrait, which then takes the nearest whole number of device pixels.
+// CSS px per art px, then rounded to whole device px.
 const PORTRAIT_CSS_SCALE = 3;
 const NO_LOOK = -1;
 
@@ -44,12 +40,12 @@ function create<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, te
   return node;
 }
 
-// Rewriting the same text would only make the page lay it out again.
+// Rewriting the same text would force a layout.
 function write(node: Element, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
-// Labelled values, each label and value in a node kept from one fill to the next, so a refreshed card writes only what changed.
+// Nodes are kept, so a refresh writes only what changed.
 class RowList {
   readonly root: HTMLDListElement;
 
@@ -72,7 +68,7 @@ class RowList {
   }
 }
 
-// One need as its name, a bar and its percent. The percent says all the bar does, so the bar is for the eye alone.
+// The percent says all the bar does, so the bar is aria-hidden.
 class NeedBar {
   readonly root: HTMLElement;
   private readonly name: HTMLElement;
@@ -87,7 +83,7 @@ class NeedBar {
     track.setAttribute('aria-hidden', 'true');
     track.append(this.level);
     this.root = create(doc, 'div', '', 'need');
-    // The space only separates the words where the text is read as one run.
+    // The spaces separate words where the text is read as one run.
     this.root.append(this.name, ' ', track, this.percent);
   }
 
@@ -99,7 +95,6 @@ class NeedBar {
   }
 }
 
-// A blob's inner life: its needs side by side in one row, and under them its personality in one line.
 class Life {
   readonly root: HTMLDListElement;
   private readonly bars: NeedBar[];
@@ -129,10 +124,8 @@ class Life {
   }
 }
 
-// The blob's card, as a dialog in the town view: it leaves the town drawn, and a click on another blob fills it again. It
-// is not a true modal, so the camera, the speed keys, Tab and the other controls stay live; the focus moves into it when it
-// opens, and Escape closes it from any focus and gives the view the focus back. Made once per page, at the first inspect.
-// The head, with the picture, name, what the blob is doing and how it feels, stays where it is while the rest scrolls.
+// Not a true modal: camera, speed keys and Tab stay live. Focus moves in on open, and Escape closes it from anywhere and
+// returns focus to the view.
 export class BlobModal {
   private readonly view: HTMLElement;
   private readonly dialog: HTMLDialogElement;
@@ -145,10 +138,10 @@ export class BlobModal {
   private readonly disclosure: HTMLDetailsElement;
   private readonly scroller: HTMLElement;
   private readonly closeButton: HTMLButtonElement;
-  // Null until the atlas arrives, and the look shown, for the portrait that waited for it.
+  // Null until the atlas arrives.
   private portrait: BlobPortrait | null;
   private look: number;
-  // The look the picture was last drawn for, so a card filled again for the same blob leaves it alone.
+  // Look last drawn.
   private drawn: number;
 
   constructor(view: HTMLElement) {
@@ -162,7 +155,7 @@ export class BlobModal {
     this.closeButton = create(doc, 'button', '×', 'btn btn-quiet');
     this.closeButton.type = 'button';
     this.closeButton.setAttribute('aria-label', CLOSE_LABEL);
-    // The Look row words the same, so the picture is for the eye alone, and it stays hidden until it is drawn.
+    // aria-hidden, as the Look row says it; hidden until drawn.
     this.picture = doc.createElement('canvas');
     this.picture.setAttribute('aria-hidden', 'true');
     this.picture.hidden = true;
@@ -185,7 +178,6 @@ export class BlobModal {
     return this.dialog.open;
   }
 
-  // Opens the dialog and moves the focus into it, or, when it is open already, only fills it again, changing what differs.
   show(card: BlobCard): void {
     write(this.title, card.name);
     this.now.fill(card.now);
@@ -199,19 +191,19 @@ export class BlobModal {
     this.closeButton.focus();
   }
 
-  // Closes the dialog where it stands, as when the town changes under it, and leaves the focus alone.
+  // Leaves focus alone, as when the town changes under it.
   close(): void {
     if (this.dialog.open) this.dialog.close();
   }
 
-  // Closes it for the user, who gives the view the focus back.
+  // Returns focus to the view.
   hide(): void {
     if (!this.dialog.open) return;
     this.close();
     this.view.focus();
   }
 
-  // The Close button comes right after the name, so the focus it takes on opening is followed by the card's rows.
+  // Close comes right after the name, so the card's rows follow its focus.
   private buildHead(doc: Document): HTMLElement {
     const head = create(doc, 'div', '', 'head');
     head.append(this.picture, this.title, this.closeButton, this.now.root);
@@ -226,16 +218,14 @@ export class BlobModal {
 
   private bind(): void {
     this.closeButton.addEventListener('click', () => this.hide());
-    // What More opens lies at the body's foot, out of sight when the card stands at its height cap, so the body scrolls to it.
+    // More opens at the body's foot, maybe below the height cap, so scroll to it.
     this.disclosure.addEventListener('toggle', () => {
       if (this.disclosure.open) this.scroller.scrollTop = this.scroller.scrollHeight;
     });
-    // The view's drag captures the pointer on press, which would take the button's click, and its wheel zooms the town, which
-    // would take the wheel from a card that scrolls.
+    // The view's drag would capture the button's click, and its wheel zoom would take the card's scrolling.
     this.dialog.addEventListener('pointerdown', (event) => event.stopPropagation());
     this.dialog.addEventListener('wheel', (event) => event.stopPropagation());
-    // Escape closes the card from any focus. A handler that took the key first, as the map's does, has prevented it, so the
-    // map closes and the card stays.
+    // A handler that took Escape first, as the map's does, has prevented it, so the card stays.
     this.view.ownerDocument.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented || !this.dialog.open) return;
       event.preventDefault();
@@ -243,8 +233,7 @@ export class BlobModal {
     });
   }
 
-  // The Town skin's atlas page, which the page fetches once. A card shown before it arrives gets its picture the moment it
-  // does, and a page that cannot load it keeps the card without one.
+  // A card shown before the atlas arrives gets its picture later; a failed load leaves it without one.
   private loadPortrait(): void {
     loadTownAtlas()
       .then((page) => {

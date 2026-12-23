@@ -2,7 +2,7 @@ import { MAX_ZOOM, MIN_ZOOM, zoomAt } from '@nomos/render-gl';
 import GUI from 'lil-gui';
 import type { App } from '../app/app.ts';
 
-// What lil-gui binds to. The getter reads the camera as it is now, so listen() follows the wheel and the keys too.
+// A getter, so lil-gui's listen() follows the wheel and keys.
 export function zoomView(app: App): { zoom: number } {
   return {
     get zoom() {
@@ -15,7 +15,7 @@ export function zoomView(app: App): { zoom: number } {
   };
 }
 
-// The developer panel, which the page loads only for ?dev=1. The Map button lives in the HUD.
+// Loaded only for ?dev=1.
 export function mountControls(app: App): GUI {
   const gui = new GUI();
   gui.add(zoomView(app), 'zoom', MIN_ZOOM, MAX_ZOOM, 1).name('Zoom').listen();

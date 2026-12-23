@@ -5,7 +5,7 @@ import { getShopName } from './shop-name.ts';
 import './economy.css';
 
 export interface Measure extends DaySpec {
-  // The message's series for this chart, one for each label, and what their values divide by to reach the unit on screen.
+  // Values divide by this to reach the unit on screen.
   series(message: EconomyMessage): readonly Float64Array[];
   divisor: number;
   format: Intl.NumberFormat;
@@ -63,8 +63,7 @@ export const MEASURES: readonly Measure[] = [
   },
 ];
 
-// Writes the held days of each series into `values`, in the unit on screen, and returns the chart's data table, newest
-// first, so the day that just ended heads it.
+// Returns the data table, newest first.
 export function fillSeries(message: EconomyMessage, measure: Measure, values: readonly Float64Array[]): string[][] {
   const { day, days } = message;
   const sources = measure.series(message);
@@ -80,7 +79,7 @@ export function fillSeries(message: EconomyMessage, measure: Measure, values: re
   return rows;
 }
 
-// The day that just ended, a row for each good: units sold (portions for a food), in stock and the price paid.
+// Units sold are portions for a food.
 export function buildGoodsRows(message: EconomyMessage): string[][] {
   const newest = message.days - 1;
   const rows: string[][] = [];
@@ -96,7 +95,7 @@ export function buildGoodsRows(message: EconomyMessage): string[][] {
   return rows;
 }
 
-// The feed holds its trades oldest first. A trade names the good and the shop and never the buyer (M2.2b ruling 4).
+// Oldest first, never naming the buyer (M2.2b ruling 4).
 export function tradeLines(message: EconomyMessage): string[] {
   const lines: string[] = [];
   for (let trade = message.trades - 1; trade >= 0; trade--) {
@@ -144,7 +143,7 @@ class TradeList {
     const day = COUNT.format(message.day);
     this.title.textContent = `Last trades of day ${day}`;
     this.none.textContent = `Nobody shopped on day ${day}.`;
-    // A list with no item would leave its label with nothing to describe.
+    // An empty list would leave its label describing nothing.
     this.list.hidden = lines.length === 0;
     this.none.hidden = lines.length > 0;
     while (this.list.children.length > lines.length) this.list.lastElementChild?.remove();
@@ -162,16 +161,13 @@ interface Body {
   trades: TradeList;
 }
 
-// The day's goods, four charts by day, each with its data table, and the day's last trades. The arrays below are made once
-// and refilled for each message. Only the body waits for the first message to be built, since the charts measure a column
-// that is on show. The app keeps the latest message, so a panel that mounts late draws at once.
+// Only the body waits for the first message, since charts measure a column that is on show.
 export class EconomyPanel {
   private readonly root: HTMLElement;
   private readonly note: HTMLElement;
   private readonly days = new Float64Array(FEED_DAYS);
   private readonly values = MEASURES.map((measure) => measure.labels.map(() => new Float64Array(FEED_DAYS)));
   private body: Body | null = null;
-  // The figures shown are of a town the sim has left, and the note stands in for them.
   private stale = false;
 
   constructor(root: HTMLElement) {
@@ -187,7 +183,7 @@ export class EconomyPanel {
     return { goods, charts, trades: new TradeList(this.root) };
   }
 
-  // A new town's days start over, so the figures of the town left give way to the note until its first day ends.
+  // A new town's days start over, so the note stands in until its first day ends.
   restart(): void {
     if (this.body === null || this.stale) return;
     this.stale = true;
@@ -216,8 +212,7 @@ export class EconomyPanel {
 export function mountEconomy(root: HTMLElement, app: App): void {
   const panel = new EconomyPanel(root);
   app.onEconomy((message) => panel.show(message));
-  // Each town the sim opens starts its feed afresh (M2.2c), so the panel starts over with it. A refused open names the town
-  // still live, and its feed goes on. The page starts in Highcourt, place 0.
+  // Each opened town restarts its feed (M2.2c); a refused open names the live town, whose feed goes on.
   let place = 0;
   app.worker.addEventListener('message', ({ data }: MessageEvent<WorkerMessage>) => {
     if (data.type !== 'opened' || data.place === place) return;

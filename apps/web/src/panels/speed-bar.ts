@@ -1,6 +1,6 @@
 import { SPEEDS, type Speed } from '@nomos/sim-protocol';
 
-// The same joined buttons as the zoom bar's, scoped to this group, since the HUD mounts before the view's bar loads.
+// Scoped here, since the HUD mounts before the view's toolbar rules load.
 const CSS = `
 #speed { display: flex; }
 #speed .btn { padding: 0 12px; border-radius: 0; }
@@ -12,14 +12,13 @@ const CSS = `
 
 const KEYS = new Map<string, Speed>(SPEEDS.map((speed, index): [string, Speed] => [String(index + 1), speed]));
 
-// Keys 1 to 3 pick the speeds in order. With Ctrl, Cmd or Alt a digit switches the browser's tabs, which stay the browser's.
+// Ctrl, Cmd or Alt with a digit switches browser tabs, so those are left alone.
 export function speedForKey(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): Speed | undefined {
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
   return KEYS.get(event.key);
 }
 
-// The speed buttons, one pressed at a time. A click picks a speed at once; show() follows a change made elsewhere, such as
-// a key in the town view.
+// show() follows a change made elsewhere, such as a key.
 export class SpeedBar {
   readonly root: HTMLElement;
   private readonly buttons: HTMLButtonElement[];
