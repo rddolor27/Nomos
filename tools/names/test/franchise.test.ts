@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { isWithinDistance } from '../src/text/edit.ts';
-import { foldName, nameTokens } from '../src/text/fold.ts';
+import { foldName, splitNameTokens } from '../src/text/fold.ts';
 import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { formatFindings, scanPaths, scanRepo } from '../src/lints/scan.ts';
 
@@ -25,14 +25,14 @@ describe('foldName', () => {
   });
 });
 
-describe('nameTokens', () => {
+describe('splitNameTokens', () => {
   it('splits a name into folded words of three letters or more', () => {
-    expect(nameTokens('Côte d’Ivoire')).toEqual(['cote', 'ivoire']);
-    expect(nameTokens('St. Vincent & Grenadines (Isla)')).toEqual(['vincent', 'grenadines', 'isla']);
+    expect(splitNameTokens('Côte d’Ivoire')).toEqual(['cote', 'ivoire']);
+    expect(splitNameTokens('St. Vincent & Grenadines (Isla)')).toEqual(['vincent', 'grenadines', 'isla']);
   });
 
   it('drops a word with a letter outside a to z whole, not in pieces', () => {
-    expect(nameTokens('Østfold Ål 2')).toEqual([]);
+    expect(splitNameTokens('Østfold Ål 2')).toEqual([]);
   });
 });
 

@@ -3,7 +3,7 @@
 // hand and its output committed: tokens only, never the raw file.
 import { writeFileSync } from 'node:fs';
 import { FIXTURES } from '../src/filters/real-world.ts';
-import { nameTokens } from '../src/text/fold.ts';
+import { splitNameTokens } from '../src/text/fold.ts';
 import { fetchText, mergeSourceNotes } from './source-notes.ts';
 
 const COMMIT = '546c41d37e1daf842df620139e3228553e2f0847';
@@ -30,7 +30,7 @@ if (missing.length > 0) {
 
 const bases = [...REAL_WORLD].sort().map((name): [string, string[]] => {
   const names = (found.get(name) ?? '').split(',');
-  return [name, [...new Set(names.flatMap((place) => nameTokens(place)))].sort()];
+  return [name, [...new Set(names.flatMap((place) => splitNameTokens(place)))].sort()];
 });
 // One base a line keeps diffs readable.
 const json = `{\n${bases.map(([name, tokens]) => `  ${JSON.stringify(name)}: ${JSON.stringify(tokens)}`).join(',\n')}\n}\n`;

@@ -7,7 +7,7 @@ export function foldName(s: string): string {
 }
 
 // A word holding any letter outside a to z is dropped whole: cutting it at that letter would leave a stub nobody wrote.
-export function nameTokens(text: string): string[] {
+export function splitNameTokens(text: string): string[] {
   return foldName(text)
     .split(/[^\p{L}]+/u)
     .filter((word) => TOKEN.test(word));

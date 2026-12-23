@@ -4,7 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
-import { foldName, nameTokens } from '../src/text/fold.ts';
+import { foldName, splitNameTokens } from '../src/text/fold.ts';
 import { fetchText, mergeSourceNotes } from './source-notes.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
@@ -102,7 +102,7 @@ function listSpeciesTokens(items: readonly Item[]): string[] {
 }
 
 function placeTokens(items: readonly Item[]): string[] {
-  const words = items.flatMap((item) => nameTokens(item.label));
+  const words = items.flatMap((item) => splitNameTokens(item.label));
   const dropped = sortUnique(words.filter((word) => PLACE_KINDS.has(word) || ORDINARY_WORDS.has(word)));
   console.log(`place words dropped: ${dropped.join(' ')}`);
   return sortUnique(words.filter((word) => word.length >= MIN_PLACE_LETTERS && !dropped.includes(word)));

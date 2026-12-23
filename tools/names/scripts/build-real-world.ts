@@ -1,7 +1,7 @@
 // Rebuilds fixtures/ from CLDR and Wikidata. Needs the network, so it is run by hand and its output committed:
 // tokens only, never the raw query output.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { nameTokens } from '../src/text/fold.ts';
+import { splitNameTokens } from '../src/text/fold.ts';
 import { CATEGORIES, FIXTURES, type Category } from '../src/filters/real-world.ts';
 import { fetchText, mergeSourceNotes, type SourceNote } from './source-notes.ts';
 
@@ -59,7 +59,7 @@ async function fetchWikidataLabels(sparql: string): Promise<Fetched> {
 function countLabelsPerToken(labels: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const label of labels) {
-    for (const token of new Set(nameTokens(label))) counts.set(token, (counts.get(token) ?? 0) + 1);
+    for (const token of new Set(splitNameTokens(label))) counts.set(token, (counts.get(token) ?? 0) + 1);
   }
   return counts;
 }

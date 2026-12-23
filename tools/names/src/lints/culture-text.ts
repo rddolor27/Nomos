@@ -47,17 +47,17 @@ function isShare(token: string): boolean {
 }
 
 // R8: the name is an adjective for a custom, never a noun for people.
-function nameClaim(name: string, next: string | undefined): string | null {
+function findNameClaim(name: string, next: string | undefined): string | null {
   if (next !== undefined && CUSTOMS.has(next)) return null;
   return next !== undefined && isWord(next) ? `${name} ${next}` : name;
 }
 
-function nameHits(tokens: readonly string[], names: ReadonlySet<string>, plurals: ReadonlySet<string>): string[] {
+function findNameHits(tokens: readonly string[], names: ReadonlySet<string>, plurals: ReadonlySet<string>): string[] {
   const hits: string[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (plurals.has(token)) hits.push(token);
-    const claim = names.has(token) ? nameClaim(token, tokens[i + 1]) : null;
+    const claim = names.has(token) ? findNameClaim(token, tokens[i + 1]) : null;
     if (claim !== null) hits.push(claim);
   }
   return hits;
@@ -97,7 +97,7 @@ export function findCultureTextHits(text: string, cultureNames: readonly string[
   const names = new Set(cultureNames.map(requireOneWord));
   const plurals = new Set([...names].flatMap((name) => [`${name}s`, `${name}es`]));
   const tokens = tokenize(text);
-  return [...findHierarchyHits(tokens), ...nameHits(tokens, names, plurals), ...findUnsharedClaims(tokens, names)];
+  return [...findHierarchyHits(tokens), ...findNameHits(tokens, names, plurals), ...findUnsharedClaims(tokens, names)];
 }
 
 function findTableLineHits(line: string, lineNumber: number): LineHit[] {
