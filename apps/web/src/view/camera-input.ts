@@ -5,13 +5,12 @@ import { speedForKey } from '../panels/speed-bar.ts';
 import { Pinch } from './pinch.ts';
 import { ZoomBar } from './zoom-bar.ts';
 
-// One tile per arrow press.
 const PAN_WORLD_PX = 16;
-// A mouse notch is 100 px in Chromium and 3 lines in Firefox, and a trackpad sends many small deltas, so the wheel
-// zooms one step per 40 px gathered in one gesture, a gesture being deltas under 250 ms apart in one direction.
+// A mouse notch is 100 px in Chromium and 3 lines in Firefox, and trackpads send small deltas: one step per 40 px in a
+// gesture, same-direction deltas under 250 ms apart.
 const WHEEL_STEP_PX = 40;
 const WHEEL_GESTURE_MS = 250;
-// Pixels per wheel delta unit, indexed by WheelEvent.deltaMode: pixels, lines, pages.
+// Indexed by WheelEvent.deltaMode.
 const WHEEL_UNIT_PX = [1, 16, 400];
 const PAN_KEYS = new Map<string, [number, number]>([
   ['ArrowLeft', [-1, 0]],
@@ -24,7 +23,7 @@ const ZOOM_KEYS = new Map<string, number>([
   ['=', 1],
   ['-', -1],
 ]);
-// A press that never strays this far from where it went down is a click, not a drag (unsourced estimate).
+// Unsourced estimate.
 const CLICK_CSS_PX = 4;
 
 interface Drag {
@@ -36,12 +35,10 @@ interface Drag {
   clickable: boolean;
 }
 
-// The panel and its word table load at the first inspect, never with the page (web rules: the inspector loads on
-// demand). One per page, as bindCameraInput runs once.
+// Loads with its word table at the first inspect, never with the page (web rules).
 let inspectorReady: Promise<Inspector> | null = null;
 
-// The Town skin's chunk, imported from this chunk rather than the entry, whose bytes the first frame waits on. main.ts
-// calls it once the page is interactive.
+// Imported from this chunk, not the entry, whose bytes the first frame waits on.
 export async function loadTownSkin(app: App): Promise<void> {
   const { mountTownSkin } = await import('./town-skin.ts');
   mountTownSkin(app);
@@ -60,7 +57,6 @@ function zoomBy(app: App, steps: number, deviceX: number, deviceY: number): void
   app.camera = zoomAt(app.camera, app.camera.zoom + steps, deviceX, deviceY);
 }
 
-// The zoom keys and the zoom buttons both zoom about the view's centre.
 function zoomAtCentre(app: App, steps: number): void {
   const { width, height } = app.renderer.canvas;
   zoomBy(app, steps, width / 2, height / 2);
@@ -75,7 +71,7 @@ function inspectAt(app: App, deviceX: number, deviceY: number): void {
 }
 
 function onKey(app: App, event: KeyboardEvent): void {
-  // Ctrl or Cmd with plus and minus zooms the browser, which stays the browser's.
+  // Ctrl or Cmd with plus and minus is the browser's zoom.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const pan = PAN_KEYS.get(event.key);
   const zoom = ZOOM_KEYS.get(event.key);
@@ -108,7 +104,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     zoomBy(app, -Math.sign(wheelPx), x, y);
     wheelPx = 0;
   };
-  // A second pointer down, as in a pinch, takes over the drag and is never a click.
+  // A second pointer, as in a pinch, is never a click.
   const onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
     const { pointerId, clientX, clientY } = event;
@@ -116,8 +112,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     drag = { pointer: pointerId, x: clientX, y: clientY, downX: clientX, downY: clientY, clickable: drag === null };
     view.setPointerCapture(pointerId);
   };
-  // The world follows the pointer, so the camera moves the other way: panBy's delta moves the view. Two pointers zoom
-  // about their midpoint instead.
+  // The camera moves against the pointer, so the world follows it.
   const onPointerMove = (event: PointerEvent): void => {
     const step = pinch.move(event.pointerId, event.clientX, event.clientY);
     if (pinch.active) {
@@ -129,7 +124,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     app.camera = panBy(app.camera, (drag.x - event.clientX) * dpr, (drag.y - event.clientY) * dpr);
     drag.x = event.clientX;
     drag.y = event.clientY;
-    // A second button pressed or released during the press arrives as a move, so it ends the click here.
+    // A second button pressed or released mid-press arrives as a move.
     if (event.buttons !== 1 || !isClick(event.clientX - drag.downX, event.clientY - drag.downY)) drag.clickable = false;
   };
   const onPointerUp = (event: PointerEvent): void => {
