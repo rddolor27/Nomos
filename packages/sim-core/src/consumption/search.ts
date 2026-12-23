@@ -1,4 +1,4 @@
-import { SUPPLIERS } from '../agents/store.ts';
+import { SUPPLIERS, linkedBefore } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
 import { goodOfLink } from '../goods/goods.ts';
 import { PPM, mulPpm } from '../money/ppm.ts';
@@ -15,7 +15,7 @@ export const STOCKOUT_CHANCE = 3;
 export const STOCKOUT_LINK = 4;
 export const STOCKOUT_FIRM = 5;
 
-function chance(seed: number, month: number, household: number, purpose: number, ppm: number): boolean {
+function isDrawUnderPpm(seed: number, month: number, household: number, purpose: number, ppm: number): boolean {
   return drawBelow3(seed, SHOP_DRAW, month, household, purpose, PPM) < ppm;
 }
 
@@ -59,11 +59,6 @@ function firmByWorkers(world: World, link: number, month: number, household: num
   return first;
 }
 
-function isLinked(suppliers: Int32Array, first: number, firm: number): boolean {
-  for (let k = 0; k < SUPPLIERS; k++) if (suppliers[first + k] === firm) return true;
-  return false;
-}
-
 function countSet(bits: number): number {
   let count = 0;
   for (let k = 0; k < SUPPLIERS; k++) count += (bits >> k) & 1;
@@ -90,7 +85,7 @@ function searchCheaper(world: World, params: EconomyParams, month: number, house
   const first = household * SUPPLIERS;
   const link = drawBelow3(seed, SHOP_DRAW, month, household, PRICE_LINK, SUPPLIERS);
   const newcomer = firmByWorkers(world, link, month, household, PRICE_FIRM);
-  if (isLinked(agents.suppliers, first, newcomer)) return;
+  if (linkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) return;
   const linkedPrice = firms.price[agents.suppliers[first + link]];
   if (firms.price[newcomer] + mulPpm(linkedPrice, params.cheaperPpm) <= linkedPrice) {
     agents.suppliers[first + link] = newcomer;
@@ -107,7 +102,7 @@ function searchStockedOut(world: World, month: number, household: number): void 
   const pick = drawBelow3(seed, SHOP_DRAW, month, household, STOCKOUT_LINK, countSet(stockedOut));
   const link = nthSet(stockedOut, pick);
   const newcomer = firmByWorkers(world, link, month, household, STOCKOUT_FIRM);
-  if (!isLinked(agents.suppliers, first, newcomer)) agents.suppliers[first + link] = newcomer;
+  if (!linkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) agents.suppliers[first + link] = newcomer;
 }
 
 export function searchShops(world: World, params: EconomyParams, month: number): void {
@@ -115,10 +110,10 @@ export function searchShops(world: World, params: EconomyParams, month: number):
   fillWorkerPrefix(firms.employees, economyScratch.firmPrefix, firms.count[0]);
   const households = agents.count[0];
   for (let i = 0; i < households; i++) {
-    if (chance(seed, month, i, PRICE_CHANCE, params.priceSearchPpm)) {
+    if (isDrawUnderPpm(seed, month, i, PRICE_CHANCE, params.priceSearchPpm)) {
       searchCheaper(world, params, month, i);
     }
-    if (chance(seed, month, i, STOCKOUT_CHANCE, params.stockoutSearchPpm)) {
+    if (isDrawUnderPpm(seed, month, i, STOCKOUT_CHANCE, params.stockoutSearchPpm)) {
       searchStockedOut(world, month, i);
     }
     agents.stockedOut[i] = 0;

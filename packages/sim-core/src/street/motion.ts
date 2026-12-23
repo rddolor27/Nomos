@@ -46,7 +46,7 @@ export function clearRuns(runs: Uint8Array, i: number): void {
 }
 
 // Points the blob along run `index` of its row and sets it walking, and returns the heading. Walked backward a run turns half a turn.
-function aim(world: World, i: number, index: number, backward: boolean): number {
+function headAlongRun(world: World, i: number, index: number, backward: boolean): number {
   const { agents, errands } = world;
   const forward = errands.runs[i * RUN_BYTES + 2 * index];
   const heading = backward ? (forward + HALF_TURN) & HEADING_MASK : forward;
@@ -59,7 +59,7 @@ function aim(world: World, i: number, index: number, backward: boolean): number 
 // it walks backward.
 export function startRun(world: World, i: number, tick: number, index: number, backward: boolean): void {
   const errands = world.errands;
-  const heading = aim(world, i, index, backward);
+  const heading = headAlongRun(world, i, index, backward);
   errands.run[i] = index;
   errands.endTick[i] = tick + runTicks(heading >> HEADING_SHIFT, errands.runs[i * RUN_BYTES + 2 * index + 1]);
 }
@@ -67,7 +67,7 @@ export function startRun(world: World, i: number, tick: number, index: number, b
 // Sets a blob that stopped part way along its run walking on again, as it was: a chat paused it (street/chat.ts) and moved the run's
 // end tick on by the pause, so the end tick stays.
 export function resumeRun(world: World, i: number, backward: boolean): void {
-  aim(world, i, world.errands.run[i], backward);
+  headAlongRun(world, i, world.errands.run[i], backward);
 }
 
 // Stands the blob where it is, facing `facing`.

@@ -1,4 +1,4 @@
-import { SUPPLIERS } from '../agents/store.ts';
+import { SUPPLIERS, linkedBefore } from '../agents/store.ts';
 import { goodOfLink, isFood, openingPriceOf, outputPerWorkerDay } from '../goods/goods.ts';
 import { assignGoods, ringSlot } from '../goods/store.ts';
 import { NO_HOME } from '../households/store.ts';
@@ -101,11 +101,6 @@ function linkByGood(world: World, params: EconomyParams): void {
       suppliers[h * SUPPLIERS + k] = firstRow[good] + drawBelow4(world.seed, START_DRAW, START_MONTH, h, k, LINKS, rowCount[good]);
     }
   }
-}
-
-function linkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
-  for (let k = 0; k < links; k++) if (suppliers[first + k] === firm) return true;
-  return false;
 }
 
 // populate gave every blob OPENING_CENTS; MINT tops each wallet up to the opening cash, or takes the excess back.

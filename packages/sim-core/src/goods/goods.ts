@@ -105,14 +105,14 @@ function sharesOf(first: number, last: number): number {
   return shares;
 }
 
-function standing(total: number, units: number, good: number, shares: number): number {
+function measureShortfall(total: number, units: number, good: number, shares: number): number {
   return total * SHARE_PER_10K[good] - units * shares;
 }
 
 function mostBehind(total: number, units: Int32Array | Float64Array, first: number, last: number, shares: number): number {
   let best = first;
   for (let good = first + 1; good <= last; good++) {
-    if (standing(total, units[good], good, shares) > standing(total, units[best], best, shares)) best = good;
+    if (measureShortfall(total, units[good], good, shares) > measureShortfall(total, units[best], best, shares)) best = good;
   }
   return best;
 }
@@ -128,7 +128,7 @@ function mostAhead(
 ): number {
   let best = -1;
   for (let good = first; good <= last; good++) {
-    if (units[good] > least && (best < 0 || standing(total, units[good], good, shares) < standing(total, units[best], best, shares))) {
+    if (units[good] > least && (best < 0 || measureShortfall(total, units[good], good, shares) < measureShortfall(total, units[best], best, shares))) {
       best = good;
     }
   }

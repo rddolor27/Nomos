@@ -54,7 +54,7 @@ function isLonely(world: World, blob: number, tick: number): boolean {
 }
 
 // The mailbox cell of the tile the blob is in, in rows of half the ground's width, rounded up.
-function cellOf(world: World, blob: number): number {
+function mailCellOf(world: World, blob: number): number {
   const { agents, ground } = world;
   return (tileOf(agents.y[blob]) >> 1) * ((ground.width + 1) >> 1) + (tileOf(agents.x[blob]) >> 1);
 }
@@ -178,7 +178,7 @@ function facingTowards(world: World, from: number, to: number): number {
 
 // One side of a chat that starts now. Its needs settle first, since its company eases in one lump (Ruling 1), and it stops facing
 // the other. Its end tick, a stay's or the end of the run it is on, moves on by the length.
-function pause(world: World, blob: number, other: number, tick: number, length: number): void {
+function pauseForChat(world: World, blob: number, other: number, tick: number, length: number): void {
   const { errands, life } = world;
   settleNeeds(life, errands, blob, tick);
   relieveNeed(life, blob, NEED_COMPANY, length * CHAT_RELIEF_PER_TICK);
@@ -197,16 +197,16 @@ function tryChat(world: World, looker: number, waiter: number, tick: number): bo
   if (!isFreeOut(errands, waiter) || tick < life.chatUntil[waiter] || !isNear(world, looker, waiter)) return false;
   const length = chatLength(world, looker, waiter, tick);
   if (length < CHAT_MIN_TICKS || !standApart(world, looker, waiter)) return false;
-  pause(world, looker, waiter, tick, length);
-  pause(world, waiter, looker, tick, length);
+  pauseForChat(world, looker, waiter, tick, length);
+  pauseForChat(world, waiter, looker, tick, length);
   if (errands.homeCell[looker] !== errands.homeCell[waiter]) meet(life, looker, waiter, CHAT_STRENGTH);
   life.tally[TALLY_PAIRED]++;
   return true;
 }
 
-function look(world: World, looker: number, tick: number): void {
+function seekChat(world: World, looker: number, tick: number): void {
   const { life } = world;
-  const cell = cellOf(world, looker);
+  const cell = mailCellOf(world, looker);
   const waiter = life.mailBlob[cell] - 1;
   if (waiter >= 0 && waiter !== looker && tick - life.mailTick[cell] < WAIT_TICKS) {
     // The cell's waiter is the one candidate a look checks.
@@ -232,6 +232,6 @@ export function pairChats(world: World): void {
   for (let i = -tick & LOOK_MASK; i < count; i += LOOK_EVERY) {
     if (!isFreeOut(errands, i) || tick < life.chatUntil[i] || !isLonely(world, i, tick)) continue;
     life.tally[TALLY_LOOKED]++;
-    look(world, i, tick);
+    seekChat(world, i, tick);
   }
 }

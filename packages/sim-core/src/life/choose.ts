@@ -229,7 +229,7 @@ function setOffFor(world: World, blob: number, tick: number, option: number, sit
   return false;
 }
 
-function begin(world: World, blob: number, tick: number, option: number, sites: number, left: number): void {
+function takeOption(world: World, blob: number, tick: number, option: number, sites: number, left: number): void {
   world.life.reason[blob] = reasonOf(option);
   if (option === OPTION_DOORSTEP) sitOnDoorstep(world, blob, tick, left);
   else if (!setOffFor(world, blob, tick, option, sites)) stayIn(world, blob, tick, left);
@@ -256,7 +256,7 @@ function decide(world: World, blob: number, tick: number): void {
   urgenciesOf(life, blob);
   for (let option = 0; option < OPTIONS; option++) score[option] = scoreOption(life, blob, option, left);
   rankOptions();
-  begin(world, blob, tick, pickOption(world, blob, tick), sites, left);
+  takeOption(world, blob, tick, pickOption(world, blob, tick), sites, left);
 }
 
 // A due blob's end tick is this tick, so one with a later end is a host, whom a guest that arrived in this tick's walk kept in.

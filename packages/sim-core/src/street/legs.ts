@@ -24,7 +24,7 @@ const wayFrom = new Uint8Array(RUN_BYTES);
 const wayTo = new Uint8Array(RUN_BYTES);
 const stamp = new Uint16Array(MAX_FIELD_CELLS);
 
-function turned(heading: number): number {
+function reverseHeading(heading: number): number {
   return (heading + HALF_TURN) & HEADING_MASK;
 }
 
@@ -92,7 +92,7 @@ function appendBackward(out: Uint8Array, at: number, count: number, way: Uint8Ar
   let next = count;
   for (let r = touched - 1; r >= 0 && next >= 0; r--) {
     const length = r === touched - 1 ? way[2 * r + 1] - (covered - steps) : way[2 * r + 1];
-    next = appendRun(out, at, next, turned(way[2 * r]), length);
+    next = appendRun(out, at, next, reverseHeading(way[2 * r]), length);
   }
   return next;
 }
@@ -142,7 +142,7 @@ function joinAtMeeting(width: number, from: number, to: number, fromRuns: number
 function joinThrough(fromRuns: number, toRuns: number, out: Uint8Array, at: number): number {
   let count = 0;
   for (let r = 0; r < fromRuns && count >= 0; r++) count = appendRun(out, at, count, wayFrom[2 * r], wayFrom[2 * r + 1]);
-  for (let r = toRuns - 1; r >= 0 && count >= 0; r--) count = appendRun(out, at, count, turned(wayTo[2 * r]), wayTo[2 * r + 1]);
+  for (let r = toRuns - 1; r >= 0 && count >= 0; r--) count = appendRun(out, at, count, reverseHeading(wayTo[2 * r]), wayTo[2 * r + 1]);
   return count;
 }
 

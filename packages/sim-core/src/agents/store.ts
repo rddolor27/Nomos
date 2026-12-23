@@ -110,6 +110,12 @@ export function addAgent(store: AgentStore, seed: number, id: number, cultures: 
   return slot;
 }
 
+// Whether one of the household's first `links` suppliers, from `first`, is the firm.
+export function linkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
+  for (let k = 0; k < links; k++) if (suppliers[first + k] === firm) return true;
+  return false;
+}
+
 // customs holds one culture per 4-bit nibble, a nibble per CUSTOM_* domain.
 export function customOf(customs: number, domain: number): number {
   return (customs >>> (domain * 4)) & 0xf;

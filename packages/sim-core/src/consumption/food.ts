@@ -45,7 +45,7 @@ function buyPortions(world: World, household: number, link: number, wanted: numb
 
 // A blob wants its day's portions and visits its four food shops in a keyed order until it has them. Every portion it
 // bought is eaten that day, and the rest is unmet, for M3's needs system: nothing else follows yet.
-function eat(world: World, household: number, day: number): void {
+function eatDaysPortions(world: World, household: number, day: number): void {
   const visitOrder = drawBelow3(world.seed, SHOP_DRAW, day, household, FOOD_VISIT, FOOD_VISIT_ORDERS);
   const step = visitOrder < FOOD_LINKS ? 1 : FOOD_LINKS - 1;
   let link = visitOrder % FOOD_LINKS;
@@ -65,5 +65,5 @@ export function buyFood(world: World, day: number): void {
   const households = world.agents.count[0];
   const order = world.economyScratch.order;
   keyedShuffle(order, households, world.seed, SHOP_DRAW, day, FOOD_ORDER);
-  for (let turn = 0; turn < households; turn++) eat(world, order[turn], day);
+  for (let turn = 0; turn < households; turn++) eatDaysPortions(world, order[turn], day);
 }

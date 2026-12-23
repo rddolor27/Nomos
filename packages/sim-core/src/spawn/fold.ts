@@ -16,6 +16,12 @@ import {
 } from './record.ts';
 
 // Sums a city back into its ledger record (M2.2 Ruling 5). It only reads the world and writes all 14 fields of out.
+export function createFoldedRecord(world: World): Float64Array {
+  const record = new Float64Array(LEDGER_FIELDS);
+  foldToLedger(world, record);
+  return record;
+}
+
 export function foldToLedger(world: World, out: Float64Array): void {
   for (let field = 0; field < LEDGER_FIELDS; field++) out[field] = 0;
   foldHouseholds(world, out);

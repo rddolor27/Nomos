@@ -36,7 +36,7 @@ export function streetsFit(world: World, ground: Ground, shops: Shops): boolean 
   return true;
 }
 
-function sellersOf(shops: Shops, good: number): number {
+function countSellers(shops: Shops, good: number): number {
   let sellers = 0;
   for (let p = 0; p < shops.count; p++) sellers += (shops.goods[p] >> good) & 1;
   return sellers;
@@ -59,7 +59,7 @@ function assignFirmShops(world: World, shops: Shops): void {
   const { firms, goods, errands } = world;
   for (let f = 0; f < firms.count[0]; f++) {
     const good = goods.good[f];
-    const sellers = sellersOf(shops, good);
+    const sellers = countSellers(shops, good);
     errands.firmShop[f] = sellers === 0 ? 0 : nthSeller(shops, good, (f - goods.firstRow[good]) % sellers) + 1;
   }
 }

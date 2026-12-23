@@ -1,4 +1,4 @@
-import { SUPPLIERS, addAgent } from '../agents/store.ts';
+import { SUPPLIERS, addAgent, linkedBefore } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
 import { drawTraits } from '../life/traits.ts';
 import {
@@ -84,7 +84,7 @@ export function spawnFromLedger(
     stockByGood(world, record, params, key, day);
     linkByGood(world, key);
   } else {
-    hire(world, record, key);
+    hireBySize(world, record, key);
     postPrices(world, record, key);
     stockFirms(world, record, params, key);
     linkSuppliers(world, record, key);
@@ -152,7 +152,7 @@ function drawWeights(
 
 // Firm sizes split the employed by the lognormal table, then the first employed of a keyed order of everyone take the
 // jobs, firm by firm. Each hired place in the order then holds its blob's firm, for linkSuppliers.
-function hire(world: World, record: Float64Array, key: number): void {
+function hireBySize(world: World, record: Float64Array, key: number): void {
   const { agents, firms, seed } = world;
   const { order, weights, shares } = world.economyScratch;
   const firmCount = record[LEDGER_FIRMS];
@@ -236,11 +236,6 @@ function stepPastRepeats(suppliers: Int32Array, first: number, k: number, firmCo
   let firm = suppliers[first + k];
   while (linkedBefore(suppliers, first, k, firm)) firm = (firm + 1) % firmCount;
   suppliers[first + k] = firm;
-}
-
-function linkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
-  for (let k = 0; k < links; k++) if (suppliers[first + k] === firm) return true;
-  return false;
 }
 
 // A goods world's firms (M2.4). The rows run good by good in table order, the foods first, then cloth, tools and fuel,
