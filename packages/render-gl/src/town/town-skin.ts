@@ -9,27 +9,24 @@ import { TownPips, addPipFrames, type PipSite } from './pips.ts';
 
 const NO_SITES: readonly PipSite[] = [];
 
-// Skin C's first cut, the Town skin: a town drawn by the place pass with the sim's agents as its people (owner request,
-// 10 October 2026), Highcourt first and any other after setLayout (M2.2c). It draws on a canvas of its own over the
-// dots' canvas, and hides that one while it shows, so assistive tech meets one picture. A world px is an art px, so the
-// dots' camera places the town as it is.
+// The Town skin (owner request, 10 October 2026). It draws on its own canvas over the dots' one and hides that while
+// it shows, so assistive tech meets one picture. A world px is an art px, so the dots' camera places the town as is.
 export class TownSkin implements TownPainter {
   private readonly place: PlaceRenderer;
   private readonly frames: AtlasPage['frames'];
   private pips: TownPips;
   private readonly people: TownPeople;
-  // The last camera drawn, and the place's camera made from it once, as the place renderer re-reads only a new one.
+  // The place renderer re-reads only a new camera object, so one is made per camera drawn.
   private camera: Camera | null;
   private placeCamera: PlaceCamera;
-  // The device size and dpr the canvas was last given.
   private width: number;
   private height: number;
   private dpr: number;
   private shown: boolean;
-  // redraw, bound once for requestAnimationFrame.
+  // Bound once for requestAnimationFrame.
   private readonly redrawSoon: FrameRequestCallback;
 
-  // `sites` are the town's shops and stalls, which wear stock pips (M2.7, setPips).
+  // Sites are the shops and stalls that wear stock pips (M2.7).
   constructor(
     canvas: HTMLCanvasElement,
     layout: PlaceLayout,
@@ -38,7 +35,6 @@ export class TownSkin implements TownPainter {
     sites: readonly PipSite[] = NO_SITES,
   ) {
     this.place = createPlaceRenderer(canvas, options);
-    // The place draws with the atlas's frames and the pips' re-anchored copies of the beads.
     this.frames = addPipFrames(page.frames);
     this.pips = new TownPips(layout, sites, this.frames);
     this.people = new TownPeople();
@@ -51,30 +47,27 @@ export class TownSkin implements TownPainter {
     this.redrawSoon = this.redraw.bind(this);
     this.place.init();
     this.place.setAtlas({ image: page.image, frames: this.frames });
-    // Before any agent, so a frame the atlas cannot draw throws here, while the town loads, never in a draw.
+    // Before any agent, so a frame the atlas lacks throws while the town loads, never in a draw.
     this.setPlace(this.pips);
   }
 
-  // The canvas drawn on, which the Canvas2D fallback replaces.
   get canvas(): HTMLCanvasElement {
     return this.place.canvas;
   }
 
-  // Swaps the town drawn, from the next draw; the sim's agents stay its people. Sprites are made here, so a frame the atlas
-  // lacks throws here, never in a draw. The new town's pips stay hidden until setPips.
+  // Sprites are made here, so a frame the atlas lacks throws here, never in a draw. Pips stay hidden until setPips.
   setLayout(layout: PlaceLayout, sites: readonly PipSite[] = NO_SITES): void {
     const pips = new TownPips(layout, sites, this.frames);
     this.setPlace(pips);
     this.pips = pips;
   }
 
-  // Shows each site's stock level, 0 to 3, and closes a stall at 0; a level past 3 hides the pip. Allocates nothing.
+  // Levels 0 to 3; past 3 hides the pip. Allocates nothing.
   setPips(levels: ArrayLike<number>): void {
     this.pips.setLevels(levels);
   }
 
-  // Rings the blob of that snapshot row, or none for -1, while its card is open: a mark of the page, never of the blob
-  // (content rule 4). setLayout keeps the row, so the page clears it.
+  // A mark of the page, never of the blob (content rule 4). -1 rings none; setLayout keeps the row.
   setSelected(row: number): void {
     this.place.setMarked(row);
   }
@@ -101,8 +94,7 @@ export class TownSkin implements TownPainter {
     this.place.dispose();
   }
 
-  // The place draws the sim's columns as the layout's people, so it takes them again whenever they are made again. It also
-  // takes the pips' layout, whose standing sprites setPips rewrites in place.
+  // Taken again whenever the columns are remade; setPips rewrites the standing sprites in place.
   private setPlace(pips: TownPips): void {
     this.place.setPlace({ ...pips.layout, people: this.people.columns });
   }
@@ -111,8 +103,8 @@ export class TownSkin implements TownPainter {
     this.place.draw(this.placeCamera);
   }
 
-  // Takes the dots' canvas's size and dpr, then draws once more on the next frame: WebKit shows black for a WebGL frame
-  // drawn just after a resize, and a paused town makes no other draw (10 October 2026).
+  // Draws once more on the next frame: WebKit shows black for a WebGL frame drawn just after a resize, and a paused town
+  // makes no other draw (10 October 2026).
   private matchCanvasSize(view: TownView): void {
     const { width, height } = view.canvas;
     if (width === this.width && height === this.height && view.dpr === this.dpr) return;

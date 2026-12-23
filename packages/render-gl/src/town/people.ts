@@ -34,20 +34,19 @@ const DOWN = PLACE_FACINGS.indexOf('down');
 const UP = PLACE_FACINGS.indexOf('up');
 const LEFT = PLACE_FACINGS.indexOf('left');
 const RIGHT = PLACE_FACINGS.indexOf('right');
-// The walk frame changes every 8 art px walked, as the town view's walkers step.
+// log2 of the art px walked per walk frame.
 const STRIDE_SHIFT = 3;
-// The eating loop moves on every 3 ticks, through 4 steps.
+// Ticks per step of the eating loop.
 const EAT_TICKS = 3;
 const EAT_STEP_MASK = 3;
-// A walker keeps to one of three lanes across the way it faces (owner request, 12 October 2026): the sim walks every blob
-// of a run down its tiles' centre line, so a stream would stack in one column. At 8 px off it, the outer lanes stand on
-// the edges of the road's 16 px tile.
+// A walker keeps to one of three lanes (owner request, 12 October 2026): the sim walks a run down its tiles' centre
+// line, so a stream would stack. 8 px off it, the outer lanes stand on the edges of the road's 16 px tile.
 const LANE_PX = 8;
 const LANES = Int8Array.of(-LANE_PX, 0, LANE_PX);
 const LANE_COUNT = 3;
 const LANE_HASH = 0x9e3779b1;
 
-// The place's facing for each of the visual word's facing codes, which run in another order.
+// The visual word's facing codes run in another order than the place's.
 function buildWordFacings(): Uint8Array {
   const table = new Uint8Array(4);
   table[FACING_DOWN] = DOWN;
@@ -59,8 +58,7 @@ function buildWordFacings(): Uint8Array {
 
 const FACING_OF_WORD = buildWordFacings();
 
-// The word's emote field is 5 bits, and its ids run in another order than the place's emotes: id 0 is none. Each id the street
-// shows (M2.7's coin, M3.2's speech, signs and question) names the bubble that draws it; any other id draws none.
+// The word's 5-bit emote ids, 0 for none, run in another order than the place's emotes.
 const EMOTE_IDS = 32;
 const BUBBLES = [
   [EMOTE_COIN, 'coin'],
@@ -98,29 +96,24 @@ function peopleFor(count: number): Required<PlacePeople> {
 }
 
 
-// The sim halts a sitter or a chatter with a facing of its own choosing, a keyed way on its seat or the way to its partner, so
-// neither turns to the way it last walked, as a blob that only stopped does.
+// The sim gives a sitter or chatter a facing of its own, so it doesn't turn to the way it last walked.
 function isStoppedByLife(action: number): boolean {
   return action === ACTION_SIT || action === ACTION_TALK;
 }
 
-// The way the blob moved between the snapshots, along the larger axis, or the word's facing for one that stood still, jumped,
-// sat or chatted.
 function facingFor(dx: number, dy: number, jump: boolean, action: number, word: number): number {
   if (jump || isStoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[facingOf(word)];
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? RIGHT : LEFT;
   return dy > 0 ? DOWN : UP;
 }
 
-// A sitter sits on the ground at its spot, whichever way it faces, a seat seen from behind included (sit_up), where its feet stand as
-// a stander's do, so it needs no lift. A chatter stands to talk.
+// A sitter needs no lift: its feet stand where a stander's do, even seen from behind (sit_up). A chatter stands.
 function poseFor(action: number): number {
   if (action === ACTION_WALK) return WALK;
   return action === ACTION_SIT ? SIT : STAND;
 }
 
-// What the word says of the street: the bubble over the blob, the good carried, how far into the eating loop the blob is (0
-// when it isn't eating), and whether it is indoors. Every blob carrying a good shows the same icon, whatever its wallet.
+// eatStep 0 is not eating. Every carried good shows the same icon, whatever the wallet.
 function writeStreet(people: Required<PlacePeople>, i: number, word: number, eatStep: number): void {
   people.emote[i] = EMOTE_OF_WORD[emoteOf(word)];
   people.item[i] = itemOf(word);
@@ -128,9 +121,8 @@ function writeStreet(people: Required<PlacePeople>, i: number, word: number, eat
   people.indoors[i] = indoorsOf(word);
 }
 
-// What only a walker has: its walk frame, which changes with the distance it has walked along the way it faces, and its lane, a
-// fixed shift across that way by a hash of its row. The lane moves the axis the walker is not walking along, so it never alters the
-// stride. Anyone else stands where the sim puts them. The multiply and shift pick a lane from the hash's top 16 bits without a divide.
+// The walk frame follows the distance walked. The lane, a hash of the row, shifts across the way faced, so it never
+// alters the stride. The multiply and shift pick it from the hash's top 16 bits without a divide.
 function writeWalk(people: Required<PlacePeople>, i: number, horizontal: boolean): void {
   const lane = LANES[((Math.imul(i, LANE_HASH) >>> 16) * LANE_COUNT) >>> 16];
   if (horizontal) {
@@ -169,9 +161,8 @@ function writePerson(
   writeStreet(people, i, word, eatStep);
 }
 
-// The sim's agents as a place's people, rewritten every draw from the two latest snapshots (owner request, 10 October 2026).
-// A snapshot's world px are art px, and an agent's point is its person's anchor, the ground under its feet. Expression
-// stays neutral, with no job yet.
+// Rewritten every draw from the two latest snapshots (owner request, 10 October 2026). World px are art px, and an
+// agent's point is its person's anchor, the ground under its feet.
 export class TownPeople {
   // Made again only when the agent count changes, so a draw allocates nothing.
   columns: Required<PlacePeople>;
@@ -180,14 +171,14 @@ export class TownPeople {
     this.columns = peopleFor(0);
   }
 
-  // True when the columns were made again, for a new count, so the place must take them.
+  // True when the columns were made again, so the place must take them.
   resizeTo(count: number): boolean {
     if (this.columns.x.length === count) return false;
     this.columns = peopleFor(count);
     return true;
   }
 
-  // The agents of the retained snapshots, eased by alpha as the dots are. Call resizeTo with their count first.
+  // Call resizeTo with the count first.
   write(retained: Retained, alpha: number): void {
     const { slot, count } = retained;
     const cur = retained.floats[slot];
