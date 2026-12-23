@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from 'playwright/test';
+import { setVisibility } from './app-page.ts';
 import { WEB } from './web.ts';
 
 test.use({ baseURL: WEB });
@@ -9,13 +10,6 @@ const BLOCKING = new Set(['serious', 'critical']);
 const RING = { color: [0xf0, 0x8a, 0x4b], width: 3, tolerance: 8 };
 const MAX_TABS = 30;
 const MIN_EDGE_SHARE = 0.9;
-
-async function setVisibility(page: Page, state: 'hidden' | 'visible'): Promise<void> {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, 'visibilityState', { value, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, state);
-}
 
 // Node has no PNG reader, so the page decodes the screenshot.
 async function ringShares(page: Page, png: Buffer): Promise<Record<'top' | 'right' | 'bottom' | 'left', number>> {

@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import AxeBuilder from '@axe-core/playwright';
 import { SITE_PLAZA, TILE_PX } from '@nomos/sim-core';
 import { EMOTE_SPEECH, leisureOf, packVisual, parseMap } from '@nomos/sim-protocol';
 import { expect, test, type Locator, type Page } from 'playwright/test';
+import { findBlockingViolations } from './blob-card.ts';
 import { WEB } from './web.ts';
 
 test.use({ baseURL: WEB });
@@ -182,14 +182,6 @@ async function openCardOn(page: Page, speaker: Speaker): Promise<Locator> {
   return card;
 }
 
-// Serious and critical violations block, as in the HUD's check.
-async function blockingViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).include('#blob-modal').analyze();
-  return results.violations
-    .filter(({ impact }) => impact === 'serious' || impact === 'critical')
-    .map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`);
-}
-
 test('opens a card on a chatter on the plaza by 15:00 that names its partner, and passes axe on a desktop and a phone', async ({ page }) => {
   test.setTimeout(PLAY_MS + 60_000);
   const errors: string[] = [];
@@ -219,7 +211,7 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   if (!desktop || !view) throw new Error('the card or the view has no box');
   expect(desktop.width).toBeLessThanOrEqual(MAX_CARD_WIDTH);
   expect(desktop.height).toBeLessThanOrEqual(view.height * MAX_CARD_SHARE + 1);
-  expect(await blockingViolations(page)).toEqual([]);
+  expect(await findBlockingViolations(page)).toEqual([]);
 
   // On a phone the card is a bottom sheet as wide as the screen and 60% of its height at most. The picture, the name, what the blob
   // is doing and how it feels show with no scroll, and More opens the rest into view.
@@ -235,7 +227,7 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   }
   await card.locator('summary').click();
   await expect(rowValue(card, 'Look')).toBeInViewport({ ratio: 1 });
-  expect(await blockingViolations(page)).toEqual([]);
+  expect(await findBlockingViolations(page)).toEqual([]);
 
   expect(errors).toEqual([]);
 });

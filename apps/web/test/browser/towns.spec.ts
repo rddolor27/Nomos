@@ -4,6 +4,7 @@ import { ENTITY_HOME } from '@nomos/sim-protocol/map';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { TOWN, buildPlace, generateWorld, placeContexts, placeNames, type PlaceContext } from '@nomos/worldgen';
 import { expect, test, type Locator, type Page } from 'playwright/test';
+import { findGoToList, showMap } from './map-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'the HUD and the map are plain DOM, so one engine proves it');
@@ -72,18 +73,9 @@ function goodsCaption(page: Page): Locator {
   return page.locator('#economy > table > caption');
 }
 
-function goToList(page: Page): Locator {
-  return page.getByRole('combobox', { name: 'Go to a settlement' });
-}
-
-async function openMap(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Map', exact: true }).click();
-  await expect(page.locator('#map .map-legend li')).not.toHaveCount(0, { timeout: 60_000 });
-}
-
 // Picks the settlement from the list, which centres the map on it and puts it in focus, and presses its Enter.
 async function enterFromMap(page: Page, place: number, name: string): Promise<void> {
-  await goToList(page).selectOption({ value: String(place) });
+  await findGoToList(page).selectOption({ value: String(place) });
   await page.getByRole('button', { name: `Enter ${name}` }).click();
 }
 
@@ -124,7 +116,7 @@ test('opens a village live in the Town skin, restarts the economy panel, and goe
   // Paused, so the world holds still after the switch and the panel's fresh start can be read.
   await page.locator('#play').click();
   await expect(page.locator('#play')).toHaveText('Play');
-  await openMap(page);
+  await showMap(page);
   await enterFromMap(page, village.place, village.name);
   await expect(page.locator('#map')).toBeHidden();
   await expect(page.locator('#hud-agents')).toHaveText(agents(village.beds));
@@ -169,7 +161,7 @@ test('draws the town entered before the Town skin arrived, once it does', async 
   });
   await page.goto(HOME);
   await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
-  await openMap(page);
+  await showMap(page);
   await enterFromMap(page, village.place, village.name);
   await expect(page.locator('#hud-agents')).toHaveText(agents(village.beds));
   expect(await drawn(page)).toEqual({ skin: 'dots', agents: village.beds });
@@ -185,7 +177,7 @@ test('closes the map and sends no open for the town already live', async ({ page
   const highcourt = bedsOf(TOWN);
   await openHighcourt(page);
   await recordPosts(page);
-  await openMap(page);
+  await showMap(page);
   // The first country's capital is place 0, Highcourt.
   await enterFromMap(page, 0, 'Highcourt');
   await expect(page.locator('#map')).toBeHidden();
@@ -210,7 +202,7 @@ test('keeps the town when the sim refuses the switch', async ({ page }) => {
         post(message.type === 'open' ? { ...message, place: 0 } : message, transfer),
     });
   });
-  await openMap(page);
+  await showMap(page);
   await enterFromMap(page, village.place, village.name);
   await expect(page.locator('#map')).toBeHidden();
   await expect(page.locator('#status')).toHaveText(`${village.name} could not be opened.`);
@@ -226,7 +218,7 @@ test('tells on the map of a town the worker could not build, and stays in the to
   await openHighcourt(page);
   // Without its builder chunk, the map's worker answers the request with a place-error for that place.
   await context.route(/\/place-builder-[\w-]{8}\.js$/, (route) => route.abort());
-  await openMap(page);
+  await showMap(page);
   await enterFromMap(page, village.place, village.name);
   const failure = new RegExp(`^${village.name} could not be opened: .*(fetch|import|load)`, 'i');
   await expect(page.locator('#map [role="status"]')).toHaveText(failure);
@@ -239,7 +231,7 @@ test('tells on the map of a town the worker could not build, and stays in the to
 test('passes axe in a village opened live', async ({ page }) => {
   const village = firstVillage();
   await openHighcourt(page);
-  await openMap(page);
+  await showMap(page);
   await enterFromMap(page, village.place, village.name);
   await expect(page.locator('#hud-town')).toHaveText(village.name);
   await expect(page.locator('#hud-agents')).toHaveText(agents(village.beds));

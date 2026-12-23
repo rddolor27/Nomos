@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page, type Route } from 'playwright/test';
+import { expect, test, type Page, type Route } from 'playwright/test';
+import { findGoToList, showMap } from './map-page.ts';
 import { WEB } from './web.ts';
 
 test.use({ baseURL: WEB });
@@ -28,11 +29,6 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-async function showMap(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Map', exact: true }).click();
-  await expect(page.locator('#map .map-legend li')).not.toHaveCount(0, { timeout: 60_000 });
-}
-
 async function openMap(page: Page): Promise<void> {
   await page.goto(TOWN);
   await showMap(page);
@@ -45,14 +41,10 @@ async function openTown(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__app?.renderer.drawnSkin === 'town', null, { timeout: 60_000 });
 }
 
-function goToList(page: Page): Locator {
-  return page.getByRole('combobox', { name: 'Go to a settlement' });
-}
-
 // The first country's capital, picked from the list, which centres the view on it and puts it in focus.
 async function goToCapital(page: Page): Promise<string> {
-  const capital = (await goToList(page).locator('optgroup').first().locator('option').first().textContent()) ?? '';
-  await goToList(page).selectOption({ label: capital });
+  const capital = (await findGoToList(page).locator('optgroup').first().locator('option').first().textContent()) ?? '';
+  await findGoToList(page).selectOption({ label: capital });
   await expect(page.getByRole('button', { name: `Enter ${capital}` })).toBeVisible();
   return capital;
 }

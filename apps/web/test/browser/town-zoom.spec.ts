@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from 'playwright/test';
+import { readCamera } from './app-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', "the bar is plain DOM, and the pinch is Chromium's touch input");
@@ -10,12 +11,6 @@ const TOUCH_TARGET_CSS_PX = 44;
 // Time enough for a wrongly sent inspect to load the panel and show its answer.
 const QUIET_MS = 500;
 
-interface Camera {
-  x: number;
-  y: number;
-  zoom: number;
-}
-
 // Paused from the start, as under reduced motion, so the town redraws only when the camera moves. A running town
 // redraws every frame, which SwiftShader's software GL makes slow enough to hold up each key and pointer event here.
 async function openPaused(page: Page): Promise<void> {
@@ -24,20 +19,13 @@ async function openPaused(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Fit' })).toBeVisible();
 }
 
-async function camera(page: Page): Promise<Camera> {
-  return page.evaluate(() => {
-    const { x, y, zoom } = window.__app?.camera ?? { x: NaN, y: NaN, zoom: NaN };
-    return { x, y, zoom };
-  });
-}
-
 function canvasWidth(page: Page): Promise<number> {
   return page.evaluate(() => window.__app?.renderer.canvas.width ?? NaN);
 }
 
 test('fits the town from the Fit button and the Home key, and zooms in whole steps from the bar', async ({ page }) => {
   await openPaused(page);
-  const fitted = await camera(page);
+  const fitted = await readCamera(page);
   const view = page.locator('#view');
   const zoomIn = page.getByRole('button', { name: 'Zoom in' });
   const fit = page.getByRole('button', { name: 'Fit' });
@@ -45,22 +33,22 @@ test('fits the town from the Fit button and the Home key, and zooms in whole ste
   await zoomIn.click();
   await zoomIn.click();
   await page.getByRole('button', { name: 'Zoom out' }).click();
-  expect((await camera(page)).zoom).toBe(fitted.zoom + 1);
+  expect((await readCamera(page)).zoom).toBe(fitted.zoom + 1);
   await view.press('ArrowRight');
-  expect(await camera(page)).not.toEqual(fitted);
+  expect(await readCamera(page)).not.toEqual(fitted);
   await fit.click();
-  expect(await camera(page)).toEqual(fitted);
+  expect(await readCamera(page)).toEqual(fitted);
 
   // Home fits from the view, and from a button in it, as the arrow keys and the plus and minus keys reach the view too.
   await view.press('+');
   await view.press('ArrowDown');
   await view.press('Home');
-  expect(await camera(page)).toEqual(fitted);
+  expect(await readCamera(page)).toEqual(fitted);
   await zoomIn.focus();
   await page.keyboard.press('Enter');
-  expect((await camera(page)).zoom).toBe(fitted.zoom + 1);
+  expect((await readCamera(page)).zoom).toBe(fitted.zoom + 1);
   await page.keyboard.press('Home');
-  expect(await camera(page)).toEqual(fitted);
+  expect(await readCamera(page)).toEqual(fitted);
   // Enter on a button presses it, and the view does not read it as "show the blob at the centre".
   await page.waitForTimeout(QUIET_MS);
   await expect(page.locator('#inspector')).toHaveCount(0);
@@ -77,9 +65,9 @@ test('fits to the view as it is now, as a page opened at that size does', async 
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 390, height: 844 });
   await openPaused(phone);
-  const fresh = await camera(phone);
+  const fresh = await readCamera(phone);
 
-  await expect.poll(() => camera(page)).toEqual(fresh);
+  await expect.poll(() => readCamera(page)).toEqual(fresh);
 });
 
 test.describe('with a touch screen', () => {
@@ -87,7 +75,7 @@ test.describe('with a touch screen', () => {
 
   test('zooms a step as two fingers spread and a step back as they close', async ({ page }) => {
     await openPaused(page);
-    const start = (await camera(page)).zoom;
+    const start = (await readCamera(page)).zoom;
     const box = await page.locator('#view').boundingBox();
     if (!box) throw new Error('the view has no box');
     const x = box.x + box.width / 2;
@@ -100,10 +88,10 @@ test.describe('with a touch screen', () => {
     // the second 260 apart, past it.
     await touch('touchStart', [x - 100, y], [x + 100, y]);
     await touch('touchMove', [x - 130, y], [x + 130, y]);
-    await expect.poll(async () => (await camera(page)).zoom).toBe(start + 1);
+    await expect.poll(async () => (await readCamera(page)).zoom).toBe(start + 1);
     // Back to 200 apart is a fifth less than 260.
     await touch('touchMove', [x - 100, y], [x + 100, y]);
-    await expect.poll(async () => (await camera(page)).zoom).toBe(start);
+    await expect.poll(async () => (await readCamera(page)).zoom).toBe(start);
     await touch('touchEnd');
   });
 });

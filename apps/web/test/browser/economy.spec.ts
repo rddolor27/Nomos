@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { TIER_AGENTS, createStandInTown, step } from '@nomos/sim-core';
 import { createEconomyFeed, economyDayEnded, parseMap, writeEconomyFeed } from '@nomos/sim-protocol';
 import { expect, test, type Page } from 'playwright/test';
+import { openPaused } from './app-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'the panel is plain DOM, so one engine proves it');
@@ -79,13 +80,6 @@ const TRADES = Array.from({ length: day0.trades }, (_, row) => {
   return `${day0.tradeUnits[trade]} ${GOODS[good].toLowerCase()} at ${shop}, ${figure(day0.tradeCents[trade] / 100)}`;
 });
 
-// Paused from the start by reduced motion, so the day ends only once Play is pressed.
-async function openPaused(page: Page): Promise<void> {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(TOWN);
-  await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
-}
-
 // Pauses again once the figures show, to spare the CPU of the draw the rest of the spec does not need.
 async function playUntilFirstDay(page: Page): Promise<void> {
   await page.locator('#play').click();
@@ -141,7 +135,7 @@ for (const { name, viewport } of SIZES) {
     // the test gets the slow-test timeout.
     test("shows day 0's goods, figures and trades after Play, and passes axe", async ({ page }) => {
       test.slow();
-      await openPaused(page);
+      await openPaused(page, TOWN);
       await expect(page.locator('#economy')).toContainText(NO_DAYS);
       expect(day0.trades).toBeGreaterThan(0);
       await playUntilFirstDay(page);
@@ -162,7 +156,7 @@ for (const { name, viewport } of SIZES) {
 }
 
 test('loads the economy panel after the first frame', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   // The panel's note shows once its chunk has loaded and mounted, as the page is interactive before then.
   await expect(page.locator('#economy')).toContainText(NO_DAYS);
   const loads = await page.evaluate(() => ({

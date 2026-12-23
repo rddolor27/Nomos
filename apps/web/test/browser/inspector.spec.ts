@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import AxeBuilder from '@axe-core/playwright';
 import {
   ACTION_WALK,
   SUBPIXELS,
@@ -15,6 +14,8 @@ import { personName } from '@nomos/sim-culture';
 import { parseMap } from '@nomos/sim-protocol';
 import type { Locator, Page } from 'playwright/test';
 import { expect, test } from '../../../../packages/render-gl/test/browser/scale.ts';
+import { openPaused } from './app-page.ts';
+import { findBlockingViolations } from './blob-card.ts';
 import { WEB } from './web.ts';
 
 test.use({ baseURL: WEB });
@@ -71,12 +72,6 @@ const MAX_CARD_WIDTH = 300;
 const MAX_CARD_SHARE = 0.6;
 // A little over the card's refresh, which asks again every 1,000 ms.
 const REFRESH_WAIT_MS = 1500;
-
-async function openPaused(page: Page): Promise<void> {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(TOWN);
-  await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
-}
 
 // The view sits at the page's top-left, so a whole client pixel times the ratio is the page's device pixel.
 async function viewOf(page: Page): Promise<View> {
@@ -308,7 +303,7 @@ async function openCard(page: Page): Promise<Card> {
 }
 
 test('opens a card with the name, work, wallet, home, doing and look of the blob under a click', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
   const dialog = dialogOf(page, card.name);
   // The page stays live behind it, so it is not marked modal.
@@ -334,7 +329,7 @@ function blobLooking(view: View, accepts: (look: number) => boolean): [number, n
 }
 
 test('draws a plain look with round eyes and a patterned look with other eyes as the atlas holds them', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const view = await viewOf(page);
   // Look 0 to 5 is a plain blob with round eyes, whose picture has no pattern layer; the rest wear a pattern or other eyes.
   const plain = blobLooking(view, (look) => look < 6);
@@ -347,7 +342,7 @@ test('draws a plain look with round eyes and a patterned look with other eyes as
 });
 
 test("sits in the view's bottom-right corner, clear of the zoom buttons", async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
   const view = await viewOf(page);
   const box = await dialogOf(page, card.name).boundingBox();
@@ -359,7 +354,7 @@ test("sits in the view's bottom-right corner, clear of the zoom buttons", async 
 });
 
 test('keeps Bought today, Look and the looks note behind More, within 300 px and 60% of the view, and a refresh leaves More as it was', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
   const view = await viewOf(page);
   const dialog = dialogOf(page, card.name);
@@ -395,7 +390,7 @@ test('keeps Bought today, Look and the looks note behind More, within 300 px and
 });
 
 test('closes on Escape, and on its Close button, and gives the view the focus back', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
   await page.keyboard.press('Escape');
   await expect(dialogOf(page, card.name)).toBeHidden();
@@ -408,7 +403,7 @@ test('closes on Escape, and on its Close button, and gives the view the focus ba
 });
 
 test('closes on Escape from the view too, and while a HUD button has the focus', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
 
   // A click on the town takes the focus to the view, and Escape there closes the card as well.
@@ -428,7 +423,7 @@ test('closes on Escape from the view too, and while a HUD button has the focus',
 });
 
 test('fills the card again for another blob, in the one dialog', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [[firstX, firstY, first], [secondX, secondY, second]] = twoBlobs(await viewOf(page));
   await page.mouse.click(firstX, firstY);
   await expectCard(page, first);
@@ -438,7 +433,7 @@ test('fills the card again for another blob, in the one dialog', async ({ page }
 });
 
 test('says so when no blob is within the click radius, and leaves an open card as it was', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [emptyX, emptyY] = emptyPoint(await viewOf(page));
   await page.mouse.click(emptyX, emptyY);
   await expect(page.locator('#inspector')).toHaveText(NO_BLOB);
@@ -452,14 +447,14 @@ test('says so when no blob is within the click radius, and leaves an open card a
 });
 
 test('ignores a right-button click', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [clientX, clientY] = blobPoint(await viewOf(page));
   await page.mouse.click(clientX, clientY, { button: 'right' });
   await expectNoInspector(page);
 });
 
 test('inspects where a press that moved 3 px is released', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [clientX, clientY] = blobPoint(await viewOf(page));
   await pressOver(page, clientX, clientY);
   await page.mouse.move(clientX + 3, clientY);
@@ -472,7 +467,7 @@ test('inspects where a press that moved 3 px is released', async ({ page }) => {
 });
 
 test('never inspects after a 6 px drag', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [clientX, clientY] = blobPoint(await viewOf(page));
   await pressOver(page, clientX, clientY);
   await page.mouse.move(clientX + 6, clientY);
@@ -482,7 +477,7 @@ test('never inspects after a 6 px drag', async ({ page }) => {
 
 for (const [order, first, second] of CHORDS) {
   test(`never inspects a press chorded with the right button, ${order}`, async ({ page }) => {
-    await openPaused(page);
+    await openPaused(page, TOWN);
     const [clientX, clientY] = blobPoint(await viewOf(page));
     await pressOver(page, clientX, clientY);
     await page.mouse.down({ button: 'right' });
@@ -493,7 +488,7 @@ for (const [order, first, second] of CHORDS) {
 }
 
 test('shows the blob at the centre on Enter', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const view = await viewOf(page);
   await page.locator('#view').press('Enter');
   await expectAnswer(page, answerAt(view, view.canvas[0] / 2, view.canvas[1] / 2));
@@ -533,7 +528,7 @@ const DOING_ROW = 0;
 
 test('refreshes the open card about once a second, so what the blob is doing changes as the town runs', async ({ page }) => {
   const changes = actionChanges();
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const [clientX, clientY, card] = busyBlob(await viewOf(page), changes);
   await page.mouse.click(clientX, clientY);
   const dialog = await expectCard(page, card);
@@ -549,7 +544,7 @@ test('refreshes the open card about once a second, so what the blob is doing cha
 });
 
 test('keeps the card on a refresh answered for another blob, and closes it on one for a blob that is gone', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const view = await viewOf(page);
   const [clientX, clientY] = blobPoint(view);
   const agent = agentAt(view, clientX * view.dpr, clientY * view.dpr);
@@ -587,7 +582,7 @@ test('keeps the card on a refresh answered for another blob, and closes it on on
 });
 
 test('closes the card when another town opens under it', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   const card = await openCard(page);
   await page.getByRole('button', { name: 'Map', exact: true }).click();
   const list = page.getByRole('combobox', { name: 'Go to a settlement' });
@@ -605,7 +600,7 @@ test('closes the card when another town opens under it', async ({ page }) => {
 test.describe('on a 2x screen', () => {
   test('finds the blob under a click after a zoom step', async ({ openAtScale }) => {
     const page = await openAtScale(2);
-    await openPaused(page);
+    await openPaused(page, TOWN);
     const fitted = await viewOf(page);
     expect(fitted.dpr).toBe(2);
     expect(fitted.canvas).toEqual([2 * fitted.width, 2 * fitted.height]);
@@ -621,7 +616,7 @@ test.describe('on a 2x screen', () => {
   for (const [dpr, scale, cssWidth] of [[2, 6, 54], [1.5, 5, 60]]) {
     test(`draws the portrait in whole device pixels at ${dpr}x`, async ({ openAtScale }) => {
       const page = await openAtScale(dpr);
-      await openPaused(page);
+      await openPaused(page, TOWN);
       const card = await openCard(page);
       expect(await readPortrait(page, card.look)).toEqual({ same: true, scale, cssWidth, pixelated: 'pixelated' });
     });
@@ -632,7 +627,7 @@ test.describe('with a touch screen', () => {
   test.use({ hasTouch: true });
 
   test('never inspects when a second pointer joins the press', async ({ page }) => {
-    await openPaused(page);
+    await openPaused(page, TOWN);
     const [clientX, clientY] = blobPoint(await viewOf(page));
     await pressOver(page, clientX, clientY);
     await page.touchscreen.tap(clientX, clientY);
@@ -641,25 +636,17 @@ test.describe('with a touch screen', () => {
   });
 });
 
-// Serious and critical violations block, as in the HUD's check.
-async function blockingViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).include('#blob-modal').analyze();
-  return results.violations
-    .filter(({ impact }) => impact === 'serious' || impact === 'critical')
-    .map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`);
-}
-
 test('passes axe on the card at a desktop size', async ({ page }) => {
-  await openPaused(page);
+  await openPaused(page, TOWN);
   await openCard(page);
-  expect(await blockingViolations(page)).toEqual([]);
+  expect(await findBlockingViolations(page)).toEqual([]);
 });
 
 test.describe('on a phone', () => {
   test.use({ viewport: PHONE });
 
   test('sits as a bottom sheet that leaves the town visible, and passes axe', async ({ page }) => {
-    await openPaused(page);
+    await openPaused(page, TOWN);
     const card = await openCard(page);
     const box = await dialogOf(page, card.name).boundingBox();
     if (!box) throw new Error('the card has no box');
@@ -672,6 +659,6 @@ test.describe('on a phone', () => {
     await expect(dialog.locator('canvas')).toBeInViewport({ ratio: 1 });
     await expect(dialog.locator('h2')).toBeInViewport({ ratio: 1 });
     await expect(rowValue(dialog, 'Doing')).toBeInViewport({ ratio: 1 });
-    expect(await blockingViolations(page)).toEqual([]);
+    expect(await findBlockingViolations(page)).toEqual([]);
   });
 });

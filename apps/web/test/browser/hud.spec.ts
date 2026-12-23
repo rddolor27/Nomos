@@ -1,4 +1,5 @@
 import { expect, test, type Page } from 'playwright/test';
+import { readCamera, setVisibility } from './app-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'the HUD is plain DOM, so one engine proves it');
@@ -27,20 +28,6 @@ async function tickOverOneSecond(page: Page): Promise<[number, number]> {
   const before = await tick(page);
   await page.waitForTimeout(1000);
   return [before, await tick(page)];
-}
-
-async function setVisibility(page: Page, state: 'hidden' | 'visible'): Promise<void> {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, 'visibilityState', { value, configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
-  }, state);
-}
-
-async function camera(page: Page): Promise<{ x: number; y: number; zoom: number }> {
-  return page.evaluate(() => {
-    const { x, y, zoom } = window.__app?.camera ?? { x: NaN, y: NaN, zoom: NaN };
-    return { x, y, zoom };
-  });
 }
 
 test('pauses and resumes', async ({ page }) => {
@@ -205,16 +192,16 @@ test('zooms and pans', async ({ page }) => {
   for (let press = 0; press < 20; press++) await view.press('-');
   await expect(page.locator('#hud-zoom')).toHaveText('Zoom 1×');
 
-  const start = await camera(page);
+  const start = await readCamera(page);
   await view.press('ArrowRight');
-  expect((await camera(page)).x).toBe(start.x + 16);
+  expect((await readCamera(page)).x).toBe(start.x + 16);
   // A drag moves the world with the pointer, so the camera moves the other way.
-  const at = await camera(page);
+  const at = await readCamera(page);
   await page.mouse.move(box.x + 300, box.y + 300);
   await page.mouse.down();
   await page.mouse.move(box.x + 340, box.y + 320, { steps: 4 });
   await page.mouse.up();
-  const after = await camera(page);
+  const after = await readCamera(page);
   expect([after.x, after.y]).toEqual([at.x - 40, at.y - 20]);
   // A drag is never a click: given time to load, no inspector appears.
   await page.waitForTimeout(500);

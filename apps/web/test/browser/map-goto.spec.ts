@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from 'playwright/test';
+import { expect, test, type Page } from 'playwright/test';
+import { findGoToList } from './map-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'the map view is plain DOM over the renderer, so one engine proves it');
@@ -18,10 +19,6 @@ async function openMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(page.locator('#map .map-legend li')).not.toHaveCount(0, { timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => window.__map?.frameMs ?? 0)).toBeGreaterThan(0);
-}
-
-function goToList(page: Page): Locator {
-  return page.getByRole('combobox', { name: 'Go to a settlement' });
 }
 
 function view(page: Page): Promise<string | undefined> {
@@ -66,8 +63,8 @@ async function settlementOnOpenMap(page: Page, besides: string): Promise<{ name:
 
 // After every jump the list shows its placeholder, so it never names a place the view has left.
 async function expectPlaceholder(page: Page): Promise<void> {
-  await expect(goToList(page)).toHaveValue('');
-  await expect(goToList(page).locator('option:checked')).toHaveText('Go to…');
+  await expect(findGoToList(page)).toHaveValue('');
+  await expect(findGoToList(page).locator('option:checked')).toHaveText('Go to…');
 }
 
 test('lists each country with its capital first, and jumps to the settlement chosen', async ({ page }) => {
@@ -75,11 +72,11 @@ test('lists each country with its capital first, and jumps to the settlement cho
   const [country, capital] = /^(.+): capital (.+), \d+ settlements?$/.exec(
     (await page.locator('#map .map-legend li').nth(1).textContent()) ?? '',
   )?.slice(1) ?? ['', ''];
-  const group = goToList(page).locator('optgroup').nth(1);
+  const group = findGoToList(page).locator('optgroup').nth(1);
   await expect(group).toHaveAttribute('label', country);
   await expect(group.locator('option').first()).toHaveText(capital);
 
-  await goToList(page).selectOption({ label: capital });
+  await findGoToList(page).selectOption({ label: capital });
   await expectCentred(page, capital);
   await expectPlaceholder(page);
 
@@ -92,9 +89,9 @@ test('lists each country with its capital first, and jumps to the settlement cho
 
 test("jumps from the list's keys too", async ({ page }) => {
   await openMap(page);
-  const first = (await goToList(page).locator('optgroup').first().locator('option').first().textContent()) ?? '';
-  await goToList(page).focus();
-  await goToList(page).press('ArrowDown');
+  const first = (await findGoToList(page).locator('optgroup').first().locator('option').first().textContent()) ?? '';
+  await findGoToList(page).focus();
+  await findGoToList(page).press('ArrowDown');
   await expectCentred(page, first);
   await expectPlaceholder(page);
 });
