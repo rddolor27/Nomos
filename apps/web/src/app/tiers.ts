@@ -60,5 +60,6 @@ export function saveVerdict(storage: Storage | null, build: string, verdict: Tie
   try {
     storage?.setItem(VERDICT_KEY, JSON.stringify({ build, tier: verdict }));
   } catch {
+    // The next start runs the check again.
   }
 }
