@@ -48,7 +48,6 @@ export class SpeedBar {
     this.shown = null;
   }
 
-  // Touches the DOM only when the speed changes.
   show(speed: Speed): void {
     if (speed === this.shown) return;
     this.shown = speed;

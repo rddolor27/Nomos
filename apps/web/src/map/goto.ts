@@ -75,7 +75,6 @@ function placeCell(map: WorldMap, place: number): number {
   return place < settlements ? map.settlements.cell[place] : map.wonders.cell[place - settlements];
 }
 
-// The view centred on a place's cell, at the close step.
 export function cameraOn(map: WorldMap, place: number, deviceWidth: number, deviceHeight: number, dpr: number): MapCamera {
   const cellPx = closeStep(dpr);
   const cell = placeCell(map, place);

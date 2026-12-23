@@ -37,7 +37,6 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .ui-bar * { transition: none; } }
 `;
 
-// Both views call it; the styles go in once.
 export function addToolbarStyles(doc: Document): void {
   if (doc.getElementById('ui-toolbar')) return;
   const style = doc.createElement('style');
@@ -53,7 +52,6 @@ export function group(doc: Document, className: string, ...children: HTMLElement
   return box;
 }
 
-// The same −, + and Fit on every view.
 export function zoomGroup(doc: Document, zoomOut: HTMLElement, zoomIn: HTMLElement, fit: HTMLElement): HTMLElement {
   const box = group(doc, 'ui-seg', zoomOut, zoomIn, fit);
   box.setAttribute('role', 'group');

@@ -3,8 +3,8 @@ import type { MapAppMessage } from '@nomos/sim-protocol/world-map';
 import type { PlaceContext } from '@nomos/worldgen';
 import { answerGenerate, answerPlace, answerTown } from './generate.ts';
 
-// M8.3 starts this with new Worker(new URL('./map-worker.ts', import.meta.url), { type: 'module', name: 'map' }), so
-// Vite builds it as map-worker-*.js, apart from every first-load chunk (interfaces.md, The world map).
+// Started with new Worker(new URL('./map-worker.ts', import.meta.url)), so Vite builds it as map-worker-*.js, apart from
+// every first-load chunk (interfaces.md, The world map).
 let contexts: PlaceContext[] = [];
 const now = (): number => performance.now();
 // The place builder's chunk imports this one for the code they share, and WebKit then runs this module a second time

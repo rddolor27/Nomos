@@ -74,7 +74,6 @@ export interface App {
   // The snapshot row of the blob whose card is open, or -1: the Town skin rings that blob while its card shows, and a skin that
   // loads late reads it.
   selected: number;
-  // Sets the row and tells the listeners, as the card opens, fills for another blob and closes.
   select(row: number): void;
   onSelect(listener: SelectListener): void;
 }

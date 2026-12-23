@@ -2,7 +2,6 @@ import { BlobPortrait } from '@nomos/render-gl/place';
 import { townAtlas } from '../view/atlas.ts';
 import './blob-modal.css';
 
-// A label and its value.
 export type CardRow = readonly [label: string, value: string];
 
 // One need and how full it is, in whole percents of its range.
