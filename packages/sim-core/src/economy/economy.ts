@@ -24,26 +24,22 @@ import { clearFlows, recordDay, recordMonth, recordYear } from './stats.ts';
 const LAST_DAY_OF_MONTH = DAYS_PER_MONTH - 1;
 const LAST_DAY_OF_YEAR = DAYS_PER_YEAR - 1;
 
-// An economy day is 20 systems in a fixed order: opening the day, spoiling food, the 5 of a month's first day, eating and
-// shopping, production, the 7 of a month's last day, then the month, day and year records. A town's step runs system k on
-// the day's tick k (M2.2b Ruling 2), and a system that does not fall due on a day does nothing. A2: households shop before
-// firms produce, so a purchase takes earlier output, and the food a shelf spoils is gone before anyone shops (M2.4).
+// An economy day is 20 systems in a fixed order, one a tick in a town (M2.2b Ruling 2). A2: households shop before firms
+// produce, so a purchase takes earlier output, and food spoils before anyone shops (M2.4).
 const OPEN_DAY = 0;
 const SPOIL_FOOD = 1;
-// A1 (R2): firms first, then households. stepWages reads last month's vacancies, which decideFirms then resets, and
-// households plan with the prices their searches settled on.
+// A1: firms first, since stepWages reads last month's vacancies before decideFirms resets them.
 const STEP_WAGES = 2;
 const DECIDE_FIRMS = 3;
 const SEARCH_SHOPS = 4;
 const SEARCH_JOBS = 5;
 const PLAN_CONSUMPTION = 6;
-// Food first (M2.4 Ruling 2): the set-aside already holds a month's food, and goods are bought from the rest.
+// Food first (M2.4 Ruling 2).
 const BUY_FOOD = 7;
 const SHOP_DAY = 8;
 const PRODUCE = 9;
-// A14 and A17: pay comes first, since the reservation wage reads it and a notice lays off only after it. Profits empty an
-// idle firm before closeFirmMonth can retire its row, so an exit moves no money (Ruling 7), and the workers of a firm that
-// exited short of pay lose their jobs right after.
+// A14, A17: pay precedes the reservation wage and layoffs. Profits empty an idle firm before closeFirmMonth can retire
+// it, so an exit moves no money (Ruling 7).
 const PAY_WAGES = 10;
 const UPDATE_RESERVATION_WAGES = 11;
 const FIRE_ON_NOTICE = 12;
@@ -56,9 +52,7 @@ const RECORD_DAY = 18;
 const RECORD_YEAR = 19;
 export const ECONOMY_TICKS = RECORD_YEAR + 1;
 
-// layoffs is a scenario's unemployment shock: that many people lose their jobs at the day's start, before a month's first
-// search. Both rings of purchases open empty, since buyFood and shopDay each fill one, and so does each blob's record of the
-// first firm it bought food and goods from (M2.7), which the day's trips read.
+// layoffs is a scenario's unemployment shock. Purchase rings and first sellers (M2.7) reset here.
 function openDay(world: World, day: number, layoffs: number): void {
   clearFlows(world.economyScratch.stats);
   clearPurchases(world.economyScratch);
@@ -151,13 +145,13 @@ export function runEconomySystem(
   }
 }
 
-// A month's 7 end systems on its last day, without the records, for tests.
+// Tests only.
 export function endMonth(world: World, params: EconomyParams, month: number): void {
   const lastDay = month * DAYS_PER_MONTH + LAST_DAY_OF_MONTH;
   for (let system = PAY_WAGES; system <= ISSUE_FIAT; system++) runEconomySystem(world, params, lastDay, system, 0);
 }
 
-// All 20 systems in a row, for tests and the CLI, which have no ticks.
+// For tests and the CLI, which have no ticks.
 export function economyDay(world: World, params: EconomyParams, day: number, layoffs = 0): void {
   for (let system = 0; system < ECONOMY_TICKS; system++) runEconomySystem(world, params, day, system, layoffs);
   if (!world.checks) return;

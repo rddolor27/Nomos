@@ -15,8 +15,7 @@ import {
 
 export type SpoilageRule = 'accept-lateness' | 'households-first' | 'skip-expired' | 'one-pass-at-10k';
 
-// OWNER DECISION: R6 conflict (e). The owner chose skip-expired on 8 October 2026: slices keep R6's measured order,
-// and M2's meals will skip a head lot past its expiry. Nothing else reads the rule until M2 adds food.
+// OWNER DECISION: R6 conflict (e), skip-expired (8 October 2026); M2's meals will skip an expired head lot.
 export const SPOILAGE_RULE: SpoilageRule = 'skip-expired';
 
 export const SLICE = 1024;

@@ -17,8 +17,7 @@ const LINKS = 1;
 // A goods world opens its food as the day before the start's output, so it sells from the first day.
 const DAY_BEFORE_START = -1;
 
-// Ruling 8, the replication's start (R2 Key Question 6), on a fresh world of exactly the preset's households. With goods on
-// (M2.4), the firm rows hold the seven goods in exact shares, and link k of every household is a firm of good k + 1.
+// The replication's start (R2 KQ6, Ruling 8) on a world of exactly the preset's households.
 export function startEconomy(world: World, params: EconomyParams): void {
   checkParams(params, world.tier);
   const blobs = world.agents.count[0];
@@ -59,8 +58,7 @@ function hireEveryone(world: World, params: EconomyParams): void {
   }
 }
 
-// A day's output in stock and a month's output as last month's demand; firms hold no cash. A food firm's day of output
-// sits in the day before the start's slot.
+// Stock is a day's output and last demand a month's; food stock sits in yesterday's ring slot.
 function openFirms(world: World, params: EconomyParams): void {
   const { firms, goods } = world;
   for (let f = 0; f < params.firms; f++) {
@@ -74,8 +72,7 @@ function openFirms(world: World, params: EconomyParams): void {
   }
 }
 
-// Seven uniform draws, each stepping on past a firm already linked, so a household never holds a firm twice. With goods on,
-// link k draws among the rows of good k + 1, so no step is needed.
+// A repeat steps on to the next firm, so no household holds one twice; with goods on, none can repeat.
 function linkSuppliers(world: World, params: EconomyParams): void {
   if (params.goods === 1) {
     linkByGood(world, params);

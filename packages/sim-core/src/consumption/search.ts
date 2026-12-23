@@ -6,8 +6,7 @@ import { drawBelow3 } from '../random/draw.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
 import { GOODS, type World } from '../world/world.ts';
 
-// Purposes of the draws on SHOP_DRAW, which shop.ts and food.ts share: 0 to 5 here, 6 and 7 there, 8 and 9 in food.ts, so
-// no two draws share a key.
+// Purposes on SHOP_DRAW: 0-5 here, 6-7 shop.ts, 8-9 food.ts, so no two draws share a key.
 export const PRICE_CHANCE = 0;
 export const PRICE_LINK = 1;
 export const PRICE_FIRM = 2;
@@ -27,8 +26,7 @@ function fillWorkerPrefix(employees: Int32Array, prefix: Int32Array, firms: numb
   }
 }
 
-// The rows a link may be replaced from: a goods world's link k only takes a firm of good k + 1, whose rows run together;
-// with goods off every row is open.
+// A goods world's link k only takes firms of good k + 1.
 function firstRowOfLink(world: World, link: number): number {
   return world.globals[GOODS] === 1 ? world.goods.firstRow[goodOfLink(link)] : 0;
 }
@@ -39,8 +37,7 @@ function endRowOfLink(world: World, link: number): number {
   return world.goods.firstRow[good] + world.goods.rowCount[good];
 }
 
-// A firm of the link's rows in proportion to its workers: the first row whose running sum passes the ticket, which is the
-// household's draw for this purpose below the rows' workers. Uniform over the rows while nobody works.
+// A firm of the link's rows in proportion to workers, or uniform while nobody works.
 function firmByWorkers(world: World, link: number, month: number, household: number, purpose: number): number {
   const low = firstRowOfLink(world, link);
   const end = endRowOfLink(world, link);
@@ -77,9 +74,8 @@ function nthSet(bits: number, n: number): number {
   return -1;
 }
 
-// A11: compare one random link with a firm drawn by workers, and switch when the newcomer is cheaper by xi of the link's
-// price, rounded down. A newcomer that is already a link is a miss, so a household never holds a firm twice. A switch
-// clears the link's stock-out bit, which was the old firm's, so A12 cannot replace the firm just found.
+// A11: switch to a worker-weighted firm if cheaper by xi, rounded down. An existing link is a miss. A switch clears the
+// stock-out bit, so A12 cannot replace the firm just found.
 function searchCheaper(world: World, params: EconomyParams, month: number, household: number): void {
   const { seed, agents, firms } = world;
   const first = household * SUPPLIERS;
@@ -93,7 +89,7 @@ function searchCheaper(world: World, params: EconomyParams, month: number, house
   }
 }
 
-// A12: replace one random stocked-out link with a firm drawn by workers, on the same no-duplicate rule as A11.
+// A12: replace a random stocked-out link, with A11's no-duplicate rule.
 function searchStockedOut(world: World, month: number, household: number): void {
   const { seed, agents } = world;
   const stockedOut = agents.stockedOut[household];

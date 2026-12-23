@@ -28,8 +28,8 @@ function unitsOnDay(plan: number, dayInMonth: number): number {
   return floorDiv((dayInMonth + 1) * plan, DAYS_PER_MONTH) - floorDiv(dayInMonth * plan, DAYS_PER_MONTH);
 }
 
-// A7 and A10: the firm is asked for what the buyer can pay, whatever its stock, and a bit marks a firm that supplied less. The
-// first firm to sell the blob goods today is the one its second trip walks to (M2.7).
+// A7 and A10: asks for what the buyer can pay, and marks a firm that supplied less. The day's first seller is where the
+// second trip walks (M2.7).
 function buyFrom(world: World, household: number, link: number, unmet: number): number {
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];
@@ -55,8 +55,7 @@ function buyFrom(world: World, household: number, link: number, unmet: number): 
   return units;
 }
 
-// firstLink is the first link shopDay visits: a goods world's foods are food.ts's, so it starts past them. A visit to a
-// food link still takes its turn in the order, so the draws and the orders are the same as with goods off.
+// firstLink skips a goods world's food links, which still take their turn, so draws match goods off.
 function shopFor(world: World, household: number, wanted: number, day: number, firstLink: number): void {
   const visitOrder = drawBelow3(world.seed, SHOP_DRAW, day, household, SHOP_VISIT, VISIT_ORDERS);
   const step = 1 + floorDiv(visitOrder, SUPPLIERS);

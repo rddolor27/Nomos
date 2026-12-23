@@ -17,9 +17,8 @@ export const FOOD_VISIT = 9;
 const FOOD_STEPS = 2;
 const FOOD_VISIT_ORDERS = FOOD_LINKS * FOOD_STEPS;
 
-// A7 and A10 for a portion: the shop is asked for what the eater can pay, and sells what its shelf holds, oldest first. A
-// bit marks a shop that supplied less. Returns the portions bought. The first shop to sell the blob food today is the one its
-// trip walks to (M2.7); money has moved here, at the economy tick, and the trip only shows it.
+// A7 and A10: asks for what the eater can pay, sells what the shelf holds, and returns the portions bought. The day's
+// first seller is where the trip walks (M2.7).
 function buyPortions(world: World, household: number, link: number, wanted: number, day: number): number {
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];
@@ -43,8 +42,7 @@ function buyPortions(world: World, household: number, link: number, wanted: numb
   return portions;
 }
 
-// A blob wants its day's portions and visits its four food shops in a keyed order until it has them. Every portion it
-// bought is eaten that day, and the rest is unmet, for M3's needs system: nothing else follows yet.
+// Food shops are visited in a keyed order until the day's portions are met; unmet ones wait for M3's needs.
 function eatDaysPortions(world: World, household: number, day: number): void {
   const visitOrder = drawBelow3(world.seed, SHOP_DRAW, day, household, FOOD_VISIT, FOOD_VISIT_ORDERS);
   const step = visitOrder < FOOD_LINKS ? 1 : FOOD_LINKS - 1;

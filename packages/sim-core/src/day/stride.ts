@@ -12,8 +12,7 @@ export interface Stride {
   readonly value: Int32Array;
 }
 
-// The offset is state, re-keyed yearly. The change list is scratch: the hash skips it, but checkpoints carry it,
-// pending changes included.
+// The offset is canonical, re-keyed yearly. The change list is scratch: unhashed, but checkpoints carry it.
 export function createStride(arena: Arena, capacity: number, period: number, stream: number): Stride {
   const slots = floorDiv(capacity + period - 1, period); // ceil(capacity / period)
   return {
@@ -29,8 +28,7 @@ export function rekeyStride(stride: Stride, seed: number, year: number): void {
   stride.offset[0] = draw2(seed, stride.stream, year, stride.period) % stride.period;
 }
 
-// Agent i is due on day d when i is congruent to d - offset, modulo the period. The difference is negative early in
-// year 1, and % would keep that sign.
+// Due when i is congruent to d - offset; floorMod because early in year 1 that is negative.
 export function firstDue(stride: Stride, day: number): number {
   return floorMod(day - stride.offset[0], stride.period);
 }

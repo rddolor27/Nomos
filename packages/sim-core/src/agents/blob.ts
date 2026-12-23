@@ -1,8 +1,7 @@
 import type { Ledger } from '../money/ledger.ts';
 import type { AgentStore } from './store.ts';
 
-// One handle per world, re-pointed by at(), so a blob's values stay in the arena and no object is made per blob (owner,
-// 9 October 2026).
+// One handle per world, re-pointed by at(), so no object is made per blob (owner, 9 October 2026).
 export class Blob {
   private readonly xColumn: Int32Array;
   private readonly yColumn: Int32Array;
@@ -99,7 +98,6 @@ export class Blob {
     return this.nameKeyColumn[this.row];
   }
 
-  // The employing firm's row, or -1.
   get employer(): number {
     return this.employerColumn[this.row];
   }

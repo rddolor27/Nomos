@@ -7,11 +7,8 @@ function batchMean(series: Float64Array, batch: number): number {
   return sum / BATCH;
 }
 
-// MSER-5 (White 1997): on the B batch means Y, a truncation of k batches scores g_k = sum((Y_i - mean_k)^2) / (B - k)^2
-// over the batches that remain, and the best k is the lowest score. One pass from the last batch back to the first grows
-// the remaining batches by one a step. Welford's update keeps a flat series at exactly 0, where a sum of squares can leave
-// rounding noise. Returns the truncation in observations, 5k, or -1 when the lowest score falls on the last k searched,
-// floor(B / 2): the run is too short to show a steady state (R2's first-half rule). A tie goes to the smaller k.
+// MSER-5 (White 1997): drop the k batches that minimise sum((Y_i - mean_k)^2) / (B - k)^2, ties to the smaller k.
+// Welford's update keeps a flat series at exactly 0. Returns 5k observations, or -1 when k hits floor(B / 2): too short.
 export function mser5(series: Float64Array, length: number): number {
   const batches = Math.floor(length / BATCH);
   const lastK = Math.floor(batches / 2);

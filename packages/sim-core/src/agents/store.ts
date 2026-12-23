@@ -32,7 +32,6 @@ export interface AgentStore {
   readonly customs: Uint16Array;
   readonly homeRegion: Uint16Array;
   readonly nameKey: Uint32Array;
-  // The employing firm's row, or -1.
   readonly employer: Int32Array;
   // Cents.
   readonly reservationWage: Float64Array;
@@ -40,7 +39,7 @@ export interface AgentStore {
   readonly suppliers: Int32Array;
   // Bit k is set when supplier k ran short this month.
   readonly stockedOut: Uint8Array;
-  // This month's units to buy.
+  // Units to buy this month.
   readonly plannedUnits: Int32Array;
 }
 
@@ -91,8 +90,7 @@ export function createAgentStore(arena: Arena, capacity: number): AgentStore {
   };
 }
 
-// The look depends on (seed, id) alone, as in looks.py's look_for, and culture comes from its own stream, so neither
-// can mark a family or a group (content rules 1 and 8).
+// The look depends on (seed, id) alone, and culture has its own stream, so neither marks a family (content rules 1, 8).
 export function addAgent(store: AgentStore, seed: number, id: number, cultures: number, homeRegion: number): number {
   const slot = store.count[0];
   if (cultures < 1 || cultures > MAX_CULTURES) throw new RangeError(`cultures must be 1-${MAX_CULTURES}, not ${cultures}`);
@@ -110,7 +108,6 @@ export function addAgent(store: AgentStore, seed: number, id: number, cultures: 
   return slot;
 }
 
-// Whether one of the household's first `links` suppliers, from `first`, is the firm.
 export function linkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
   for (let k = 0; k < links; k++) if (suppliers[first + k] === firm) return true;
   return false;

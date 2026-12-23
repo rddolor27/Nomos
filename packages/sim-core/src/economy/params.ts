@@ -3,12 +3,10 @@ import { TIER_AGENTS, TIER_FIRMS, type Tier } from '../memory/tiers.ts';
 import { PPM, mulPpm, mulPpmUp } from '../money/ppm.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 
-// Lengnick's Table 1 as the replication transcribes it (R2 Key Question 6), and the start, in whole numbers: ppm for rates
-// and cents for money. The paper's symbols: psi_price priceSearchPpm, xi cheaperPpm, psi_quant stockoutSearchPpm, beta
-// jobSearches, pi onJobSearchPpm, alpha consumptionPowerPpm, gamma wageCutMonths, delta wageStepPpm, phi stockLowPpm and
-// stockHighPpm, phi_p - 1 markupLowPpm and markupHighPpm, vartheta priceStepPpm, theta priceChancePpm, lambda
-// unitsPerWorkerDay and chi bufferPpm. The city mechanisms (M2.3) have no symbol: slowSearcherPpm, slowJobSearches,
-// shortPayExitPpm and markupClamp, which LENGNICK leaves off.
+// Lengnick's Table 1 (R2 KQ6), ppm for rates and cents for money. His symbols: psi_price priceSearchPpm, xi cheaperPpm,
+// psi_quant stockoutSearchPpm, beta jobSearches, pi onJobSearchPpm, alpha consumptionPowerPpm, gamma wageCutMonths,
+// delta wageStepPpm, phi stockLowPpm/stockHighPpm, phi_p - 1 markupLow/HighPpm, vartheta priceStepPpm, theta
+// priceChancePpm, lambda unitsPerWorkerDay, chi bufferPpm.
 export interface EconomyParams {
   readonly households: number;
   readonly firms: number;
@@ -16,8 +14,7 @@ export interface EconomyParams {
   readonly cheaperPpm: number;
   readonly stockoutSearchPpm: number;
   readonly jobSearches: number;
-  // The share of people, fixed for life and drawn from the person alone (labour/search.ts), who visit only slowJobSearches
-  // firms a month while unemployed, where everyone else visits jobSearches. 0 makes nobody slow.
+  // Share of people, fixed for life, who visit only slowJobSearches firms a month while unemployed.
   readonly slowSearcherPpm: number;
   readonly slowJobSearches: number;
   readonly onJobSearchPpm: number;
@@ -44,8 +41,7 @@ export interface EconomyParams {
   readonly shortPayExitPpm: number;
   // A month's issue as a share of the money stock; 0 is closed money.
   readonly fiatIssuePpm: number;
-  // 1 runs the seven goods and food (M2.4), one good to each firm in exact shares; 0 keeps the one generic good, as LENGNICK
-  // does. start and spawn copy it to the world's GOODS slot.
+  // 1 runs the seven goods and food (M2.4); 0 keeps one generic good, as LENGNICK does.
   readonly goods: number;
   readonly openingCash: number;
   readonly openingWage: number;
@@ -85,8 +81,7 @@ export const LENGNICK = Object.freeze<EconomyParams>({
   openingCash: 310_000,
   openingWage: 142_800,
   openingPrice: 2_500,
-  // Measured here (`economy --burn-in --seeds 5 --days 20000`: seeds 42-46, Node 24.18.0, 10 October 2026): MSER-5 cut
-  // 5,775 days of the mean price and 6,595 of the unemployment share, and 1.5 x 6,595 rounds up to 9,893.
+  // Measured (`economy --burn-in --seeds 5 --days 20000`, Node 24.18.0, 10 October 2026): 1.5 x MSER-5's 6,595 days.
   burnInDays: 9_893,
 });
 
@@ -103,7 +98,7 @@ export function checkParams(params: EconomyParams, tier: Tier): void {
   requireBetween('fiatIssuePpm', params.fiatIssuePpm, 0, MAX_FIAT_ISSUE_PPM);
   requireBetween('wageCutMonths', params.wageCutMonths, 0, MAX_MONTH_COUNT);
   requireBetween('idleMonthsToExit', params.idleMonthsToExit, 0, MAX_MONTH_COUNT);
-  // Nobody reads slowJobSearches at a share of 0, so a grid may lower jobSearches under LENGNICK's unused 5.
+  // Unread at a share of 0, so a grid may lower jobSearches below LENGNICK's unused 5.
   if (params.slowSearcherPpm > 0) requireBetween('slowJobSearches', params.slowJobSearches, 1, params.jobSearches);
   requireBetween('markupClamp', params.markupClamp, 0, 1);
   requireBetween('goods', params.goods, 0, 1);
@@ -122,8 +117,7 @@ function requireBetween(field: string, value: number, low: number, high: number)
   if (value < low || value > high) throw new RangeError(`${field} must be ${low} to ${high}, not ${value}`);
 }
 
-// A price sits markupLow to markupHigh above marginal cost, which is the wage over a worker's month of output (A3). The
-// bounds round inward, so a whole price is inside only if it is inside the real band.
+// A price sits markupLow to markupHigh above wage / a month's output (A3), bounds rounded inward.
 function checkOpeningPrice(params: EconomyParams): void {
   const wage = params.openingWage;
   const monthPrice = params.openingPrice * DAYS_PER_MONTH * params.unitsPerWorkerDay;

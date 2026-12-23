@@ -10,7 +10,7 @@ import { GOODS, type World } from '../world/world.ts';
 // A month's food (M2.4 Ruling 2), which a goods world sets aside before it plans anything else.
 const MONTH_PORTIONS = PORTIONS_PER_DAY * DAYS_PER_MONTH;
 
-// A5: a household plans with the mean of the prices of the links from first up to end, rounded down.
+// A5: the mean price of links [first, end), rounded down.
 function meanLinkPrice(suppliers: Int32Array, price: Float64Array, household: number, first: number, end: number): number {
   const row = household * SUPPLIERS;
   let sum = 0;
@@ -18,9 +18,8 @@ function meanLinkPrice(suppliers: Int32Array, price: Float64Array, household: nu
   return Math.floor(sum / (end - first));
 }
 
-// floor(min((cash / price)^alpha, cash / price)) as 2^(alpha * log2(cash / price)). The log table's 8-bit mantissa lets it
-// err by up to 0.35%; it replays exactly, so it stays. A cash that does not pass the price plans cash / price and keeps
-// a zero balance out of log2Q16Wide.
+// floor(min((cash / price)^alpha, cash / price)) as 2^(alpha * log2), off by up to 0.35% from the log table but exact on
+// replay. The guard also keeps a zero balance out of log2Q16Wide.
 function unitsToPlan(cashCents: number, priceCents: number, powerPpm: number): number {
   const affordable = Math.floor(cashCents / priceCents);
   if (cashCents <= priceCents) return affordable;
@@ -28,8 +27,7 @@ function unitsToPlan(cashCents: number, priceCents: number, powerPpm: number): n
   return Math.min(exp2Floor(mulPpm(ratioQ16, powerPpm)), affordable);
 }
 
-// With goods on, a month's portions at the food links' mean price come off the wallet first, and the goods are planned
-// from the rest at the goods links' mean price, since a portion and a unit are not one price.
+// With goods on, a month of food is set aside first, since a portion and a unit are not one price.
 export function planConsumption(world: World, params: EconomyParams): void {
   const { agents, firms, cash } = world;
   const households = agents.count[0];

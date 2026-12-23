@@ -4,8 +4,7 @@ import { STATS } from './stats.ts';
 // The value agents/store.ts gives an agent with no employer.
 const NO_FIRM = -1;
 
-// Two rings of purchases (M2.4 Ruling 6), each a power of two, so a purchase's slot is its number under a mask: the foods'
-// and the other goods', TRADE_RING each, packed in arrays of PURCHASE_RING.
+// Two rings of purchases (M2.4 Ruling 6), foods and other goods; a power of two, so a slot is a mask.
 export const TRADE_RING = 8;
 const TRADE_MASK = TRADE_RING - 1;
 export const PURCHASE_RING = 2 * TRADE_RING;
@@ -13,8 +12,8 @@ export const FOOD_TRADES = 0;
 export const GOODS_TRADES = 1;
 const RINGS = 2;
 
-// Working arrays the economy day reuses, outside the state hash. Each has one owner, named here. No system holds order,
-// weights or shares between days, so spawn/ borrows all three before the first day.
+// Reused working arrays, outside the state hash. No system holds order, weights or shares between days, so spawn/
+// borrows them.
 export interface EconomyScratch {
   // Refilled by keyedShuffle just before each use.
   readonly order: Int32Array;
@@ -35,9 +34,8 @@ export interface EconomyScratch {
   readonly yearWage: Float64Array;
   // 1 for a firm that exits with workers at this month's end: firms/renew.ts writes it, and labour/layoffs.ts reads it.
   readonly exiting: Uint8Array;
-  // consumption/: the day's last TRADE_RING food purchases and as many of the other goods', for the app's table of trades.
-  // A purchase names the shop that sold and never a buyer. Ring r holds slots r x TRADE_RING on, purchaseCount[r] is how
-  // many it has made today, and its purchase n sits in slot n mod TRADE_RING of the ring.
+  // The day's last TRADE_RING purchases per ring, for the app's trades table: a shop, never a buyer. Ring r starts at slot
+  // r x TRADE_RING, and purchase n of the day sits at n mod TRADE_RING.
   readonly purchaseShop: Int32Array;
   readonly purchaseUnits: Int32Array;
   readonly purchaseCents: Float64Array;
@@ -66,8 +64,7 @@ export function createEconomyScratch(arena: Arena, agents: number, firms: number
   return scratch;
 }
 
-// Nobody held a job at a year end that has not come yet, so no one is a stayer at the first. A switch empties the scratch to
-// zeros, and a new town opens the same way (M2.2c).
+// Nobody is a stayer before the first year end; a switched or new town starts the same way (M2.2c).
 export function openYearEmployers(scratch: EconomyScratch): void {
   scratch.yearEmployer.fill(NO_FIRM);
 }
@@ -76,7 +73,6 @@ function purchaseSlot(ring: number, purchase: number): number {
   return ring * TRADE_RING + (purchase & TRADE_MASK);
 }
 
-// The economy day opens with both rings empty.
 export function clearPurchases(scratch: EconomyScratch): void {
   scratch.purchaseCount[FOOD_TRADES] = 0;
   scratch.purchaseCount[GOODS_TRADES] = 0;
@@ -91,8 +87,7 @@ export function logPurchase(scratch: EconomyScratch, ring: number, shop: number,
   scratch.purchaseCount[ring] = purchase + 1;
 }
 
-// Copies the purchases the two rings hold, the foods' first and each oldest first, into three arrays of PURCHASE_RING and
-// zeroes the rest, so what is left of an earlier day never reads as a trade. Returns how many it holds.
+// Copies foods then goods, oldest first, zeroing the rest so an old day never reads as a trade. Returns the count.
 export function copyPurchases(scratch: EconomyScratch, shop: Int32Array, units: Int32Array, cents: Float64Array): number {
   let held = copyRing(scratch, FOOD_TRADES, 0, shop, units, cents);
   held += copyRing(scratch, GOODS_TRADES, held, shop, units, cents);

@@ -2,13 +2,9 @@ import { BREAD, FUEL, GENERIC, GOOD_COUNT, GOOD_NAMES, isFood } from '../goods/g
 import { firmAccount, walletAccount } from '../money/ledger.ts';
 import type { World } from '../world/world.ts';
 
-// The day's row of the flow log, in EconomyScratch.stats, which the state hash skips: levels first, which the economy day
-// sets from state at the day's end, then every flow as that day's sum, which clearFlows zeroes each morning and each
-// system adds to. STAT_NAMES names the slots in order. Any change to a column, its order or what it holds bumps
-// FLOW_LOG_SCHEMA, because runs written under an older number are read by name.
-// Schema 2 (M2.4) adds a column per good, GOOD_COUNT slots at the slot's base + the good. In a goods world, the unit
-// columns stock, sales_units, produced and write_off and the price_mean level count the goods firms alone, every good but
-// the foods, so portions never mix with units; sales_cents stays all revenue.
+// The day's flow-log row, unhashed: levels set at day end, then flows that clearFlows zeroes each morning. Any change to
+// a column, its order or meaning bumps FLOW_LOG_SCHEMA, since old runs are read by name. In a goods world the unit
+// columns and price_mean count goods firms alone, not food portions; sales_cents is all revenue (schema 2, M2.4).
 export const FLOW_LOG_SCHEMA = 2;
 
 export const STAT_UNEMPLOYED = 0;
@@ -17,7 +13,7 @@ export const STAT_PRICE_MEAN = 2;
 export const STAT_WAGE_MEAN = 3;
 export const STAT_HOUSEHOLD_CASH = 4;
 export const STAT_FIRM_CASH = 5;
-// Over firms: units in stock, then employees squared and cubed, for the skewness of firm sizes.
+// Over firms: units in stock, then employees squared and cubed, for firm-size skew.
 export const STAT_STOCK = 6;
 export const STAT_SIZE_SQUARES = 7;
 export const STAT_SIZE_CUBES = 8;
@@ -55,8 +51,7 @@ export const STAT_STAYERS = 42;
 export const STAT_STAYER_CUTS = 43;
 // Nothing writes it until M5's treasury.
 export const STAT_TAXES = 44;
-// Per good, every day: units or portions sold and the cents they took, made, and spoiled. A food firm that exits spoils
-// its whole shelf. Made = sold + spoiled + the change in stock, for each food.
+// Per good, daily: sold, cents, made, spoiled. For each food, made = sold + spoiled + the change in stock.
 export const STAT_SOLD = 45;
 export const STAT_SOLD_CENTS = 53;
 export const STAT_MADE = 61;
@@ -159,9 +154,7 @@ function recordFirms(world: World): void {
   settleGoodLevels(world);
 }
 
-// The price slots hold sums until here. Each becomes the mean over the good's rows, and price_mean and stock follow over
-// the goods firms alone. The generic good holds every row a goods world did not give another good, so a world with
-// goods off has all its firms in it.
+// Price slots hold sums until here. The generic good holds every row no other good took.
 function settleGoodLevels(world: World): void {
   const { firms, goods } = world;
   const stats = world.economyScratch.stats;
@@ -183,8 +176,7 @@ function settleGoodLevels(world: World): void {
   stats[STAT_STOCK] = goodsStock;
 }
 
-// After a month's last day. spellMonths counts the month ends a person has spent out of work in a row, so the whole months
-// out so far are one fewer: the month end that opens a spell has no whole month behind it.
+// spellMonths counts month ends out of work, so whole months out are one fewer.
 export function recordMonth(world: World): void {
   const { agents, economyScratch } = world;
   const { spellMonths, stats } = economyScratch;
@@ -205,8 +197,7 @@ export function recordMonth(world: World): void {
   stats[STAT_LONG_SPELLS] += long;
 }
 
-// After a year's last day. A stayer works at the firm row they worked at a year ago, and a cut is a lower wage than that
-// firm paid then. Both columns are read before they are overwritten with this year's.
+// Reads both columns before overwriting them with this year's.
 export function recordYear(world: World): void {
   const { agents, firms, economyScratch } = world;
   const { yearEmployer, yearWage, stats } = economyScratch;
