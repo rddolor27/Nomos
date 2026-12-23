@@ -6,7 +6,7 @@ const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 const TOWN = TIER_NAMES.indexOf('town');
 
 // Every road path has one class, a ROAD_CLASS_NAMES index.
-export function unclassedRoads(map: WorldMap): string[] {
+export function findUnclassedRoads(map: WorldMap): string[] {
   const roads = map.roads.offsets.length - 1;
   const classes = map.roadClass.length;
   const valid = map.roadClass.every((roadClass) => roadClass < ROAD_CLASS_NAMES.length);
@@ -23,7 +23,7 @@ function rootOf(root: Int32Array, cell: number): number {
 }
 
 // Joins each major road's cells step by step, so major roads that meet at any cell share a root.
-function majorRoots(map: WorldMap): Int32Array {
+function joinMajorRoads(map: WorldMap): Int32Array {
   const root = Int32Array.from({ length: map.width * map.height }, (_, cell) => cell);
   const { offsets, cells } = map.roads;
   for (let p = 0; p < map.roadClass.length; p++) {
@@ -35,7 +35,7 @@ function majorRoots(map: WorldMap): Int32Array {
 
 // The capitals, cities and towns that major roads leave cut off from the first of them on their landmass.
 export function cutOffHubs(map: WorldMap): string[] {
-  const root = majorRoots(map);
+  const root = joinMajorRoads(map);
   const mass = labelLandmasses(map.width, map.height, map.biome);
   const { cell, tier } = map.settlements;
   const firstHub = new Map<number, number>();

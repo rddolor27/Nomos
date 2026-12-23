@@ -16,7 +16,7 @@ import { generateWorld } from '../src/index.ts';
 import { listPlaceNames } from '../src/names/place-names.ts';
 import { PLACE_WORDS } from '../src/names/words.ts';
 import { featureWorldOf } from '../test/feature-world.ts';
-import { cutOffHubs, unclassedRoads } from '../test/major-roads.ts';
+import { cutOffHubs, findUnclassedRoads } from '../test/major-roads.ts';
 
 const FIRST_SEED = 0x5eed0001;
 const SIZES: readonly WorldSize[] = ['standard', 'large'];
@@ -222,7 +222,7 @@ function nameProblems(map: WorldMap): string[] {
 function problemsOf(map: WorldMap, size: WorldSize, index: number): string[] {
   const found =
     index < STRUCTURE_WORLDS
-      ? [...findCountryProblems(map), ...findRegionProblems(map), ...unclassedRoads(map), ...cutOffHubs(map)]
+      ? [...findCountryProblems(map), ...findRegionProblems(map), ...findUnclassedRoads(map), ...cutOffHubs(map)]
       : [];
   const named = [...found, ...nameProblems(map)];
   return size === 'standard' ? [...named, ...findWonderProblems(map)] : named;

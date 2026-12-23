@@ -20,7 +20,7 @@ const POPULATIONS: Readonly<Record<string, readonly [number, number]>> = {
   hamlet: [50, 500],
 };
 
-function context(tier: string, population: number): PlaceContext {
+function makeContext(tier: string, population: number): PlaceContext {
   return {
     seed: 0x5eed,
     name: tier,
@@ -41,7 +41,7 @@ function context(tier: string, population: number): PlaceContext {
 
 describe('the size of a place and of its crowd', { timeout: 60_000 }, () => {
   it.each(TIERS)('lays %s out on %j tiles', (tier, size) => {
-    const site = buildSite(context(tier, POPULATIONS[tier][0]));
+    const site = buildSite(makeContext(tier, POPULATIONS[tier][0]));
     expect([site.w, site.h]).toEqual(size);
   });
 
@@ -50,8 +50,8 @@ describe('the size of a place and of its crowd', { timeout: 60_000 }, () => {
   it.each(TIERS)('draws the crowd of %s from the low quarter of its band at its smallest, the high at its largest', (tier, _size, crowd) => {
     const [lo, hi] = crowd;
     const [smallest, largest] = POPULATIONS[tier];
-    const small = buildSite(context(tier, smallest)).people.length;
-    const large = buildSite(context(tier, largest)).people.length;
+    const small = buildSite(makeContext(tier, smallest)).people.length;
+    const large = buildSite(makeContext(tier, largest)).people.length;
     expect(small).toBeGreaterThanOrEqual(lo);
     expect(small).toBeLessThanOrEqual(lo + Math.floor(((hi - lo) * 999) / 4000));
     expect(large).toBeGreaterThanOrEqual(lo + Math.floor(((hi - lo) * 3000) / 4000));
@@ -60,7 +60,7 @@ describe('the size of a place and of its crowd', { timeout: 60_000 }, () => {
 
   it('keeps a crowd between its band and no smaller as the population grows, for one seed', () => {
     const counts = [50_000, 90_000, 150_000, 250_000, 400_000, 500_000, 900_000].map(
-      (population) => buildSite(context('capital', population)).people.length,
+      (population) => buildSite(makeContext('capital', population)).people.length,
     );
     expect(counts).toEqual([...counts].sort((a, b) => a - b));
     expect(Math.min(...counts)).toBeGreaterThanOrEqual(150);

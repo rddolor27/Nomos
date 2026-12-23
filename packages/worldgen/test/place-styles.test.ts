@@ -27,7 +27,7 @@ for (let k = 0; k < WORLDS; k++) {
 }
 
 // The tiles on or inside the ring line of a plan on a centred plaza.
-function ringArea(ctx: PlaceContext): number {
+function measureRingArea(ctx: PlaceContext): number {
   const site = siteFor(ctx);
   const wall = ringOf(site, planOf(site));
   let area = 0;
@@ -40,7 +40,7 @@ function ringArea(ctx: PlaceContext): number {
 }
 
 // Water tiles a road lies on with no bridge piece over them.
-function roadsOnWater(site: Site): number {
+function countRoadsOnWater(site: Site): number {
   let tiles = 0;
   for (let c = 0; c < site.w * site.h; c++) {
     if (site.kind[c] === 'water' && site.road[c] && !site.bridged[c]) tiles++;
@@ -69,7 +69,7 @@ describe('the street plans of the walled places of the first 2 standard worlds',
     for (const ctx of contexts) {
       for (const style of STYLES) {
         const part3 = PART_3_AREA[ctx.tier ?? ''];
-        expect(Math.abs(ringArea({ ...ctx, style }) - part3)).toBeLessThanOrEqual(part3 * AREA_WITHIN);
+        expect(Math.abs(measureRingArea({ ...ctx, style }) - part3)).toBeLessThanOrEqual(part3 * AREA_WITHIN);
       }
     }
   });
@@ -79,7 +79,7 @@ describe('the street plans of the walled places of the first 2 standard worlds',
 
     expect(river.length).toBe(RIVER_PLACES);
     for (const style of STYLES) {
-      for (const ctx of river) expect(roadsOnWater(buildSite({ ...ctx, style }))).toBe(0);
+      for (const ctx of river) expect(countRoadsOnWater(buildSite({ ...ctx, style }))).toBe(0);
     }
   });
 });

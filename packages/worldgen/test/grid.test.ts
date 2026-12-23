@@ -4,7 +4,7 @@ import { MinHeap } from '../src/grid/heap.ts';
 import { rollChance, shuffle } from '../src/random/keyed.ts';
 import { fold, toHex8 } from './engines/fold.ts';
 
-function lists(nbrs: Adjacency): number[][] {
+function listCellNeighbours(nbrs: Adjacency): number[][] {
   const out: number[][] = [];
   for (let c = 0; c + 1 < nbrs.start.length; c++) out.push([...nbrs.cells.subarray(nbrs.start[c], nbrs.start[c + 1])]);
   return out;
@@ -12,8 +12,8 @@ function lists(nbrs: Adjacency): number[][] {
 
 describe('the grid helpers, as grid.py and rng.py', () => {
   it('lists neighbours in grid.py order', () => {
-    expect(lists(listNeighbours(3, 2))).toEqual([[1, 3, 4], [2, 4, 0, 5, 3], [5, 1, 4], [0, 4, 1], [1, 5, 3, 2, 0], [2, 4, 1]]);
-    expect(lists(listNeighbours(3, 2, false))).toEqual([[1, 3], [2, 4, 0], [5, 1], [0, 4], [1, 5, 3], [2, 4]]);
+    expect(listCellNeighbours(listNeighbours(3, 2))).toEqual([[1, 3, 4], [2, 4, 0, 5, 3], [5, 1, 4], [0, 4, 1], [1, 5, 3, 2, 0], [2, 4, 1]]);
+    expect(listCellNeighbours(listNeighbours(3, 2, false))).toEqual([[1, 3], [2, 4, 0], [5, 1], [0, 4], [1, 5, 3], [2, 4]]);
     expect(buildAdjacency([[1], [], [0, 1]])).toEqual({ start: new Int32Array([0, 1, 1, 3]), cells: new Int32Array([1, 0, 1]) });
   });
 
@@ -67,19 +67,19 @@ describe('the grid helpers, as grid.py and rng.py', () => {
 describe('the heap', () => {
   it('pops in sorted order, pushes and pops interleaved', () => {
     let state = 12_345;
-    const next = (n: number): number => {
+    const drawNext = (n: number): number => {
       state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
       return state % n;
     };
     const reference: number[][] = [];
     const heap = new MinHeap(1);
     for (let i = 0; i < 5_000; i++) {
-      if (next(3) === 0 && reference.length > 0) {
+      if (drawNext(3) === 0 && reference.length > 0) {
         reference.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
         heap.pop();
         expect([heap.a, heap.b, heap.c]).toEqual(reference.shift());
       } else {
-        const key = [next(1_000) - 500, 4_294_967_295 - next(7), i];
+        const key = [drawNext(1_000) - 500, 4_294_967_295 - drawNext(7), i];
         reference.push(key);
         heap.push(key[0], key[1], key[2]);
       }

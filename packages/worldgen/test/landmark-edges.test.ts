@@ -29,16 +29,16 @@ interface Scene {
   bridges?: readonly Xy[];
 }
 
-function grass(width: number, height: number): string[] {
+function drawGrass(width: number, height: number): string[] {
   return Array.from({ length: height }, () => '.'.repeat(width));
 }
 
-function withRow(rows: readonly string[], y: number, text: string): string[] {
+function replaceRow(rows: readonly string[], y: number, text: string): string[] {
   return rows.map((row, at) => (at === y ? text : row));
 }
 
 // The cells of row y from x0 to x1.
-function line(x0: number, x1: number, y: number): Xy[] {
+function listRowCells(x0: number, x1: number, y: number): Xy[] {
   return Array.from({ length: x1 - x0 + 1 }, (_, k): Xy => [x0 + k, y]);
 }
 
@@ -109,21 +109,21 @@ describe('the landmark choices the goldens barely see', () => {
   it('puts a lookout exactly 2 cells from its town', () => {
     // The lookout window runs from 2 to 4 cells, squared 4 to 16. The only high ground is 2 cells east of the town, at
     // the near edge. Shutting that distance out changes no golden world.
-    const scene: Scene = { rows: grass(13, 9), heights: { '8,4': 400 }, places: [[6, 4, TOWN]] };
+    const scene: Scene = { rows: drawGrass(13, 9), heights: { '8,4': 400 }, places: [[6, 4, TOWN]] };
     expect(landmarksOf(scene).spots).toEqual([['observatory', 8, 4]]);
   });
 
   it('counts ground at 380 as high enough for a lookout and ground at 379 as not', () => {
     // They lie 4 cells either side of the town, so 8 apart, which is just room for two lookouts, and this seed wants
     // two. A bar one lower would place both. Lowering it by one changes no golden world.
-    const scene: Scene = { rows: grass(13, 9), heights: { '2,4': 380, '10,4': 379 }, places: [[6, 4, TOWN]] };
+    const scene: Scene = { rows: drawGrass(13, 9), heights: { '2,4': 380, '10,4': 379 }, places: [[6, 4, TOWN]] };
     expect(landmarksOf(scene).spots).toEqual([['observatory', 2, 4]]);
   });
 
   it('keeps a lookout out of the top row, where its icon would leave the map', () => {
     // The cell in row 1 is higher but has no room above it, so the lookout stands one row down. Dropping the margin
     // changes no golden world.
-    const scene: Scene = { rows: grass(13, 9), heights: { '4,1': 450, '4,2': 400 }, places: [[6, 3, TOWN]] };
+    const scene: Scene = { rows: drawGrass(13, 9), heights: { '4,1': 450, '4,2': 400 }, places: [[6, 3, TOWN]] };
     expect(landmarksOf(scene).spots).toEqual([['observatory', 4, 2]]);
   });
 
@@ -131,7 +131,7 @@ describe('the landmark choices the goldens barely see', () => {
     // The lake at (8, 4) is the highest cell in the window, but the lookout stands on dry land to the west. Letting
     // lakes in changes no golden world.
     const scene: Scene = {
-      rows: withRow(grass(13, 9), 4, '........L....'),
+      rows: replaceRow(drawGrass(13, 9), 4, '........L....'),
       heights: { '8,4': 450, '4,4': 390 },
       places: [[6, 4, TOWN]],
     };
@@ -143,7 +143,7 @@ describe('the landmark choices the goldens barely see', () => {
     // takes the next site, at (10, 8), because the village's cell is already taken. Leaving settlements out of the
     // cells taken changes no golden world.
     const scene: Scene = {
-      rows: grass(13, 11),
+      rows: drawGrass(13, 11),
       heights: { '6,5': 420, '10,8': 400 },
       places: [
         [6, 8, TOWN],
@@ -157,10 +157,10 @@ describe('the landmark choices the goldens barely see', () => {
     // The bridge at (4, 4) is the only high ground off the peaks in the town's window, and the viaduct is placed first.
     // The lookout would stand on the same cell if the viaduct left it free.
     const scene: Scene = {
-      rows: withRow(grass(13, 9), 4, '..PP.PP......'),
+      rows: replaceRow(drawGrass(13, 9), 4, '..PP.PP......'),
       heights: { '2,4': 700, '3,4': 700, '4,4': 400, '5,4': 700, '6,4': 700 },
       places: [[4, 6, TOWN]],
-      roads: [line(2, 6, 4)],
+      roads: [listRowCells(2, 6, 4)],
       bridges: [[4, 4]],
     };
     expect(landmarksOf(scene).spots).toEqual([['viaduct', 4, 4]]);
@@ -171,9 +171,9 @@ describe('the landmark choices the goldens barely see', () => {
     // draw puts (4, 4) first on seed 13 and (6, 4) first on seed 14. In cell order, descending, (6, 4) would always
     // come first, and a draw read the other way up would swap both.
     const scene: Scene = {
-      rows: grass(13, 9),
-      heights: Object.fromEntries(line(1, 9, 4).map(([x, y]) => [`${x},${y}`, x === 4 || x === 6 ? 100 : 150])),
-      roads: [line(1, 9, 4)],
+      rows: drawGrass(13, 9),
+      heights: Object.fromEntries(listRowCells(1, 9, 4).map(([x, y]) => [`${x},${y}`, x === 4 || x === 6 ? 100 : 150])),
+      roads: [listRowCells(1, 9, 4)],
       bridges: [
         [4, 4],
         [6, 4],
@@ -187,7 +187,7 @@ describe('the landmark choices the goldens barely see', () => {
     // The towns at (6, 4) and (8, 4) share the shore cell (7, 4). The first town's lighthouse takes it, so the second's
     // goes to (9, 4). A lighthouse that ignored the cells taken would take (7, 4) again.
     const scene: Scene = {
-      rows: [SEA_13, SEA_13, SEA_13, SEA_13, '.bbbbbbbbbbb.', ...grass(13, 2)],
+      rows: [SEA_13, SEA_13, SEA_13, SEA_13, '.bbbbbbbbbbb.', ...drawGrass(13, 2)],
       places: [
         [6, 4, TOWN],
         [8, 4, TOWN],
@@ -206,7 +206,7 @@ describe('the landmark choices the goldens barely see', () => {
     // The town stands on a spit one cell wide, with sea on three sides. The three cells below it are land but not
     // coast. A lighthouse that took any land beside the town would stand on one of them.
     const scene: Scene = {
-      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~b~~~~~', ...grass(11, 3)],
+      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~b~~~~~', ...drawGrass(11, 3)],
       places: [[5, 4, TOWN]],
     };
     expect(landmarksOf(scene)).toEqual({ spots: [], kinds: [[]] });
@@ -215,7 +215,7 @@ describe('the landmark choices the goldens barely see', () => {
   it('gives a settlement no lighthouse when the only coast beside it is in the top row', () => {
     // Row 1 is coast, but a lighthouse there would leave the map, and the cells with room above are inland.
     const scene: Scene = {
-      rows: [SEA_11, 'b'.repeat(11), '.....b.....', ...grass(11, 3)],
+      rows: [SEA_11, 'b'.repeat(11), '.....b.....', ...drawGrass(11, 3)],
       places: [[5, 2, TOWN]],
     };
     expect(landmarksOf(scene)).toEqual({ spots: [], kinds: [['clock-tower', 'fountain']] });
@@ -225,7 +225,7 @@ describe('the landmark choices the goldens barely see', () => {
     // A lake beside the sea counts as coast, but a lighthouse stands only on land. Without the water test it would
     // stand in the lake at (6, 4).
     const scene: Scene = {
-      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~bl~~~~', ...grass(11, 3)],
+      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~bl~~~~', ...drawGrass(11, 3)],
       places: [[5, 4, TOWN]],
     };
     expect(landmarksOf(scene)).toEqual({ spots: [], kinds: [[]] });
@@ -236,7 +236,7 @@ describe('the landmark choices the goldens barely see', () => {
     // east, (6, 4) has four sea neighbours and one lake neighbour. The sea alone puts the lighthouse east, 4 against 3.
     // Counting the lake too would put it west, 6 against 5, and changes no golden world.
     const scene: Scene = {
-      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '....bbb~~~~', '...LLL.....', ...grass(11, 2)],
+      rows: [SEA_11, SEA_11, SEA_11, SEA_11, '....bbb~~~~', '...LLL.....', ...drawGrass(11, 2)],
       places: [[5, 4, TOWN]],
     };
     expect(landmarksOf(scene)).toEqual({ spots: [['lighthouse', 6, 4]], kinds: [['lighthouse']] });
@@ -246,25 +246,25 @@ describe('the landmark choices the goldens barely see', () => {
     // A city rolls its amphitheatre at 600 per mille. One hill beside it is not enough; two hills, or a hill and a
     // mountain, are; a hill and a peak are not. Needing three would turn away the second, and counting hills alone or
     // mountain alone would turn away the third.
-    const city = (ring: string): Scene => ({ rows: withRow(grass(7, 5), 1, ring), places: [[3, 2, CITY]] });
-    expect(landmarksOf(city('..h....')).kinds).toEqual([['fountain', 'clock-tower']]);
-    expect(landmarksOf(city('..hh...')).kinds).toEqual([['amphitheatre', 'fountain']]);
-    expect(landmarksOf(city('..hM...')).kinds).toEqual([['amphitheatre', 'fountain']]);
-    expect(landmarksOf(city('..hP...')).kinds).toEqual([['fountain', 'clock-tower']]);
+    const makeCityScene = (ring: string): Scene => ({ rows: replaceRow(drawGrass(7, 5), 1, ring), places: [[3, 2, CITY]] });
+    expect(landmarksOf(makeCityScene('..h....')).kinds).toEqual([['fountain', 'clock-tower']]);
+    expect(landmarksOf(makeCityScene('..hh...')).kinds).toEqual([['amphitheatre', 'fountain']]);
+    expect(landmarksOf(makeCityScene('..hM...')).kinds).toEqual([['amphitheatre', 'fountain']]);
+    expect(landmarksOf(makeCityScene('..hP...')).kinds).toEqual([['fountain', 'clock-tower']]);
   });
 
   it('fits garden terraces to a village on hills, and not to one beside a hill and a mountain', () => {
     // A village rolls its terraces at 500 per mille. Standing on hills is enough, whatever is beside it. A hill and a
     // mountain beside it are not, since only hills count, so the village takes a windmill, which grassland fits.
-    const village = (rows: readonly string[]): Scene => ({ rows, places: [[3, 2, VILLAGE]] });
-    expect(landmarksOf(village(withRow(grass(7, 5), 2, '...h...'))).kinds).toEqual([['garden-terraces']]);
-    expect(landmarksOf(village(withRow(grass(7, 5), 1, '..hM...'))).kinds).toEqual([['windmill']]);
+    const makeVillageScene = (rows: readonly string[]): Scene => ({ rows, places: [[3, 2, VILLAGE]] });
+    expect(landmarksOf(makeVillageScene(replaceRow(drawGrass(7, 5), 2, '...h...'))).kinds).toEqual([['garden-terraces']]);
+    expect(landmarksOf(makeVillageScene(replaceRow(drawGrass(7, 5), 1, '..hM...'))).kinds).toEqual([['windmill']]);
   });
 
   it('fits a windmill to a village standing on farmland', () => {
     // The fields skip every settlement's cell, so in a generated world nothing stands on farmland and only a map made
     // by hand reaches this rule.
-    const scene: Scene = { rows: withRow(grass(7, 5), 2, '...f...'), places: [[3, 2, VILLAGE]] };
+    const scene: Scene = { rows: replaceRow(drawGrass(7, 5), 2, '...f...'), places: [[3, 2, VILLAGE]] };
     expect(landmarksOf(scene).kinds).toEqual([['windmill']]);
   });
 });

@@ -53,32 +53,32 @@ const CONTEXT_FIELDS = [
   'landmarks',
   'wonder',
 ] as const;
-function text(s: string): number[] {
+function encodeText(s: string): number[] {
   return Array.from(s, (c) => c.charCodeAt(0));
 }
 
 // json.dumps of the context with compact separators, as Python writes it.
 export function foldContext(ctx: PlaceContext): number {
-  return fold(text(JSON.stringify(Object.fromEntries(CONTEXT_FIELDS.map((field) => [field, ctx[field]])))));
+  return fold(encodeText(JSON.stringify(Object.fromEntries(CONTEXT_FIELDS.map((field) => [field, ctx[field]])))));
 }
 
-function sprites(items: readonly Sprite[]): number[] {
-  return items.flatMap((s) => [s.category.length + 1 + s.name.length, ...text(`${s.category}/${s.name}`), s.x, s.y]);
+function encodeSprites(items: readonly Sprite[]): number[] {
+  return items.flatMap((s) => [s.category.length + 1 + s.name.length, ...encodeText(`${s.category}/${s.name}`), s.x, s.y]);
 }
 
-function code(list: readonly string[], value: string | null): number {
+function findCode(list: readonly string[], value: string | null): number {
   return value === null ? NO_CODE : list.indexOf(value);
 }
 
-function personCodes(p: Person): number[] {
+function encodePerson(p: Person): number[] {
   return [
     p.look,
-    code(PLACE_POSES, p.pose),
-    code(PLACE_FACINGS, p.facing),
+    findCode(PLACE_POSES, p.pose),
+    findCode(PLACE_FACINGS, p.facing),
     p.step,
-    code(PLACE_EXPRESSIONS, p.expression),
-    code(PLACE_JOBS, p.job),
-    code(PLACE_EMOTES, p.emote),
+    findCode(PLACE_EXPRESSIONS, p.expression),
+    findCode(PLACE_JOBS, p.job),
+    findCode(PLACE_EMOTES, p.emote),
     p.x,
     p.y,
     p.lift,
@@ -101,15 +101,15 @@ export function foldSite(site: Site, kinds: readonly string[]): number {
       (site.keep[c] << 6);
   }
   const doors = site.doors.flatMap((d) => [d.x, d.y]);
-  const people = site.people.flatMap(personCodes);
-  return fold(kind, flags, sprites(site.ground), sprites(site.standing), doors, [site.cx, site.cy], people);
+  const people = site.people.flatMap(encodePerson);
+  return fold(kind, flags, encodeSprites(site.ground), encodeSprites(site.standing), doors, [site.cx, site.cy], people);
 }
 
 export function foldLayout(layout: PlaceLayout): number {
   const p = layout.people;
   return fold(
     [layout.width, layout.height],
-    text(layout.frames.join('\n')),
+    encodeText(layout.frames.join('\n')),
     layout.tiles,
     layout.ground,
     layout.standing,

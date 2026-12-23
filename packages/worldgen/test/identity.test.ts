@@ -10,19 +10,19 @@ import { featureWorldOf } from './feature-world.ts';
 
 const SEED = 0x5eed0001;
 
-function wonderSpots(map: WorldMap): Spot[] {
+function readWonderSpots(map: WorldMap): Spot[] {
   const { kind, cell } = map.wonders;
   return Array.from(cell, (c, w) => ({ kind: kind[w], x: xOf(c, map.width), y: yOf(c, map.width) }));
 }
 
-function recordedLandmarks(map: WorldMap, id: number): number[] {
+function readRecordedLandmarks(map: WorldMap, id: number): number[] {
   const slots = map.settlements.landmarks.subarray(id * LANDMARK_SLOTS, (id + 1) * LANDMARK_SLOTS);
   return Array.from(slots).filter((kind) => kind !== NO_LANDMARK);
 }
 
 // Runs survey and landmarks on the world, which fills in each settlement's landmarks, and returns them by cell.
-function landmarksByCell(map: WorldMap, world: FeatureWorld): Map<number, number[]> {
-  placeWorldLandmarks(world, surveyLand(world), wonderSpots(map));
+function mapLandmarksByCell(map: WorldMap, world: FeatureWorld): Map<number, number[]> {
+  placeWorldLandmarks(world, surveyLand(world), readWonderSpots(map));
   return new Map(world.settlements.map((s) => [s.uid, s.landmarks]));
 }
 
@@ -30,10 +30,10 @@ describe('landmarks follow a settlement by its cell, not its id', { timeout: 60_
   it("rebuilds the generator's own landmarks from the map's columns", () => {
     const map = generateWorld(SEED, 'standard');
     const world = featureWorldOf(map);
-    const spots = placeWorldLandmarks(world, surveyLand(world), wonderSpots(map));
+    const spots = placeWorldLandmarks(world, surveyLand(world), readWonderSpots(map));
     expect(spots.map((p) => p.kind)).toEqual(Array.from(map.landmarks.kind));
     expect(spots.map((p) => p.y * map.width + p.x)).toEqual(Array.from(map.landmarks.cell));
-    const recorded = world.settlements.map((s) => recordedLandmarks(map, s.id));
+    const recorded = world.settlements.map((s) => readRecordedLandmarks(map, s.id));
     expect(world.settlements.map((s) => s.landmarks)).toEqual(recorded);
   });
 
@@ -41,11 +41,11 @@ describe('landmarks follow a settlement by its cell, not its id', { timeout: 60_
   it('gives every inland settlement the same landmarks when the ids run the other way', () => {
     const map = generateWorld(SEED, 'standard');
     const forward = featureWorldOf(map);
-    const was = landmarksByCell(map, forward);
+    const was = mapLandmarksByCell(map, forward);
 
     const backward = featureWorldOf(map);
     backward.settlements = backward.settlements.reverse().map((s, id) => ({ ...s, id }));
-    const now = landmarksByCell(map, backward);
+    const now = mapLandmarksByCell(map, backward);
 
     const inland = forward.settlements.filter((s) => map.coast[s.uid] === INLAND);
     expect(inland.some((s) => s.landmarks.length > 0), 'inland settlements with landmarks').toBe(true);

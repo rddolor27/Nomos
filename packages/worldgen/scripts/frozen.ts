@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Goldens } from '../test/engines/checks.ts';
 import { toHex8 } from '../test/engines/fold.ts';
-import { stagePrints } from '../test/engines/stages.ts';
+import { printStages } from '../test/engines/stages.ts';
 
 const STAGES = ['regions', 'names'];
 const GOLDENS = new URL('../test/fixtures/goldens-v1.json', import.meta.url);
@@ -17,7 +17,7 @@ function printOf(prints: Map<string, number>, stage: string): string {
 
 function rebuildGoldens(goldens: Goldens): Goldens {
   const worlds = goldens.worlds.map(({ size, seed }) => {
-    const prints = stagePrints(seed, size);
+    const prints = printStages(seed, size);
     return { size, seed, prints: STAGES.map((stage) => printOf(prints, stage)).join(' ') };
   });
   return { version: 1, stages: STAGES, worlds };

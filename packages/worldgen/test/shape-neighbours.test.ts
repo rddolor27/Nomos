@@ -4,11 +4,11 @@ import { oceanOf, smooth, tidy } from '../src/terrain/shape.ts';
 
 // '#' is land, and '~' an ocean cell in an expected picture. Every expected picture is what tools/worldgen/terrain.py
 // returns for the same input: _smooth, _tidy and the ocean lines of shape.
-function bitmap(rows: string[]): Uint8Array {
+function parseBitmap(rows: string[]): Uint8Array {
   return Uint8Array.from(rows.join(''), (c) => (c === '#' ? 1 : 0));
 }
 
-function picture(cells: Uint8Array, width: number, on = '#'): string[] {
+function drawCells(cells: Uint8Array, width: number, on = '#'): string[] {
   const rows: string[] = [];
   for (let start = 0; start < cells.length; start += width) {
     rows.push(Array.from(cells.subarray(start, start + width), (v) => (v === 0 ? '.' : on)).join(''));
@@ -26,7 +26,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '.....',
     ];
     // Updating in place lets the first erosion run on through every cell and leaves no land at all.
-    expect(picture(smooth(bitmap(land), listNeighbours(5, 5)), 5)).toEqual([
+    expect(drawCells(smooth(parseBitmap(land), listNeighbours(5, 5)), 5)).toEqual([
       '.....',
       '..#..',
       '.##..',
@@ -45,7 +45,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '......',
     ];
     // The corner cell meets the block only at (1, 1), so it is an island of one cell. Eight-neighbour parts keep it.
-    expect(picture(tidy(bitmap(land), 6, 6), 6)).toEqual([
+    expect(drawCells(tidy(parseBitmap(land), 6, 6), 6)).toEqual([
       '......',
       '.###..',
       '.####.',
@@ -66,7 +66,7 @@ describe('the neighbour choices the goldens barely see', () => {
     ];
     // Smoothing leaves (1, 1) as a pond of one cell that meets the corner cell, the sea, only at (0, 0). Four-neighbour
     // parts take it for an enclosed pond and fill it.
-    expect(picture(tidy(bitmap(land), 6, 6), 6)).toEqual([
+    expect(drawCells(tidy(parseBitmap(land), 6, 6), 6)).toEqual([
       '.####.',
       '#.###.',
       '#####.',
@@ -87,7 +87,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '............',
     ];
     // The left lake meets the sea through its cut corner (1, 1); the right lake has a whole wall round it.
-    expect(picture(oceanOf(bitmap(land), 12, 7), 12, '~')).toEqual([
+    expect(drawCells(oceanOf(parseBitmap(land), 12, 7), 12, '~')).toEqual([
       '~~~~~~~~~~~~',
       '~~....~....~',
       '~.~~~.~....~',

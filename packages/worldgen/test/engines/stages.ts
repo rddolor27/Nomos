@@ -2,7 +2,7 @@
 // for line: each block runs a stage the way goldens.py opens world.generate up, and folds what it made. Each port task
 // appends its block before the return.
 import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
-import { fold, paths, rows, type Part } from './fold.ts';
+import { fold, flattenPaths, flattenRows, type Part } from './fold.ts';
 import { falloffOf, landPermilleOf, templateOf } from '../../src/terrain/templates.ts';
 import { raiseMountainChains } from '../../src/terrain/chains.ts';
 import { landOf, findCutLevel, rawOf, reliefOf, riseOf, shapeLand } from '../../src/terrain/shape.ts';
@@ -29,7 +29,7 @@ import { generateWorld, computeWorldFingerprint } from '../../src/index.ts';
 import { pickPlaceWordIndexes } from '../../src/names/place-names.ts';
 import type { FeatureWorld } from '../../src/world/draft.ts';
 
-export function stagePrints(seed: number, size: WorldSize): Map<string, number> {
+export function printStages(seed: number, size: WorldSize): Map<string, number> {
   const [width, height] = WORLD_SIZES[size];
   const prints = new Map<string, number>();
 
@@ -105,10 +105,10 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
 
   const landCells = water.length - sum(water);
   const settlements = settle(seed, width, height, score, landCells);
-  prints.set('settle', fold(rows(settlements.map((s) => [s.id, s.x, s.y, s.tier, s.population, s.uid]))));
+  prints.set('settle', fold(flattenRows(settlements.map((s) => [s.id, s.x, s.y, s.tier, s.population, s.uid]))));
 
   const founded = foundCountries(seed, width, height, biome, drained.river, drained.receiver, settlements, landCells);
-  const nations = rows(founded.countries.map((c) => [c.id, c.capital, c.colour]));
+  const nations = flattenRows(founded.countries.map((c) => [c.id, c.capital, c.colour]));
   prints.set('countries', fold(founded.country, nations, settlements.map((s) => s.tier)));
 
   // Python has no regions, so frozen-v1.json holds their prints.
@@ -118,12 +118,12 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   const farmed = plantFarmland(seed, width, biome, settlements);
   prints.set('farm', fold(farmed));
   const mass = labelLandmasses(width, height, farmed);
-  prints.set('routes', fold(rows(buildRouteGraph(settlements, settlements.map((s) => mass[s.uid])))));
+  prints.set('routes', fold(flattenRows(buildRouteGraph(settlements, settlements.map((s) => mass[s.uid])))));
   const built = buildRoads(width, height, farmed, drained.elevation, drained.river, drained.receiver, settlements);
-  prints.set('roads', fold(paths(built.roads), built.bridges));
+  prints.set('roads', fold(flattenPaths(built.roads), built.bridges));
   prints.set('classes', fold(classifyRoads(width, height, farmed, settlements, built.roads)));
   const sailed = sailSeaLanes(width, height, farmed, settlements);
-  prints.set('lanes', fold(paths(sailed)));
+  prints.set('lanes', fold(flattenPaths(sailed)));
 
   const world: FeatureWorld = {
     seed,
@@ -143,9 +143,9 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   const land = surveyLand(world);
   prints.set('survey', fold(land.slope, land.forestDepth, land.town, land.big, land.wet, land.hotspot, land.hotReach));
   const spots = placeWonders(world, land);
-  prints.set('wonders', fold(rows(spots.map((p) => [p.kind, p.x, p.y]))));
+  prints.set('wonders', fold(flattenRows(spots.map((p) => [p.kind, p.x, p.y]))));
   const own = placeWorldLandmarks(world, land, spots);
-  prints.set('landmarks', fold(rows(own.map((p) => [p.kind, p.x, p.y])), paths(settlements.map((s) => s.landmarks))));
+  prints.set('landmarks', fold(flattenRows(own.map((p) => [p.kind, p.x, p.y])), flattenPaths(settlements.map((s) => s.landmarks))));
 
   const map = generateWorld(seed, size);
   prints.set('world', computeWorldFingerprint(map));

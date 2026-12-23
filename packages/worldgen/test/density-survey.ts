@@ -43,7 +43,7 @@ export interface Survey {
   greensMeadow: boolean;
 }
 
-function roadWithin(site: Site, tx: number, ty: number, fw: number, fh: number): boolean {
+function hasRoadWithin(site: Site, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - NEAR; y < ty + fh + NEAR; y++) {
     for (let x = tx - NEAR; x < tx + fw + NEAR; x++) {
       if (site.isInside(x, y) && site.road[site.cellAt(x, y)]) return true;
@@ -52,7 +52,7 @@ function roadWithin(site: Site, tx: number, ty: number, fw: number, fh: number):
   return false;
 }
 
-function cornerBeside(site: Site, form: string, tx: number, ty: number, fw: number, fh: number): boolean | null {
+function isCornerBesideRoad(site: Site, form: string, tx: number, ty: number, fw: number, fh: number): boolean | null {
   if (form !== 'corner-left' && form !== 'corner-right') return null;
   const x = form === 'corner-left' ? tx - 1 : tx + fw;
   return site.isInside(x, ty + fh - 1) && site.road[site.cellAt(x, ty + fh - 1)] === 1;
@@ -69,8 +69,8 @@ function houseOf(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]):
     handed: formName.endsWith(HANDED),
     zone: findZone(site, tx, ty),
     inside: wall !== null && wall.contains(tx, ty),
-    nearRoad: roadWithin(site, tx, ty, fw, fh),
-    cornerBesideRoad: cornerBeside(site, form, tx, ty, fw, fh),
+    nearRoad: hasRoadWithin(site, tx, ty, fw, fh),
+    cornerBesideRoad: isCornerBesideRoad(site, form, tx, ty, fw, fh),
   };
 }
 
@@ -97,7 +97,7 @@ function landOf(site: Site): { land: Record<string, number>; under: Record<strin
   return { land, under };
 }
 
-function worksOutside(site: Site): boolean[] {
+function flagWorksOutside(site: Site): boolean[] {
   const wall = site.wall;
   const outside: boolean[] = [];
   for (const name of OUTSIDE_WORKS) {
@@ -134,7 +134,7 @@ export function surveyOf(label: string, ctx: PlaceContext): Survey {
     land,
     under,
     buildings: [...site.places.keys()],
-    worksOutside: worksOutside(site),
+    worksOutside: flagWorksOutside(site),
     greens: site.townGreens.length,
     greensMeadow: meadow,
   };
@@ -156,6 +156,6 @@ export function isTerrace(house: House): boolean {
   return TERRACE_FORMS.includes(house.form);
 }
 
-export function insideCount(survey: Survey): number {
+export function countInside(survey: Survey): number {
   return survey.houses.filter((house) => house.inside).length;
 }

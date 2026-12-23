@@ -1,7 +1,7 @@
 // Free of Node imports, so the same file runs in Node and, bundled, in the browser.
 import type { WorldSize } from '@nomos/sim-protocol/world-map';
 import { toHex8 } from './fold.ts';
-import { stagePrints } from './stages.ts';
+import { printStages } from './stages.ts';
 
 export interface GoldenWorld {
   size: WorldSize;
@@ -25,7 +25,7 @@ export type WorldCounts = Record<WorldSize, number>;
 
 const EVERY: WorldCounts = { standard: 100, large: 100 };
 
-function wanted(file: Goldens | null, world: GoldenWorld, stage: string): string | undefined {
+function findWantedPrint(file: Goldens | null, world: GoldenWorld, stage: string): string | undefined {
   const index = file ? file.stages.indexOf(stage) : -1;
   if (!file || index < 0) return undefined;
   return file.worlds.find((w) => w.size === world.size && w.seed === world.seed)?.prints.split(' ')[index];
@@ -36,7 +36,7 @@ function wanted(file: Goldens | null, world: GoldenWorld, stage: string): string
 function checkWorld(report: EngineReport, goldens: Goldens, frozen: Goldens | null, world: GoldenWorld): void {
   const name = `${world.size} ${toHex8(world.seed)}`;
   let next = 0;
-  for (const [stage, print] of stagePrints(world.seed, world.size)) {
+  for (const [stage, print] of printStages(world.seed, world.size)) {
     report.cases++;
     const index = goldens.stages.indexOf(stage);
     if (index >= 0 && index !== next) {
@@ -44,7 +44,7 @@ function checkWorld(report: EngineReport, goldens: Goldens, frozen: Goldens | nu
       return;
     }
     if (index >= 0) next++;
-    const want = wanted(goldens, world, stage) ?? wanted(frozen, world, stage);
+    const want = findWantedPrint(goldens, world, stage) ?? findWantedPrint(frozen, world, stage);
     if (want === toHex8(print)) continue;
     report.failures.push(`${name} ${stage}: got ${toHex8(print)}, want ${want ?? 'no golden'}`);
     return;

@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseMap, writeMap } from '@nomos/sim-protocol/map';
 import { buildPlace } from '../src/place/build.ts';
 import { TOWN } from '../src/place/town.ts';
-import { firstDifferingByte } from '../test/bytes.ts';
+import { findFirstDifferingByte } from '../test/bytes.ts';
 
 const FILE = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const NAME = 'assets/maps/town.nmap';
@@ -24,7 +24,7 @@ if (!process.argv.includes('--check')) {
   console.log(`wrote ${NAME}: ${built.length} bytes`);
 } else {
   const committed = new Uint8Array(readFileSync(FILE));
-  const at = firstDifferingByte(built, committed);
+  const at = findFirstDifferingByte(built, committed);
   if (at < 0) {
     console.log(`${NAME} matches the place builder: ${built.length} bytes`);
   } else {

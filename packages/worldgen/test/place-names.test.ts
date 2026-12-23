@@ -13,13 +13,13 @@ const SIDE = 16;
 const CELLS = SIDE * SIDE;
 
 // Attempt n's word for a place, as the table's picker defines it.
-function drawn(kind: number, cell: number, attempt: number): string {
+function drawWordForAttempt(kind: number, cell: number, attempt: number): string {
   const word = PLACE_WORDS[(draw3(SEED, NAME, kind, cell, attempt) >>> 0) % PLACE_WORDS.length];
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
 // Only the columns the picker reads: the settlements' cells, and which of them is the one country's capital.
-function tinyMap(cells: readonly number[], capital: number): WorldMap {
+function makeTinyMap(cells: readonly number[], capital: number): WorldMap {
   return {
     seed: SEED,
     width: SIDE,
@@ -30,10 +30,10 @@ function tinyMap(cells: readonly number[], capital: number): WorldMap {
 }
 
 // The first two cells whose first draws match for a kind, the lower one first.
-function firstRepeat(kind: number): [first: number, second: number] {
+function findFirstRepeat(kind: number): [first: number, second: number] {
   const seen = new Map<string, number>();
   for (let cell = 0; cell < CELLS; cell++) {
-    const word = drawn(kind, cell, 0);
+    const word = drawWordForAttempt(kind, cell, 0);
     const first = seen.get(word);
     if (first !== undefined) return [first, cell];
     seen.set(word, cell);
@@ -42,18 +42,18 @@ function firstRepeat(kind: number): [first: number, second: number] {
 }
 
 // A country's capital cell and another cell whose settlement draws the country's word first.
-function firstOverlap(): [capital: number, other: number] {
+function findFirstOverlap(): [capital: number, other: number] {
   const countryCells = new Map<string, number>();
-  for (let cell = 0; cell < CELLS; cell++) countryCells.set(drawn(COUNTRY, cell, 0), cell);
+  for (let cell = 0; cell < CELLS; cell++) countryCells.set(drawWordForAttempt(COUNTRY, cell, 0), cell);
   for (let cell = 0; cell < CELLS; cell++) {
-    const capital = countryCells.get(drawn(SETTLEMENT, cell, 0));
+    const capital = countryCells.get(drawWordForAttempt(SETTLEMENT, cell, 0));
     if (capital !== undefined && capital !== cell) return [capital, cell];
   }
   throw new Error('no settlement draws a country word');
 }
 
 // The same world with its settlements numbered the other way, and each capital pointing at its new id.
-function withIdsReversed(map: WorldMap): WorldMap {
+function reverseIds(map: WorldMap): WorldMap {
   const last = map.settlements.cell.length - 1;
   return {
     ...map,
@@ -97,7 +97,7 @@ describe('place names', { timeout: 60_000 }, () => {
     for (const [size, seed] of WORLDS.slice(0, 2)) {
       const map = generateWorld(seed, size);
       const names = listPlaceNames(map);
-      const reversed = listPlaceNames(withIdsReversed(map));
+      const reversed = listPlaceNames(reverseIds(map));
       const count = map.countries.capital.length;
       const settlements = map.settlements.cell.length;
       expect(reversed.slice(0, count), `${size} ${seed.toString(16)} countries`).toEqual(names.slice(0, count));
@@ -109,18 +109,18 @@ describe('place names', { timeout: 60_000 }, () => {
 
   it('hands a word already taken to the next attempt: countries first, then cells in order', () => {
     // Settlement 0 sits on the higher of two cells with the same first draw, so the ids run against the cell order.
-    const [lower, higher] = firstRepeat(SETTLEMENT);
-    expect(listPlaceNames(tinyMap([higher, lower], 1))).toEqual([
-      drawn(COUNTRY, lower, 0),
-      drawn(SETTLEMENT, higher, 1),
-      drawn(SETTLEMENT, lower, 0),
+    const [lower, higher] = findFirstRepeat(SETTLEMENT);
+    expect(listPlaceNames(makeTinyMap([higher, lower], 1))).toEqual([
+      drawWordForAttempt(COUNTRY, lower, 0),
+      drawWordForAttempt(SETTLEMENT, higher, 1),
+      drawWordForAttempt(SETTLEMENT, lower, 0),
     ]);
 
-    const [capital, other] = firstOverlap();
-    expect(listPlaceNames(tinyMap([capital, other], 0))).toEqual([
-      drawn(COUNTRY, capital, 0),
-      drawn(SETTLEMENT, capital, 0),
-      drawn(SETTLEMENT, other, 1),
+    const [capital, other] = findFirstOverlap();
+    expect(listPlaceNames(makeTinyMap([capital, other], 0))).toEqual([
+      drawWordForAttempt(COUNTRY, capital, 0),
+      drawWordForAttempt(SETTLEMENT, capital, 0),
+      drawWordForAttempt(SETTLEMENT, other, 1),
     ]);
   });
 });

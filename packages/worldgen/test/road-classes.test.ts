@@ -1,7 +1,7 @@
 import { ROAD_CLASS_NAMES, type WorldMap, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
 import { generateWorld } from '../src/index.ts';
-import { cutOffHubs, unclassedRoads } from './major-roads.ts';
+import { cutOffHubs, findUnclassedRoads } from './major-roads.ts';
 
 const FIRST_SEED = 0x5eed0001;
 const COUNTS: Record<WorldSize, number> = { standard: 20, large: 5 };
@@ -25,17 +25,17 @@ function sample(): Sample[] {
   return made;
 }
 
-function problems(check: (map: WorldMap) => string[]): string[] {
+function collectProblems(check: (map: WorldMap) => string[]): string[] {
   return sample().flatMap(({ name, map }) => check(map).map((problem) => `${name}: ${problem}`));
 }
 
 describe('road classes', { timeout: 120_000 }, () => {
   it('classes every road', () => {
-    expect(problems(unclassedRoads)).toEqual([]);
+    expect(collectProblems(findUnclassedRoads)).toEqual([]);
   });
 
   it('joins every town, city and capital of a landmass by major roads', () => {
-    expect(problems(cutOffHubs)).toEqual([]);
+    expect(collectProblems(cutOffHubs)).toEqual([]);
   });
 
   it('leaves some roads minor, in most of them', () => {

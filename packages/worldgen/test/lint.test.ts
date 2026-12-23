@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const eslint = new ESLint({ cwd: fileURLToPath(new URL('../../../', import.meta.url)) });
 const PLANTED = 'packages/worldgen/src/terrain/planted.ts';
 
-async function ruleIds(code: string, filePath = PLANTED): Promise<string[]> {
+async function lintRuleIds(code: string, filePath = PLANTED): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.map((message) => message.ruleId ?? '');
 }
@@ -25,7 +25,7 @@ describe('the world generator lint', { timeout: 30_000 }, () => {
       'export const i = (n: number) => n % 3;',
       'export const j = [3, 1].sort();',
     ];
-    for (const code of planted) expect(await ruleIds(code), code).not.toEqual([]);
+    for (const code of planted) expect(await lintRuleIds(code), code).not.toEqual([]);
   });
 
   it('allows the integer helpers, unsigned remainders and ordered sorts', async () => {
@@ -35,10 +35,10 @@ describe('the world generator lint', { timeout: 30_000 }, () => {
       'export const c = [3, 1].sort((p, q) => p - q);\n',
       'export const d = Math.max(1, Math.abs(-2));\n',
     ];
-    for (const code of allowed) expect(await ruleIds(code), code).toEqual([]);
+    for (const code of allowed) expect(await lintRuleIds(code), code).toEqual([]);
   });
 
   it('leaves tests and scripts free', async () => {
-    expect(await ruleIds('export const a = Math.sqrt(2) / 2;\n', 'packages/worldgen/test/planted.test.ts')).toEqual([]);
+    expect(await lintRuleIds('export const a = Math.sqrt(2) / 2;\n', 'packages/worldgen/test/planted.test.ts')).toEqual([]);
   });
 });

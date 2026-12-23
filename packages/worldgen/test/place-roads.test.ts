@@ -57,7 +57,7 @@ const BARE: PlaceContext = {
   wonder: null,
 };
 
-function surfaceProblems(label: string, site: Site, ring: Wall): string[] {
+function findSurfaceProblems(label: string, site: Site, ring: Wall): string[] {
   const problems: string[] = [];
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
@@ -72,7 +72,7 @@ function surfaceProblems(label: string, site: Site, ring: Wall): string[] {
 
 // The ring line's four straight edges, N, E, S and W, each tile by tile from its west or north end, between the
 // vertices where the corner cuts begin.
-function straightEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
+function listStraightEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
   const edges: Cell[][] = [[], [], [], []];
   for (let x = x0 + cuts; x <= x1 - cuts; x++) {
     edges[0].push([x, y0]);
@@ -98,7 +98,7 @@ function cutEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
 }
 
 // Each run of road tiles along a ring line, as its length.
-function roadRuns(site: Site, line: readonly Cell[]): number[] {
+function measureRoadRuns(site: Site, line: readonly Cell[]): number[] {
   const runs: number[] = [];
   let run = 0;
   for (const [x, y] of line) {
@@ -114,15 +114,15 @@ function roadRuns(site: Site, line: readonly Cell[]): number[] {
 }
 
 // A road crosses the straight edges in pairs of tiles, which a gate takes, and crosses no cut at all.
-function crossingProblems(label: string, site: Site, ring: Wall): string[] {
+function findCrossingProblems(label: string, site: Site, ring: Wall): string[] {
   const problems: string[] = [];
-  straightEdges(ring).forEach((edge, side) => {
-    for (const run of roadRuns(site, edge)) {
+  listStraightEdges(ring).forEach((edge, side) => {
+    for (const run of measureRoadRuns(site, edge)) {
       if (run !== 2) problems.push(`${label}: ${run} road tiles cross the ring's ${'nesw'[side]} line together`);
     }
   });
   cutEdges(ring).forEach((edge, corner) => {
-    for (const run of roadRuns(site, edge)) {
+    for (const run of measureRoadRuns(site, edge)) {
       problems.push(`${label}: ${run} road tiles cross the ring's ${CORNERS[corner]} cut`);
     }
   });
@@ -130,7 +130,7 @@ function crossingProblems(label: string, site: Site, ring: Wall): string[] {
 }
 
 // Whether a 4-neighbour walk over road tiles from (x, y) reaches a tile within 3 steps of the place's centre.
-function reachesCentre(site: Site, x: number, y: number): boolean {
+function canReachCentre(site: Site, x: number, y: number): boolean {
   const seen = new Uint8Array(site.w * site.h);
   const queue: Cell[] = [[x, y]];
   seen[site.cellAt(x, y)] = 1;
@@ -148,28 +148,28 @@ function reachesCentre(site: Site, x: number, y: number): boolean {
   return false;
 }
 
-function entryProblems(label: string, site: Site): string[] {
+function findEntryProblems(label: string, site: Site): string[] {
   return site.entries
-    .filter((entry) => !reachesCentre(site, entry.x, entry.y))
+    .filter((entry) => !canReachCentre(site, entry.x, entry.y))
     .map((entry) => `${label}: the ${entry.side} road from ${entry.x},${entry.y} never reaches the centre`);
 }
 
 // The tiles each bridge lies over: a footbridge's picture span on the row of its anchor, or a stone bridge piece's
 // footprint, which its anchor stands at the bottom middle of.
-function bridgedTiles(site: Site): Set<number> {
+function collectBridgedTiles(site: Site): Set<number> {
   const tiles = new Set<number>();
   for (const s of site.ground) {
     if (s.name === 'prop_footbridge') {
       const left = s.x - FOOTBRIDGE.anchor[0];
       for (let x = left; x < left + FOOTBRIDGE.w; x += TILE) tiles.add(site.cellAt(Math.floor(x / TILE), Math.floor(s.y / TILE)));
     } else if (s.name.startsWith('bridge_')) {
-      for (const tile of footprint(site, s.category, s.name, s.x, s.y)) tiles.add(tile);
+      for (const tile of listPieceFootprint(site, s.category, s.name, s.x, s.y)) tiles.add(tile);
     }
   }
   return tiles;
 }
 
-function footprint(site: Site, category: string, name: string, x: number, y: number): number[] {
+function listPieceFootprint(site: Site, category: string, name: string, x: number, y: number): number[] {
   const f = findFrame(category, name);
   const left = (x - (f.footprintW * TILE) / 2) / TILE;
   const top = (y + 1) / TILE - f.footprintH;
@@ -180,8 +180,8 @@ function footprint(site: Site, category: string, name: string, x: number, y: num
   return tiles;
 }
 
-function bridgeProblems(label: string, site: Site): string[] {
-  const bridged = bridgedTiles(site);
+function findBridgeProblems(label: string, site: Site): string[] {
+  const bridged = collectBridgedTiles(site);
   const problems: string[] = [];
   for (let c = 0; c < site.w * site.h; c++) {
     if (site.kind[c] === 'water' && site.road[c] && !bridged.has(c)) {
@@ -191,13 +191,13 @@ function bridgeProblems(label: string, site: Site): string[] {
   return problems;
 }
 
-function stoneBridgePieces(site: Site): number {
+function countStoneBridgePieces(site: Site): number {
   return site.ground.filter((s) => s.name.startsWith('bridge_')).length;
 }
 
 // Whether a road tile has road on both sides across the way (dx, dy) runs, as a main road's 3 tiles do and the 2-tile
 // plain street a ring town lays along a side no main road takes does not.
-function threeWide(site: Site, x: number, y: number, dx: number, dy: number): boolean {
+function isThreeWide(site: Site, x: number, y: number, dx: number, dy: number): boolean {
   return [-1, 0, 1].every((k) => {
     const tx = x + k * Math.abs(dy);
     const ty = y + k * Math.abs(dx);
@@ -207,7 +207,7 @@ function threeWide(site: Site, x: number, y: number, dx: number, dy: number): bo
 
 // One main road out of the plaza: the 3-wide road tiles of the plaza's middle column or row, from the plaza's edge to
 // the ring line, and the step that takes it out.
-function spoke(site: Site, ring: Wall, side: number): { cells: Cell[]; dx: number; dy: number } {
+function traceSpoke(site: Site, ring: Wall, side: number): { cells: Cell[]; dx: number; dy: number } {
   const [px, py, pw, ph] = site.plaza ?? [0, 0, 0, 0];
   const starts: Cell[] = [
     [site.cx, py - 1],
@@ -217,13 +217,13 @@ function spoke(site: Site, ring: Wall, side: number): { cells: Cell[]; dx: numbe
   ];
   const [dx, dy] = STEPS[side];
   const cells: Cell[] = [];
-  for (let [x, y] = starts[side]; ring.contains(x, y) && threeWide(site, x, y, dx, dy); x += dx, y += dy) {
+  for (let [x, y] = starts[side]; ring.contains(x, y) && isThreeWide(site, x, y, dx, dy); x += dx, y += dy) {
     cells.push([x, y]);
   }
   return { cells, dx, dy };
 }
 
-function treesBeside(site: Site, cells: readonly Cell[], dx: number, dy: number): number {
+function countTreesBeside(site: Site, cells: readonly Cell[], dx: number, dy: number): number {
   let trees = 0;
   for (const [x, y] of cells) {
     for (const k of [-2, 2]) {
@@ -235,29 +235,29 @@ function treesBeside(site: Site, cells: readonly Cell[], dx: number, dy: number)
   return trees;
 }
 
-function treeProblems(label: string, site: Site, ring: Wall, found: Findings): string[] {
+function findTreeProblems(label: string, site: Site, ring: Wall, found: Findings): string[] {
   const problems: string[] = [];
   for (let side = 0; side < 4; side++) {
-    const { cells, dx, dy } = spoke(site, ring, side);
+    const { cells, dx, dy } = traceSpoke(site, ring, side);
     if (cells.length < AVENUE_CELLS) continue;
     found.avenues++;
-    const trees = treesBeside(site, cells, dx, dy);
+    const trees = countTreesBeside(site, cells, dx, dy);
     if (trees < 2) problems.push(`${label}: the ${'nesw'[side]} main road of ${cells.length} cells has ${trees} trees`);
   }
   return problems;
 }
 
-function surveyWalled(label: string, site: Site, found: Findings): void {
+function recordWalled(label: string, site: Site, found: Findings): void {
   found.walledTiers++;
   if (!site.wall || !site.plan) return;
   found.rings++;
   found.styles.add(site.plan.style);
-  found.surface.push(...surfaceProblems(label, site, site.wall));
-  found.crossings.push(...crossingProblems(label, site, site.wall));
-  found.trees.push(...treeProblems(label, site, site.wall, found));
+  found.surface.push(...findSurfaceProblems(label, site, site.wall));
+  found.crossings.push(...findCrossingProblems(label, site, site.wall));
+  found.trees.push(...findTreeProblems(label, site, site.wall, found));
 }
 
-function survey(): Findings {
+function surveyRoads(): Findings {
   const found: Findings = {
     settlements: 0,
     walledTiers: 0,
@@ -278,10 +278,10 @@ function survey(): Findings {
       const site = buildSite(ctx);
       const label = `${seed.toString(16)} place ${i} (${ctx.tier})`;
       found.settlements++;
-      found.pieces += stoneBridgePieces(site);
-      found.entries.push(...entryProblems(label, site));
-      found.bridges.push(...bridgeProblems(label, site));
-      if (WALLED.includes(ctx.tier ?? '')) surveyWalled(label, site, found);
+      found.pieces += countStoneBridgePieces(site);
+      found.entries.push(...findEntryProblems(label, site));
+      found.bridges.push(...findBridgeProblems(label, site));
+      if (WALLED.includes(ctx.tier ?? '')) recordWalled(label, site, found);
     });
   }
   return found;
@@ -290,17 +290,17 @@ function survey(): Findings {
 describe('laying a road tile', () => {
   it('keeps the highest-ranked road laid on a tile', () => {
     const site = siteFor(BARE);
-    const laid = (x: number, y: number, kinds: readonly string[]): string => {
+    const layAndReadKind = (x: number, y: number, kinds: readonly string[]): string => {
       for (const kind of kinds) layRoad(site, x, y, kind);
       return site.kind[site.cellAt(x, y)];
     };
-    expect(laid(10, 10, ['path', 'cobble', 'stone'])).toBe('stone');
-    expect(laid(10, 10, ['path'])).toBe('stone');
-    expect(laid(12, 10, ['stone', 'gravel', 'path'])).toBe('stone');
-    expect(laid(14, 10, ['path', 'gravel'])).toBe('gravel');
+    expect(layAndReadKind(10, 10, ['path', 'cobble', 'stone'])).toBe('stone');
+    expect(layAndReadKind(10, 10, ['path'])).toBe('stone');
+    expect(layAndReadKind(12, 10, ['stone', 'gravel', 'path'])).toBe('stone');
+    expect(layAndReadKind(14, 10, ['path', 'gravel'])).toBe('gravel');
     site.kind[site.cellAt(16, 10)] = 'paving';
     site.road[site.cellAt(16, 10)] = 1;
-    expect(laid(16, 10, ['path', 'track', 'gravel', 'cobble', 'stone'])).toBe('paving');
+    expect(layAndReadKind(16, 10, ['path', 'track', 'gravel', 'cobble', 'stone'])).toBe('paving');
     expect([10, 12, 14, 16].map((x) => site.road[site.cellAt(x, 10)])).toEqual([1, 1, 1, 1]);
     expect(site.road[site.cellAt(11, 10)]).toBe(0);
   });
@@ -309,7 +309,7 @@ describe('laying a road tile', () => {
 describe(`the roads of every settlement of the first ${WORLDS} standard worlds`, { timeout: 600_000 }, () => {
   let found: Findings;
   beforeAll(() => {
-    found = survey();
+    found = surveyRoads();
   }, 900_000);
 
   it('lays cut stone and cobbles only inside the ring line, and gravel only on or past it, in every style', () => {

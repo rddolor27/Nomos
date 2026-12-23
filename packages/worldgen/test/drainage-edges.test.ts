@@ -26,7 +26,7 @@ function poolsOf(rows: readonly string[]): Pools {
   return lakesOf(rows[0].length, rows.length, Int32Array.from(symbols, heightOf), ocean);
 }
 
-function picture(values: ArrayLike<number>, width: number, symbols: string): string[] {
+function drawRows(values: ArrayLike<number>, width: number, symbols: string): string[] {
   const rows: string[] = [];
   for (let start = 0; start < values.length; start += width) {
     rows.push(Array.from({ length: width }, (_, x) => symbols[values[start + x]]).join(''));
@@ -35,8 +35,8 @@ function picture(values: ArrayLike<number>, width: number, symbols: string): str
 }
 
 // '.' is dry, '#' a lake cell and 'T' a terminal lake cell.
-function lakePicture(pools: Pools, width: number): string[] {
-  return picture(pools.lake.map((flag, i) => flag + pools.terminal[i]), width, '.#T');
+function drawLakes(pools: Pools, width: number): string[] {
+  return drawRows(pools.lake.map((flag, i) => flag + pools.terminal[i]), width, '.#T');
 }
 
 function block(x0: number, y0: number, w: number, h: number): number[] {
@@ -48,7 +48,7 @@ function block(x0: number, y0: number, w: number, h: number): number[] {
 }
 
 // What a pit of these cells, floor 0 inside the rim, becomes, and which of its cells stay dry.
-function held(pit: readonly number[]): { lake: number; terminal: number; dry: number[] } {
+function fillPit(pit: readonly number[]): { lake: number; terminal: number; dry: number[] } {
   const elevation = new Int32Array(GRID * GRID).fill(RIM);
   for (const cell of pit) elevation[cell] = 0;
   const pools = lakesOf(GRID, GRID, elevation, new Uint8Array(elevation.length));
@@ -57,15 +57,15 @@ function held(pit: readonly number[]): { lake: number; terminal: number; dry: nu
 
 describe('the drainage rules the goldens barely see', () => {
   it('holds a pit of 79 cells as a lake', () => {
-    expect(held(block(1, 1, 8, 10).slice(0, -1))).toEqual({ lake: 79, terminal: 0, dry: [] });
+    expect(fillPit(block(1, 1, 8, 10).slice(0, -1))).toEqual({ lake: 79, terminal: 0, dry: [] });
   });
 
   it('holds a pit of MAX_LAKE, 80 cells, as a lake', () => {
-    expect(held(block(1, 1, 8, 10))).toEqual({ lake: 80, terminal: 0, dry: [] });
+    expect(fillPit(block(1, 1, 8, 10))).toEqual({ lake: 80, terminal: 0, dry: [] });
   });
 
   it('holds a pit of 81 cells as a terminal lake of its lowest 80, leaving the last corner dry', () => {
-    expect(held(block(1, 1, 9, 9))).toEqual({ lake: 80, terminal: 80, dry: [117] });
+    expect(fillPit(block(1, 1, 9, 9))).toEqual({ lake: 80, terminal: 80, dry: [117] });
   });
 
   it('grows a terminal lake from the lowest-numbered of two equally deep cells', () => {
@@ -76,7 +76,7 @@ describe('the drainage rules the goldens barely see', () => {
     const cells = Array.from({ length: 100 }, (_, i) => i);
     for (const cell of growLowestBasin(cells, elevation, listNeighbours(10, 10))) taken[cell] = 1;
     // Growing from cell 99 instead takes a different 80 cells.
-    expect(picture(taken, 10, '.T')).toEqual([
+    expect(drawRows(taken, 10, '.T')).toEqual([
       'TTTTTTTTTT',
       'TTTTTTTTTT',
       'TTTTTTTTTT',
@@ -113,7 +113,7 @@ describe('the drainage rules the goldens barely see', () => {
     ]);
     // The dry cell at (2, 2) touches five cells of the long pit and (3, 1) of the pair: six lake cells, but only while the
     // pair counts. The pair then dries up, as do the two ends of the long pit.
-    expect(lakePicture(pools, 6)).toEqual([
+    expect(drawLakes(pools, 6)).toEqual([
       '......',
       '......',
       '.##...',
@@ -130,7 +130,7 @@ describe('the drainage rules the goldens barely see', () => {
       '.000.',
       '.....',
     ]);
-    expect(lakePicture(pools, 5)).toEqual([
+    expect(drawLakes(pools, 5)).toEqual([
       '.....',
       '.###.',
       '.#.#.',

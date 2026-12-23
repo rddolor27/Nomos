@@ -24,7 +24,7 @@ const places: FixturePlace[] = (JSON.parse(readFileSync(FIXTURE, 'utf8')).places
   (place) => !WITH_PREMISES.includes(place.context.tier ?? ''),
 );
 
-function plain(layout: PlaceLayout): Omit<FixturePlace, 'name' | 'context'> {
+function toPlainLayout(layout: PlaceLayout): Omit<FixturePlace, 'name' | 'context'> {
   const people = {} as Record<keyof PlacePeople, number[]>;
   for (const field of Object.keys(layout.people) as (keyof PlacePeople)[]) people[field] = Array.from(layout.people[field] ?? []);
   return {
@@ -41,6 +41,6 @@ function plain(layout: PlaceLayout): Omit<FixturePlace, 'name' | 'context'> {
 describe("the place port against place.py's fixtures", () => {
   it.each(places.map((place) => [place.name, place] as const))('lays out %s as place.py does', (_, place) => {
     const { width, height, frames, tiles, ground, standing, people } = place;
-    expect(plain(buildPlace(place.context).layout)).toEqual({ width, height, frames, tiles, ground, standing, people });
+    expect(toPlainLayout(buildPlace(place.context).layout)).toEqual({ width, height, frames, tiles, ground, standing, people });
   });
 });

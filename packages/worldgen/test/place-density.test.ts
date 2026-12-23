@@ -4,7 +4,7 @@ import { buildSite } from '../src/place/build.ts';
 import { MATERIALS, ROOFS } from '../src/place/houses.ts';
 import { STYLES } from '../src/place/plan.ts';
 import { findZone } from '../src/place/zone.ts';
-import { insideCount, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
+import { countInside, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
 import { median } from './median.ts';
 
 // M3.1's Part 3, Task 13, built as Part 4's Task 27: a walled town is packed round its plaza and thins out toward and past
@@ -23,14 +23,14 @@ const SMALL_CIVIC = ['civic_town-hall', 'civic_clinic', 'civic_school', 'civic_p
 
 let surveys: Survey[];
 let houses: House[];
-const big = (): Survey[] => surveys.filter((s) => s.tier !== 'town');
-const towns = (): Survey[] => surveys.filter((s) => s.tier === 'town');
+const filterBigPlaces = (): Survey[] => surveys.filter((s) => s.tier !== 'town');
+const filterTowns = (): Survey[] => surveys.filter((s) => s.tier === 'town');
 
-function share(survey: Survey, where: string): number {
+function computeShare(survey: Survey, where: string): number {
   return survey.under[where] / survey.land[where];
 }
 
-function between(value: number, [lo, hi]: readonly number[]): boolean {
+function isBetween(value: number, [lo, hi]: readonly number[]): boolean {
   return lo <= value && value <= hi;
 }
 
@@ -41,20 +41,20 @@ beforeAll(() => {
 
 describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 600_000 }, () => {
   it('hold 380-520 houses inside the wall of the median capital or city, and 240-340 in the median town, in each style', () => {
-    expect(big().length).toBeGreaterThan(10);
-    expect(towns().length).toBeGreaterThan(15);
+    expect(filterBigPlaces().length).toBeGreaterThan(10);
+    expect(filterTowns().length).toBeGreaterThan(15);
     for (const style of STYLES) {
-      const capitals = big().filter((s) => s.style === style).map(insideCount);
-      const smaller = towns().filter((s) => s.style === style).map(insideCount);
+      const capitals = filterBigPlaces().filter((s) => s.style === style).map(countInside);
+      const smaller = filterTowns().filter((s) => s.style === style).map(countInside);
       expect(capitals.length, `${style} capitals and cities`).toBeGreaterThan(0);
       expect(smaller.length, `${style} towns`).toBeGreaterThan(0);
-      expect(between(median(capitals), BIG), `${style} capitals and cities ${median(capitals)}`).toBe(true);
-      expect(between(median(smaller), TOWN_HOUSES), `${style} towns ${median(smaller)}`).toBe(true);
+      expect(isBetween(median(capitals), BIG), `${style} capitals and cities ${median(capitals)}`).toBe(true);
+      expect(isBetween(median(smaller), TOWN_HOUSES), `${style} towns ${median(smaller)}`).toBe(true);
     }
   });
 
   it('cover more land with houses by the plaza than by the wall, and more inside the wall than past it', () => {
-    const [centre, rim, outside] = WALLED_ZONES.map((where) => median(surveys.map((s) => share(s, where))));
+    const [centre, rim, outside] = WALLED_ZONES.map((where) => median(surveys.map((s) => computeShare(s, where))));
 
     expect(centre).toBeGreaterThan(rim);
     expect(rim).toBeGreaterThan(outside);
@@ -63,7 +63,7 @@ describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 
   it('put 5-20% of their houses past the wall in the median, each within 3 tiles of a road', () => {
     const past = surveys.map((s) => s.houses.filter((h) => !h.inside).length / s.houses.length);
 
-    expect(between(median(past), PAST_WALL), `${median(past)} of the houses past the wall`).toBe(true);
+    expect(isBetween(median(past), PAST_WALL), `${median(past)} of the houses past the wall`).toBe(true);
     expect(houses.filter((h) => !h.inside && !h.nearRoad)).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 
         const here = houses.filter((h) => h.zone === where);
         for (const value of values) {
           const ratio = here.filter((h) => h[key] === value).length / here.length / (houses.filter((h) => h[key] === value).length / houses.length);
-          if (!between(ratio, SHARE_BAND)) problems.push(`${value} ${key} in the ${where} at ${ratio.toFixed(2)} of its share`);
+          if (!isBetween(ratio, SHARE_BAND)) problems.push(`${value} ${key} in the ${where} at ${ratio.toFixed(2)} of its share`);
         }
       }
     }
@@ -92,15 +92,15 @@ describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 
   it('draw handed pieces for about half the terrace houses', () => {
     const terraces = houses.filter(isTerrace);
 
-    expect(between(terraces.filter((h) => h.handed).length / terraces.length, HANDED)).toBe(true);
+    expect(isBetween(terraces.filter((h) => h.handed).length / terraces.length, HANDED)).toBe(true);
   });
 
   it("build the large civic set in capitals and cities, and today's in towns", () => {
-    for (const s of big()) {
+    for (const s of filterBigPlaces()) {
       expect(s.buildings, s.label).toEqual(expect.arrayContaining(LARGE_CIVIC));
       expect(s.buildings.includes('civic_library_large'), `${s.label} library`).toBe(!s.landmarks.includes('library'));
     }
-    for (const s of towns()) {
+    for (const s of filterTowns()) {
       expect(s.buildings, s.label).toEqual(expect.arrayContaining(SMALL_CIVIC));
       expect(s.buildings.filter((name) => name.endsWith('_large')), s.label).toEqual([]);
     }

@@ -22,13 +22,13 @@ export function toHex8(value: number): string {
   return (value >>> 0).toString(16).padStart(8, '0');
 }
 
-export function rows(records: readonly (readonly number[])[]): number[] {
+export function flattenRows(records: readonly (readonly number[])[]): number[] {
   const out: number[] = [];
   for (const record of records) out.push(...record);
   return out;
 }
 
-export function paths(cellPaths: readonly (readonly number[])[]): number[] {
+export function flattenPaths(cellPaths: readonly (readonly number[])[]): number[] {
   const out: number[] = [];
   for (const path of cellPaths) out.push(path.length, ...path);
   return out;

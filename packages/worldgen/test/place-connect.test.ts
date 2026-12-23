@@ -88,7 +88,7 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
   const cutOff: string[] = [];
 
   beforeAll(() => {
-    const survey = (label: string, ctx: PlaceContext): void => {
+    const surveyPlace = (label: string, ctx: PlaceContext): void => {
       const site = buildSite(ctx);
       const map = groundOf(site);
       const seen = floodOf(map, site);
@@ -101,11 +101,11 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
         }
       }
     };
-    survey('Highcourt', TOWN);
+    surveyPlace('Highcourt', TOWN);
     for (let k = 0; k < WORLDS; k++) {
       const seed = FIRST_SEED + k;
       listPlaceContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
-        if (!ctx.wonder) survey(`${seed.toString(16)} place ${i}`, ctx);
+        if (!ctx.wonder) surveyPlace(`${seed.toString(16)} place ${i}`, ctx);
       });
     }
   }, 900_000);
@@ -119,7 +119,7 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
 
 // A bare village: its green in the middle, a street running west from the green, a river 2 tiles wide across its east, and a
 // second street on the river's far bank, which only a crossing joins to the green.
-function riverVillage(): { site: Site; far: Cell } {
+function buildRiverVillage(): { site: Site; far: Cell } {
   const site = siteFor(BARE);
   layVillage(site);
   const { cx, cy } = site;
@@ -133,7 +133,7 @@ function riverVillage(): { site: Site; far: Cell } {
 
 describe('connect', () => {
   it('gives a street a river cuts off a crossing on footbridges', () => {
-    const { site, far } = riverVillage();
+    const { site, far } = buildRiverVillage();
     const at = far[1] * site.w + far[0];
     expect(floodOf(groundOf(site), site)[at]).toBe(0);
 
