@@ -25,7 +25,7 @@ export function mean(values: ArrayLike<number>): number {
   return total / values.length;
 }
 
-export function sampleSd(values: ArrayLike<number>): number {
+export function computeSampleSd(values: ArrayLike<number>): number {
   const center = mean(values);
   let squares = 0;
   for (let i = 0; i < values.length; i++) squares += (values[i] - center) * (values[i] - center);
@@ -40,7 +40,7 @@ export function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-export function sampleStats(values: readonly number[]): SampleStats {
+export function computeSampleStats(values: readonly number[]): SampleStats {
   return { n: values.length, mean: mean(values), median: median(values), min: Math.min(...values), max: Math.max(...values) };
 }
 
@@ -56,7 +56,7 @@ export function tQuantile95(degreesOfFreedom: number): number {
 
 function computeConfidenceInterval(values: readonly number[], center: number): readonly [number, number] {
   if (values.length < MIN_SEEDS) return [NaN, NaN];
-  const half = (tQuantile95(values.length - 1) * sampleSd(values)) / Math.sqrt(values.length);
+  const half = (tQuantile95(values.length - 1) * computeSampleSd(values)) / Math.sqrt(values.length);
   return [center - half, center + half];
 }
 
@@ -71,13 +71,13 @@ function verdictOf(stats: SampleStats, [lower, upper]: readonly [number, number]
 // Two one-sided tests at 5%: the claim holds when the 90% t-interval of the mean lies inside the band, fails when it
 // lies wholly outside, and is otherwise inconclusive.
 export function judge(values: readonly number[], low: number, high: number): Judgement {
-  const stats = sampleStats(values);
+  const stats = computeSampleStats(values);
   const interval = computeConfidenceInterval(values, stats.mean);
   return { ...stats, interval, verdict: verdictOf(stats, interval, low, high) };
 }
 
 export function judgeEverySeed(values: readonly number[]): Judgement {
-  const stats = sampleStats(values);
+  const stats = computeSampleStats(values);
   return { ...stats, interval: [NaN, NaN], verdict: stats.min === 1 ? 'holds' : 'fails' };
 }
 
@@ -88,7 +88,7 @@ export function judgeTarget(target: Target, values: readonly number[]): Judgemen
     case 'every seed':
       return judgeEverySeed(values);
     case 'reported':
-      return { ...sampleStats(values), interval: [NaN, NaN], verdict: 'reported' };
+      return { ...computeSampleStats(values), interval: [NaN, NaN], verdict: 'reported' };
   }
 }
 
