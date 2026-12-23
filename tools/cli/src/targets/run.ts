@@ -106,14 +106,14 @@ function loadGroups(dir: string): Group[] {
   return [...groups.values()];
 }
 
-function fmt(value: number): string {
+function toFourFigures(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toPrecision(4))) : String(value);
 }
 
 function bandText(target: Target): string {
   switch (target.rule) {
     case 'band':
-      return `${fmt(target.low)} to ${fmt(target.high)}`;
+      return `${toFourFigures(target.low)} to ${toFourFigures(target.high)}`;
     case 'every seed':
       return 'every seed';
     case 'reported':
@@ -128,10 +128,10 @@ function targetRow(target: Target, values: readonly number[]): string[] {
     target.id,
     target.tier === 'reported' ? '-' : String(target.tier),
     bandText(target),
-    fmt(judgement.median),
-    `${fmt(judgement.min)} to ${fmt(judgement.max)}`,
-    judgement.verdict === 'medians only' ? '-' : fmt(judgement.mean),
-    Number.isNaN(lower) ? '-' : `${fmt(lower)} to ${fmt(upper)}`,
+    toFourFigures(judgement.median),
+    `${toFourFigures(judgement.min)} to ${toFourFigures(judgement.max)}`,
+    judgement.verdict === 'medians only' ? '-' : toFourFigures(judgement.mean),
+    Number.isNaN(lower) ? '-' : `${toFourFigures(lower)} to ${toFourFigures(upper)}`,
     judgement.verdict,
   ];
 }
@@ -187,7 +187,7 @@ function rankedLines(passing: readonly Group[], swept: readonly string[]): strin
   const params = (group: Group): string => swept.map((name) => `${name}=${group.params[name]}`).join(' ');
   return [
     'passing points by tier-2 score, lowest first:',
-    ...ranked.map(({ group, score }, i) => `${i + 1}. ${group.key}  score ${fmt(score)}  ${params(group)}`.trimEnd()),
+    ...ranked.map(({ group, score }, i) => `${i + 1}. ${group.key}  score ${toFourFigures(score)}  ${params(group)}`.trimEnd()),
   ];
 }
 

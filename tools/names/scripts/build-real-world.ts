@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { nameTokens } from '../src/text/fold.ts';
 import { CATEGORIES, FIXTURES, type Category } from '../src/filters/real-world.ts';
-import { get, mergeSourceNotes, type SourceNote } from './source-notes.ts';
+import { fetchText, mergeSourceNotes, type SourceNote } from './source-notes.ts';
 
 const CLDR_TAG = '47.0.0';
 const CLDR_PACKAGE = `https://raw.githubusercontent.com/unicode-org/cldr-json/${CLDR_TAG}/cldr-json/cldr-localenames-full/`;
@@ -44,7 +44,7 @@ function isCountryKey(key: string): boolean {
 
 async function cldr(file: 'territories' | 'languages'): Promise<Fetched> {
   const url = `${CLDR_PACKAGE}main/en/${file}.json`;
-  const names = (JSON.parse(await get(url)) as CldrNames).main.en.localeDisplayNames[file];
+  const names = (JSON.parse(await fetchText(url)) as CldrNames).main.en.localeDisplayNames[file];
   const keep = file === 'territories' ? isCountryKey : () => true;
   const labels = Object.entries(names).filter(([key]) => keep(key)).map(([, label]) => label);
   return { labels, query: url, licence: 'Unicode-3.0' };
@@ -52,7 +52,7 @@ async function cldr(file: 'territories' | 'languages'): Promise<Fetched> {
 
 async function wikidata(sparql: string): Promise<Fetched> {
   const query = sparql.replace(/\s+/g, ' ').trim();
-  const rows = JSON.parse(await get(`${WIKIDATA}?format=json&query=${encodeURIComponent(query)}`, 'application/sparql-results+json'));
+  const rows = JSON.parse(await fetchText(`${WIKIDATA}?format=json&query=${encodeURIComponent(query)}`, 'application/sparql-results+json'));
   return { labels: (rows as SparqlRows).results.bindings.map((row) => row.label.value), query, licence: 'CC0-1.0' };
 }
 
@@ -79,7 +79,7 @@ const fetched: Record<Category, Fetched> = {
   ethnonyms: await wikidata(SPARQL.ethnonyms),
   religions: await wikidata(SPARQL.religions),
 };
-const licences = { cldr: await get(`${CLDR_PACKAGE}LICENSE`), wikidata: await get(CC0_TEXT) };
+const licences = { cldr: await fetchText(`${CLDR_PACKAGE}LICENSE`), wikidata: await fetchText(CC0_TEXT) };
 
 const date = new Date().toISOString().slice(0, 10);
 const sources: Record<string, SourceNote> = {};

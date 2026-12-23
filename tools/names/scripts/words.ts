@@ -140,13 +140,13 @@ function outputs(spec: TableSpec, words: readonly string[]): [path: string, text
 }
 
 // Git on Windows checks text out with CRLF, which must not make a file look stale.
-function lf(text: string): string {
+function toLfEndings(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
 function isStale(path: string, text: string): boolean {
   const file = new URL(path, ROOT);
-  return !existsSync(file) || lf(readFileSync(file, 'utf8')) !== lf(text);
+  return !existsSync(file) || toLfEndings(readFileSync(file, 'utf8')) !== toLfEndings(text);
 }
 
 if (import.meta.main) {

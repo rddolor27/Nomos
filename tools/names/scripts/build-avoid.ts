@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { franchiseHits } from '../src/filters/franchise.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
 import { foldName, nameTokens } from '../src/text/fold.ts';
-import { get, mergeSourceNotes } from './source-notes.ts';
+import { fetchText, mergeSourceNotes } from './source-notes.ts';
 
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 const LDNOOBW_COMMIT = '5faf2ba42d7b1c0977169ec3611df25a3c08eb13';
@@ -63,7 +63,7 @@ function oneLine(query: string): string {
 
 async function wikidata(query: string): Promise<Record<string, string>[]> {
   const url = `${WIKIDATA}?format=json&query=${encodeURIComponent(oneLine(query))}`;
-  const rows = JSON.parse(await get(url, 'application/sparql-results+json')) as SparqlRows;
+  const rows = JSON.parse(await fetchText(url, 'application/sparql-results+json')) as SparqlRows;
   return rows.results.bindings.map((row) =>
     Object.fromEntries(Object.entries(row).map(([key, cell]) => [key, cell.value.replace(/^.*\/entity\//, '')])),
   );
@@ -111,7 +111,7 @@ function placeTokens(items: readonly Item[]): string[] {
 async function profanity(): Promise<string[]> {
   const entries: string[] = [];
   for (const list of LATIN_LISTS) {
-    for (const line of (await get(`${LDNOOBW}${list}`)).split(/\r?\n/)) {
+    for (const line of (await fetchText(`${LDNOOBW}${list}`)).split(/\r?\n/)) {
       const entry = foldName(line.trim());
       if (/^[a-z]{3,}$/.test(entry)) entries.push(entry);
     }
@@ -141,7 +141,7 @@ const pins = [
 ].sort();
 for (const [name, tokens] of Object.entries(tables)) writeLines(`${name}.txt`, tokens);
 writeLines('avoid-items.txt', pins);
-writeFileSync(new URL('LICENSE-ldnoobw.txt', FIXTURES), `${LDNOOBW_ATTRIBUTION}\n\n${await get(`${LDNOOBW}LICENSE`)}`);
+writeFileSync(new URL('LICENSE-ldnoobw.txt', FIXTURES), `${LDNOOBW_ATTRIBUTION}\n\n${await fetchText(`${LDNOOBW}LICENSE`)}`);
 
 const date = new Date().toISOString().slice(0, 10);
 mergeSourceNotes({

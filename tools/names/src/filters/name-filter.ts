@@ -22,7 +22,7 @@ interface Lists {
 
 let lists: Lists | null = null;
 
-function fixture(file: string): string[] {
+export function readFixtureLines(file: string): string[] {
   return readFileSync(new URL(file, FIXTURES), 'utf8')
     .split(/\r?\n/)
     .filter((line) => line !== '');
@@ -31,10 +31,10 @@ function fixture(file: string): string[] {
 function loaded(): Lists {
   lists ??= {
     realWorld: loadRealWorld(),
-    places: fixture('avoid-places.txt'),
-    species: fixture('avoid-species.txt'),
-    profanity: fixture('profanity.txt'),
-    denied: new Set(fixture('denied.txt')),
+    places: readFixtureLines('avoid-places.txt'),
+    species: readFixtureLines('avoid-species.txt'),
+    profanity: readFixtureLines('profanity.txt'),
+    denied: new Set(readFixtureLines('denied.txt')),
   };
   return lists;
 }
