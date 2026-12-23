@@ -20,19 +20,17 @@ const WORD_OFFSET = 8;
 const CUR = 0;
 const PREV = 1;
 const WORD = 2;
-// The shaders turn world pixels into tiles with a shift.
 const TILE_SHIFT = Math.log2(TILE_PX);
 
-// One triangle that covers the viewport: (-1, -1), (3, -1) and (-1, 3).
+// One oversized triangle covers the viewport.
 const MAP_VERTEX = `#version 300 es
 void main() {
   gl_Position = vec4(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0, 0.0, 1.0);
 }`;
 
-// Each device pixel, counted from the top-left, shows world pixel floor((pixel + camDev) / zoom), and its tile is one
-// texelFetch, so no colour is interpolated (R3 rendering notes §4). Off the map the clear shows. GLSL integer division
-// never rounds a negative quotient down, so floorDiv divides only non-negative numbers. Comments stay out of the shader
-// strings, which ship in the first-load renderer chunk.
+// floor((pixel + camDev) / zoom) and one texelFetch, so no colour is interpolated (R3 rendering notes §4). GLSL
+// division rounds negatives toward zero, so floorDiv only divides non-negative numbers. Comments stay out of the
+// shader strings, which ship in the first-load renderer chunk.
 const MAP_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -53,9 +51,8 @@ void main() {
   colour = vec4(texelFetch(u_minimap, world >> ${TILE_SHIFT}, 0).rgb, 1.0);
 }`;
 
-// One instance per agent: a (fill + 2)-pixel square on the texel its interpolated position falls in. In edgeAt, the
-// minimap's alpha flags the grounds that take the outline; elsewhere, and off the map, a dot takes the rim. A blob indoors
-// (word bit 7) is sent outside the clip volume, so it draws nothing.
+// One (fill + 2)-px quad per agent. The minimap's alpha flags the grounds that take the outline, not the rim.
+// A blob indoors (word bit 7) is sent outside the clip volume.
 const DOTS_VERTEX = `#version 300 es
 precision highp float;
 precision highp int;
@@ -102,7 +99,6 @@ void main() {
   gl_Position = ((a_word >> 7u) & 1u) == 1u ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
 }`;
 
-// The quad covers exactly the mask's cells, and each pixel reads its cell from the baked buildDotMask.
 const DOTS_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -212,9 +208,8 @@ function listMaskFills(): number[] {
   return fills;
 }
 
-// buildDotMask baked once per fill and role, so WebGL2 draws exactly the cells the Canvas2D fallback draws. Rows hold a
-// side-wide mask for each role in ROLES order, fill after fill; maskRowOf[fill] is a fill's first row. The masks live
-// on their own unit: an integer texture left on the minimap's unit would fail every draw.
+// Rows hold a side-wide mask per role in ROLES order, fill after fill. The masks take their own texture unit: an
+// integer texture left on the minimap's unit would fail every draw.
 function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRowOf: Int32Array } {
   const fills = listMaskFills();
   const width = Math.max(...fills) + 2;
@@ -307,7 +302,6 @@ function uploadMinimap(g: Gl, width: number, height: number, pixels: Uint8Array)
   g.map.hasMap = true;
 }
 
-// Both snapshot buffers grow together to the size of the retained copies, refilled with the previous snapshot.
 function ensureCapacity(g: Gl, bytes: number, previousSlot: number, previous: Uint8Array): void {
   const gl = g.gl;
   const dots = g.dots;
@@ -321,7 +315,6 @@ function ensureCapacity(g: Gl, bytes: number, previousSlot: number, previous: Ui
   dots.capacityBytes = bytes;
 }
 
-// current and previous are the retained copies, equal in size; count agents of current go to its slot.
 function uploadSnapshot(g: Gl, slot: number, current: Uint8Array, previous: Uint8Array, count: number): void {
   ensureCapacity(g, current.byteLength, slot ^ 1, previous);
   if (count === 0) return;
@@ -381,7 +374,7 @@ function closeGl(g: Gl): void {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
-// Builds every GL object from the retained data, at init and again when a lost context comes back.
+// Also rebuilds a restored context, from the retained data.
 export function createGlPainter(canvas: HTMLCanvasElement, retained: Retained): Painter | null {
   const g = openGl(canvas);
   if (!g) return null;

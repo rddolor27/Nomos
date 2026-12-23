@@ -8,7 +8,7 @@ import type { Camera, Painter, Retained } from '../renderer/types.ts';
 export const CANVAS2D_AGENT_CAP = 5000;
 
 const FLOATS_PER_AGENT = SNAPSHOT_BYTES / 4;
-// Dot images are ordered role by role, outline then rim, as the minimap's alpha flags them (0 outline, 255 rim).
+// Outline, then rim, as the minimap's alpha flags them (0 outline, 255 rim).
 const EDGES = [OUTLINE, RIM];
 const OUTLINE_EDGE = 0;
 const RIM_EDGE = 1;
@@ -41,7 +41,6 @@ function buildDotImage(mask: Uint8Array, side: number, fill: number, edge: numbe
   return putPixels(image, side, side);
 }
 
-// The same buildDotMask the WebGL2 shader reads, so both backends draw the same cells.
 function bakeDots(fill: number): HTMLCanvasElement[] {
   const images: HTMLCanvasElement[] = [];
   for (const role of ROLES) {
@@ -91,14 +90,13 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return null;
   let minimap: HTMLCanvasElement | null = null;
-  // Baked on first use per fill: a zoom change, never a frame at a settled zoom.
+  // Baked once per fill, so never on a frame at a settled zoom.
   const dots: HTMLCanvasElement[][] = [];
   const painter: Painter = {
     mapChanged() {
       const map = retained.map;
       minimap = map && retained.minimap ? buildOpaqueMinimap(map.width, map.height, retained.minimap) : null;
     },
-    // Canvas2D reads the retained snapshots when it draws, so a push has nothing to upload.
     snapshotPushed() {},
     draw(camera, alpha) {
       const zoom = camera.zoom;
@@ -116,7 +114,6 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
       dots[fill] ??= bakeDots(fill);
       return drawDots(ctx, retained, dots[fill], camera, alpha);
     },
-    // Nothing here outlives the canvas.
     dispose() {},
   };
   painter.mapChanged();
