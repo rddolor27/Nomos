@@ -99,7 +99,7 @@ function measureArm(startWorld: (seed: number) => World): Arm {
   return { price, unemployment, burnInDays };
 }
 
-function blockMeans(series: Float64Array): number[] {
+function computeBlockMeans(series: Float64Array): number[] {
   const means: number[] = [];
   for (let first = 0; first < RUN_DAYS; first += BLOCK_DAYS) {
     let total = 0;
@@ -109,9 +109,9 @@ function blockMeans(series: Float64Array): number[] {
   return means;
 }
 
-function blockRows(hand: Arm, spawn: Arm): string[] {
-  const price = [blockMeans(hand.price), blockMeans(spawn.price)];
-  const unemployment = [blockMeans(hand.unemployment), blockMeans(spawn.unemployment)];
+function buildBlockRows(hand: Arm, spawn: Arm): string[] {
+  const price = [computeBlockMeans(hand.price), computeBlockMeans(spawn.price)];
+  const unemployment = [computeBlockMeans(hand.unemployment), computeBlockMeans(spawn.unemployment)];
   const rows: string[] = [];
   for (let block = 0; block < price[0].length; block++) {
     const days = `${block * BLOCK_DAYS}-${(block + 1) * BLOCK_DAYS - 1}`;
@@ -130,7 +130,7 @@ function report(source: Float64Array, hand: Arm, spawn: Arm): string {
     `  hand-built: ${hand.burnInDays.join(' ')}`,
     `  spawned:    ${spawn.burnInDays.join(' ')}`,
     `${BLOCK_DAYS}-day block means of the seeds' mean, hand-built / spawned`,
-    ...blockRows(hand, spawn),
+    ...buildBlockRows(hand, spawn),
   ].join('\n');
 }
 

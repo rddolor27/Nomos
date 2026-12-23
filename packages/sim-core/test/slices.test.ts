@@ -11,7 +11,7 @@ import {
 } from '../src/day/slices.ts';
 import { step } from '../src/step/step.ts';
 import { TIER_AGENTS, type Tier } from '../src/memory/tiers.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { RECORD_DAY, RECORD_POPULATION, RECORD_WALKING, readCommittedField, createWorld } from '../src/world/world.ts';
 import { run } from './run.ts';
 
@@ -137,6 +137,6 @@ describe('sliced day work', () => {
       step(world);
       expect(readCommittedField(world, RECORD_DAY)).toBe(0);
     }
-    expect(stateHash(run(restored, 1_000))).toBe(stateHash(run(original, 1_000)));
+    expect(hashState(run(restored, 1_000))).toBe(hashState(run(original, 1_000)));
   });
 });

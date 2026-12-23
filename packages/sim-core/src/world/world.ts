@@ -2,7 +2,7 @@ import { ACTION_WALK } from '../agents/actions.ts';
 import { Blob } from '../agents/blob.ts';
 import { createClaims, type Claims } from '../money/claims.ts';
 import { below, draw2 } from '../random/draw.ts';
-import { openCells, pointInTileQ8, standInGround, type Ground } from './ground.ts';
+import { openCells, computePointInTileQ8, standInGround, type Ground } from './ground.ts';
 import { createInputLog, type InputLog } from './inputs.ts';
 import { createLedger, issue, walletAccount, type Ledger } from '../money/ledger.ts';
 import { reserveArena, take, type Arena } from '../memory/arena.ts';
@@ -129,7 +129,7 @@ export function layoutWorld(
   const globals = take(arena, Int32Array, GLOBAL_SLOTS, true);
   const agentsFrom = arena.top;
   const store = createAgentStore(arena, agents);
-  const agentBytes = layoutBytes(arena, agentsFrom);
+  const agentBytes = createLayoutBytes(arena, agentsFrom);
   const cash = createLedger(arena, SETTLEMENTS, agents, TIER_FIRMS[tier]);
   const blob = new Blob(store, cash);
   const claims = createClaims(arena, cash, LOAN_CAPACITY);
@@ -145,7 +145,7 @@ export function layoutWorld(
   const economyScratch = createEconomyScratch(arena, agents, TIER_FIRMS[tier]);
   const households = createHouseholdStore(arena, agents);
   const goods = createGoodsStore(arena, TIER_FIRMS[tier]);
-  const economyBytes = layoutBytes(arena, economyFrom);
+  const economyBytes = createLayoutBytes(arena, economyFrom);
   const townRecords = take(arena, Float64Array, MAX_TOWNS * LEDGER_FIELDS, false);
   const recordRow = take(arena, Float64Array, LEDGER_FIELDS, false);
   const fields = take(arena, Uint8Array, agents === TIER_AGENTS[tier] ? FIELD_BYTES : 0, false);
@@ -186,7 +186,7 @@ export function layoutWorld(
   return world;
 }
 
-function layoutBytes(arena: Arena, from: number): Uint8Array {
+function createLayoutBytes(arena: Arena, from: number): Uint8Array {
   return new Uint8Array(arena.memory.buffer, from, arena.top - from);
 }
 
@@ -204,8 +204,8 @@ export function populate(world: World, people: number = world.agents.capacity): 
     issue(world.cash, walletAccount(world.cash, slot), OPENING_CENTS);
     const cell = open[below(open.length, seed, SPAWN, id, 0)];
     const spot = draw2(seed, SPAWN, id, 1);
-    agents.x[slot] = pointInTileQ8(cell % width, spot);
-    agents.y[slot] = pointInTileQ8(Math.floor(cell / width), spot >>> 12);
+    agents.x[slot] = computePointInTileQ8(cell % width, spot);
+    agents.y[slot] = computePointInTileQ8(Math.floor(cell / width), spot >>> 12);
     const start = draw2(seed, SPAWN, id, 2);
     if ((start & WALK_START_MASK) !== 0) {
       agents.action[slot] = ACTION_WALK;

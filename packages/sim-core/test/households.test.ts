@@ -3,7 +3,7 @@ import { LENGNICK } from '../src/economy/params.ts';
 import { startEconomy } from '../src/economy/start.ts';
 import { MAX_HOUSEHOLD, NO_HOME, NO_HOUSEHOLD, firstMemberOf, householdOf } from '../src/households/store.ts';
 import { PHONE_MEMORY_BYTES } from '../src/memory/arena.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { RECORD_DAY, STAND_IN_CULTURES, readCommittedField, createWorld, layoutWorld } from '../src/world/world.ts';
 
 describe('the household rows', () => {
@@ -26,7 +26,7 @@ describe('the household rows', () => {
   it('change the state hash with any field, first row or last', () => {
     const world = createWorld(42, 'phone');
     const { count, size, home, capacity } = world.households;
-    const clean = stateHash(world);
+    const clean = hashState(world);
     for (const [name, column, row] of [
       ['count', count, 0],
       ['size', size, 0],
@@ -35,10 +35,10 @@ describe('the household rows', () => {
       ['home', home, capacity - 1],
     ] as const) {
       column[row] += 1;
-      expect(stateHash(world), `${name}[${row}]`).not.toBe(clean);
+      expect(hashState(world), `${name}[${row}]`).not.toBe(clean);
       column[row] -= 1;
     }
-    expect(stateHash(world)).toBe(clean);
+    expect(hashState(world)).toBe(clean);
   });
 
   it('go through a checkpoint', () => {
@@ -50,7 +50,7 @@ describe('the household rows', () => {
 
     const restored = restoreWorld(42, 'phone', checkpoint(world));
 
-    expect(stateHash(restored)).toBe(stateHash(world));
+    expect(hashState(restored)).toBe(hashState(world));
     expect(restored.households.count[0]).toBe(3);
     expect(Array.from(restored.households.size.subarray(0, 4))).toEqual([1, 2, MAX_HOUSEHOLD, 0]);
     expect(Array.from(restored.households.home.subarray(0, 4))).toEqual([NO_HOME, 4, 9, 0]);

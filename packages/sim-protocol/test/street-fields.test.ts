@@ -1,4 +1,4 @@
-import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, findPathRuns, stateHash } from '@nomos/sim-core';
+import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, findPathRuns, hashState } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import { ENTITY_HOME, WALK_BLOCKED, premisesOf, type MapV1 } from '../src/index.ts';
 import { countRuns } from './street-runs.ts';
@@ -73,7 +73,7 @@ describe("Highcourt's premises fields", () => {
     const homes = listHomeDoors(town);
     const cells = town.width * town.height;
     const world = createTown(SEED, 'phone', town, createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME)));
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const doors = Int32Array.from(premises, (p) => p.doorY * town.width + p.doorX);
 
     const started = performance.now();
@@ -102,7 +102,7 @@ describe("Highcourt's premises fields", () => {
     expect(problems).toEqual([]);
     expect([premises.length, homes.length, premises.length * cells, most]).toEqual([22, 387, 22 * 176 * 112, 24]);
     expect(world.fields).toHaveLength(FIELD_BYTES);
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
   });
 
   it('give a cell walled in no runs to any premises, and leave the homes their ways', () => {

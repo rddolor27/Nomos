@@ -29,7 +29,7 @@ import { createStandInTown, seatTown } from '../src/spawn/town.ts';
 import { step } from '../src/step/step.ts';
 import { NO_SHOPS } from '../src/street/shops.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
 import { MAX_TOWNS, NO_PLACE, TICK, createWorld, readCurrentTick, layoutWorld, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
@@ -73,7 +73,7 @@ function buildFirstRecord(beds: number): number[] {
 }
 
 // What `months` summary months make of a row at `town`, as a table of one row would.
-function liveMonths(row: readonly number[], town: number, months: number[]): number[] {
+function listLiveMonths(row: readonly number[], town: number, months: number[]): number[] {
   const rows = new Float64Array((town + 1) * LEDGER_FIELDS);
   rows.set(row, town * LEDGER_FIELDS);
   for (const month of months) stepAwayTown(rows, town, SEED, month, new Float64Array(LEDGER_FIELDS));
@@ -188,7 +188,7 @@ describe('switchTown', () => {
     const world = buildTownWorld();
     enter(world, 1, 20);
     const left = rowOf(world, 0);
-    const stepped = liveMonths(left, 0, [1]);
+    const stepped = listLiveMonths(left, 0, [1]);
     crossBoundary(world, 21);
 
     expect(rowOf(world, 0)).toEqual(stepped);
@@ -206,13 +206,13 @@ describe('switchTown', () => {
     const world = buildTownWorld();
     enter(world, 2, 50);
     // Months 1 (day 21) and 2 (day 42) began before day 50.
-    expect(rowOf(world, 2)).toEqual(liveMonths(buildFirstRecord(OTHER_PEOPLE), 2, [1, 2]));
+    expect(rowOf(world, 2)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 2, [1, 2]));
 
     const left = Array.from(createFoldedRecord(world));
     enter(world, 3, 63);
     // Month 3 begins on day 63, so place 3 meets it as the live town, and place 2, just folded, takes its step at once.
-    expect(rowOf(world, 3)).toEqual(liveMonths(buildFirstRecord(OTHER_PEOPLE), 3, [1, 2]));
-    expect(rowOf(world, 2)).toEqual(liveMonths(left, 2, [3]));
+    expect(rowOf(world, 3)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 3, [1, 2]));
+    expect(rowOf(world, 2)).toEqual(listLiveMonths(left, 2, [3]));
     expectOnlyTheLiveTownsMoney(world);
   });
 
@@ -325,11 +325,11 @@ describe('switchTown', () => {
     // Place 0 folded 1,000 people, and these homes have 300 beds.
     world.request.homes = buildHomes(2);
     world.globals[TICK] = 4 * TICKS_PER_DAY;
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const table = Array.from(world.townRecords);
 
     expect(() => crossBoundary(world, 4)).toThrow(RangeError);
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
     expect(Array.from(world.townRecords)).toEqual(table);
     expect([world.focus[0], world.agents.count[0], world.focus[1]]).toEqual([1, PEOPLE[1], NO_PLACE]);
     expectOnlyTheLiveTownsMoney(world);
@@ -351,8 +351,8 @@ describe('switchTown', () => {
     const logged = Array.from({ length: log.cursor[0] }, (_, n): [number, number] => [log.tick[n], log.a[n]]);
     expect(logged).toEqual(requests);
     const twin = drive(buildTownWorld(), logged, 3_000);
-    expect(stateHash(twin)).toBe(stateHash(world));
-    expect(stateHash(drive(buildTownWorld(), [], 3_000))).not.toBe(stateHash(world));
+    expect(hashState(twin)).toBe(hashState(world));
+    expect(hashState(drive(buildTownWorld(), [], 3_000))).not.toBe(hashState(world));
   });
 });
 
@@ -382,13 +382,13 @@ describe('requestTown', () => {
     const world = buildTownWorld();
     enter(world, 1, 3);
     const left = rowOf(world, 0);
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const table = Array.from(world.townRecords);
     const logged = world.inputs.cursor[0];
 
     // Place 0 holds 1,000 people, as a ?tier= start's crowd would in the homes of Highcourt's 2,688 beds.
     expect(requestTown(world, 0, GROUND, buildHomes(2))).toBe(false);
-    expect([stateHash(world), world.inputs.cursor[0], world.focus[1]]).toEqual([hash, logged, NO_PLACE]);
+    expect([hashState(world), world.inputs.cursor[0], world.focus[1]]).toEqual([hash, logged, NO_PLACE]);
     expect(Array.from(world.townRecords)).toEqual(table);
     crossBoundary(world, 4);
     expect([world.focus[0], world.agents.count[0]]).toEqual([1, PEOPLE[1]]);
@@ -403,23 +403,23 @@ describe('the ledger table in the state', () => {
   it('is hashed once a town has switched, with its live place, and a checkpoint carries it', () => {
     const world = buildTownWorld();
     enter(world, 1, 3);
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const bytes = new Uint8Array(world.arena.memory.buffer);
     const employedAt = world.townRecords.byteOffset + LEDGER_EMPLOYED * Float64Array.BYTES_PER_ELEMENT;
     const unvisitedPriceAt = world.townRecords.byteOffset + (4 * LEDGER_FIELDS + LEDGER_PRICE) * Float64Array.BYTES_PER_ELEMENT;
 
     bytes[employedAt + 1] ^= 1;
-    expect(stateHash(world)).not.toBe(hash);
+    expect(hashState(world)).not.toBe(hash);
     bytes[employedAt + 1] ^= 1;
     world.focus[0] = 7;
-    expect(stateHash(world)).not.toBe(hash);
+    expect(hashState(world)).not.toBe(hash);
     world.focus[0] = 1;
     // A row with no people is unvisited, and the hash leaves it out.
     bytes[unvisitedPriceAt + 1] ^= 1;
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
 
     const restored = restoreWorld(SEED, 'phone', checkpoint(world), world.ground);
-    expect(stateHash(restored)).toBe(hash);
+    expect(hashState(restored)).toBe(hash);
     expect(rowOf(restored, 0)).toEqual(rowOf(world, 0));
     expect(restored.focus[0]).toBe(1);
   });
@@ -442,16 +442,16 @@ describe('the pending switch in the arena', () => {
     run(restored, TICKS_PER_DAY + 1);
 
     expect([restored.focus[0], restored.focus[1], restored.agents.count[0]]).toEqual([1, NO_PLACE, PEOPLE[1]]);
-    expect(stateHash(restored)).toBe(stateHash(original));
+    expect(hashState(restored)).toBe(hashState(original));
   });
 
   it('makes a boundary throw when nothing is attached for the pending place, with the live town as it was', () => {
     const { restored } = buildRestoredWithRequest();
     run(restored, TICKS_PER_DAY);
-    const hash = stateHash(restored);
+    const hash = hashState(restored);
 
     expect(() => step(restored)).toThrow(RangeError);
-    expect(stateHash(restored)).toBe(hash);
+    expect(hashState(restored)).toBe(hash);
     expect([restored.focus[0], restored.focus[1], restored.agents.count[0]]).toEqual([0, NO_PLACE, PEOPLE[0]]);
     expectOnlyTheLiveTownsMoney(restored);
   });

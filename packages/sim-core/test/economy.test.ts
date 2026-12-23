@@ -29,7 +29,7 @@ import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT, PROFITS, firmAccount, issue, walletAccount } from '../src/money/ledger.ts';
 import { mulPpm, mulPpmUp } from '../src/money/ppm.ts';
 import { DAYS_PER_MONTH, dayOfMonth } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 import { linksOf } from './books.ts';
 import { createStartedWorld } from './start.ts';
@@ -191,8 +191,8 @@ describe('startEconomy', () => {
   });
 
   it('replays from the seed alone', () => {
-    expect(stateHash(createStartedWorld(7))).toBe(stateHash(createStartedWorld(7)));
-    expect(stateHash(createStartedWorld(7))).not.toBe(stateHash(createStartedWorld(8)));
+    expect(hashState(createStartedWorld(7))).toBe(hashState(createStartedWorld(7)));
+    expect(hashState(createStartedWorld(7))).not.toBe(hashState(createStartedWorld(8)));
   });
 });
 
@@ -313,7 +313,7 @@ describe('runEconomyDay', () => {
     const run = (seed: number): number => {
       const world = createStartedWorld(seed);
       runDays(world, LENGNICK, 0, 20 * DAYS_PER_MONTH);
-      return stateHash(world);
+      return hashState(world);
     };
     expect(run(42)).toBe(run(42));
     expect(run(42)).not.toBe(run(43));

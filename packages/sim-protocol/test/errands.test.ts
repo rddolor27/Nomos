@@ -28,7 +28,7 @@ import {
   isIndoorsPhase,
   isFood,
   restoreWorld,
-  stateHash,
+  hashState,
   step,
   tileOf,
   type Ground,
@@ -283,16 +283,16 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     runTo(live, MORNING + 90);
     expect(countWalkers(live)).toBeGreaterThan(1_000);
     const saved = checkpoint(live);
-    const hashAtCheckpoint = stateHash(live);
+    const hashAtCheckpoint = hashState(live);
 
     runTo(live, 1_000);
     const twin = restoreWorld(SEED, 'phone', saved, town);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     runTo(twin, 1_000);
 
-    expect(stateHash(twin)).toBe(stateHash(live));
-    expect(stateHash(live)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(live));
+    expect(hashState(live)).not.toBe(hashAtCheckpoint);
   });
 
   it("keeps a walled-off home's blobs at home all day, free but never on a trip, while the same home's blobs walk in the open town", () => {

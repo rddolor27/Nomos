@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { brotliCompressSync, constants } from 'node:zlib';
-import { createHomes, createShops, createTown, readCurrentTick, stateHash, step, type Homes } from '@nomos/sim-core';
+import { createHomes, createShops, createTown, readCurrentTick, hashState, step, type Homes } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import {
   ENTITY_CIVIC,
@@ -92,7 +92,7 @@ describe('the town map', () => {
     for (const tier of ['phone', 'desktop'] as const) {
       const world = createTown(42, tier, town, buildHomes(town), createShops([...premisesOf(town), ...leisureOf(town)]));
       while (readCurrentTick(world) < 1_000) step(world);
-      hashes[tier] = stateHash(world).toString(16).padStart(8, '0');
+      hashes[tier] = hashState(world).toString(16).padStart(8, '0');
     }
 
     expect(hashes).toEqual({ phone: '1ec0296d', desktop: 'dcdbd1a3' });

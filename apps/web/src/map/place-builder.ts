@@ -1,5 +1,5 @@
 import { writeMap } from '@nomos/sim-protocol/map';
-import { layoutBuffers, listPlaceBuffers, type PlaceReply, type TownReply } from '@nomos/sim-protocol/place';
+import { listLayoutBuffers, listPlaceBuffers, type PlaceReply, type TownReply } from '@nomos/sim-protocol/place';
 import { buildPlace, TOWN, type PlaceContext } from '@nomos/worldgen';
 
 // Its own chunk, imported on the first place request, so opening the map never pays for it.
@@ -20,5 +20,5 @@ export function buildTownAnswer(now: () => number): { reply: TownReply; transfer
   const start = now();
   const { layout } = buildPlace(TOWN);
   const ms = now() - start;
-  return { reply: { type: 'town', layout, ms }, transfer: layoutBuffers(layout) };
+  return { reply: { type: 'town', layout, ms }, transfer: listLayoutBuffers(layout) };
 }

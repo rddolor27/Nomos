@@ -24,7 +24,7 @@ import {
   layerOf,
 } from '../src/random/streams.ts';
 import { DAYS_PER_MONTH, dayOfMonth, monthOf } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
 
 const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
@@ -389,10 +389,10 @@ describe('the economy layout of a world', () => {
   it('hashes the economy columns, firm rows and firm accounts, and skips the scratch', () => {
     const world = createWorld(42, 'phone', undefined, 10);
     const { agents, firms, cash, economyScratch } = world;
-    const clean = stateHash(world);
+    const clean = hashState(world);
     for (const [name, column] of Object.entries(economyScratch)) {
       column[3] = 7;
-      expect(stateHash(world), name).toBe(clean);
+      expect(hashState(world), name).toBe(clean);
     }
     const hashed = {
       employer: agents.employer,
@@ -408,10 +408,10 @@ describe('the economy layout of a world', () => {
       const cell = column as Int32Array;
       const was = cell[0];
       cell[0] = was + 1;
-      expect(stateHash(world), name).not.toBe(clean);
+      expect(hashState(world), name).not.toBe(clean);
       cell[0] = was;
     }
-    expect(stateHash(world)).toBe(clean);
+    expect(hashState(world)).toBe(clean);
   });
 
   it('carries the economy state through a checkpoint, the scratch included', () => {
@@ -427,7 +427,7 @@ describe('the economy layout of a world', () => {
 
     const restored = restoreWorld(42, 'phone', checkpoint(world));
 
-    expect(stateHash(restored)).toBe(stateHash(world));
+    expect(hashState(restored)).toBe(hashState(world));
     expect(restored.agents.employer[2]).toBe(5);
     expect(restored.agents.suppliers[SUPPLIERS + 3]).toBe(4);
     expect(restored.agents.reservationWage[2]).toBe(142_800);

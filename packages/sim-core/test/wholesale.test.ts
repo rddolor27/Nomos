@@ -102,7 +102,7 @@ function total(filled: Int32Array, count: number): number {
   return listFilled(filled, count).reduce((sum, units) => sum + units, 0);
 }
 
-function bidProblems(auction: CallAuction, book: Book, price: number): string[] {
+function findBidProblems(auction: CallAuction, book: Book, price: number): string[] {
   const found: string[] = [];
   for (let i = 0; i < auction.bidCount; i++) {
     const filled = auction.bidFilled[i];
@@ -113,7 +113,7 @@ function bidProblems(auction: CallAuction, book: Book, price: number): string[] 
   return found;
 }
 
-function askProblems(auction: CallAuction, price: number): string[] {
+function findAskProblems(auction: CallAuction, price: number): string[] {
   const found: string[] = [];
   for (let i = 0; i < auction.askCount; i++) {
     const filled = auction.askFilled[i];
@@ -185,8 +185,8 @@ function listQueueProblems(side: SideView, key: number): string[] {
 
 function listProblems(auction: CallAuction, book: Book, price: number, key: number): string[] {
   return [
-    ...bidProblems(auction, book, price),
-    ...askProblems(auction, price),
+    ...findBidProblems(auction, book, price),
+    ...findAskProblems(auction, price),
     ...listCrossingProblems(auction),
     ...listVolumeProblems(auction, price),
     ...listSides(auction).flatMap((side) => listQueueProblems(side, key)),

@@ -3,7 +3,7 @@ import { CITY } from '../src/economy/city.ts';
 import { ECONOMY_TICKS, runEconomyDay, runEconomySystem } from '../src/economy/economy.ts';
 import { STAT_SALES_UNITS } from '../src/economy/stats.ts';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, TICKS_PER_DAY } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
@@ -82,7 +82,7 @@ describe('the economy in the step', () => {
     const restored = restoreWorld(SEED, 'phone', checkpoint(early), standInGround());
 
     expect(readCurrentTick(restored)).toBe(SIXTH_TICK);
-    expect(stateHash(run(restored, CHECKPOINT_END_TICK))).toBe(stateHash(whole));
-    expect(stateHash(whole)).not.toBe(stateHash(early));
+    expect(hashState(run(restored, CHECKPOINT_END_TICK))).toBe(hashState(whole));
+    expect(hashState(whole)).not.toBe(hashState(early));
   });
 });

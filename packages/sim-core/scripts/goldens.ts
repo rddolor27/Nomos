@@ -5,11 +5,11 @@ import {
   computeAwayRow,
   computeEconomyHash,
   computeReplayHash,
-  spawnHash,
+  hashSpawn,
   computeStreetsHash,
-  switchHash,
+  hashSwitch,
   computeTownHash,
-  visitHash,
+  hashVisit,
   type Goldens,
 } from '../test/engines/checks.ts';
 
@@ -48,7 +48,7 @@ const goldens: Goldens = {
     people: SWITCH_PEOPLE,
     requests: SWITCH_REQUESTS,
     ticks: SWITCH_TICKS,
-    hash: switchHash(SEED, ECONOMY_TIER, SWITCH_PEOPLE, SWITCH_REQUESTS, SWITCH_TICKS),
+    hash: hashSwitch(SEED, ECONOMY_TIER, SWITCH_PEOPLE, SWITCH_REQUESTS, SWITCH_TICKS),
   },
   away: {
     seed: SEED,
@@ -62,7 +62,7 @@ const goldens: Goldens = {
     tier: ECONOMY_TIER,
     people: SWITCH_PEOPLE,
     day: VISIT_DAY,
-    hash: visitHash(SEED, ECONOMY_TIER, SWITCH_PEOPLE, VISIT_DAY),
+    hash: hashVisit(SEED, ECONOMY_TIER, SWITCH_PEOPLE, VISIT_DAY),
   },
   streets: {
     seed: SEED,
@@ -77,7 +77,7 @@ const goldens: Goldens = {
 for (const tier of Object.keys(TIER_AGENTS) as Tier[]) {
   goldens.hashes[`${SEED}/${tier}`] = computeReplayHash(SEED, tier, TICKS);
 }
-for (let index = 0; index < SPAWN_RECORDS; index++) goldens.spawn.hashes.push(spawnHash(SPAWN_SEED, index));
+for (let index = 0; index < SPAWN_RECORDS; index++) goldens.spawn.hashes.push(hashSpawn(SPAWN_SEED, index));
 
 writeFileSync(new URL('../test/fixtures/goldens.json', import.meta.url), `${JSON.stringify(goldens, null, 2)}\n`);
 for (const [key, hash] of Object.entries(goldens.hashes)) console.log(`${key} tick=${TICKS} hash=${hash}`);

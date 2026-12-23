@@ -66,7 +66,7 @@ function buffersOf(views: readonly ArrayBufferView[]): ArrayBuffer[] {
 }
 
 // Each column owns its buffer, so each is listed once for transfer.
-export function layoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
+export function listLayoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
   const p = layout.people;
   return buffersOf([
     layout.tiles,
@@ -86,5 +86,5 @@ export function layoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
 }
 
 export function listPlaceBuffers(layout: PlaceLayout, map: ArrayBuffer | null): ArrayBuffer[] {
-  return map ? [...layoutBuffers(layout), map] : layoutBuffers(layout);
+  return map ? [...listLayoutBuffers(layout), map] : listLayoutBuffers(layout);
 }

@@ -1,4 +1,4 @@
-import { festivalToday } from '@nomos/sim-culture';
+import { isFestivalToday } from '@nomos/sim-culture';
 import { describe, expect, it } from 'vitest';
 import { countFestivalShoppers } from '../src/consumption/stand-in.ts';
 import { CUSTOM_FESTIVAL, customOf } from '../src/agents/store.ts';
@@ -9,7 +9,7 @@ function countShoppersByHand(world: World, day: number): number {
   let shoppers = 0;
   for (let i = 0; i < count[0]; i++) {
     const uid = world.cultureUid[customOf(customs[i], CUSTOM_FESTIVAL)];
-    if (festivalToday(world.seed, uid, day)) shoppers++;
+    if (isFestivalToday(world.seed, uid, day)) shoppers++;
   }
   return shoppers;
 }

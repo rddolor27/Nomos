@@ -18,7 +18,7 @@ import { BREAD, MILK, PORTIONS_PER_DAY } from '../src/goods/goods.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { issue, retire, walletAccount } from '../src/money/ledger.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { GOODS, type World } from '../src/world/world.ts';
 import { createStartedWorld } from './start.ts';
 
@@ -94,7 +94,7 @@ describe('eating', () => {
     function hashAfter(params: EconomyParams): number {
       const world = createStartedWorld(7, params);
       for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(world, params, day);
-      return stateHash(world);
+      return hashState(world);
     }
     expect(hashAfter(GOODS_CITY)).toBe(hashAfter(GOODS_CITY));
     expect(hashAfter(GOODS_CITY)).not.toBe(hashAfter({ ...CITY, goods: 0 }));

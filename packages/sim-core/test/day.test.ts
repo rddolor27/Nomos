@@ -6,7 +6,7 @@ import { STAT_FIRINGS } from '../src/economy/stats.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { INPUT_CAPACITY, INPUT_FOCUS } from '../src/world/inputs.ts';
 import { step } from '../src/step/step.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { DAY_LAYOFFS, createWorld, readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 import { buildStandInTown } from './town.ts';
@@ -47,7 +47,7 @@ describe('the day boundary', () => {
         if (settlement !== undefined) logFocus(watched, settlement);
         step(watched);
       }
-      expect(stateHash(watched), `tick ${tick}`).toBe(stateHash(run(plain, tick)));
+      expect(hashState(watched), `tick ${tick}`).toBe(hashState(run(plain, tick)));
     }
     expect([watched.focus[0], watched.inputs.cursor[0]]).toEqual([7, 2]);
     expect([plain.focus[0], plain.inputs.cursor[0]]).toEqual([-1, 0]);
@@ -160,8 +160,8 @@ describe('the layoffs input', () => {
     run(whole, END_TICK);
 
     for (const state of [pending, fired]) {
-      expect(stateHash(run(restoreWorld(SEED, 'phone', state), END_TICK))).toBe(stateHash(whole));
+      expect(hashState(run(restoreWorld(SEED, 'phone', state), END_TICK))).toBe(hashState(whole));
     }
-    expect(stateHash(whole)).not.toBe(stateHash(run(buildStandInTown(), END_TICK)));
+    expect(hashState(whole)).not.toBe(hashState(run(buildStandInTown(), END_TICK)));
   });
 });

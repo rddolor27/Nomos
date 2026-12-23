@@ -7,9 +7,9 @@ const eslint = new ESLint({ cwd: fileURLToPath(new URL('../../../', import.meta.
 const GUARDED_FOLDERS = [
   'crime', 'police', 'labour', 'wages', 'wealth', 'money', 'ability', 'housing', 'migration', 'spawn', 'street', 'life',
 ];
-const IMPORT = "import { festivalToday } from '@nomos/sim-culture'";
+const IMPORT = "import { isFestivalToday } from '@nomos/sim-culture'";
 const PLANTED_READS = [
-  "import type { festivalToday } from '@nomos/sim-culture'",
+  "import type { isFestivalToday } from '@nomos/sim-culture'",
   "export * from '@nomos/sim-culture'",
   "import '../../../sim-culture/src/index.ts'",
   "await import('@nomos/sim-culture')",

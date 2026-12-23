@@ -24,7 +24,7 @@ async function lintGeneratorMessages(code: string, filePath: string): Promise<st
   return result.messages.filter((message) => message.ruleId?.startsWith('gen/')).map((message) => message.message);
 }
 
-async function layoutMessages(code: string, filePath: string): Promise<string[]> {
+async function lintLayoutMessages(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((message) => message.ruleId?.startsWith('layout/')).map((message) => message.message);
 }
@@ -333,7 +333,7 @@ describe('the layout lint', { timeout: 30_000 }, () => {
       'tools/names/src/planted.ts',
     ];
     for (const filePath of strays) {
-      expect(await layoutMessages('export const a = 1;\n', filePath), filePath).toEqual([
+      expect(await lintLayoutMessages('export const a = 1;\n', filePath), filePath).toEqual([
         expect.stringContaining('concern folder'),
       ]);
     }
@@ -341,7 +341,7 @@ describe('the layout lint', { timeout: 30_000 }, () => {
 
   it('spares concern folders and entries', async () => {
     for (const filePath of ['packages/sim-core/src/money/planted.ts', 'apps/web/src/panels/planted.ts', ...ENTRIES]) {
-      expect(await layoutMessages('export const a = 1;\n', filePath), filePath).toEqual([]);
+      expect(await lintLayoutMessages('export const a = 1;\n', filePath), filePath).toEqual([]);
     }
   });
 });

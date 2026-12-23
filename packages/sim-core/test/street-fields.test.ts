@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WALK_X_Q8, WALK_Y_Q8 } from '../src/movement/walk.ts';
 import { CELL_DX, CELL_DY, DIRECTIONS, FIELD_BYTES, MAX_SITES, buildFields, cellStepOf } from '../src/street/fields.ts';
 import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, findPathRuns } from '../src/street/runs.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import type { Ground } from '../src/world/ground.ts';
 import { createWorld, layoutWorld } from '../src/world/world.ts';
 
@@ -110,11 +110,11 @@ describe('the fields in a world', () => {
     const doors = Int32Array.of(3, 24, 39);
     const bytes = doors.length * ground.width * ground.height;
     const world = createWorld(7, 'phone', ground, 10);
-    const hash = stateHash(world);
+    const hash = hashState(world);
 
     buildFields(ground, doors, world.fields);
 
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
     const other = createWorld(7, 'phone', ground, 10);
     buildFields(open(60, 40), Int32Array.of(5, 70, 900, 2_000), other.fields);
     buildFields(ground, doors, other.fields);

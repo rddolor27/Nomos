@@ -15,7 +15,7 @@ import { LEDGER_FIELDS, fillTownRecord } from '../../src/spawn/record.ts';
 import { spawnFromLedger } from '../../src/spawn/spawn.ts';
 import { createStandInTown, createTown } from '../../src/spawn/town.ts';
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '../../src/time/calendar.ts';
-import { checkpoint, restoreWorld, stateHash } from '../../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../../src/world/checkpoint.ts';
 import { standInGround } from '../../src/world/ground.ts';
 import { TICK, createWorld, layoutWorld } from '../../src/world/world.ts';
 import { fillRandomRecord } from './records.ts';
@@ -83,7 +83,7 @@ export interface Goldens {
   // morning. A twin restored from a checkpoint taken at saved, while blobs are mid-trip, and stepped on to ticks ends at the
   // same hash.
   streets: { seed: number; tier: Tier; people: number; saved: number; ticks: number; hash: string };
-  // seed is fillRandomRecord's, and hashes[index] is spawnHash(seed, index).
+  // seed is fillRandomRecord's, and hashes[index] is hashSpawn(seed, index).
   spawn: { seed: number; hashes: string[] };
 }
 
@@ -120,7 +120,7 @@ export function checkKernels(fixture: KernelFixture): EngineReport {
 export function computeReplayHash(seed: number, tier: Tier, ticks: number): string {
   const world = createWorld(seed, tier);
   for (let tick = 0; tick < ticks; tick++) step(world);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // LENGNICK with its fiat issue on at 1% a month, so the run replays the issue along with wages, shopping and profits.
@@ -131,7 +131,7 @@ export function computeEconomyHash(seed: number, tier: Tier, months: number): st
   const world = createWorld(seed, tier, undefined, ECONOMY.households);
   startEconomy(world, ECONOMY);
   for (let day = 0; day < months * DAYS_PER_MONTH; day++) runEconomyDay(world, ECONOMY, day);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // A spawned town runs CITY inside the step, so this replays its walking start, its movement and as much of the economy as
@@ -139,12 +139,12 @@ export function computeEconomyHash(seed: number, tier: Tier, months: number): st
 export function computeTownHash(seed: number, tier: Tier, people: number, ticks: number): string {
   const world = createStandInTown(seed, tier, standInGround(), people);
   for (let tick = 0; tick < ticks; tick++) step(world);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // A town that switches towns inside the step: each request lands at the next day boundary, where the live town folds into
 // its ledger row and the requested one spawns, and the hash covers the table, the live place and the new town's blobs.
-export function switchHash(
+export function hashSwitch(
   seed: number,
   tier: Tier,
   people: readonly number[],
@@ -162,7 +162,7 @@ export function switchHash(
     }
     step(world);
   }
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // A town's first record, advanced by the summary month once for each of months 1 to `months`, as a town off screen is. The
@@ -178,14 +178,14 @@ export function computeAwayRow(seed: number, people: number, largestHome: number
 // Place 1 is entered for the first time by a single step at the first tick of `day`, which is the way a switch lands: the live
 // town folds, and the new one spawns after the summary months that began before the day, with the month so far filled in. The
 // days between are skipped, since the hash covers the new town and the two rows alone.
-export function visitHash(seed: number, tier: Tier, people: readonly number[], day: number): string {
+export function hashVisit(seed: number, tier: Tier, people: readonly number[], day: number): string {
   const ground = standInGround();
   const homes = people.map((count) => createStandInTownHomes(ground, count));
   const world = createTown(seed, tier, ground, homes[0]);
   if (!requestTown(world, 1, ground, homes[1])) throw new Error('the request for place 1 was refused');
   world.globals[TICK] = day * TICKS_PER_DAY;
   step(world);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // A town whose blobs walk to work and to three shops, on a ground made in street-town.ts and not a map, so the pinned hash never
@@ -193,7 +193,7 @@ export function visitHash(seed: number, tier: Tier, people: readonly number[], d
 export function computeStreetsHash(seed: number, tier: Tier, people: number, ticks: number): string {
   const world = buildStreetTown(seed, tier, people);
   for (let tick = 0; tick < ticks; tick++) step(world);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 // The same town checkpointed at `saved`, with blobs mid-trip, then restored into a twin that is stepped on to `ticks`. The fields
@@ -203,7 +203,7 @@ export function computeRestoredStreetsHash(seed: number, tier: Tier, people: num
   for (let tick = 0; tick < saved; tick++) step(world);
   const twin = restoreWorld(seed, tier, checkpoint(world), world.ground);
   for (let tick = saved; tick < ticks; tick++) step(twin);
-  return stateHash(twin).toString(16).padStart(8, '0');
+  return hashState(twin).toString(16).padStart(8, '0');
 }
 
 // A random record fits a phone world laid out for 1,500 agents in 1 MiB, and 500 stand-in homes hold over twice its
@@ -214,13 +214,13 @@ const SPAWN_HOMES = 500;
 const SPAWN_SETTLEMENTS = 4;
 const SPAWN_DAYS_PER_INDEX = 21;
 
-export function spawnHash(recordSeed: number, index: number): string {
+export function hashSpawn(recordSeed: number, index: number): string {
   const record = new Float64Array(LEDGER_FIELDS);
   fillRandomRecord(recordSeed, index, record);
   const world = layoutWorld(index + 1, 'phone', SPAWN_AGENTS, SPAWN_BYTES);
   const homes = createStandInHomes(standInGround(), SPAWN_HOMES);
   spawnFromLedger(world, record, homes, LENGNICK, index % SPAWN_SETTLEMENTS, SPAWN_DAYS_PER_INDEX * index);
-  return stateHash(world).toString(16).padStart(8, '0');
+  return hashState(world).toString(16).padStart(8, '0');
 }
 
 export function checkGoldens(goldens: Goldens): EngineReport {
@@ -234,19 +234,19 @@ export function checkGoldens(goldens: Goldens): EngineReport {
   const { hash: townWant, ...town } = goldens.town;
   checkCase(report, 'town', town, computeTownHash(town.seed, town.tier, town.people, town.ticks), townWant);
   const { hash: switchWant, ...switched } = goldens.switch;
-  const switchGot = switchHash(switched.seed, switched.tier, switched.people, switched.requests, switched.ticks);
+  const switchGot = hashSwitch(switched.seed, switched.tier, switched.people, switched.requests, switched.ticks);
   checkCase(report, 'switch', switched, switchGot, switchWant);
   const { row: awayWant, ...away } = goldens.away;
   checkCase(report, 'away', away, computeAwayRow(away.seed, away.people, away.largestHome, away.months).join(), awayWant.join());
   const { hash: visitWant, ...visit } = goldens.visit;
-  checkCase(report, 'visit', visit, visitHash(visit.seed, visit.tier, visit.people, visit.day), visitWant);
+  checkCase(report, 'visit', visit, hashVisit(visit.seed, visit.tier, visit.people, visit.day), visitWant);
   const { hash: streetsWant, ...streets } = goldens.streets;
   checkCase(report, 'streets', streets, computeStreetsHash(streets.seed, streets.tier, streets.people, streets.ticks), streetsWant);
   const restored = computeRestoredStreetsHash(streets.seed, streets.tier, streets.people, streets.saved, streets.ticks);
   checkCase(report, 'streets restored', streets, restored, streetsWant);
   const { seed, hashes } = goldens.spawn;
   for (let index = 0; index < hashes.length; index++) {
-    checkCase(report, 'spawn', { seed, index }, spawnHash(seed, index), hashes[index]);
+    checkCase(report, 'spawn', { seed, index }, hashSpawn(seed, index), hashes[index]);
   }
   return report;
 }

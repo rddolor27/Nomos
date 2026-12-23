@@ -25,7 +25,7 @@ import {
   requestTown,
   restoreWorld,
   standInGround,
-  stateHash,
+  hashState,
   step,
   walletAccount,
   warmUp,
@@ -235,7 +235,7 @@ describe('the sim loop', () => {
     page.handle({ type: 'resume' });
     page.advance(100_000);
     expect(page.tick()).toBe(1_000);
-    expect(stateHash(page.world())).toBe(stateHash(warmedFirst));
+    expect(hashState(page.world())).toBe(hashState(warmedFirst));
   });
 
   it('handles what the page sends during the warm-up once it ends', () => {
@@ -332,7 +332,7 @@ describe('the sim loop', () => {
     page.handle({ type: 'speed', speed: 1 });
     page.advance(8 * TICK_MS);
     expect(page.tick()).toBe(1_000);
-    expect(stateHash(page.world())).toBe(stateHash(twin));
+    expect(hashState(page.world())).toBe(hashState(twin));
   });
 
   it("passes a town's empty night at 8 times the speed and reaches the state plain stepping does", () => {
@@ -356,7 +356,7 @@ describe('the sim loop', () => {
     const second = 2 * TICKS_PER_DAY + DAWN_TICK;
     expect(page.tick()).toBe(second);
     while (readCurrentTick(twin) < second) step(twin);
-    expect(stateHash(page.world())).toBe(stateHash(twin));
+    expect(hashState(page.world())).toBe(hashState(twin));
   });
 
   it('ends a night slot at 06:00, where 16x would run on past it, and a town without streets has no fast night', () => {
@@ -424,7 +424,7 @@ describe('the sim loop', () => {
     expect(saved.map(({ tick }) => tick)).toEqual([10]);
     expect(saved[0].state.byteLength).toBe(page.world().arena.top);
     const restored = restoreWorld(42, 'phone', saved[0].state);
-    expect([readCurrentTick(restored), stateHash(restored)]).toEqual([10, stateHash(page.world())]);
+    expect([readCurrentTick(restored), hashState(restored)]).toEqual([10, hashState(page.world())]);
     page.advance(1_000);
     expect(page.tick()).toBe(10);
   });
@@ -511,7 +511,7 @@ describe('the sim loop', () => {
 
     requestTown(twin, 1, SMALL_GROUND, buildStandInSite(new ArrayBuffer(OPENED_PEOPLE)).homes);
     while (readCurrentTick(twin) < landedAt) step(twin);
-    expect(stateHash(page.world())).toBe(stateHash(twin));
+    expect(hashState(page.world())).toBe(hashState(twin));
 
     // The panel starts over with the new town, so its first day comes alone, where the old feed would hold two.
     page.advance((ECONOMY_TICKS - 1) * TICK_MS);
@@ -569,7 +569,7 @@ describe('the sim loop', () => {
     expect(outdoors.length).toBeGreaterThan(TOWN_PEOPLE / 2);
     const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
     while (readCurrentTick(twin) < OPENING_TICK) step(twin);
-    expect(stateHash(page.world())).toBe(stateHash(twin));
+    expect(hashState(page.world())).toBe(hashState(twin));
 
     // Day 0's economy ended in the night, so its row waits for the first turn, and no turn after posts it again.
     page.handle({ type: 'resume' });
@@ -600,7 +600,7 @@ describe('the sim loop', () => {
 
     requestTown(twin, 1, SMALL_GROUND, buildStreetSite(new ArrayBuffer(OPENED_PEOPLE)).homes, STREET_SHOPS);
     while (readCurrentTick(twin) < landedAt) step(twin);
-    expect(stateHash(world)).toBe(stateHash(twin));
+    expect(hashState(world)).toBe(hashState(twin));
 
     // The first row the panel gets is the new town's, the one that ended in its night, and the old town's waiting one is gone.
     expect(page.ofType('economy')).toEqual([]);
@@ -972,7 +972,7 @@ describe('the sim loop', () => {
     const WARM_MS = 200;
     // Ms from init to ready and to init's return, when the worker can take its next message, on a clock that each
     // reading moves 0.25 ms, so a busy-wait on it always ends.
-    function initTimesMs(cpuSlowdown: number): { readyMs: number; doneMs: number } {
+    function measureInitTimesMs(cpuSlowdown: number): { readyMs: number; doneMs: number } {
       let clock = 0;
       let readyMs = -1;
       const host: LoopHost = {
@@ -1001,11 +1001,11 @@ describe('the sim loop', () => {
       return { readyMs, doneMs: clock };
     }
 
-    const slowed = initTimesMs(4);
+    const slowed = measureInitTimesMs(4);
     expect(slowed.readyMs).toBeGreaterThanOrEqual(4 * WORK_MS);
     expect(slowed.readyMs).toBeLessThan(4 * WORK_MS + WARM_MS);
     expect(slowed.doneMs - slowed.readyMs).toBeGreaterThanOrEqual(4 * WARM_MS);
-    const full = initTimesMs(1);
+    const full = measureInitTimesMs(1);
     expect(full.readyMs).toBeGreaterThan(WORK_MS);
     expect(full.readyMs).toBeLessThan(2 * WORK_MS);
     expect(full.doneMs - full.readyMs).toBeLessThan(2 * WARM_MS);

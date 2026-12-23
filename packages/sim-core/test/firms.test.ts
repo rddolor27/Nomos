@@ -86,7 +86,7 @@ function pricesOf(world: World): number[] {
   return Array.from(world.firms.price.subarray(0, world.firms.count[0]));
 }
 
-function priceDeltas(world: World, was: number): number[] {
+function listPriceDeltas(world: World, was: number): number[] {
   return pricesOf(world).map((price) => price - was);
 }
 
@@ -158,27 +158,27 @@ describe('the price rule', () => {
   it('raises a price only from below the top of the markup band', () => {
     const eligible = buildCrowd(FIRMS, { ...BASE, price: 2_606, stock: 0, employees: 3 });
     decideFirms(eligible, LENGNICK, 0);
-    const rises = priceDeltas(eligible, 2_606);
+    const rises = listPriceDeltas(eligible, 2_606);
     expect(Math.min(...rises)).toBe(0);
     expect(Math.max(...rises)).toBeGreaterThan(0);
     expect(Math.max(...rises)).toBeLessThanOrEqual(mulPpm(2_606, LENGNICK.priceStepPpm));
 
     const overTop = buildCrowd(FIRMS, { ...BASE, price: 2_607, stock: 0, employees: 3 });
     decideFirms(overTop, LENGNICK, 0);
-    expect(priceDeltas(overTop, 2_607).every((delta) => delta === 0)).toBe(true);
+    expect(listPriceDeltas(overTop, 2_607).every((delta) => delta === 0)).toBe(true);
   });
 
   it('cuts a price only from above the bottom of the markup band', () => {
     const eligible = buildCrowd(FIRMS, { ...BASE, price: 2_324, stock: 100, employees: 3 });
     decideFirms(eligible, LENGNICK, 0);
-    const cuts = priceDeltas(eligible, 2_324);
+    const cuts = listPriceDeltas(eligible, 2_324);
     expect(Math.max(...cuts)).toBe(0);
     expect(Math.min(...cuts)).toBeLessThan(0);
     expect(Math.min(...cuts)).toBeGreaterThanOrEqual(-mulPpm(2_324, LENGNICK.priceStepPpm));
 
     const underBottom = buildCrowd(FIRMS, { ...BASE, price: 2_323, stock: 100, employees: 3 });
     decideFirms(underBottom, LENGNICK, 0);
-    expect(priceDeltas(underBottom, 2_323).every((delta) => delta === 0)).toBe(true);
+    expect(listPriceDeltas(underBottom, 2_323).every((delta) => delta === 0)).toBe(true);
   });
 
   it('treats the band edges as outside: a price rises only strictly under the top and falls only strictly over the bottom', () => {
@@ -192,14 +192,14 @@ describe('the price rule', () => {
     for (const { price, stock, moves } of cases) {
       const world = buildCrowd(FIRMS, { wage: 63_000, price, stock, employees: 3 });
       decideFirms(world, LENGNICK, 0);
-      expect(priceDeltas(world, price).some((delta) => delta !== 0), `price ${price}`).toBe(moves);
+      expect(listPriceDeltas(world, price).some((delta) => delta !== 0), `price ${price}`).toBe(moves);
     }
   });
 
   it('holds a price still while stock sits inside the band', () => {
     const world = buildCrowd(FIRMS, { ...BASE, price: 2_400, stock: 30, employees: 3 });
     decideFirms(world, LENGNICK, 0);
-    expect(priceDeltas(world, 2_400).every((delta) => delta === 0)).toBe(true);
+    expect(listPriceDeltas(world, 2_400).every((delta) => delta === 0)).toBe(true);
   });
 
   it('never ends a price below its cost floor or under 1 cent', () => {
@@ -237,7 +237,7 @@ describe('the price rule', () => {
     for (const [stock, sign] of [[0, 1], [100, -1]]) {
       const world = buildCrowd(FIRMS, { ...WHOLE, stock });
       decideFirms(world, LENGNICK, 0);
-      const steps = priceDeltas(world, WHOLE.price).map((delta) => delta * sign);
+      const steps = listPriceDeltas(world, WHOLE.price).map((delta) => delta * sign);
       const moved = steps.filter((step) => step !== 0).length;
       expect(moved, `stock ${stock}`).toBeGreaterThanOrEqual(700);
       expect(moved, `stock ${stock}`).toBeLessThanOrEqual(800);
@@ -263,7 +263,7 @@ describe('the price rule', () => {
     stats[STAT_PRICE_CHANGES] = 5;
     stats[STAT_PRICE_CHANGE_PPM] = 7;
     decideFirms(world, LENGNICK, 0);
-    const steps = priceDeltas(world, WHOLE.price).filter((step) => step !== 0);
+    const steps = listPriceDeltas(world, WHOLE.price).filter((step) => step !== 0);
     expect(stats[STAT_PRICE_CHANGES]).toBe(5 + steps.length);
     expect(stats[STAT_PRICE_CHANGE_PPM]).toBe(7 + steps.reduce((sum, step) => sum + step, 0));
     const mean = (stats[STAT_PRICE_CHANGE_PPM] - 7) / steps.length;

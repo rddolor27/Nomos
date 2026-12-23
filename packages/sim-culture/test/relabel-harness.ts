@@ -4,7 +4,7 @@ import {
   WARM_MEMORY_BYTES,
   layoutWorld,
   populate,
-  stateHashExcept,
+  hashStateExcept,
   step,
   type World,
 } from '@nomos/sim-core';
@@ -24,7 +24,7 @@ export function runRelabel(seed: number, perm: Uint8Array | null, days: number, 
     step(world);
     daily?.(world, day);
     for (let tick = 1; tick < TICKS_PER_DAY; tick++) step(world);
-    hashes.push(stateHashExcept(world, skip));
+    hashes.push(hashStateExcept(world, skip));
   }
   return hashes;
 }

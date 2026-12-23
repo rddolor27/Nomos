@@ -28,11 +28,11 @@ import {
   decideLives,
   levelAt,
   parkFree,
-  pointInTileQ8,
+  computePointInTileQ8,
   restoreWorld,
   sitOnDoorstep,
   countSites,
-  stateHash,
+  hashState,
   startOuting,
   step,
   type Ground,
@@ -298,16 +298,16 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     const out = listBlobs(live).filter((blob) => [ACTIVITY_PLAZA, ACTIVITY_GREEN].includes(live.errands.activity[blob]));
     expect(out.length).toBeGreaterThan(0);
     const saved = checkpoint(live);
-    const hashAtCheckpoint = stateHash(live);
+    const hashAtCheckpoint = hashState(live);
 
     runTo(live, TICKS_PER_DAY + 600);
     const twin = restoreWorld(SEED, 'phone', saved, town);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     runTo(twin, TICKS_PER_DAY + 600);
 
-    expect(stateHash(twin)).toBe(stateHash(live));
-    expect(stateHash(live)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(live));
+    expect(hashState(live)).not.toBe(hashAtCheckpoint);
   });
 
   it('clears the reason of a blob that wakes with nothing planned, until it chooses again at 06:00', () => {
@@ -426,8 +426,8 @@ describe('a site with little ground', () => {
     const sites = countSites(errands);
     const started: boolean[] = [];
     for (let blob = 0; blob < 5; blob++) {
-      agents.x[blob] = pointInTileQ8(10 + blob, 2_048);
-      agents.y[blob] = pointInTileQ8(10, 2_048);
+      agents.x[blob] = computePointInTileQ8(10 + blob, 2_048);
+      agents.y[blob] = computePointInTileQ8(10, 2_048);
       started.push(startOuting(world, blob, NOON + blob, 1, ACTIVITY_PLAZA, sites));
     }
 
@@ -469,7 +469,7 @@ describe('a house front', () => {
     }
     // The first on a tile stands at its centre, a tile from the next, and no two blobs stand on one point.
     for (let blob = 0; blob < 9; blob++) {
-      expect([agents.x[blob], agents.y[blob]]).toEqual([pointInTileQ8(seats[blob] % OPEN.width, 2_048), pointInTileQ8(Math.floor(seats[blob] / OPEN.width), 2_048)]);
+      expect([agents.x[blob], agents.y[blob]]).toEqual([computePointInTileQ8(seats[blob] % OPEN.width, 2_048), computePointInTileQ8(Math.floor(seats[blob] / OPEN.width), 2_048)]);
     }
     expect(new Set(Array.from({ length: 12 }, (_, blob) => `${agents.x[blob]},${agents.y[blob]}`)).size).toBe(12);
   });

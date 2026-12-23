@@ -20,7 +20,7 @@ import { closeFirmMonth } from '../src/firms/renew.ts';
 import { addFood, spoilFood, takeFood } from '../src/goods/food.ts';
 import { BREAD, CLOTH, FISH, GOOD_COUNT, MILK, VEGETABLES, isFood } from '../src/goods/goods.ts';
 import { FOOD_RING, findRingSlot } from '../src/goods/store.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
@@ -118,7 +118,7 @@ describe('a fish batch', () => {
       produce(world, SEVEN, 10);
       takeFood(world.firms, world.goods, FISH_SHOP, 11, sold);
       spoilFood(world, 14);
-      return stateHash(world);
+      return hashState(world);
     }
     expect(countDaysOfStock(10)).toBe(countDaysOfStock(10));
     expect(countDaysOfStock(11)).not.toBe(countDaysOfStock(10));

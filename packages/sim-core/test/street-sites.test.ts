@@ -6,7 +6,7 @@ import { step } from '../src/step/step.ts';
 import { AT_DOOR, MAX_PREMISES, MAX_SITES } from '../src/street/fields.ts';
 import { closeStreets, canFitStreets } from '../src/street/open.ts';
 import { NO_SITE, SITE_GREEN, SITE_PLAZA, SITE_SHOP, SITE_WATER, createShops, type ShopSite } from '../src/street/shops.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { STREETS, createWorld, readCurrentTick } from '../src/world/world.ts';
 import { buildStreetGround } from './engines/street-town.ts';
 
@@ -46,12 +46,12 @@ describe('the sites of a town', () => {
     expect(world.fields.subarray(0, 2 * cells)).toEqual(premisesOnly.fields.subarray(0, 2 * cells));
     expect(Array.from(world.life.areaW.subarray(0, 5))).toEqual([1, 1, 1, 1, 1]);
     // They spawn alike, since a site is only a place to go. A day on, blobs have gone to the plaza and the green, so they differ.
-    expect(stateHash(world)).toBe(stateHash(premisesOnly));
+    expect(hashState(world)).toBe(hashState(premisesOnly));
     while (readCurrentTick(world) < 1_300) {
       step(world);
       step(premisesOnly);
     }
-    expect(stateHash(world)).not.toBe(stateHash(premisesOnly));
+    expect(hashState(world)).not.toBe(hashState(premisesOnly));
   });
 
   it('refuse a premises behind a leisure site, a town of 33 sites, and open no streets for leisure sites alone', () => {

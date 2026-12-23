@@ -6,7 +6,7 @@ import { OK, checkInvariants } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
 import { step } from '../src/step/step.ts';
 import { SPAWN } from '../src/random/streams.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { OPENING_CENTS, createWorld, layoutWorld, populate, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 
@@ -89,9 +89,9 @@ describe('the ground', () => {
     const state = checkpoint(original);
     const restored = restoreWorld(42, 'phone', state, ground);
     expect(restored.ground).toBe(ground);
-    const hash = stateHash(run(original, 1_000));
-    expect(stateHash(run(restored, 1_000))).toBe(hash);
-    expect(stateHash(run(restoreWorld(42, 'phone', state), 1_000))).not.toBe(hash);
+    const hash = hashState(run(original, 1_000));
+    expect(hashState(run(restored, 1_000))).toBe(hash);
+    expect(hashState(run(restoreWorld(42, 'phone', state), 1_000))).not.toBe(hash);
   });
 
   it('refuses a ground with no open cell or a walk of the wrong size', () => {
@@ -133,8 +133,8 @@ describe('a town of blobs', () => {
     const original = run(createWorld(42, 'phone', ground, 300), 500);
     const restored = restoreWorld(42, 'phone', checkpoint(original), ground);
     expect(restored.agents.count[0]).toBe(300);
-    const hash = stateHash(run(original, 1_000));
-    expect(stateHash(run(restored, 1_000))).toBe(hash);
-    expect(stateHash(run(createWorld(42, 'phone', ground, 300), 1_000))).toBe(hash);
+    const hash = hashState(run(original, 1_000));
+    expect(hashState(run(restored, 1_000))).toBe(hash);
+    expect(hashState(run(createWorld(42, 'phone', ground, 300), 1_000))).toBe(hash);
   });
 });

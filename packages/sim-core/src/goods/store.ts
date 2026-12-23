@@ -5,7 +5,7 @@ import { BREAD, FUEL, GOOD_COUNT, splitByGood } from './goods.ts';
 export const FOOD_RING = 16;
 const RING_MASK = FOOD_RING - 1;
 
-// good, ring and wasted are canonical but off the arena's canonical list: stateHash mixes them in last and only while
+// good, ring and wasted are canonical but off the arena's canonical list: hashState mixes them in last and only while
 // GOODS is 1, so worlds without goods hash as before.
 export interface GoodsStore {
   readonly capacity: number;

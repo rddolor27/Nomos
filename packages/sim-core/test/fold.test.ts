@@ -17,7 +17,7 @@ import {
   checkRecord,
   populationOf } from '../src/spawn/record.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { OPENING_CENTS, createWorld } from '../src/world/world.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 import { copyWithFields } from './records.ts';
@@ -84,13 +84,13 @@ describe('foldToLedger', () => {
 
   it('overwrites every field of a used record, and only reads the world', () => {
     const world = createStartedWorld(1);
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const record = new Float64Array(LEDGER_FIELDS).fill(7);
     foldToLedger(world, record);
     expect(Array.from(record)).toEqual(LENGNICK_RECORD);
     foldToLedger(world, record);
     expect(Array.from(record)).toEqual(LENGNICK_RECORD);
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
   });
 
   it('keeps the money and the people exact over 63 days of closed money', () => {

@@ -1,6 +1,6 @@
 import { DAYS_PER_YEAR } from '@nomos/sim-core/kernels';
 import { describe, expect, it } from 'vitest';
-import { STAND_IN_FESTIVAL_DAYS, festivalToday } from '../src/index.ts';
+import { STAND_IN_FESTIVAL_DAYS, isFestivalToday } from '../src/index.ts';
 
 const SEED = 42;
 const YEARS = 20;
@@ -8,7 +8,7 @@ const UIDS = [1, 2, 3, 4];
 
 function listFestivalDays(uid: number, years: number): number[] {
   const days: number[] = [];
-  for (let day = 0; day < years * DAYS_PER_YEAR; day++) if (festivalToday(SEED, uid, day)) days.push(day);
+  for (let day = 0; day < years * DAYS_PER_YEAR; day++) if (isFestivalToday(SEED, uid, day)) days.push(day);
   return days;
 }
 

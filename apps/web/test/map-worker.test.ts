@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { writeMap } from '@nomos/sim-protocol/map';
-import { layoutBuffers, listPlaceBuffers, type PlaceError, type PlaceReply } from '@nomos/sim-protocol/place';
+import { listLayoutBuffers, listPlaceBuffers, type PlaceError, type PlaceReply } from '@nomos/sim-protocol/place';
 import { buildPlace, TOWN, computeWorldFingerprint } from '@nomos/worldgen';
 import { answerGenerate, answerPlace, answerTown } from '../src/map/generate.ts';
 
@@ -124,7 +124,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
 
     expect(reply).toMatchObject({ type: 'town', ms: 5 });
     expect(reply.layout).toEqual(buildPlace(TOWN).layout);
-    expect(transfer).toEqual(layoutBuffers(reply.layout));
+    expect(transfer).toEqual(listLayoutBuffers(reply.layout));
     expect(new Set(transfer).size).toBe(transfer.length);
     structuredClone(reply, { transfer });
     expect(reply.layout.tiles.byteLength).toBe(0);

@@ -12,9 +12,9 @@ import {
   WARM_TICKS,
   warmUp,
 } from '../src/step/warm.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
-import { switchHash, type Goldens } from './engines/checks.ts';
+import { hashSwitch, type Goldens } from './engines/checks.ts';
 import { run } from './run.ts';
 
 // The real switch, wrapped so a test can see which world the warm-up switched and where it ended.
@@ -28,9 +28,9 @@ const goldens: Goldens = JSON.parse(readFileSync(new URL('./fixtures/goldens.jso
 describe('the warm-up', () => {
   it('warms up without changing any replay', () => {
     expect([WARM_AGENTS, WARM_MEMORY_BYTES, WARM_DAYS, WARM_TICKS]).toEqual([1_024, 1_048_576, 40, 2_000]);
-    const before = stateHash(run(createWorld(42, 'phone'), 1_000));
+    const before = hashState(run(createWorld(42, 'phone'), 1_000));
     warmUp();
-    expect(stateHash(run(createWorld(42, 'phone'), 1_000))).toBe(before);
+    expect(hashState(run(createWorld(42, 'phone'), 1_000))).toBe(before);
   });
 
   it('switches its throwaway town once, to a second place, which leaves the first as a row', () => {
@@ -49,7 +49,7 @@ describe('the warm-up', () => {
   it('changes no switch replay', () => {
     const { seed, tier, people, requests, ticks, hash } = goldens.switch;
     warmUp();
-    expect(switchHash(seed, tier, people, requests, ticks)).toBe(hash);
+    expect(hashSwitch(seed, tier, people, requests, ticks)).toBe(hash);
   });
 
   // The keyed draw hashes the seed first with draw.ts's golden-ratio constant. Seed 0 gives 33350994, which would warm the

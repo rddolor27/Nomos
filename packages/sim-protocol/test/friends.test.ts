@@ -36,13 +36,13 @@ import {
   meet,
   pairChats,
   parkFree,
-  pointInTileQ8,
+  computePointInTileQ8,
   releaseCell,
   reserveArena,
   restoreWorld,
   settleNeeds,
   sitOnDoorstep,
-  stateHash,
+  hashState,
   step,
   strengthOf,
   walkStreets,
@@ -155,8 +155,8 @@ function chatOnTheDoorstep(world: World, day: number, [a, b]: [number, number]):
   const { agents, errands } = world;
   world.globals[TICK] = day * TICKS_PER_DAY + EVENING;
   for (const [blob, x] of [[a, 20], [b, 21]]) {
-    agents.x[blob] = pointInTileQ8(x, 2_048);
-    agents.y[blob] = pointInTileQ8(20, 2_048);
+    agents.x[blob] = computePointInTileQ8(x, 2_048);
+    agents.y[blob] = computePointInTileQ8(20, 2_048);
     errands.phase[blob] = PHASE_STAYING;
     errands.activity[blob] = ACTIVITY_DOORSTEP;
     errands.endTick[blob] = day * TICKS_PER_DAY + UNTIL;
@@ -245,9 +245,9 @@ describe('the family at home', () => {
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(37_000);
 
     // The household's size is an input of the streets, like the home door: outside the hash, inside a checkpoint.
-    const hash = stateHash(world);
+    const hash = hashState(world);
     life.housemates[a] = 9;
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
     const twin = restoreWorld(7, 'phone', checkpoint(world), GROUND);
     expect(Array.from(twin.life.housemates.subarray(0, 60))).toEqual(Array.from(life.housemates.subarray(0, 60)));
   });
@@ -262,8 +262,8 @@ const VISITOR_COMPANY = 50_000;
 
 function placeAtDoorCentre(world: World, blob: number): void {
   const door = world.errands.homeCell[blob];
-  world.agents.x[blob] = pointInTileQ8(door % world.ground.width, 2_048);
-  world.agents.y[blob] = pointInTileQ8(Math.floor(door / world.ground.width), 2_048);
+  world.agents.x[blob] = computePointInTileQ8(door % world.ground.width, 2_048);
+  world.agents.y[blob] = computePointInTileQ8(Math.floor(door / world.ground.width), 2_048);
 }
 
 // The blob of another household whose door is nearest the blob's own, so that a visit is a short walk.
@@ -283,7 +283,7 @@ type HostAt = 'indoors' | 'doorstep';
 
 // Blob 0 and the nearest blob of another household are friends, the friend at home as the scene opens: indoors, staying in, or out on its
 // own doorstep until long after the visit.
-function visitScene(hostAt: HostAt): { world: World; visitor: number; host: number } {
+function buildVisitScene(hostAt: HostAt): { world: World; visitor: number; host: number } {
   const world = buildScene();
   const visitor = 0;
   const host = findNeighbour(world, visitor);
@@ -356,7 +356,7 @@ function readSnapshotWord(world: World, blob: number): number {
 
 describe('a visit to a friend', () => {
   it.each(['indoors', 'doorstep'] as const)('ends indoors at a friend who is %s, easing both and growing the friendship, and walks home', (hostAt) => {
-    const { world, visitor: a, host: b } = visitScene(hostAt);
+    const { world, visitor: a, host: b } = buildVisitScene(hostAt);
     const { errands, life } = world;
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).not.toBe(-1);
     expect(life.host[a]).toBe(b + 1);
@@ -387,7 +387,7 @@ describe('a visit to a friend', () => {
   });
 
   it('turns back from an empty house under the question bubble, and leaves the friendship and the host as they were', () => {
-    const { world, visitor: a, host: b } = visitScene('indoors');
+    const { world, visitor: a, host: b } = buildVisitScene('indoors');
     const { errands, life } = world;
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).not.toBe(-1);
     // The friend was in when the visitor set off, and has gone to the plaza by the time it arrives.
@@ -413,7 +413,7 @@ describe('a visit to a friend', () => {
   });
 
   it('is not chosen while no friend is in, or when it cannot be walked, stayed 60 ticks and walked home by 21:30', () => {
-    const { world, visitor: a, host: b } = visitScene('indoors');
+    const { world, visitor: a, host: b } = buildVisitScene('indoors');
     // A friend not at home is not drawn, however lonely the visitor is.
     world.errands.activity[b] = ACTIVITY_SLEEP;
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).toBe(-1);
@@ -521,15 +521,15 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
     };
     while (!isAnyVisiting()) step(live);
     const saved = checkpoint(live);
-    const hashAtCheckpoint = stateHash(live);
+    const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < 2 * TICKS_PER_DAY) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     while (readCurrentTick(twin) < 2 * TICKS_PER_DAY) step(twin);
 
-    expect(stateHash(twin)).toBe(stateHash(live));
-    expect(stateHash(live)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(live));
+    expect(hashState(live)).not.toBe(hashAtCheckpoint);
   });
 });

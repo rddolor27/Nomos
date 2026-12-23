@@ -33,10 +33,10 @@ import {
   createTown,
   readCurrentTick,
   pairChats,
-  pointInTileQ8,
+  computePointInTileQ8,
   restoreWorld,
   setHeading,
-  stateHash,
+  hashState,
   step,
   tileOf,
   type Ground,
@@ -100,7 +100,7 @@ function buildScene(at = NOON): World {
 }
 
 function centreOf(tile: number): number {
-  return pointInTileQ8(tile, 2_048);
+  return computePointInTileQ8(tile, 2_048);
 }
 
 // Makes the blob look for company now: sociable to the top, with a company need of `need` as of this tick.
@@ -555,25 +555,25 @@ describe('looking', () => {
 
   it('keeps the chat and the mailbox in the hash, and a twin restored from a checkpoint taken mid-chat ends at the same hash', () => {
     const world = buildWalkersToPlaza();
-    const before = stateHash(world);
+    const before = hashState(world);
     for (const column of [world.life.chatUntil, world.life.chatWith, world.life.mailBlob, world.life.mailTick]) {
       column[3] = 5;
-      expect(stateHash(world)).not.toBe(before);
+      expect(hashState(world)).not.toBe(before);
       column[3] = 0;
-      expect(stateHash(world)).toBe(before);
+      expect(hashState(world)).toBe(before);
     }
 
     while (world.life.chatUntil[0] === 0) tickStreets(world);
     const saved = checkpoint(world);
-    const hashAtCheckpoint = stateHash(world);
+    const hashAtCheckpoint = hashState(world);
     for (let n = 0; n < 200; n++) tickStreets(world);
 
     const twin = restoreWorld(7, 'phone', saved, GROUND);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     for (let n = 0; n < 200; n++) tickStreets(twin);
-    expect(stateHash(twin)).toBe(stateHash(world));
-    expect(stateHash(twin)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(world));
+    expect(hashState(twin)).not.toBe(hashAtCheckpoint);
   });
 });
 
@@ -734,16 +734,16 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     };
     while (!isWalkerTalking()) step(live);
     const saved = checkpoint(live);
-    const hashAtCheckpoint = stateHash(live);
+    const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     while (readCurrentTick(twin) < TICKS_PER_DAY + 600) step(twin);
 
-    expect(stateHash(twin)).toBe(stateHash(live));
-    expect(stateHash(live)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(live));
+    expect(hashState(live)).not.toBe(hashAtCheckpoint);
   });
 
   it('replays from a checkpoint taken while a sitter stands a step off its seat for a chat, and goes back to it', () => {
@@ -758,16 +758,16 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     };
     while (!hasStepOff()) step(live);
     const saved = checkpoint(live);
-    const hashAtCheckpoint = stateHash(live);
+    const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
-    expect(stateHash(twin)).toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashAtCheckpoint);
     while (readCurrentTick(twin) < TICKS_PER_DAY + 600) step(twin);
 
-    expect(stateHash(twin)).toBe(stateHash(live));
-    expect(stateHash(live)).not.toBe(hashAtCheckpoint);
+    expect(hashState(twin)).toBe(hashState(live));
+    expect(hashState(live)).not.toBe(hashAtCheckpoint);
     // The restored twin counts each blob that holds a cell once in the cells, as the live world does.
     for (const world of [live, twin]) {
       const holders = Array.from(world.life.seat.subarray(0, world.agents.count[0])).filter((seat) => seat !== 0).length;

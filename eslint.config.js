@@ -83,7 +83,7 @@ const NOT_HOT = [
 // Functions in hot files that run only at creation, restore or failure, or between ticks, so they may allocate. A name
 // matches whole, so one that only starts with a cold word, such as createdToday or failures, stays hot.
 const COLD =
-  '/^((create|layout|restore|fail)[A-Z][A-Za-z0-9]*|populate|checkpoint|giveBack|stateHash|stateHashExcept|openCells|standInGround)$/';
+  '/^((create|layout|restore|fail)[A-Z][A-Za-z0-9]*|populate|checkpoint|giveBack|hashState|hashStateExcept|openCells|standInGround)$/';
 // A constructor runs once per world, so it may allocate; every other method, getter and setter is checked.
 const IN_HOT = `:matches(FunctionDeclaration:not([id.name=${COLD}]), MethodDefinition:not([kind='constructor']):not([key.name=${COLD}]) > FunctionExpression)`;
 const ARRAY_METHODS =
@@ -155,7 +155,7 @@ const GEN_SYNTAX = [
 
 // M0.2's culture columns and R8's names for what later code adds. M7's sim-country is guarded too.
 const CULTURE_NAMES = [
-  'culture', 'birthCulture', 'customs', 'homeRegion', 'culture2', 'cultureMix', 'festivalToday', 'nameKey', 'cultureUid',
+  'culture', 'birthCulture', 'customs', 'homeRegion', 'culture2', 'cultureMix', 'isFestivalToday', 'nameKey', 'cultureUid',
 ];
 const CULTURE_NAME = `/^(${CULTURE_NAMES.join('|')})$/`;
 const GUARDED = 'packages/sim-*/src/{crime,police,labour,wages,wealth,money,ability,housing,migration,spawn,street,life}/**/*.ts';

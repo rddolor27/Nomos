@@ -40,7 +40,7 @@ import {
   scaleRecord } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, stateHash, stateHashExcept } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState, hashStateExcept } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { DAY_LAYOFFS, GOODS, createWorld, layoutWorld, type World } from '../src/world/world.ts';
 import { fillRandomRecord } from './engines/records.ts';
@@ -176,33 +176,33 @@ describe('the goods flag and the state hash', () => {
 
   it('leaves the goods store out of a world that runs without goods', () => {
     const world = createWorld(42, 'phone', undefined, 10);
-    const plain = stateHash(world);
+    const plain = hashState(world);
     writeColumns(world, 2);
-    expect(stateHash(world)).toBe(plain);
+    expect(hashState(world)).toBe(plain);
   });
 
   it('mixes each goods column in once GOODS is 1', () => {
     const world = createWorld(42, 'phone', undefined, 10);
-    const plain = stateHash(world);
+    const plain = hashState(world);
     world.globals[GOODS] = 1;
-    const flagged = stateHash(world);
+    const flagged = hashState(world);
     expect(flagged).not.toBe(plain);
     for (const column of [world.goods.good, world.goods.ring, world.goods.wasted]) {
       const was = column[5];
       column[5] = was + 1;
-      expect(stateHash(world)).not.toBe(flagged);
+      expect(hashState(world)).not.toBe(flagged);
       column[5] = was;
     }
-    expect(stateHash(world)).toBe(flagged);
+    expect(hashState(world)).toBe(flagged);
   });
 
   it('lets a skip leave the goods store out, as it does a canonical region', () => {
     const world = createWorld(42, 'phone', undefined, 10);
     world.globals[GOODS] = 1;
-    const skipped = stateHashExcept(world, [world.goods.good]);
+    const skipped = hashStateExcept(world, [world.goods.good]);
     writeColumns(world, 2);
-    expect(stateHashExcept(world, [world.goods.good])).toBe(skipped);
-    expect(stateHash(world)).not.toBe(skipped);
+    expect(hashStateExcept(world, [world.goods.good])).toBe(skipped);
+    expect(hashState(world)).not.toBe(skipped);
   });
 
   it('carries the store through a checkpoint, whether or not it is hashed', () => {
@@ -211,7 +211,7 @@ describe('the goods flag and the state hash', () => {
     for (const flag of [0, 1]) {
       world.globals[GOODS] = flag;
       const restored = restoreWorld(42, 'phone', checkpoint(world));
-      expect(stateHash(restored), `GOODS ${flag}`).toBe(stateHash(world));
+      expect(hashState(restored), `GOODS ${flag}`).toBe(hashState(world));
       expect([restored.goods.good[2], restored.goods.ring[2 * FOOD_RING + 4], restored.goods.wasted[2]]).toEqual([FISH, 36, 378]);
     }
   });
@@ -317,10 +317,10 @@ describe('a goods world at start', () => {
   });
 
   it('replays to one hash for a seed, and another for a seed or a goods flag that differs', () => {
-    const hash = stateHash(buildStartedGoodsWorld(1));
-    expect(stateHash(buildStartedGoodsWorld(1))).toBe(hash);
-    expect(stateHash(buildStartedGoodsWorld(2))).not.toBe(hash);
-    expect(stateHash(buildStartedGoodsWorld(1, { ...CITY, goods: 0 }))).not.toBe(hash);
+    const hash = hashState(buildStartedGoodsWorld(1));
+    expect(hashState(buildStartedGoodsWorld(1))).toBe(hash);
+    expect(hashState(buildStartedGoodsWorld(2))).not.toBe(hash);
+    expect(hashState(buildStartedGoodsWorld(1, { ...CITY, goods: 0 }))).not.toBe(hash);
   });
 });
 
@@ -451,11 +451,11 @@ describe('a goods world spawned from a record', () => {
 
   it('replays to one hash for the same inputs, and another with goods off', () => {
     const record = recordAt(7);
-    const hash = stateHash(spawnGoodsWorld(record, 9, 40));
-    expect(stateHash(spawnGoodsWorld(record, 9, 40))).toBe(hash);
-    expect(stateHash(spawnGoodsWorld(record, 9, 41))).not.toBe(hash);
+    const hash = hashState(spawnGoodsWorld(record, 9, 40));
+    expect(hashState(spawnGoodsWorld(record, 9, 40))).toBe(hash);
+    expect(hashState(spawnGoodsWorld(record, 9, 41))).not.toBe(hash);
     const plain = layoutWorld(9, 'phone', SMALL_AGENTS, SMALL_BYTES);
     spawnFromLedger(plain, record, SMALL_HOMES, { ...CITY, goods: 0 }, 1, 40);
-    expect(stateHash(plain)).not.toBe(hash);
+    expect(hashState(plain)).not.toBe(hash);
   });
 });

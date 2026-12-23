@@ -1,6 +1,6 @@
 import { ACTION_IDLE, ACTION_WALK } from '../agents/actions.ts';
 import { HEADING_MASK, WALK_X_Q8, WALK_Y_Q8, setHeading } from '../movement/walk.ts';
-import { pointInTileQ8, tileOf } from '../world/ground.ts';
+import { computePointInTileQ8, tileOf } from '../world/ground.ts';
 import type { World } from '../world/world.ts';
 import { DIRECTIONS } from './fields.ts';
 import { MAX_RUNS, RUN_BYTES } from './runs.ts';
@@ -76,17 +76,17 @@ export function halt(world: World, i: number, facing: number): void {
 // So the next run starts from a cell's centre, as findPathRuns counts them.
 export function snapToTile(world: World, i: number): void {
   const agents = world.agents;
-  agents.x[i] = pointInTileQ8(tileOf(agents.x[i]), TILE_CENTRE_Q8);
-  agents.y[i] = pointInTileQ8(tileOf(agents.y[i]), TILE_CENTRE_Q8);
+  agents.x[i] = computePointInTileQ8(tileOf(agents.x[i]), TILE_CENTRE_Q8);
+  agents.y[i] = computePointInTileQ8(tileOf(agents.y[i]), TILE_CENTRE_Q8);
 }
 
 export function placeAtCentre(world: World, i: number, tileX: number, tileY: number): void {
-  world.agents.x[i] = pointInTileQ8(tileX, TILE_CENTRE_Q8);
-  world.agents.y[i] = pointInTileQ8(tileY, TILE_CENTRE_Q8);
+  world.agents.x[i] = computePointInTileQ8(tileX, TILE_CENTRE_Q8);
+  world.agents.y[i] = computePointInTileQ8(tileY, TILE_CENTRE_Q8);
 }
 
 // Scattered as populate does, so those who stand there do not stack.
 export function placeAtSpot(world: World, i: number, tileX: number, tileY: number, bits: number): void {
-  world.agents.x[i] = pointInTileQ8(tileX, bits);
-  world.agents.y[i] = pointInTileQ8(tileY, bits >>> 12);
+  world.agents.x[i] = computePointInTileQ8(tileX, bits);
+  world.agents.y[i] = computePointInTileQ8(tileY, bits >>> 12);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_CODE, layoutBuffers, listPlaceBuffers, type PlaceLayout } from '../src/place/place-layout.ts';
+import { NO_CODE, listLayoutBuffers, listPlaceBuffers, type PlaceLayout } from '../src/place/place-layout.ts';
 import { listViews } from './views.ts';
 
 function buildTinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
@@ -41,6 +41,6 @@ describe('the place layout', () => {
 
   it("lists the layout alone for a wonder's vista, which has no ground", () => {
     const { layout } = buildTinyPlace();
-    expect(listPlaceBuffers(layout, null)).toEqual(layoutBuffers(layout));
+    expect(listPlaceBuffers(layout, null)).toEqual(listLayoutBuffers(layout));
   });
 });

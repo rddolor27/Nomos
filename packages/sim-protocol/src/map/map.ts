@@ -316,7 +316,7 @@ function writeEntity(cursor: Cursor, entity: MapEntity): void {
   writeU16(cursor, entity.closes);
 }
 
-function mapBytes(map: MapV1): number {
+function countMapBytes(map: MapV1): number {
   let bytes = HEADER_BYTES + map.width * map.height * CELL_BYTES + map.entities.length * ENTITY_BYTES;
   for (const kind of map.kinds) bytes += KIND_BYTES + kind.name.length;
   for (const frame of map.frames) bytes += 1 + frame.length;
@@ -325,7 +325,7 @@ function mapBytes(map: MapV1): number {
 
 // parseMap trusts its map; a script or test that writes a file parses it back.
 export function writeMap(map: MapV1): ArrayBuffer {
-  const buffer = new ArrayBuffer(mapBytes(map));
+  const buffer = new ArrayBuffer(countMapBytes(map));
   const cursor: Cursor = { view: new DataView(buffer), at: 0 };
   writeHeader(cursor, map);
   for (const kind of map.kinds) {

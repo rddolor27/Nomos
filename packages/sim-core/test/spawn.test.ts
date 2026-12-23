@@ -23,7 +23,7 @@ import {
 } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { standInGround, tileOf } from '../src/world/ground.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
 import { fillRandomRecord } from './engines/records.ts';
@@ -246,15 +246,15 @@ describe('spawned firms', () => {
 describe('spawn replays', () => {
   it('gives one state hash for the same inputs, and another for another day or settlement', () => {
     const record = recordAt(7);
-    const hash = stateHash(spawnSmallWorld(record, 9, 2, 40));
+    const hash = hashState(spawnSmallWorld(record, 9, 2, 40));
 
-    expect(stateHash(spawnSmallWorld(record, 9, 2, 40))).toBe(hash);
+    expect(hashState(spawnSmallWorld(record, 9, 2, 40))).toBe(hash);
     const fresh = buildSmallWorld(9);
     spawnFromLedger(fresh, record, createStandInHomes(standInGround(), SMALL_HOMES.count), LENGNICK, 2, 40);
-    expect(stateHash(fresh)).toBe(hash);
-    expect(stateHash(spawnSmallWorld(record, 9, 2, 41))).not.toBe(hash);
-    expect(stateHash(spawnSmallWorld(record, 9, 3, 40))).not.toBe(hash);
-    expect(stateHash(spawnSmallWorld(record, 10, 2, 40))).not.toBe(hash);
+    expect(hashState(fresh)).toBe(hash);
+    expect(hashState(spawnSmallWorld(record, 9, 2, 41))).not.toBe(hash);
+    expect(hashState(spawnSmallWorld(record, 9, 3, 40))).not.toBe(hash);
+    expect(hashState(spawnSmallWorld(record, 10, 2, 40))).not.toBe(hash);
   });
 });
 
@@ -294,9 +294,9 @@ describe('spawn guards', () => {
     ];
     for (const fields of bad) {
       const world = buildSmallWorld(1);
-      const hash = stateHash(world);
+      const hash = hashState(world);
       expect(() => spawnFromLedger(world, fields, SMALL_HOMES, LENGNICK, 0, 0), String(fields)).toThrow(RangeError);
-      expect(stateHash(world), String(fields)).toBe(hash);
+      expect(hashState(world), String(fields)).toBe(hash);
     }
     expect(() => spawnFromLedger(buildSmallWorld(1), buildSinglesRecord(SUPPLIERS), SMALL_HOMES, LENGNICK, 0, 0)).not.toThrow();
   });

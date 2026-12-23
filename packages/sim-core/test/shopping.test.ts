@@ -18,7 +18,7 @@ import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT, transfer, walletAccount } from '../src/money/ledger.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 import { linksOf, readWalletCents } from './books.ts';
 
@@ -318,7 +318,7 @@ describe('searchShops', () => {
     }
 
     // The price search alone on one market, and the link it switches in each household.
-    function priceSearch(): { alone: World; slots: number[] } {
+    function buildPriceSearch(): { alone: World; slots: number[] } {
       const alone = buildSearchMarket();
       searchShops(alone, PRICE_ONLY, 0);
       const slots = Array.from({ length: HOUSEHOLDS }, (_, i) => linksOf(alone, i).findIndex((firm, k) => firm !== k));
@@ -327,7 +327,7 @@ describe('searchShops', () => {
     }
 
     it('leaves the firm the price search just found, though the link it replaced had run short', () => {
-      const { alone, slots } = priceSearch();
+      const { alone, slots } = buildPriceSearch();
       const both = buildSearchMarket();
       slots.forEach((slot, i) => {
         both.agents.stockedOut[i] = 1 << slot;
@@ -338,7 +338,7 @@ describe('searchShops', () => {
     });
 
     it('clears only the switched link, so the other short links can still be replaced', () => {
-      const { alone, slots } = priceSearch();
+      const { alone, slots } = buildPriceSearch();
       const both = buildSearchMarket();
       both.agents.stockedOut.fill(0b1111111, 0, HOUSEHOLDS);
       searchShops(both, BOTH_SEARCHES, 0);
@@ -382,7 +382,7 @@ function countBits(bits: number): number {
   return FIRST_SEVEN.filter((k) => (bits >> k) & 1).length;
 }
 
-function limitWorld(): World {
+function createLimitWorld(): World {
   const firms = LIMIT_CASES.flatMap(({ stock }) => FIRST_SEVEN.map(() => ({ price: 100, stock })));
   const world = buildMarketWorld(LIMIT_CASES.length, firms);
   LIMIT_CASES.forEach(({ cash }, c) => {
@@ -393,7 +393,7 @@ function limitWorld(): World {
   return world;
 }
 
-function limitOutcome(world: World, c: number, stock: number): Omit<LimitCase, 'name' | 'cash' | 'stock'> {
+function computeLimitOutcome(world: World, c: number, stock: number): Omit<LimitCase, 'name' | 'cash' | 'stock'> {
   let units = 0;
   let demand = 0;
   for (const k of FIRST_SEVEN) {
@@ -442,9 +442,9 @@ describe('runShopDay', () => {
   });
 
   it('never sells past a buyer or a shelf, marks a stock-out with the right bit, and marks a cash shortfall with none', () => {
-    const world = limitWorld();
+    const world = createLimitWorld();
     runShopDay(world, LENGNICK, 0);
-    const outcomes = LIMIT_CASES.map(({ stock }, c) => limitOutcome(world, c, stock));
+    const outcomes = LIMIT_CASES.map(({ stock }, c) => computeLimitOutcome(world, c, stock));
     expect(outcomes).toEqual(LIMIT_CASES.map(({ units, cents, demand, shorts }) => ({ units, cents, demand, shorts })));
     LIMIT_CASES.forEach(({ stock }, c) => {
       for (const k of FIRST_SEVEN) {
@@ -578,7 +578,7 @@ function computeChecksum(values: ArrayLike<number>, from: number, count: number)
 describe('the consumption replay', () => {
   it('repeats to the same hash, and pins three months at seed 42', () => {
     const [first, second] = [buildReplayWorld(), buildReplayWorld()];
-    expect(stateHash(second)).toBe(stateHash(first));
+    expect(hashState(second)).toBe(hashState(first));
     const { stats } = first.economyScratch;
     const { suppliers } = first.agents;
     // The links, the households' leftover cash and the firms' demand all depend on who reached a shelf first.

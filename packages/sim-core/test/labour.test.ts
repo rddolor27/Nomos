@@ -21,7 +21,7 @@ import { PPM } from '../src/money/ppm.ts';
 import { draw2, draw3, draw4 } from '../src/random/draw.ts';
 import { LABOUR_DRAW } from '../src/random/streams.ts';
 import { payWages } from '../src/wages/payroll.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 import { chiSquaredIndependence } from './chi-squared.ts';
 
@@ -626,9 +626,9 @@ describe('layOffExiting', () => {
 
   it('changes nothing when no firm is marked', () => {
     const world = buildCrowdedWorld();
-    const before = stateHash(world);
+    const before = hashState(world);
     layOffExiting(world);
-    expect(stateHash(world)).toBe(before);
+    expect(hashState(world)).toBe(before);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(0);
   });
 });
@@ -678,7 +678,7 @@ describe('a month of labour calls', () => {
     const hashes = [0, 1].map(() => {
       const world = buildFundedMonthWorld();
       runMonths(world, 30, () => undefined);
-      return stateHash(world);
+      return hashState(world);
     });
     expect(hashes[1]).toBe(hashes[0]);
   });

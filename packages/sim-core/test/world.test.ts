@@ -9,7 +9,7 @@ import { SPAWN } from '../src/random/streams.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES, type Tier } from '../src/memory/tiers.ts';
 import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
-import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
+import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import {
   OPENING_CENTS,
   TICK,
@@ -66,11 +66,11 @@ function listWalletsOffOpening(world: World): number[] {
 
 describe('the world step', () => {
   it('gives seed 42 the same state hash at tick 1,000 across runs', () => {
-    const hash = stateHash(run(createWorld(42, 'phone'), 1_000));
+    const hash = hashState(run(createWorld(42, 'phone'), 1_000));
     // Pinned in goldens.json, because CI's two-run diff can't see a change in behaviour.
     expect(hash).toBe(Number.parseInt(goldens.hashes['42/phone'], 16));
-    expect(stateHash(run(createWorld(42, 'phone'), 1_000))).toBe(hash);
-    expect(stateHash(run(createWorld(43, 'phone'), 1_000))).not.toBe(hash);
+    expect(hashState(run(createWorld(42, 'phone'), 1_000))).toBe(hash);
+    expect(hashState(run(createWorld(43, 'phone'), 1_000))).not.toBe(hash);
   });
 
   it('walks agents on the map in whole sub-pixels', () => {
@@ -150,8 +150,8 @@ describe('the world step', () => {
   it('restores a checkpoint into the same future', () => {
     const original = run(createWorld(42, 'phone'), 500);
     const restored = restoreWorld(42, 'phone', checkpoint(original));
-    expect([readCurrentTick(restored), stateHash(restored)]).toEqual([500, stateHash(original)]);
-    expect(stateHash(run(restored, 1_000))).toBe(stateHash(run(original, 1_000)));
+    expect([readCurrentTick(restored), hashState(restored)]).toEqual([500, hashState(original)]);
+    expect(hashState(run(restored, 1_000))).toBe(hashState(run(original, 1_000)));
     expect(() => restoreWorld(42, 'phone', checkpoint(createWorld(42, 'phone-plus')))).toThrow(RangeError);
   });
 
@@ -159,18 +159,18 @@ describe('the world step', () => {
     const world = createWorld(42, 'phone');
     const regions = world.arena.canonical;
     const bytes = new Uint8Array(world.arena.memory.buffer);
-    const hash = stateHash(world);
+    const hash = hashState(world);
     const offsets = regions.filter((_, i) => i % 2 === 0);
     expect(offsets).toContain(world.globals.byteOffset);
     expect(offsets).toContain(world.record.byteOffset);
     for (let r = 0; r < regions.length; r += 2) {
       for (const at of [regions[r], regions[r] + regions[r + 1] - 1]) {
         bytes[at] ^= 1;
-        expect(stateHash(world), `byte ${at}`).not.toBe(hash);
+        expect(hashState(world), `byte ${at}`).not.toBe(hash);
         bytes[at] ^= 1;
       }
     }
-    expect(stateHash(world)).toBe(hash);
+    expect(hashState(world)).toBe(hash);
   });
 
   it('fits every tier and opens every wallet from MINT', () => {

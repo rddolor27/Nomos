@@ -21,7 +21,7 @@ import { draw2, draw3, draw4 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SPAWN_DRAW } from '../random/streams.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
-import { pointInTileQ8 } from '../world/ground.ts';
+import { computePointInTileQ8 } from '../world/ground.ts';
 import { GOODS, STAND_IN_CULTURES, type World } from '../world/world.ts';
 import { seatHouseholds, type Homes } from './homes.ts';
 import {
@@ -128,8 +128,8 @@ function spawnPeople(world: World, homes: Homes, key: number): void {
       const id = draw3(seed, SPAWN_DRAW, key, p, PERSON);
       addAgent(agents, seed, id, STAND_IN_CULTURES, 0);
       drawTraits(world.life, p, seed, id);
-      agents.x[p] = pointInTileQ8(homes.doorX[home], id);
-      agents.y[p] = pointInTileQ8(homes.doorY[home], id >>> 12);
+      agents.x[p] = computePointInTileQ8(homes.doorX[home], id);
+      agents.y[p] = computePointInTileQ8(homes.doorY[home], id >>> 12);
     }
   }
 }

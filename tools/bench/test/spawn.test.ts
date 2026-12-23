@@ -13,7 +13,7 @@ import {
   layoutWorld,
   populationOf,
   spawnFromLedger,
-  stateHash,
+  hashState,
 } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import { BUDGET_ROWS, MIN_SAMPLES, SPAWN_ROW } from '../src/compute/budgets.ts';
@@ -43,7 +43,7 @@ describe('the spawn bench city', { timeout: 120_000 }, () => {
     foldToLedger(world, folded);
     expect(Array.from(folded)).toEqual(Array.from(record));
     expect(checkCash(world.cash)).toBe(OK);
-    expect(stateHash(world).toString(16)).toBe('62d5bf30');
+    expect(hashState(world).toString(16)).toBe('62d5bf30');
   });
 });
 

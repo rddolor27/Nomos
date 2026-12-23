@@ -18,7 +18,7 @@ import {
   fillTownRecord } from '../src/spawn/record.ts';
 import { createStandInTown, createTown, spawnTown } from '../src/spawn/town.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
-import { stateHash } from '../src/world/checkpoint.ts';
+import { hashState } from '../src/world/checkpoint.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
 import { TICK, TOWN, createWorld, layoutWorld, type World } from '../src/world/world.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
@@ -76,10 +76,10 @@ describe('createStandInTown', () => {
   });
 
   it('replays: the same inputs give one hash, and another seed another', () => {
-    const hash = stateHash(createStandInTown(42, 'phone', standInGround(), PEOPLE));
+    const hash = hashState(createStandInTown(42, 'phone', standInGround(), PEOPLE));
 
-    expect(stateHash(createStandInTown(42, 'phone', standInGround(), PEOPLE))).toBe(hash);
-    expect(stateHash(createStandInTown(43, 'phone', standInGround(), PEOPLE))).not.toBe(hash);
+    expect(hashState(createStandInTown(42, 'phone', standInGround(), PEOPLE))).toBe(hash);
+    expect(hashState(createStandInTown(43, 'phone', standInGround(), PEOPLE))).not.toBe(hash);
   });
 });
 

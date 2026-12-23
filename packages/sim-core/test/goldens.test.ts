@@ -8,11 +8,11 @@ import {
   checkGoldens,
   checkKernels,
   computeEconomyHash,
-  spawnHash,
+  hashSpawn,
   computeStreetsHash,
-  switchHash,
+  hashSwitch,
   computeTownHash,
-  visitHash,
+  hashVisit,
   type Goldens,
   type KernelFixture,
 } from './engines/checks.ts';
@@ -68,9 +68,9 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     const { failures } = checkGoldens(wrong);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('switch');
-    const unswitched = switchHash(seed, tier, people, [], ticks);
-    const switchedOnce = switchHash(seed, tier, people, requests.slice(0, 1), ticks);
-    expect(new Set([goldens.switch.hash, switchHash(seed + 1, tier, people, requests, ticks), unswitched, switchedOnce]).size).toBe(4);
+    const unswitched = hashSwitch(seed, tier, people, [], ticks);
+    const switchedOnce = hashSwitch(seed, tier, people, requests.slice(0, 1), ticks);
+    expect(new Set([goldens.switch.hash, hashSwitch(seed + 1, tier, people, requests, ticks), unswitched, switchedOnce]).size).toBe(4);
   });
 
   it('reports a wrong away row, and a row that depends on its seed and its months', () => {
@@ -99,7 +99,7 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     const { failures } = checkGoldens(wrong);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('visit');
-    const hashes = [goldens.visit.hash, visitHash(seed + 1, tier, people, day), visitHash(seed, tier, people, day + 21)];
+    const hashes = [goldens.visit.hash, hashVisit(seed + 1, tier, people, day), hashVisit(seed, tier, people, day + 21)];
     expect(new Set(hashes).size).toBe(3);
   });
 
@@ -138,7 +138,7 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     expect(failures[0]).toContain('spawn');
     expect(failures[0]).toContain('"index":3');
     expect(new Set(hashes).size).toBe(hashes.length);
-    expect(spawnHash(seed + 1, 0)).not.toBe(hashes[0]);
+    expect(hashSpawn(seed + 1, 0)).not.toBe(hashes[0]);
   });
 
   it('agrees with the CLI', () => {

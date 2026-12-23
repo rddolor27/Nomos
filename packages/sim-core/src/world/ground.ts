@@ -25,7 +25,7 @@ export function tileOf(q8: number): number {
 }
 
 // The offset comes from 12 bits of a draw each way, so blobs sharing a tile don't stack.
-export function pointInTileQ8(tile: number, bits: number): number {
+export function computePointInTileQ8(tile: number, bits: number): number {
   return (tile << TILE_SHIFT) + (bits & IN_TILE_MASK);
 }
 
