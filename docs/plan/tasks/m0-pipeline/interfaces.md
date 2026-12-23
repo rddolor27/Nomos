@@ -234,7 +234,7 @@ Grids live in `tools/cli/grids/`, outside `src/`.
   - **A sitter who chats keeps sitting** (the polish, Lives of their own below): it reads `ACTION_SIT` with `EMOTE_SPEECH`, the pose being the action's and the bubble the emote's, as with an outing's sign. A word with no new bit says it, so none of bit 31 is spent, and the renderer, which draws a pose from the action and a bubble from the emote, needed no change. Before this a chatting sitter read `ACTION_TALK` and stood up.
   - **An outing's sign** shows over a blob in `PHASE_STAYING` whose activity is `ACTIVITY_PLAZA` or later, by the kind of the site in its row: `SITE_PLAZA` the ball, `SITE_GREEN` music, `SITE_WATER` the heart. It shows when `((tick >>> 5) + blob) & 3` is 0, a quarter of the time in windows of 32 ticks, staggered by blob, so one of four neighbours at a plaza is lit at any tick. No blob goes to water yet (Task 8), and a heart shows the day one does. A doorstep has no sign.
 - `ACTION_NAMES` lists the eight actions in bit order.
-- `JOB_ITEMS` is `['builder', 'clinic', 'farmer', 'merchant', 'police', 'soldier']`, with job id = index + 1 and 0 for none. `JobItem` is one of its names, and `jobId(item: JobItem): number` gives the id. M0.4 owns them and tests them against the sprite manifests; new items are appended, so no id shifts.
+- `JOB_ITEMS` is `['builder', 'clinic', 'farmer', 'merchant', 'police', 'soldier']`, with job id = index + 1 and 0 for none. `JobItem` is one of its names, and `findJobId(item: JobItem): number` gives the id. M0.4 owns them and tests them against the sprite manifests; new items are appended, so no id shifts.
 
 ## Worker messages (owner: M0.3)
 
@@ -303,7 +303,7 @@ The map doesn't draw through `WorldRenderer`. M8.3's `MapRenderer` has a canvas 
   - `fitCamera(mapWidth, mapHeight, deviceWidth, deviceHeight)`, with the map in tiles; `zoomAt(camera, zoom, deviceX, deviceY)`; `panBy(camera, dxDevice, dyDevice)`, where a positive delta moves the view right or down; `snapCamera(camera)`; and `computeCssPxPerTile(zoom, dpr)`. The first four return a new `Camera`;
   - `worldAt(camera, deviceX, deviceY): [number, number]`, the world pixel under a device pixel, which `zoomAt` also uses (M0.7);
   - `observeDeviceSize(element, onSize, forceFallback?)` calls `onSize(deviceWidth, deviceHeight, dpr)` as the element resizes and returns an unsubscribe function;
-  - `skinFromQuery`, `toBuiltSkin`, `pickAutoSkin`, and `mountSkinToggle(parent, renderer: SkinRenderer, initial: Skin | 'auto')`;
+  - `readSkinFromQuery`, `toBuiltSkin`, `pickAutoSkin`, and `mountSkinToggle(parent, renderer: SkinRenderer, initial: Skin | 'auto')`;
   - `CANVAS2D_AGENT_CAP` = 5,000, the most agents in view that Canvas2D draws (R2);
   - `contrastRatio`, `edgeFor` and `buildMinimapPixels`.
 
