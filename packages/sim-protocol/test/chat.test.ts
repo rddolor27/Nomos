@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   ACTIVITY_DOORSTEP,
   ACTIVITY_GREEN,
@@ -29,7 +28,6 @@ import {
   TALLY_LOOKED,
   TICK,
   checkpoint,
-  createHomes,
   createShops,
   createStandInTownHomes,
   createTown,
@@ -41,10 +39,8 @@ import {
   stateHash,
   step,
   tileOf,
-  walkStreets,
   type Ground,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import {
   ACTION_SIT,
@@ -54,21 +50,17 @@ import {
   EMOTE_HEART,
   EMOTE_MUSIC,
   EMOTE_SPEECH,
-  ENTITY_HOME,
   actionOf,
   createSnapshotPool,
   emoteOf,
   facingOf,
   indoorsOf,
-  leisureOf,
-  parseMap,
-  premisesOf,
   takeView,
   writeSnapshot,
-  type MapV1,
-} from '../src/index.ts';
+  type MapV1 } from '../src/index.ts';
+import { tickStreets } from './run.ts';
+import { buildHighcourt, loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const TICKS_PER_DAY = 1_440;
 const NOON = 720;
 // A blob whose end tick is this far off sleeps through a scene, or stands there for good.
@@ -105,12 +97,6 @@ function scene(at = NOON): World {
   world.globals[TICK] = at;
   world.errands.endTick.fill(NEVER);
   return world;
-}
-
-function tick(world: World): void {
-  walkStreets(world);
-  pairChats(world);
-  world.globals[TICK] += 1;
 }
 
 function centreOf(tile: number): number {
@@ -209,7 +195,7 @@ function walkToThePlaza(world: World, blobs: number[]): Walk {
   let stood: number[] = [];
   for (let n = 0; n < 400 && walk.arrivals.includes(-1); n++) {
     const now = currentTick(world);
-    tick(world);
+    tickStreets(world);
     const where = blobs.flatMap((blob) => [agents.x[blob], agents.y[blob]]);
     if (walk.chatTick < 0 && life.chatUntil[blobs[0]] > 0) {
       walk.chatTick = now;
@@ -259,7 +245,7 @@ describe('two free walkers who meet', () => {
     const world = walkersToThePlaza();
     const wordsNow = snapshotter(world);
     const { agents, life } = world;
-    while (life.chatUntil[0] === 0) tick(world);
+    while (life.chatUntil[0] === 0) tickStreets(world);
 
     const words = wordsNow();
     for (const [blob, other] of [[0, 1], [1, 0]]) {
@@ -273,9 +259,9 @@ describe('two free walkers who meet', () => {
     expect(facingOf(words[0])).not.toBe(facingOf(words[1]));
 
     // The walkers stand until the step of tick chatUntil sets them off, so the world still shows the chat as it waits to run it.
-    while (currentTick(world) < life.chatUntil[0]) tick(world);
+    while (currentTick(world) < life.chatUntil[0]) tickStreets(world);
     expect(emoteOf(wordsNow()[0])).toBe(EMOTE_SPEECH);
-    tick(world);
+    tickStreets(world);
     const after = wordsNow();
     expect([emoteOf(after[0]), emoteOf(after[1])]).toEqual([0, 0]);
     expect([actionOf(after[0]), actionOf(after[1])]).toEqual([ACTION_WALK, ACTION_WALK]);
@@ -424,7 +410,7 @@ describe('the partners of a chat', () => {
     const world = scene();
     walkEast(world, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
     sitOut(world, 1, 11, 11, UNTIL);
-    while (world.life.chatUntil[0] === 0 && currentTick(world) < NOON + 100) tick(world);
+    while (world.life.chatUntil[0] === 0 && currentTick(world) < NOON + 100) tickStreets(world);
 
     const dx = world.agents.x[1] - world.agents.x[0];
     const dy = world.agents.y[1] - world.agents.y[0];
@@ -500,7 +486,7 @@ describe('the evening', () => {
   function chatLengthOf(world: World, ticks: number): number {
     for (let n = 0; n < ticks; n++) {
       const now = currentTick(world);
-      tick(world);
+      tickStreets(world);
       if (world.life.chatUntil[0] > 0) return world.life.chatUntil[0] - now;
     }
     return 0;
@@ -577,15 +563,15 @@ describe('looking', () => {
       expect(stateHash(world)).toBe(before);
     }
 
-    while (world.life.chatUntil[0] === 0) tick(world);
+    while (world.life.chatUntil[0] === 0) tickStreets(world);
     const saved = checkpoint(world);
     const hashAtCheckpoint = stateHash(world);
-    for (let n = 0; n < 200; n++) tick(world);
+    for (let n = 0; n < 200; n++) tickStreets(world);
 
     const twin = restoreWorld(7, 'phone', saved, GROUND);
     twin.checks = false;
     expect(stateHash(twin)).toBe(hashAtCheckpoint);
-    for (let n = 0; n < 200; n++) tick(twin);
+    for (let n = 0; n < 200; n++) tickStreets(twin);
     expect(stateHash(twin)).toBe(stateHash(world));
     expect(stateHash(twin)).not.toBe(hashAtCheckpoint);
   });
@@ -636,15 +622,7 @@ describe('what the snapshot shows of a blob at leisure', () => {
   });
 });
 
-const town: MapV1 = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
-
-// Highcourt as the worker builds it, with its premises, plaza, greens and water edges.
-function highcourt(seed = 42): World {
-  const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
-  const world = createTown(seed, 'phone', town, homes, createShops([...premisesOf(town), ...leisureOf(town)]));
-  world.checks = false;
-  return world;
-}
+const town: MapV1 = loadTown();
 
 function placeOf(world: World, blob: number): string {
   const { phase, activity } = world.errands;
@@ -697,7 +675,7 @@ function chatsOfDay(world: World): DayOfChats {
 
 describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   it('has hundreds of chats on the doorsteps and the streets, some on the plaza before 14:00 and on the greens, none from 21:00', () => {
-    const day = chatsOfDay(highcourt());
+    const day = chatsOfDay(buildHighcourt(town));
     const at = (place: string): number => day.starts.filter((chat) => chat.places.includes(place)).length;
     const hours = Array.from({ length: 24 }, (_, hour) => day.starts.filter((chat) => Math.floor(chat.tick / 60) === hour).length);
     const firstPlaza = day.starts.find((chat) => chat.places.includes('plaza'))?.tick;
@@ -719,7 +697,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('stands the partners a tile apart when either stands, and never closer than half a tile when both walk', () => {
-    const day = chatsOfDay(highcourt());
+    const day = chatsOfDay(buildHighcourt(town));
     const walkers = day.starts.filter((chat) => chat.places === 'street+street');
     const standing = day.starts.filter((chat) => chat.places !== 'street+street');
     const median = (values: number[]): number => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -735,7 +713,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('lets a quarter of its blobs look in a tick at most, and checks one blob a look', () => {
-    const day = chatsOfDay(highcourt(7));
+    const day = chatsOfDay(buildHighcourt(town, 7));
     const blobs = 1_720;
     expect(day.mostLooked).toBeLessThanOrEqual(Math.ceil(blobs / 4));
     // Of the blobs free and out, a quarter are due to look and only the lonely ones do.
@@ -746,7 +724,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('replays from a checkpoint taken while two walkers stand talking', () => {
-    const live = highcourt();
+    const live = buildHighcourt(town);
     const { life, errands } = live;
     const walkerTalking = (): boolean => {
       for (let blob = 0; blob < live.agents.count[0]; blob++) {
@@ -769,7 +747,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('replays from a checkpoint taken while a sitter stands a step off its seat for a chat, and goes back to it', () => {
-    const live = highcourt();
+    const live = buildHighcourt(town);
     const { life, errands, agents } = live;
     const stepsOff = (): boolean => {
       for (let blob = 0; blob < agents.count[0]; blob++) {

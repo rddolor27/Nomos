@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   ACTIVITY_DOORSTEP,
   ACTIVITY_PLAZA,
@@ -24,7 +23,6 @@ import {
   TICK,
   VISIT_STRENGTH,
   checkpoint,
-  createHomes,
   createLife,
   createShops,
   createStandInTownHomes,
@@ -47,30 +45,25 @@ import {
   stateHash,
   step,
   strengthOf,
-  tileOf,
   walkStreets,
   type Ground,
   type Life,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import {
-  ENTITY_HOME,
   EMOTE_QUESTION,
   FACING_UP,
   createSnapshotPool,
   emoteOf,
   facingOf,
   indoorsOf,
-  leisureOf,
-  parseMap,
-  premisesOf,
   takeView,
   writeSnapshot,
-  type MapV1,
-} from '../src/index.ts';
+  type MapV1 } from '../src/index.ts';
+import { tickStreets } from './run.ts';
+import { tileIndexOf } from './tiles.ts';
+import { buildHighcourt, loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const TICKS_PER_DAY = 1_440;
 // 19:10, with the evening ahead of a chat, and 04:10, when a blob wakes to plan its day.
 const EVENING = 1_150;
@@ -267,16 +260,6 @@ const SCENE_STRENGTH = 100;
 const HOST_COMPANY = 60_000;
 const VISITOR_COMPANY = 50_000;
 
-function walk(world: World): void {
-  walkStreets(world);
-  pairChats(world);
-  world.globals[TICK] += 1;
-}
-
-function cellOf(world: World, blob: number): number {
-  return tileOf(world.agents.y[blob]) * world.ground.width + tileOf(world.agents.x[blob]);
-}
-
 function centreAtDoor(world: World, blob: number): void {
   const door = world.errands.homeCell[blob];
   world.agents.x[blob] = pointInTileQ8(door % world.ground.width, 2_048);
@@ -349,7 +332,7 @@ function untilArrival(world: World, visitor: number, host: number): { tick: numb
   for (let n = 0; n < 1_000; n++) {
     const tick = currentTick(world);
     const hostCompany = levelAt(life, errands, host, NEED_COMPANY, tick);
-    walk(world);
+    tickStreets(world);
     if (errands.phase[visitor] === PHASE_ASLEEP || errands.phase[visitor] === PHASE_STAYING) return { tick, hostCompany };
   }
   throw new Error('the visitor never reached its friend');
@@ -359,7 +342,7 @@ function untilHome(world: World, blob: number): void {
   const { errands } = world;
   for (let n = 0; n < 1_000; n++) {
     if (errands.phase[blob] === PHASE_ASLEEP && errands.activity[blob] === ACTIVITY_STAY) return;
-    walk(world);
+    tickStreets(world);
   }
   throw new Error('the visitor never got home');
 }
@@ -382,7 +365,7 @@ describe('a visit to a friend', () => {
 
     // Indoors at the friend's door for a keyed 60 to 120 ticks, the host in with it, staying in at least as long.
     const length = errands.endTick[a] - arrival;
-    expect([errands.phase[a], errands.activity[a], cellOf(world, a)]).toEqual([PHASE_ASLEEP, ACTIVITY_VISIT, errands.homeCell[b]]);
+    expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_ASLEEP, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(length).toBeGreaterThanOrEqual(MIN_VISIT_TICKS);
     expect(length).toBeLessThanOrEqual(MAX_VISIT_TICKS);
     expect([errands.phase[b], errands.activity[b], life.seat[b]]).toEqual([PHASE_ASLEEP, ACTIVITY_STAY, 0]);
@@ -394,13 +377,13 @@ describe('a visit to a friend', () => {
     expect(life.needs[b * NEEDS + NEED_COMPANY]).toBe(hostCompany - eased);
     expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH + VISIT_STRENGTH, SCENE_STRENGTH + VISIT_STRENGTH]);
     const visitorCompany = life.needs[a * NEEDS + NEED_COMPANY];
-    while (currentTick(world) <= arrival + length) walk(world);
+    while (currentTick(world) <= arrival + length) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(visitorCompany - eased);
 
     // Then it walks home along the way it came and is free there.
     untilHome(world, a);
-    expect(cellOf(world, a)).toBe(errands.homeCell[a]);
+    expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
   });
 
   it('turns back from an empty house under the question bubble, and leaves the friendship and the host as they were', () => {
@@ -415,17 +398,17 @@ describe('a visit to a friend', () => {
 
     // It stands at the door, outside, for a moment under the question, and the host's row has not been written.
     const word = wordOf(world, a);
-    expect([errands.phase[a], errands.activity[a], cellOf(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
+    expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
     expect([emoteOf(word), indoorsOf(word), facingOf(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
     expect([life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)]).toEqual(hostRow);
     expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
 
     // Then it turns back, the whole way home, with nothing eased.
-    while (currentTick(world) <= arrival + CALL_TICKS) walk(world);
+    while (currentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     untilHome(world, a);
-    expect(cellOf(world, a)).toBe(errands.homeCell[a]);
+    expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBeGreaterThanOrEqual(VISITOR_COMPANY);
   });
 
@@ -442,15 +425,7 @@ describe('a visit to a friend', () => {
   });
 });
 
-const town: MapV1 = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
-
-// Highcourt as the worker builds it, with its premises, plaza, greens and water edges.
-function highcourt(seed = 42): World {
-  const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
-  const world = createTown(seed, 'phone', town, homes, createShops([...premisesOf(town), ...leisureOf(town)]));
-  world.checks = false;
-  return world;
-}
+const town: MapV1 = loadTown();
 
 // What a week of Highcourt's visits came to: how many set out, were made, were turned back, and the faults found, which are a guest
 // who was no friend of its host, a host who was not indoors at home, a guest not at its host's door, and a blob not in bed at 23:00.
@@ -470,7 +445,7 @@ function noteGuest(world: World, blob: number, week: Week): void {
   week.made++;
   if (strengthOf(life, blob, host) < FRIEND_STRENGTH) week.notFriends++;
   if (errands.phase[host] !== PHASE_ASLEEP || errands.activity[host] !== ACTIVITY_STAY) week.hostOut++;
-  if (cellOf(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
+  if (tileIndexOf(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
 }
 
 // A blob that has just come into a state of a visit: it set out, it stands at an empty house's door, or it is indoors with its host.
@@ -519,7 +494,7 @@ function blobsWithAFriend(world: World): number {
 
 describe("Highcourt's first week", { timeout: 120_000 }, () => {
   it("has visits to friends that end indoors at the friend's door, a few turned back, and nobody out at 23:00", () => {
-    const world = highcourt();
+    const world = buildHighcourt(town);
     const week = watchWeek(world);
     const withFriend = blobsWithAFriend(world);
 
@@ -536,7 +511,7 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
   });
 
   it('replays from a checkpoint taken while a visitor is indoors with its friend', () => {
-    const live = highcourt();
+    const live = buildHighcourt(town);
     const { errands } = live;
     const visiting = (): boolean => {
       for (let blob = 0; blob < live.agents.count[0]; blob++) {

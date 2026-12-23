@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   CELL_DX,
   CELL_DY,
@@ -17,12 +16,12 @@ import {
   sitesOf,
   tileOf,
   type Ground,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, leisureOf, parseMap, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, leisureOf, premisesOf, type MapV1 } from '../src/index.ts';
+import { countRuns } from './street-runs.ts';
+import { loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const SEED = 42;
 
 interface Walked {
@@ -41,12 +40,6 @@ function canStep(ground: Ground, cell: number, k: number): boolean {
   const y = (cell - x) / ground.width;
   if (!isOpen(ground, x + CELL_DX[k], y + CELL_DY[k])) return false;
   return CELL_DX[k] === 0 || CELL_DY[k] === 0 || (isOpen(ground, x + CELL_DX[k], y) && isOpen(ground, x, y + CELL_DY[k]));
-}
-
-function countRuns(runs: Uint8Array): number {
-  let count = 0;
-  while (count < RUN_BYTES / 2 && runs[2 * count + 1] !== 0) count++;
-  return count;
 }
 
 // Walks the runs cell by cell from `from`, forward or backward, as the field's metric counts them: a diagonal costs 2.
@@ -82,7 +75,7 @@ function mean(values: number[]): number {
 
 // A town's world, built as the worker will build it: the premises, then the leisure sites, whose fields hold the legs.
 function highcourt(): { town: MapV1; world: World; homes: number[]; sites: number } {
-  const town = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
+  const town = loadTown();
   const entities = town.entities.filter((entity) => entity.kind === ENTITY_HOME);
   const world = createTown(SEED, 'phone', town, createHomes(entities), createShops([...premisesOf(town), ...leisureOf(town)]));
   world.checks = false;

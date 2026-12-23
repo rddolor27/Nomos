@@ -10,13 +10,11 @@ import {
   WALK_BLOCKED,
   WALK_DOOR,
   leisureOf,
-  parseMap,
   premisesOf,
   type MapEntity,
-  type MapV1,
-} from '../src/index.ts';
+  type MapV1 } from '../src/index.ts';
+import { loadTown, townFile } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 
 const BUILT_KIND: Readonly<Record<number, string>> = {
   [ENTITY_HOME]: 'home',
@@ -24,10 +22,6 @@ const BUILT_KIND: Readonly<Record<number, string>> = {
   [ENTITY_SHOP]: 'shop',
   [ENTITY_CIVIC]: 'civic',
 };
-
-function loadTown(): MapV1 {
-  return parseMap(new Uint8Array(readFileSync(townFile)).buffer);
-}
 
 function homesOf(town: MapV1): Homes {
   return createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   ACTIVITY_DOORSTEP,
   ACTIVITY_GREEN,
@@ -36,14 +35,14 @@ import {
   stateHash,
   startOuting,
   step,
-  tileOf,
   type Ground,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, leisureOf, parseMap, premisesOf, type LeisureSite, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, leisureOf, premisesOf, type LeisureSite, type MapV1 } from '../src/index.ts';
+import { runTo } from './run.ts';
+import { tileIndexOf } from './tiles.ts';
+import { loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const SEED = 42;
 const TICKS_PER_DAY = 1_440;
 const TWO_PM = 840;
@@ -53,7 +52,7 @@ const EVENING_PEAK = 1_244;
 const TEN_PM = 1_320;
 const FREE_TIME = [ACTIVITY_STAY, ACTIVITY_DOORSTEP, ACTIVITY_PLAZA, ACTIVITY_GREEN];
 
-const town: MapV1 = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
+const town: MapV1 = loadTown();
 const sites = leisureOf(town);
 const [plaza, ...greens] = sites;
 
@@ -66,16 +65,8 @@ function highcourt(seed = SEED): World {
   return world;
 }
 
-function runTo(world: World, tick: number): void {
-  while (currentTick(world) < tick) step(world);
-}
-
 function blobsOf(world: World): number[] {
   return Array.from({ length: world.agents.count[0] }, (_, blob) => blob);
-}
-
-function cellOf(world: World, blob: number): number {
-  return tileOf(world.agents.y[blob]) * world.ground.width + tileOf(world.agents.x[blob]);
 }
 
 function groupBy(blobs: number[], keyOf: (blob: number) => number): Map<number, number[]> {
@@ -111,7 +102,7 @@ function frontOf(world: World, blob: number): number[] {
 // Whether the blob stands at its home's door, or on its doorstep: on a tile of its front, or a chat's step from one.
 function nearHome(world: World, blob: number): boolean {
   const door = world.errands.homeCell[blob];
-  const cell = cellOf(world, blob);
+  const cell = tileIndexOf(world, blob);
   const dx = Math.abs((cell % town.width) - (door % town.width));
   const dy = Math.abs(Math.floor(cell / town.width) - Math.floor(door / town.width));
   return dx <= 1 + STRAY_TILES && dy <= 1 + STRAY_TILES;
@@ -134,8 +125,8 @@ function standers(world: World, until: number): { atPlaza: Map<number, number>; 
     step(world);
     for (const blob of blobsOf(world)) {
       if (world.errands.phase[blob] !== PHASE_STAYING) continue;
-      if (world.errands.activity[blob] === ACTIVITY_PLAZA) found.atPlaza.set(blob, cellOf(world, blob));
-      if (world.errands.activity[blob] === ACTIVITY_GREEN) found.atGreen.set(blob, cellOf(world, blob));
+      if (world.errands.activity[blob] === ACTIVITY_PLAZA) found.atPlaza.set(blob, tileIndexOf(world, blob));
+      if (world.errands.activity[blob] === ACTIVITY_GREEN) found.atGreen.set(blob, tileIndexOf(world, blob));
     }
   }
   return found;
@@ -159,7 +150,7 @@ function siteTiles(world: World, until: number): Set<number> {
     step(world);
     for (const blob of blobsOf(world)) {
       const { phase, activity } = world.errands;
-      if (phase[blob] === PHASE_STAYING && (activity[blob] === ACTIVITY_PLAZA || activity[blob] === ACTIVITY_GREEN)) tiles.add(cellOf(world, blob));
+      if (phase[blob] === PHASE_STAYING && (activity[blob] === ACTIVITY_PLAZA || activity[blob] === ACTIVITY_GREEN)) tiles.add(tileIndexOf(world, blob));
     }
   }
   return tiles;
@@ -270,7 +261,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
         expect(frontOf(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${currentTick(world)}`).toBe(true);
       }
       before = new Set(sitting);
-      if (currentTick(world) === EVENING_PEAK) evening = sharingOf(groupBy(sitting, (blob) => cellOf(world, blob)));
+      if (currentTick(world) === EVENING_PEAK) evening = sharingOf(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
     }
 
     console.info(
@@ -296,7 +287,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     runTo(world, TEN_PM + 1);
     const { phase, activity } = world.errands;
     expect(blobsOf(world).filter((blob) => phase[blob] !== PHASE_ASLEEP || activity[blob] !== ACTIVITY_SLEEP)).toEqual([]);
-    expect(blobsOf(world).filter((blob) => cellOf(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
+    expect(blobsOf(world).filter((blob) => tileIndexOf(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
   });
 
   it('replays to the same hash from a checkpoint taken at 13:30, with blobs out on their outings', () => {

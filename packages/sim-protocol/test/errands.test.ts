@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   ACTIVITY_DOORSTEP,
   ACTIVITY_EAT,
@@ -33,12 +32,12 @@ import {
   step,
   tileOf,
   type Ground,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, WALK_BLOCKED, leisureOf, parseMap, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, WALK_BLOCKED, leisureOf, premisesOf, type MapV1 } from '../src/index.ts';
+import { runTo } from './run.ts';
+import { loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const SEED = 42;
 // The streets open at 06:00, and every trip is home by 22:00.
 const MORNING = 360;
@@ -47,7 +46,7 @@ const NIGHT = 1_320;
 const BUY_TICKS = 10;
 const EAT_TICKS = 24;
 
-const town: MapV1 = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
+const town: MapV1 = loadTown();
 const premises = premisesOf(town);
 
 // Built as the worker builds it, with the plaza, greens and water edges after the premises, where blobs spend their free time.
@@ -57,10 +56,6 @@ function highcourt(ground: Ground = town): World {
   // The streets never touch money, and the ledger's check would cost more than the rest of the tick.
   world.checks = false;
   return world;
-}
-
-function runTo(world: World, tick: number): void {
-  while (currentTick(world) < tick) step(world);
 }
 
 // The first blob that has planned a trip and not yet set out, on the activity, and for a fetch whose good is food or is not.

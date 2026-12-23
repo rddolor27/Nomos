@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import {
   LEDGER_FIELDS,
   LEDGER_FIRM_CASH,
@@ -13,19 +12,14 @@ import {
   seatHouseholds,
   townRecord,
   type Homes,
-  type World,
-} from '@nomos/sim-core';
+  type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, parseMap, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME } from '../src/index.ts';
+import { loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const SEED = 42;
 const KEY = 7;
 const UNSEATED = -1;
-
-function loadTown(): MapV1 {
-  return parseMap(new Uint8Array(readFileSync(townFile)).buffer);
-}
 
 // The caller's filter, from the map's entities to its homes, is the lookup the 10 ms spawn row leaves out.
 function highcourtHomes(): Homes {

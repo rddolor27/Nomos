@@ -1,14 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, pathRuns, stateHash } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, WALK_BLOCKED, parseMap, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, WALK_BLOCKED, premisesOf, type MapV1 } from '../src/index.ts';
+import { countRuns } from './street-runs.ts';
+import { loadTown } from './town.ts';
 
-const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const SEED = 42;
-
-function loadTown(): MapV1 {
-  return parseMap(new Uint8Array(readFileSync(townFile)).buffer);
-}
 
 function homeDoors(town: MapV1): Int32Array {
   const homes = town.entities.filter((entity) => entity.kind === ENTITY_HOME);
@@ -52,12 +48,6 @@ function canStep(town: MapV1, cell: number, k: number): boolean {
   const y = (cell - x) / town.width;
   if (!isOpen(town, x + CELL_DX[k], y + CELL_DY[k])) return false;
   return CELL_DX[k] === 0 || CELL_DY[k] === 0 || (isOpen(town, x + CELL_DX[k], y) && isOpen(town, x, y + CELL_DY[k]));
-}
-
-function countRuns(runs: Uint8Array): number {
-  let count = 0;
-  while (count < RUN_BYTES / 2 && runs[2 * count + 1] !== 0) count++;
-  return count;
 }
 
 // Walks the runs cell by cell from `from`, forward or backward. A diagonal costs 2, as in the field.

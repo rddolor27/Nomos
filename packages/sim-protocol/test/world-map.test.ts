@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LANDMARK_SLOTS, NO_LANDMARK, worldMapBuffers, type WorldMap } from '../src/world-map/world-map.ts';
+import { listViews } from './views.ts';
 
 function tinyMap(): WorldMap {
   const cells = 6;
@@ -41,18 +42,12 @@ function tinyMap(): WorldMap {
   };
 }
 
-function views(value: unknown): ArrayBufferView[] {
-  if (ArrayBuffer.isView(value)) return [value];
-  if (typeof value !== 'object' || value === null) return [];
-  return Object.values(value).flatMap(views);
-}
-
 describe('the world map', () => {
   it('lists every column buffer once, so one transfer moves them all', () => {
     const map = tinyMap();
     const buffers = worldMapBuffers(map);
     expect(new Set(buffers).size).toBe(buffers.length);
-    expect(new Set(buffers)).toEqual(new Set(views(map).map((view) => view.buffer)));
+    expect(new Set(buffers)).toEqual(new Set(listViews(map).map((view) => view.buffer)));
     const moved = structuredClone(map, { transfer: buffers });
     expect(moved.settlements.population[0]).toBe(150_000);
     expect(map.elevation.byteLength).toBe(0);
