@@ -7,23 +7,21 @@ import { MAX_PREMISES, buildFields, requireFields } from './fields.ts';
 import type { Shops } from './shops.ts';
 import { sleepUntil } from './timetable.ts';
 
-// The sites' doors, premises and leisure sites in turn, as the cells (y * width + x) that buildFields takes.
+// Cells as y * width + x, premises then leisure sites.
 export function createDoorCells(shops: Shops, width: number): Int32Array {
   const cells = new Int32Array(shops.count);
   for (let p = 0; p < shops.count; p++) cells[p] = shops.doorY[p] * width + shops.doorX[p];
   return cells;
 }
 
-// Throws what createStreets would for the sites, before it writes anything: the store keeps a keeper and a stall flag for at most
-// MAX_PREMISES premises.
+// The store has keeper and stall slots for at most MAX_PREMISES premises.
 function requireSites(shops: Shops): void {
   if (shops.premises > MAX_PREMISES) {
     throw new RangeError(`${shops.premises} premises are past the ${MAX_PREMISES} a layout reserves`);
   }
 }
 
-// Whether the flow fields of `shops` on `ground` fit the layout, which switchTown and requestTown ask before they fold the live
-// town. A town with no premises makes no streets and always fits.
+// Asked before the live town is folded. A town with no premises makes no streets and always fits.
 export function streetsFit(world: World, ground: Ground, shops: Shops): boolean {
   if (shops.premises === 0) return true;
   try {
@@ -42,7 +40,6 @@ function countSellers(shops: Shops, good: number): number {
   return sellers;
 }
 
-// The n-th of the shops that sell a good, in the order of the shops.
 function nthSeller(shops: Shops, good: number, n: number): number {
   let left = n;
   for (let p = 0; p < shops.count; p++) {
@@ -53,8 +50,7 @@ function nthSeller(shops: Shops, good: number, n: number): number {
   return -1;
 }
 
-// Row r of a good trades from the (r mod n)-th of the n shops that sell it, r counted from the good's first row, so a shop has
-// as many rows as any other, give or take one (Ruling 1). A good no shop sells has no premises, and its rows no trips.
+// A good's rows go round the shops that sell it (Ruling 1); a good no shop sells has no premises.
 function assignFirmShops(world: World, shops: Shops): void {
   const { firms, goods, errands } = world;
   for (let f = 0; f < firms.count[0]; f++) {
@@ -64,7 +60,7 @@ function assignFirmShops(world: World, shops: Shops): void {
   }
 }
 
-// Each blob's home door tile and the others of its household, household by household as spawnPeople seated them.
+// Households are seated in the order spawnPeople used.
 function fillHomes(world: World, homes: Homes): void {
   const { households, errands, life, ground } = world;
   let blob = 0;
@@ -78,10 +74,7 @@ function fillHomes(world: World, homes: Homes): void {
   }
 }
 
-// Gives the live town its streets: the flow field to each site, the sites and the firm rows the premises trade, each blob's home
-// tile, the ground its leisure sites cover, and a night for every blob to wake from, in a keyed minute of the planning window of
-// today. The world must be a freshly spawned town, whose errand and life stores are empty but for the traits spawn drew. A ground
-// or layout the fields do not fit throws before anything is written.
+// The world must be a freshly spawned town. A ground or layout the fields don't fit throws before anything is written.
 export function createStreets(world: World, shops: Shops, homes: Homes): void {
   const { ground, errands, fields, globals } = world;
   requireSites(shops);
@@ -100,7 +93,6 @@ export function createStreets(world: World, shops: Shops, homes: Homes): void {
   for (let i = 0; i < world.agents.count[0]; i++) sleepUntil(world, i, day);
 }
 
-// Empties the errand and life stores and marks the town as one that wanders, when the live town is folded away.
 export function closeStreets(world: World): void {
   world.errands.bytes.fill(0);
   world.life.bytes.fill(0);

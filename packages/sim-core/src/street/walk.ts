@@ -4,8 +4,7 @@ import { resumeRun, snapToTile, startRun } from './motion.ts';
 import { MAX_RUNS, RUN_BYTES } from './runs.ts';
 import { arrive, wake } from './timetable.ts';
 
-// A run is done. The blob steps to the centre of its cell, which a diagonal run overshoots by up to a sub-pixel step, and takes
-// the next run of its way, or stops at the end of it.
+// A diagonal run overshoots the cell's centre by up to a sub-pixel step, so snap back.
 function endRun(world: World, i: number, tick: number): void {
   const errands = world.errands;
   snapToTile(world, i);
@@ -15,13 +14,9 @@ function endRun(world: World, i: number, tick: number): void {
   else arrive(world, i, tick);
 }
 
-// Movement for a town with streets, in move's place: every blob is indoors, at a post or on a run (M2.7). A blob that is not
-// walking waits for its end tick, and one that walks takes its heading's step, with no wall to check, since pathRuns' ways lie
-// over open cells. Only the blob's own row and the town's errand rows change here, never money, stock or an economy row. A blob
-// that comes free is listed, in blob order, for the life system to choose for this same tick (M3.2 Ruling 2).
-//
-// A walker that a chat stopped (street/chat.ts) has no step, and its run's end tick is already moved on by the chat, so the pause
-// needs no check but the one tick the chat ends: the walker sets off again with the heading it had, and arrives the chat's length late.
+// Movement for a town with streets, in move's place (M2.7). No wall check, since ways lie over open cells. Never touches
+// money, stock or economy rows. Blobs that come free are listed in blob order for the life system (M3.2 Ruling 2). A walker
+// a chat stopped (street/chat.ts) sets off again on the chat's last tick.
 export function walkStreets(world: World): void {
   const tick = world.globals[TICK];
   const { agents, errands, life } = world;

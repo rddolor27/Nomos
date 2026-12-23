@@ -11,11 +11,9 @@ export function stateHash(world: World): number {
   return stateHashExcept(world, NO_SKIP);
 }
 
-// Skips each canonical region that starts where a given view does; the relabel test skips the culture regions (R8).
-// The goods store comes next and counts only while globals[GOODS] is 1, so a world without goods hashes as it did before
-// the store existed (M2.4). Then the errand store, only while globals[STREETS] is 1, so a town that wanders hashes as it did
-// before the streets (M2.7), and the life store after it on the same condition (M3.2). A town's ledger table is last (M2.2c).
-// The one view this makes is fine here: the hash runs between ticks, never inside step.
+// A region starting where a skipped view does is left out (R8). The goods, errand and life stores count only while their
+// globals flag is 1, so worlds without them hash as before (M2.4, M2.7, M3.2). Making a view is fine: the hash never runs
+// inside step.
 export function stateHashExcept(world: World, skip: readonly ArrayBufferView[]): number {
   const words = new Uint32Array(world.arena.memory.buffer);
   const regions = world.arena.canonical;
@@ -33,7 +31,6 @@ export function stateHashExcept(world: World, skip: readonly ArrayBufferView[]):
   return h;
 }
 
-// The errand store and the life store after it, only while the town has streets.
 function mixStreets(world: World, words: Uint32Array, from: number, skip: readonly ArrayBufferView[]): number {
   if (world.globals[STREETS] !== 1) return from;
   const { errands, life } = world;
@@ -43,9 +40,7 @@ function mixStreets(world: World, words: Uint32Array, from: number, skip: readon
   return h;
 }
 
-// Each visited row, in row order after its index, then the live town, once a row is held. A row with no people is
-// unvisited and adds nothing, so a town that has never switched hashes as it did before the table, and the live town is
-// covered from the first switch on: only then does it say which row the next fold writes.
+// Only visited rows, and the live town once a row is held, so a town that never switched hashes as before the table.
 function mixTowns(world: World, words: Uint32Array, from: number): number {
   const rows = world.townRecords;
   let h = from;

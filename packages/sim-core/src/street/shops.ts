@@ -1,37 +1,33 @@
-// What a site is. A blob goes to a premises to buy and to a leisure site for its own sake (M3.2), and every site has a flow field
-// of its own, so a way to any of them is one pathRuns. 0 marks an empty slot in the errand store.
+// Every site has a flow field; 0 marks an empty slot in the errand store.
 export const NO_SITE = 0;
 export const SITE_SHOP = 1;
 export const SITE_PLAZA = 2;
 export const SITE_GREEN = 3;
 export const SITE_WATER = 4;
 
-// A site of a town's map as sim-core sees it, so that sim-core never imports sim-protocol (M2.7): the worker hands over what
-// premisesOf and leisureOf find, the premises first. Doors are in tiles, and a leisure site's is the tile its field floods from.
+// A site as sim-core sees it, so sim-core never imports sim-protocol (M2.7). Premises come first; doors are in tiles.
 export interface ShopSite {
   readonly doorX: number;
   readonly doorY: number;
-  // Bit g is set when the premises sells good g, from BREAD (1) to FUEL (7). A leisure site sells nothing.
+  // Bit g set when it sells good g, BREAD (1) to FUEL (7).
   readonly goods: number;
-  // A market stall, whose keeper stands at its counter instead of going indoors.
+  // A stall's keeper stands at the counter instead of going indoors.
   readonly stall: boolean;
   // SITE_SHOP when left out.
   readonly kind?: number;
-  // The ground a leisure site covers, in tiles, for the spots blobs stand on. A site that leaves them out covers its door's tile.
+  // Leisure ground in tiles; the door's tile when left out.
   readonly x?: number;
   readonly y?: number;
   readonly w?: number;
   readonly h?: number;
-  // The ground the site's image hides, in tiles: a blob that stands there shows only its head, as in the row north of a market
-  // stall, under its awning (sim-protocol's premisesOf). No spot lies in it. A site that leaves them out hides nothing.
+  // Tiles the site's image hides, such as under a stall's awning; no spot lies there.
   readonly hiddenX?: number;
   readonly hiddenY?: number;
   readonly hiddenW?: number;
   readonly hiddenH?: number;
 }
 
-// Like the ground and the homes, the shops are an input: they stay out of the arena and the hash, and a town that makes streets
-// copies what it needs into the arena (street/open.ts). The first `premises` of the `count` sites are premises.
+// An input, outside the arena and the hash. The first `premises` sites are premises.
 export interface Shops {
   readonly count: number;
   readonly premises: number;
@@ -40,20 +36,18 @@ export interface Shops {
   readonly goods: Uint8Array;
   readonly stall: Uint8Array;
   readonly kind: Uint8Array;
-  // The ground each site covers: its corner and size in tiles, one tile at the door for a site that gave none.
   readonly areaX: Int32Array;
   readonly areaY: Int32Array;
   readonly areaW: Int32Array;
   readonly areaH: Int32Array;
-  // The ground each site's image hides, as a corner and size in tiles, with a width of 0 for none.
+  // Width 0 for none.
   readonly hiddenX: Int32Array;
   readonly hiddenY: Int32Array;
   readonly hiddenW: Int32Array;
   readonly hiddenH: Int32Array;
 }
 
-// The premises of `sites`, which must come first: a premises keeps its index whatever leisure sites follow, and a firm row's
-// premises is that index.
+// Premises must come first, so a firm row's premises index survives any leisure sites.
 function premisesIn(sites: readonly ShopSite[]): number {
   let premises = 0;
   for (let p = 0; p < sites.length; p++) {
@@ -104,5 +98,5 @@ function setHidden(shops: Shops, p: number, site: ShopSite): void {
   shops.hiddenH[p] = Math.max(0, site.hiddenH ?? 0);
 }
 
-// A town with no premises, such as a hamlet or a stand-in: it keeps wandering.
+// Such as a hamlet or a stand-in, which keeps wandering.
 export const NO_SHOPS: Shops = createShops([]);

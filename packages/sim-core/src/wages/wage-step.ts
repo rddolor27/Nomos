@@ -7,13 +7,12 @@ import type { World } from '../world/world.ts';
 const STEP = 0;
 const MIN_WAGE_CENTS = 1;
 
-// R1: a step is uniform over 0 to delta ppm of the wage, floored by mulPpm like every rate.
+// R1: uniform over 0 to delta ppm of the wage, floored by mulPpm.
 function stepPpm(seed: number, month: number, firm: number, maxPpm: number): number {
   return drawBelow3(seed, WAGE_DRAW, month, firm, STEP, maxPpm + 1);
 }
 
-// Reads last month's vacancy, so it runs before decideFirms clears it. A vacancy still open raises the wage; wageCutMonths
-// months without one cut it, and the count starts again after either.
+// Reads last month's vacancy, so it runs before decideFirms clears it.
 export function stepWages(world: World, params: EconomyParams, month: number): void {
   const seed = world.seed;
   const firms = world.firms;

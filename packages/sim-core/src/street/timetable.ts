@@ -31,19 +31,10 @@ import {
 import { clearRuns, halt, pathTicks, placeAtCentre, placeAtSpot, runCount, snapToTile, startRun } from './motion.ts';
 import { pathRuns, RUN_BYTES } from './runs.ts';
 
-// The day of a town with streets, in minutes, which are ticks into the day. A blob plans its day in its sleep, sets out for
-// work from 06:00 and leaves it from 15:00, and walks to the shop of whatever it bought this morning (M2.7 Ruling 3). The walks
-// are longer than the plan guessed: a way averages 259 ticks at Highcourt and runs to 632, so the day makes room for what fits.
-//   - Work: a worker whose way is no more than COMMUTE_MAX_TICKS goes on a workday, and any other stays home.
-//   - One shopping trip a workday, a second on a rest day: food, then goods. The blob who commuted shops after work if the trip
-//     is home by 22:00, which a long way rarely is, and one who did not leaves at a keyed minute of the morning, or in the
-//     time its way leaves before night.
-//   - Every trip is home by 22:00, since it starts only if it fits, so the streets are empty from then to 06:00.
-// Every time is a keyed draw on STREET_DRAW, so no rule reads a look, culture or wallet.
-//
-// What the trips leave of the day is the blob's own (M3.2 Ruling 5): when its trips are done, and when it wakes with none, it is
-// free, and the life system chooses how it spends the time until half past nine (life/choose.ts). A blob with no time left goes to
-// bed, as before.
+// Minutes are ticks into the day (M2.7 Ruling 3). Work from 06:00 to 15:00, then shopping for what was bought. Measured at
+// Highcourt, a way averages 259 ticks and runs to 632. A trip starts only if it is home by 22:00, so streets are empty until
+// 06:00. A blob with time left after its trips is free until 21:30 (M3.2 Ruling 5, life/choose.ts). Every time is a keyed
+// draw on STREET_DRAW, so no rule reads a look, culture or wallet.
 export const OPENING_MINUTE = 360;
 export const NIGHT_MINUTE = 1_320;
 const WAKE_MINUTE = 240;
@@ -57,7 +48,7 @@ const COMMUTE_MAX_TICKS = 300;
 export const BUY_TICKS = 10;
 export const EAT_TICKS = 24;
 
-// The purposes of the draws on STREET_DRAW, keyed (blob, day, purpose). A spot at a shop adds the trip's purpose.
+// STREET_DRAW purposes, keyed (blob, day, purpose); a spot at a shop adds the trip's purpose.
 const DRAW_WAKE = 0;
 const DRAW_WORK_OUT = 1;
 const DRAW_WORK_IN = 2;
@@ -66,8 +57,7 @@ const DRAW_GOODS_OUT = 4;
 const DRAW_SHOP_SPOT = 5;
 const DRAW_HOME_SPOT = 8;
 
-// By trip purpose: the ticks a trip spends at its shop and at home, the minutes after 06:00 its start is spread over, and the
-// draw that spreads them.
+// By trip purpose.
 const STAY_TICKS = Int32Array.of(0, BUY_TICKS + EAT_TICKS, BUY_TICKS);
 const START_SPREAD = Int32Array.of(WORK_OUT_SPREAD, FOOD_SPREAD, GOODS_SPREAD);
 const START_DRAW = Uint8Array.of(DRAW_WORK_OUT, DRAW_FOOD_OUT, DRAW_GOODS_OUT);
@@ -77,15 +67,13 @@ function minuteDrawn(world: World, i: number, day: number, purpose: number, spre
   return drawBelow3(world.seed, STREET_DRAW, i, day, purpose, spread);
 }
 
-// placeAtSpot reads only the low 24 bits of a draw, 12 for each axis, so the draw is reduced to them here: a whole draw of 2^31
-// or more is a heap number in a tick (random/draw.ts). Reducing by 2^24 keeps those same low bits, so no hash moves.
+// placeAtSpot reads only the low 24 bits, so reducing here keeps them and avoids a heap number in a tick (random/draw.ts).
 const SPOT_VALUES = 1 << 24;
 
 function spotDrawn(world: World, i: number, day: number, purpose: number): number {
   return drawBelow3(world.seed, STREET_DRAW, i, day, purpose, SPOT_VALUES);
 }
 
-// Asleep until a keyed minute of the planning window of `day`, with no trip in the row.
 export function sleepUntil(world: World, i: number, day: number): void {
   const errands = world.errands;
   settleNeeds(world.life, errands, i, world.globals[TICK]);
@@ -96,8 +84,7 @@ export function sleepUntil(world: World, i: number, day: number): void {
   clearRuns(errands.runs, i);
 }
 
-// Writes the way from the blob's home door to the premises into its row, and returns the ticks it takes one way, or -1 when
-// there is none to walk: the home is cut off, the way needs over MAX_RUNS runs, or the premises is at the door.
+// Ticks one way, or -1 if the home is cut off, the way needs over MAX_RUNS runs, or the premises is at the door.
 function pathTo(world: World, i: number, shop: number): number {
   const { ground, errands, fields, agents } = world;
   const from = tileOf(agents.y[i]) * ground.width + tileOf(agents.x[i]);
@@ -115,7 +102,6 @@ function setOffAt(world: World, i: number, activity: number, shop: number, tick:
   errands.endTick[i] = tick;
 }
 
-// A worker leaves for its employer's premises from 06:00 on a workday, when the way is short enough to arrive in the morning.
 function planWork(world: World, i: number, day: number): boolean {
   const errands = world.errands;
   const firm = world.agents.employer[i];
@@ -133,10 +119,8 @@ function planWork(world: World, i: number, day: number): boolean {
   return true;
 }
 
-// The tick a shopping trip sets out, or NO_START when it cannot be home by night. A keyed tick from the first moment it may
-// leave, 06:00 or the tick after `tick`, over the trip's spread, or over what is left of the day when its length leaves less room
-// than that. A draw clamped to the last moment would pile every long way's trip onto the same tick of the night. The blob can
-// leave no sooner than the next tick, since walkStreets has passed it in this one: a start at `tick` would run a tick late, to 22:01.
+// A keyed start over the trip's spread, or over what is left when less: clamping to the last moment would pile long trips on
+// one tick. Never `tick` itself, since walkStreets has passed this blob, so the start would run a tick late.
 export function startOf(world: World, i: number, tick: number, purpose: number, ticks: number): number {
   const day = dayOf(tick);
   const earliest = Math.max(tick + 1, day * TICKS_PER_DAY + OPENING_MINUTE);
@@ -145,7 +129,6 @@ export function startOf(world: World, i: number, tick: number, purpose: number, 
   return earliest + minuteDrawn(world, i, day, START_DRAW[purpose], Math.min(START_SPREAD[purpose], latest - earliest + 1));
 }
 
-// A trip to the shop of the first firm the blob bought food (or goods) from today, if it bought any, has a way and fits the day.
 function planShopping(world: World, i: number, tick: number, purpose: number): boolean {
   const errands = world.errands;
   const bought = purpose === PURPOSE_FOOD ? errands.dayFood[i] : errands.dayGoods[i];
@@ -162,8 +145,7 @@ function planShopping(world: World, i: number, tick: number, purpose: number): b
   return true;
 }
 
-// The day's first plan, when a blob wakes in the small hours: work if it has a way to it, else the one shopping trip of a
-// workday, else nothing, and the day is its own. It is the one wake a blob has a day, so it is where its friends fade (Ruling 4).
+// The one wake a blob has a day, so it is where its friends fade (Ruling 4).
 function planDay(world: World, i: number, tick: number): void {
   const day = dayOf(tick);
   fadeFriends(world.life, i);
@@ -171,12 +153,11 @@ function planDay(world: World, i: number, tick: number): void {
   parkFree(world, i, tick);
 }
 
-// Home from work: the day's one shopping trip, if it fits, else free time.
 function afterWork(world: World, i: number, tick: number): void {
   if (!planShopping(world, i, tick, PURPOSE_FOOD)) parkFree(world, i, tick);
 }
 
-// Home and fed: a rest day has a second trip for goods, and then free time.
+// A rest day has a second trip, for goods.
 function afterFood(world: World, i: number, tick: number): void {
   if (!isRestDay(dayOf(tick)) || !planShopping(world, i, tick, PURPOSE_GOODS)) parkFree(world, i, tick);
 }
@@ -187,14 +168,13 @@ function depart(world: World, i: number, tick: number): void {
   world.errands.phase[i] = PHASE_GOING;
 }
 
-// Whether no one stands behind the stall's counter: the name the stall holds is stale once its keeper has left.
+// A stall keeps a keeper's name after it leaves.
 function counterFree(errands: Errands, shop: number): boolean {
   const keeper = errands.keeper[shop] - 1;
   return keeper < 0 || errands.phase[keeper] !== PHASE_KEEPING || errands.shop[keeper] !== shop;
 }
 
-// Arrived at work: the first of a stall's workers to arrive stands behind its counter until the day's work is done, in the
-// open (Ruling 7), and every other worker goes indoors.
+// Only a stall's first arrival stands behind the counter (Ruling 7); others go indoors.
 function startWork(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
@@ -208,7 +188,6 @@ function startWork(world: World, i: number, tick: number): void {
   placeAtCentre(world, i, errands.siteX[shop], errands.siteY[shop] - 1);
 }
 
-// Arrived at the shop's door: the blob buys there at a keyed point of the door's tile, for BUY_TICKS.
 function startBuying(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
@@ -219,7 +198,6 @@ function startBuying(world: World, i: number, tick: number): void {
   errands.endTick[i] = tick + BUY_TICKS;
 }
 
-// Sets off home along the row's runs, last first, from the premises' door.
 function startHome(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
@@ -228,7 +206,6 @@ function startHome(world: World, i: number, tick: number): void {
   errands.phase[i] = PHASE_COMING;
 }
 
-// Home with food: it is eaten on the doorstep, at a keyed point of the home door's tile, for EAT_TICKS.
 function startEating(world: World, i: number, tick: number): void {
   const { agents, errands } = world;
   mealEaten(world.life, errands, i, tick);
@@ -239,8 +216,6 @@ function startEating(world: World, i: number, tick: number): void {
   errands.endTick[i] = tick + EAT_TICKS;
 }
 
-// Home from work, which shops once; or from a shop, with food to eat at the door, or with goods, which end the day's trips; or
-// from an outing, which has none. A blob with no trip left is free.
 function arriveHome(world: World, i: number, tick: number): void {
   const errands = world.errands;
   halt(world, i, FACING_DOWN);
@@ -249,7 +224,6 @@ function arriveHome(world: World, i: number, tick: number): void {
   else parkFree(world, i, tick);
 }
 
-// The last run is done: the blob is at the door it walked to, in the site it walked to, at a friend's door, or at home.
 export function arrive(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const activity = errands.activity[i];
@@ -260,8 +234,7 @@ export function arrive(world: World, i: number, tick: number): void {
   else startStaying(world, i, tick);
 }
 
-// A blob whose phase has run out, at `tick`. Asleep at night means planning the day, and asleep by day means a stay indoors is
-// over and the blob is free again. A visitor, indoors with its friend or at the door of an empty house, starts home.
+// A visitor's phase running out sends it home.
 export function wake(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const phase = errands.phase[i];

@@ -14,9 +14,8 @@ export interface SystemTimer {
   lap(system: number): void;
 }
 
-// A system's index here is the number step passes to SystemTimer.lap. `life` chooses for the blobs `move` found free (M3.2), so
-// it runs after the economy, and `chat` pairs the blobs who are out after that. A world without streets laps both too, having
-// nobody for them.
+// A system's index is what step passes to SystemTimer.lap. `life` chooses for the blobs `move` freed (M3.2), so it runs after
+// the economy; a world without streets laps both anyway.
 export const SYSTEM_NAMES: readonly string[] = ['day', 'move', 'economy', 'life', 'chat'];
 const DAY_SYSTEM = 0;
 const MOVE_SYSTEM = 1;
@@ -39,7 +38,6 @@ export function step(world: World, timer?: SystemTimer): void {
   if (code !== OK) failInvariant(code);
 }
 
-// The blobs that came free choose, then the blobs out of doors pair up for chats. Only a town with streets has either.
 function runLifeSystems(world: World, timer?: SystemTimer): void {
   const streets = world.globals[STREETS] === 1;
   if (streets) decideLives(world);
@@ -48,7 +46,6 @@ function runLifeSystems(world: World, timer?: SystemTimer): void {
   timer?.lap(CHAT_SYSTEM);
 }
 
-// The boundary when a day starts, then slice k on the day's tick k while the window is open.
 function runDayWork(world: World): void {
   const globals = world.globals;
   const k = globals[TICK] % TICKS_PER_DAY;
@@ -56,8 +53,8 @@ function runDayWork(world: World): void {
   if (k < daySliceCount(globals[DAY_AGENTS], globals[DAY_HOUSEHOLDS], SPOILAGE_RULE, world.tier)) runDaySlice(world, k);
 }
 
-// A town's economy runs system k on the day's tick k, from the boundary on, one system a tick (M2.2b Ruling 2). The day's
-// layoffs are the boundary's sum, which system 0 on the day's first tick spends and no later system reads.
+// A town's economy runs system k on the day's tick k (M2.2b Ruling 2). The day's layoffs are the boundary's sum, which
+// system 0 on the first tick spends and no later system reads.
 function runEconomyTick(world: World): void {
   const globals = world.globals;
   if (globals[TOWN] === 0) return;

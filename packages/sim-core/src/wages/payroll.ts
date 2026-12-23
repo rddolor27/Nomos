@@ -2,13 +2,13 @@ import { STAT_WAGE_BILL } from '../economy/stats.ts';
 import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
 import type { World } from '../world/world.ts';
 
-// A15: a firm that cannot cover its payroll pays every worker an equal share of its cash and keeps the remainder. Exact: whole
-// cash below 2^53 over a whole worker count never rounds up to the next whole number.
+// A15: a firm short of its payroll pays equal shares and keeps the remainder. Exact: whole cash under 2^53 over a whole
+// worker count never rounds up to the next whole number.
 function payPerWorkerCents(wageCents: number, workers: number, cashCents: number): number {
   return cashCents >= wageCents * workers ? wageCents : Math.floor(cashCents / workers);
 }
 
-// Plans every firm's pay from its cash before any wallet is paid, so the order of households cannot change a firm's offer.
+// Every firm's pay is planned before any wallet is paid, so household order cannot change an offer.
 export function payWages(world: World): void {
   const firms = world.firms;
   const cash = world.cash;

@@ -1,25 +1,18 @@
 import { MAX_FIELD_CELLS, cellStepOf } from './fields.ts';
 import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, pathRuns } from './runs.ts';
 
-// A leg is the way from any cell to any other, written as the runs pathRuns writes (M3.2 Ruling 5). Only the sites have flow fields,
-// so a leg runs through a hub, one of the sites: forward on its field from the first cell, then backward along the second cell's own
-// way to it. A leg to a site, or from one, is the degenerate leg that takes the site itself as the hub.
-//
-// The walk does not go all the way to the hub and back out: the two ways follow the same field, so they meet at the first cell of
-// the first that the second also passes, and the leg switches there. A cell on both ways is as far from the hub for each, so the first
-// one along the first way is the one with the fewest steps in all.
+// The way between any two cells (M3.2 Ruling 5). Only sites have flow fields, so a leg goes forward on a hub site's field
+// and backward along the destination's own way to it, switching at the first shared cell, which has the fewest total steps.
 export const NO_HUB = -1;
 const HEADING_SHIFT = 5;
 const HALF_TURN = 128;
 const HEADING_MASK = 255;
 const MAX_RUN_LENGTH = 255;
-// A meeting is the steps along the first way and the steps along the second in one number: neither passes the 8,160 steps of 32
-// runs of 255 cells.
+// Packs two step counts, neither over 8,160 (32 runs of 255 cells).
 const STEPS_SHIFT = 16;
 const STEPS_MASK = 0xffff;
 
-// One leg at a time, and every byte written before it is read, so these hold no state between legs. The stamps are 0 outside a
-// leg: the second way's cells take their step number + 1 while the first is searched, and are cleared again.
+// Scratch for one leg. The stamps are 0 outside a leg.
 const wayFrom = new Uint8Array(RUN_BYTES);
 const wayTo = new Uint8Array(RUN_BYTES);
 const stamp = new Uint16Array(MAX_FIELD_CELLS);
@@ -28,8 +21,7 @@ function reverseHeading(heading: number): number {
   return (heading + HALF_TURN) & HEADING_MASK;
 }
 
-// The site with the least Manhattan sum from `from` to it and on to `to`, the lowest at a tie, among those not in the bit set
-// `excluded`. A site that is an end of the leg wins a tie, since the leg then needs no detour at all, or NO_HUB if none is left.
+// Least Manhattan detour, the lowest site at a tie, skipping bits in `excluded`; a site that is an end of the leg wins a tie.
 export function nearestHub(
   siteX: Int32Array,
   siteY: Int32Array,
@@ -57,8 +49,7 @@ export function nearestHub(
   return best;
 }
 
-// Adds a run to the list in out at `at` that holds `count`, joined to the last when they go the same way, and returns the new
-// count, or TOO_FAR when there is no room for it.
+// Joins a run onto the last one if same heading; TOO_FAR when out of room.
 function appendRun(out: Uint8Array, at: number, count: number, heading: number, length: number): number {
   if (length === 0) return count;
   const last = at + 2 * (count - 1);
@@ -72,7 +63,6 @@ function appendRun(out: Uint8Array, at: number, count: number, heading: number, 
   return count + 1;
 }
 
-// The first `steps` cells of a way, walked forward from its start.
 function appendForward(out: Uint8Array, at: number, count: number, way: Uint8Array, steps: number): number {
   let left = steps;
   let next = count;
@@ -84,7 +74,7 @@ function appendForward(out: Uint8Array, at: number, count: number, way: Uint8Arr
   return next;
 }
 
-// The first `steps` cells of a way, walked backward from where they end to where the way starts.
+// Walked backward from where the steps end to where the way starts.
 function appendBackward(out: Uint8Array, at: number, count: number, way: Uint8Array, steps: number): number {
   let touched = 0;
   let covered = 0;
@@ -97,7 +87,7 @@ function appendBackward(out: Uint8Array, at: number, count: number, way: Uint8Ar
   return next;
 }
 
-// Stamps the cells of wayTo from `start`, the start with 1 and each cell on with one more, or clears them.
+// Stamps the start with 1 and each cell on with one more, or clears.
 function markWay(width: number, start: number, runs: number, mark: boolean): void {
   let cell = start;
   let steps = 1;
@@ -111,8 +101,7 @@ function markWay(width: number, start: number, runs: number, mark: boolean): voi
   }
 }
 
-// The first cell along wayFrom from `from` that the stamps mark, as the steps to it along wayFrom and along wayTo, or -1 if
-// none is. Both ways end at the hub, so one always is.
+// Returns packed steps along both ways, or -1; both end at the hub, so one always meets.
 function firstMeeting(width: number, from: number, runs: number): number {
   let cell = from;
   if (stamp[cell] !== 0) return stamp[cell] - 1;
@@ -128,7 +117,6 @@ function firstMeeting(width: number, from: number, runs: number): number {
   return -1;
 }
 
-// The first way to the hub as far as it meets the second, then the second backward from there to its own start.
 function joinAtMeeting(width: number, from: number, to: number, fromRuns: number, toRuns: number, out: Uint8Array, at: number): number {
   markWay(width, to, toRuns, true);
   const meeting = firstMeeting(width, from, fromRuns);
@@ -138,7 +126,6 @@ function joinAtMeeting(width: number, from: number, to: number, fromRuns: number
   return count < 0 ? count : appendBackward(out, at, count, wayTo, meeting & STEPS_MASK);
 }
 
-// The whole first way to the hub, then the whole second backward from it: the leg passes the hub's door.
 function joinThrough(fromRuns: number, toRuns: number, out: Uint8Array, at: number): number {
   let count = 0;
   for (let r = 0; r < fromRuns && count >= 0; r++) count = appendRun(out, at, count, wayFrom[2 * r], wayFrom[2 * r + 1]);
@@ -146,8 +133,7 @@ function joinThrough(fromRuns: number, toRuns: number, out: Uint8Array, at: numb
   return count;
 }
 
-// The leg through the hub whose field starts at `first`, or why it cannot be had: NO_PATH when either cell is cut off from the
-// hub, TOO_FAR when a way, or the two of them joined, takes more than MAX_RUNS runs.
+// NO_PATH when either cell is cut off from the hub, TOO_FAR when the ways need more than MAX_RUNS runs.
 function legThrough(
   fields: Uint8Array,
   first: number,
@@ -165,13 +151,8 @@ function legThrough(
   return through ? joinThrough(fromRuns, toRuns, out, at) : joinAtMeeting(width, from, to, fromRuns, toRuns, out, at);
 }
 
-// Writes into out at `at` the runs of a leg from the cell `from` to the cell `to`, and returns how many, 0 when they are the
-// same cell. Walked forward they lead from `from` to `to`, and backward from `to` to `from`. out holds 0s unless it is a count.
-//
-// `via` is a site the leg must pass the door of, such as the premises of a purchase not yet fetched, or NO_HUB to take the site that
-// leaves the least detour. A hub that cannot serve, because a cell is cut off from it or the leg would need over MAX_RUNS runs, is
-// left and the next best tried, so the answer is NO_PATH only if every site cut a cell off, and TOO_FAR if some site was reached
-// but its leg was too winding. A forced hub is tried alone.
+// Returns the run count, 0 for the same cell; out holds 0s unless it is a count. `via` is a site the leg must pass, or
+// NO_HUB to take the least detour, trying the next best when one cannot serve. A forced hub is tried alone.
 export function planLeg(
   fields: Uint8Array,
   width: number,

@@ -1,11 +1,11 @@
 import { take, type Arena } from '../memory/arena.ts';
 
 export const INPUT_FOCUS = 1;
-// a is the number of people to lay off, and a town's economy fires them at the next day's start (M2.2b).
+// a is the number of people a town's economy lays off at the next day's start (M2.2b).
 export const INPUT_LAYOFFS = 2;
 export const INPUT_CAPACITY = 4096;
 
-// Each input is stamped with the tick it was logged in; cursor holds the logged and applied counts.
+// Stamped with the logging tick; cursor holds logged and applied counts.
 export interface InputLog {
   readonly tick: Int32Array;
   readonly kind: Uint8Array;
@@ -14,7 +14,7 @@ export interface InputLog {
   readonly cursor: Int32Array;
 }
 
-// Replay input, not state: the hash skips the log, but checkpoints carry it, pending inputs included.
+// Replay input, not state: the hash skips it, but checkpoints carry it.
 export function createInputLog(arena: Arena): InputLog {
   return {
     tick: take(arena, Int32Array, INPUT_CAPACITY, false),

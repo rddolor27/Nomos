@@ -1,6 +1,5 @@
-// The map's walkability in tiles, row-major from the top-left; a cell is walkable when its walk value is nonzero. A
-// MapV1 is a Ground, so sim-core never imports sim-protocol. It is an input, not state: it stays out of the arena and
-// the hash, and a restore takes it again.
+// Walkability in tiles, row-major; nonzero is walkable. A MapV1 is a Ground, so sim-core never imports sim-protocol. An
+// input: outside the arena and the hash, and a restore takes it again.
 export interface Ground {
   readonly width: number;
   readonly height: number;
@@ -8,11 +7,11 @@ export interface Ground {
 }
 
 const STAND_IN_TILES = 256;
-// TILE_PX * SUBPIXELS = 2^12, so a shift turns a Q8 coordinate into its tile.
+// TILE_PX * SUBPIXELS = 2^12, so a shift turns Q8 into tiles.
 const TILE_SHIFT = 12;
 const IN_TILE_MASK = (1 << TILE_SHIFT) - 1;
 
-// The all-open square that runs when no map is given, such as in the CLI.
+// The all-open square used when no map is given, as in the CLI.
 export function standInGround(): Ground {
   return {
     width: STAND_IN_TILES,
@@ -25,7 +24,7 @@ export function tileOf(q8: number): number {
   return q8 >> TILE_SHIFT;
 }
 
-// A point in the tile, its Q8 offset taken from 12 bits of a keyed draw, so blobs sharing a tile don't stack.
+// The offset comes from 12 bits of a draw each way, so blobs sharing a tile don't stack.
 export function pointInTileQ8(tile: number, bits: number): number {
   return (tile << TILE_SHIFT) + (bits & IN_TILE_MASK);
 }

@@ -7,7 +7,7 @@ export const DAYS_PER_WEEK = 7;
 export const DAYS_PER_SEASON = 28;
 export const DAYS_PER_YEAR = 112;
 export const TICKS_PER_YEAR = TICKS_PER_DAY * DAYS_PER_YEAR;
-// Lengnick's month (owner, 10 October 2026); it ignores weeks and seasons, and 112 days hold 5 and a third of them.
+// Lengnick's month (owner, 10 October 2026); it ignores weeks and seasons.
 export const DAYS_PER_MONTH = 21;
 
 const WORKDAYS_PER_WEEK = 5;
