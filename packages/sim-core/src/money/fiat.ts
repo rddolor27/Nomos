@@ -7,7 +7,7 @@ import type { World } from '../world/world.ts';
 import { MINT, issue } from './ledger.ts';
 import { mulPpm } from './ppm.ts';
 
-// Purpose 1 of WEALTH_DRAW's keys (month, purpose); wealth/profits.ts takes 0.
+// WEALTH_DRAW purpose; wealth/profits.ts takes 0.
 const FIAT = 1;
 
 export function issueFiat(world: World, params: EconomyParams, month: number): void {
@@ -15,7 +15,7 @@ export function issueFiat(world: World, params: EconomyParams, month: number): v
   const cash = world.cash;
   const scratch = world.economyScratch;
   const households = world.agents.count[0];
-  // The money stock is what MINT has issued, which every other account holds.
+  // MINT's negative balance is the money stock.
   const issued = mulPpm(0 - cash.balance[MINT], params.fiatIssuePpm);
   for (let i = 0; i < households; i++) scratch.weights[i] = 1;
   apportionByStride(issued, scratch.weights, households, scratch.shares, draw2(world.seed, WEALTH_DRAW, month, FIAT));

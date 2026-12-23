@@ -5,19 +5,18 @@ import { SPAWN_DRAW } from '../random/streams.ts';
 import { openCells, type Ground } from '../world/ground.ts';
 import { LEDGER_HOUSEHOLDS, populationOf } from './record.ts';
 
-// Purpose 0 on SPAWN_DRAW; spawn's own purposes start at 1.
+// SPAWN_DRAW purpose; spawn's own start at 1.
 export const HOME_ORDER = 0;
 const STAND_IN_BEDS = 6;
 
-// A MapV1 home entity fits, so sim-core never imports sim-protocol. The caller passes only home entities.
+// A MapV1 home entity fits, so sim-core never imports sim-protocol.
 export interface HomeSite {
   readonly doorX: number;
   readonly doorY: number;
   readonly capacity: number;
 }
 
-// Doors are in tiles. Like the Ground, homes are an input and stay out of the arena; order and room are
-// seatHouseholds' working arrays.
+// Doors in tiles. Homes are an input, outside the arena; order and room are scratch.
 export interface Homes {
   readonly count: number;
   readonly doorX: Int32Array;
@@ -48,8 +47,7 @@ export function createHomes(sites: readonly HomeSite[]): Homes {
   return homes;
 }
 
-// For the CLI's ground, tests and the bench: count homes of 6 beds, spread evenly over the ground's open cells.
-// floorDiv stays exact past its 2^31 note, since i × open stays far below 2^53.
+// For CLI, tests and bench: count homes of 6 beds spread over open cells.
 export function createStandInHomes(ground: Ground, count: number): Homes {
   const homes = createHomeColumns(count);
   const cells = openCells(ground);
@@ -62,7 +60,7 @@ export function createStandInHomes(ground: Ground, count: number): Homes {
   return homes;
 }
 
-// The stand-in homes of a town of exactly `people`, one blob to a bed: homes of 6 beds, and the last one takes what is left.
+// One bed a person: homes of 6, the last taking the rest.
 export function createStandInTownHomes(ground: Ground, people: number): Homes {
   const homes = createStandInHomes(ground, floorDiv(people + STAND_IN_BEDS - 1, STAND_IN_BEDS));
   homes.capacity[homes.count - 1] -= homes.count * STAND_IN_BEDS - people;
@@ -81,7 +79,7 @@ export function largestHome(homes: Homes): number {
   return largest;
 }
 
-// The first position in the keyed order, from `from` on, whose home has room for s people, or homes.count if none has.
+// Returns homes.count if none has room.
 function firstWithRoom(s: number, from: number, homes: Homes): number {
   const { order, room } = homes;
   let cursor = from;
@@ -89,8 +87,7 @@ function firstWithRoom(s: number, from: number, homes: Homes): number {
   return cursor;
 }
 
-// The largest households sit first, so a small one never takes the room a large one needs. Within a size, room only
-// shrinks, so one cursor over the keyed order finds each household's first home with room.
+// Largest households sit first; within a size room only shrinks, so one cursor serves them all.
 function seatSize(s: number, size: Uint8Array, count: number, home: Int32Array, homes: Homes): void {
   const { order, room } = homes;
   let cursor = 0;
@@ -109,7 +106,7 @@ function readyHomes(homes: Homes, seed: number, key: number): void {
   homes.room.set(homes.capacity);
 }
 
-// key is the place and day, draw2(seed, SPAWN_DRAW, settlement, day): one place on one day seats the same way.
+// key is draw2(seed, SPAWN_DRAW, settlement, day).
 export function seatHouseholds(
   size: Uint8Array,
   count: number,
@@ -122,7 +119,7 @@ export function seatHouseholds(
   for (let s = MAX_HOUSEHOLD; s >= 1; s--) seatSize(s, size, count, home, homes);
 }
 
-// How many of `wanted` households of s people the room left takes, placed as seatSize places them.
+// Returns how many of `wanted` found room.
 function takeRoom(s: number, wanted: number, homes: Homes): number {
   const { order, room } = homes;
   let cursor = 0;
@@ -136,10 +133,8 @@ function takeRoom(s: number, wanted: number, homes: Homes): number {
   return taken;
 }
 
-// Trims a record's households of 2 to 6 people to those the homes seat under this key, largest first, and turns the rest into
-// one-person households, so its people stay as they were. A village of huts and a few farmhouses has no room for the mix's
-// households of 5 and 6, which seatHouseholds would throw on; a record that fits is left as it is. The key must be the one
-// spawnFromLedger seats under, since the order of the homes decides what fits.
+// Turns households the homes cannot seat into one-person households, largest first, keeping the people. key must be
+// spawnFromLedger's, since home order decides what fits.
 export function fitHouseholds(record: Float64Array, homes: Homes, seed: number, key: number): void {
   const people = populationOf(record);
   readyHomes(homes, seed, key);

@@ -1,8 +1,7 @@
 import { mix } from '../random/draw.ts';
 import { take, type Arena } from '../memory/arena.ts';
 
-// While total * max weight stays below 2^53 the product is exact, and so is its floor division by the weight sum
-// (R4 architecture §3).
+// While total x max weight stays below 2^53, the product and its floor division are exact (R4 §3).
 const TWO_53 = 9_007_199_254_740_992;
 
 export interface ApportionScratch {
@@ -14,7 +13,7 @@ export function createApportionScratch(arena: Arena, capacity: number): Apportio
   return { rem: take(arena, Float64Array, capacity, false), heap: take(arena, Int32Array, capacity, false) };
 }
 
-// Largest remainder: floors, then one unit each to the largest remainders, ties to the lower index (R4).
+// Largest remainder, ties to the lower index (R4).
 export function apportion(
   total: number,
   weights: ArrayLike<number>,
@@ -35,8 +34,8 @@ export function apportion(
   }
 }
 
-// Floors, then each leftover cent to one positive weight along a keyed stride coprime with n, for cash over agents
-// (R4 architecture §3.3). Fewer cents are left over than there are positive weights, so one lap pays them all.
+// Leftover cents go to positive weights along a keyed stride coprime with n (R4 §3.3); there are fewer cents than such
+// weights, so one lap pays all.
 export function apportionByStride(
   total: number,
   weights: ArrayLike<number>,
@@ -44,7 +43,7 @@ export function apportionByStride(
   out: Float64Array,
   word: number,
 ): void {
-  // With no entry, the stride search below never finds a stride and never returns.
+  // With n = 0 the stride search would never return.
   if (n < 1) throw new RangeError(`apportionByStride needs at least one weight, not ${n}`);
   let leftover = floors(total, weights, n, out, null);
   const stride = coprimeStride(1 + (mix(word) % n), n);
@@ -55,7 +54,7 @@ export function apportionByStride(
   }
 }
 
-// Writes each floor of total * w / W to out, and each remainder to rem when given; returns the units left over.
+// Returns the units left over.
 function floors(
   total: number,
   weights: ArrayLike<number>,
@@ -92,7 +91,7 @@ function exactFloors(
   }
 }
 
-// Quotas are at most the total and remainders below the weight sum, so Number() brings both back exactly.
+// Quotas and remainders are small enough that Number() is exact.
 function bigFloors(
   total: number,
   weights: ArrayLike<number>,
@@ -129,7 +128,7 @@ function siftDown(heap: Int32Array, rem: Float64Array, size: number, root: numbe
   }
 }
 
-// A stride coprime with n visits every entry once before repeating, so no entry gets two leftover cents.
+// Coprime with n, so no entry gets two leftover cents.
 function coprimeStride(start: number, n: number): number {
   let stride = start;
   while (gcd(stride, n) !== 1) stride++;

@@ -37,8 +37,7 @@ import {
   populationOf,
 } from './record.ts';
 
-// Purposes on SPAWN_DRAW after homes.ts's HOME_ORDER (0), one to a use. A draw keys (key, index, purpose) and an
-// apportionByStride word (key, purpose), where key is the place and day (M2.2 Ruling 6).
+// SPAWN_DRAW purposes after HOME_ORDER (0). Keys are (place-and-day key, index, purpose) (M2.2 Ruling 6).
 const HOUSEHOLD_ORDER = 1;
 const PERSON = 2;
 const FIRM_SIZE = 3;
@@ -51,17 +50,15 @@ const FIRM_CASH_SPLIT = 9;
 const LINK = 10;
 const CASH = 11;
 const CASH_SPLIT = 12;
-// After town.ts's 13: a goods world's stride word for splitting one good's jobs over its firms, keyed (key, good, purpose).
+// After town.ts's 13; keyed (key, good, purpose).
 const GOOD_SIZE_SPLIT = 14;
-// The weight tables hold 256 entries, so a draw's low byte picks one.
+// Weight tables hold 256 entries.
 const TABLE_INDEX = 255;
 const TWO_TO_MINUS_32 = 1 / 4_294_967_296;
 
-// Builds the record's city in an empty, laid-out world, with MINT issuing every cent (M2.2 Rulings 5 and 7). Demand,
-// plans and counters stay zero, as after startEconomy, so the economy day runs from a month's day 0. A throw midway
-// leaves the world half-written, and the caller drops it, as with layoutWorld. With goods on (M2.4), the firms hold the
-// seven goods in exact shares: the record's price and stock go to the goods firms alone, as foldToLedger reads them, and
-// each food firm starts fresh, with a day of output made the day before.
+// Builds the record's city in an empty, laid-out world, MINT issuing every cent (M2.2 Rulings 5, 7). Ready to run from a
+// month's day 0. A throw leaves the world half-written; drop it. With goods on (M2.4) price and stock go to goods firms,
+// and food firms start with a day of output.
 export function spawnFromLedger(
   world: World,
   record: Float64Array,
@@ -99,7 +96,7 @@ function requireEmpty(world: World): void {
   }
 }
 
-// The record's households, listed smallest first, in a keyed order.
+// Smallest first, in a keyed order.
 function listHouseholds(world: World, record: Float64Array, key: number): void {
   const { count, size } = world.households;
   const order = world.economyScratch.order;
@@ -120,8 +117,8 @@ function listedSize(record: Float64Array, listed: number): number {
   return size;
 }
 
-// Household by household, so members sit at adjacent indices, each idle in its home's door tile, which hides the
-// pop-in (R4 3.3). Each is born with a personality of three traits, keyed on the id that its look and name key on (M3.2).
+// Members sit at adjacent indices, idle on the home's door tile, which hides the pop-in (R4 §3.3). Traits key on the id
+// (M3.2).
 function spawnPeople(world: World, homes: Homes, key: number): void {
   const { agents, households, seed } = world;
   let p = 0;
@@ -137,7 +134,6 @@ function spawnPeople(world: World, homes: Homes, key: number): void {
   }
 }
 
-// n weights from the table, keyed on the firm or person at index first + i, which a good's run of firm rows needs.
 function drawWeights(
   table: Uint16Array,
   n: number,
@@ -150,8 +146,7 @@ function drawWeights(
   for (let i = 0; i < n; i++) weights[i] = table[draw3(seed, SPAWN_DRAW, key, first + i, purpose) & TABLE_INDEX];
 }
 
-// Firm sizes split the employed by the lognormal table, then the first employed of a keyed order of everyone take the
-// jobs, firm by firm. Each hired place in the order then holds its blob's firm, for linkSuppliers.
+// Firm sizes follow the lognormal table. Afterwards order holds each hired blob's firm, for linkSuppliers.
 function hireBySize(world: World, record: Float64Array, key: number): void {
   const { agents, firms, seed } = world;
   const { order, weights, shares } = world.economyScratch;
@@ -170,7 +165,7 @@ function hireBySize(world: World, record: Float64Array, key: number): void {
   }
 }
 
-// Prices spread around the record's mean and sum to exactly F x price, so the fold's mean is the record's.
+// Prices sum to exactly F x the mean, so fold returns it.
 function postPrices(world: World, record: Float64Array, key: number): void {
   const { firms, seed } = world;
   const weights = world.economyScratch.weights;
@@ -181,8 +176,7 @@ function postPrices(world: World, record: Float64Array, key: number): void {
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
-// Stock and cash follow workers + 1, as a stationary firm's do, and last month's demand is a month of output, as in
-// startEconomy.
+// Stock and cash follow workers + 1; last demand is a month of output.
 function stockFirms(world: World, record: Float64Array, params: EconomyParams, key: number): void {
   const { firms, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -204,20 +198,17 @@ function fundFirms(world: World, record: Float64Array, key: number): void {
   for (let f = 0; f < firmCount; f++) issue(cash, firmAccount(cash, f), shares[f]);
 }
 
-// Seven distinct firms to a blob, firm f with odds (workers + 1) / (employed + F), since a stationary firm's links follow
-// its size. A draw u below employed takes the u-th hired blob's firm, and any other u takes firm u - employed. A repeat
-// steps on to the next firm, as in startEconomy.
+// Seven distinct firms per blob with odds (workers + 1) / (employed + F); a repeat steps to the next firm.
 function linkSuppliers(world: World, record: Float64Array, key: number): void {
   const { agents, seed } = world;
   const suppliers = agents.suppliers;
-  // The bench's spawn row: hire left the u-th hired blob's firm at order[u], one read where employer[order[u]] took two.
+  // order[u] is the u-th hired blob's firm: one read instead of employer[order[u]]'s two (bench spawn row).
   const firmOfHired = world.economyScratch.order;
   const employed = record[LEDGER_EMPLOYED];
   const firmCount = record[LEDGER_FIRMS];
   for (let p = 0; p < agents.count[0]; p++) {
     const first = p * SUPPLIERS;
-    // The bench's spawn row: drawing all seven before any step lets their memory reads overlap, a third faster, and
-    // gives the same links as stepping each in turn.
+    // Drawing all seven before stepping lets reads overlap, a third faster, with the same links (bench spawn row).
     for (let k = 0; k < SUPPLIERS; k++) {
       const u = scaleDraw(draw4(seed, SPAWN_DRAW, key, p, k, LINK), employed + firmCount);
       suppliers[first + k] = u < employed ? firmOfHired[u] : u - employed;
@@ -226,8 +217,7 @@ function linkSuppliers(world: World, record: Float64Array, key: number): void {
   }
 }
 
-// A 32-bit draw scaled to a whole number below n, a multiply where % takes an integer division (the bench's spawn row).
-// For n below 2^21 the product stays under 2^53, and the scale is a power of two, so both steps are exact everywhere.
+// Multiply instead of % (bench spawn row); exact for n below 2^21.
 function scaleDraw(draw: number, n: number): number {
   return Math.floor(draw * n * TWO_TO_MINUS_32);
 }
@@ -238,12 +228,8 @@ function stepPastRepeats(suppliers: Int32Array, first: number, k: number, firmCo
   suppliers[first + k] = firm;
 }
 
-// A goods world's firms (M2.4). The rows run good by good in table order, the foods first, then cloth, tools and fuel,
-// so the goods firms the record counts are the rows from the first cloth row on.
-// The employed are split over the goods as the rows are, but with the foods at least the workers their people's portions
-// take (the review's fix: a town of 30 spawned a worker to a food and made 72 portions of the 90 it eats), then over each
-// good's rows by the size table. A food firm's lastDemand stays a month of its own output, as the people now eat it. Hired
-// places in the keyed order run firm by firm in row order, so a good's places are a run, as its rows are.
+// M2.4: rows run good by good, foods first. Foods get at least the workers their portions need (a town of 30 made 72 of
+// 90). Hired places run firm by firm, so a good's places are contiguous.
 function hireByGood(world: World, record: Float64Array, params: EconomyParams, key: number): void {
   const { agents, firms, goods, seed } = world;
   const firmCount = record[LEDGER_FIRMS];
@@ -255,7 +241,7 @@ function hireByGood(world: World, record: Float64Array, params: EconomyParams, k
   for (let good = BREAD; good <= FUEL; good++) hired = hireGood(world, key, good, hired);
 }
 
-// Hires one good's jobs into its rows from the first hired place not yet taken, and returns the next.
+// Returns the next unhired place.
 function hireGood(world: World, key: number, good: number, hired: number): number {
   const { agents, firms, goods, seed } = world;
   const { order, weights, shares } = world.economyScratch;
@@ -274,8 +260,7 @@ function hireGood(world: World, key: number, good: number, hired: number): numbe
   return next;
 }
 
-// The goods firms' prices spread around the record's mean and sum to exactly their count x price, so the fold's mean is
-// the record's. A food firm opens at the record's price over 6, floored.
+// Goods prices sum to count x mean; a food firm opens at a sixth, floored.
 function postPricesByGood(world: World, record: Float64Array, key: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -289,8 +274,7 @@ function postPricesByGood(world: World, record: Float64Array, key: number): void
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
-// The record's stock follows workers + 1 over the goods firms alone. A food firm starts fresh: a day of output, made the
-// day before, in its ring.
+// The record's stock is the goods firms'; food starts with a day of output in the ring.
 function stockByGood(world: World, record: Float64Array, params: EconomyParams, key: number, day: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -303,7 +287,6 @@ function stockByGood(world: World, record: Float64Array, params: EconomyParams, 
   for (let i = 0; i < goodsRows; i++) firms.stock[firstGoodsRow + i] = shares[i];
 }
 
-// Last month's demand is a month of the firm's output, as in startEconomy.
 function openOutput(world: World, params: EconomyParams, day: number, f: number): void {
   const { firms, goods } = world;
   const good = goods.good[f];
@@ -314,8 +297,7 @@ function openOutput(world: World, params: EconomyParams, day: number, f: number)
   goods.ring[ringSlot(f, day - 1)] = dayOutput;
 }
 
-// Link k is a firm of good k + 1, with odds (workers + 1) / (jobs + rows) among the rows of that good, drawn as
-// linkSuppliers does among all the firms. The links of one household are different goods, so none repeats.
+// Odds (workers + 1) / (jobs + rows) within good k + 1; a household's goods differ, so no link repeats.
 function linkByGood(world: World, key: number): void {
   const { agents, goods, seed } = world;
   const suppliers = agents.suppliers;

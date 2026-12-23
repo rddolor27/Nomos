@@ -1,6 +1,6 @@
 import { take, type Arena } from '../memory/arena.ts';
 
-// Whole-unit holdings of homes, titles and firm shares. Revaluing a group changes its price, never a cash balance.
+// Whole-unit holdings of homes, titles and shares; revaluing moves no cash.
 export interface Registry {
   readonly capacity: number;
   readonly count: Int32Array;
@@ -25,7 +25,7 @@ export function createRegistry(arena: Arena, capacity: number, groups: number): 
   };
 }
 
-// Holdings are append-only until M2 needs slot reuse. A full registry throws before anything is written.
+// Append-only until M2 needs slot reuse; a full registry throws before writing.
 export function addHolding(reg: Registry, owner: number, group: number, units: number): number {
   const holding = reg.count[0];
   if (holding >= reg.capacity) throw new RangeError('the registry is full');

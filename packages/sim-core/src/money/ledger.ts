@@ -1,10 +1,10 @@
 import { take, type Arena } from '../memory/arena.ts';
 
-// Accounts 4-15 stay reserved, so adding a national account never moves a settlement's accounts.
+// Accounts 4-15 are reserved, so a new national account moves no settlement's accounts.
 export const MINT = 0;
 export const TREASURY = 1;
 export const ROUNDING = 2;
-// The month's pooled profits, zero outside the month end.
+// Pooled profits, zero outside the month end.
 export const PROFITS = 3;
 export const NATIONAL_ACCOUNTS = 16;
 
@@ -40,7 +40,7 @@ export function firmAccount(ledger: Ledger, firm: number): number {
   return ledger.firstFirm + firm;
 }
 
-// No checks: a bad account, fractional cents or a lost cent all surface in checkCash.
+// Unchecked: bad accounts and fractional or lost cents surface in checkCash.
 export function transfer(ledger: Ledger, from: number, to: number, cents: number): void {
   ledger.balance[from] -= cents;
   ledger.balance[to] += cents;

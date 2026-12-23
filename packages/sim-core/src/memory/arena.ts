@@ -14,8 +14,7 @@ export interface ViewCtor<T> {
   new (buffer: ArrayBuffer, byteOffset: number, length: number): T;
 }
 
-// initial equals maximum, so grow throws rather than detach the views made at start (R5). The memory is not shared:
-// M0 runs one sim worker, and more workers pay only above 20-25k agents (R5 compute §2).
+// initial = maximum, so grow throws rather than detaching views (R5). Not shared: M0 has one sim worker (R5 compute §2).
 export function reserveArena(bytes: number): Arena {
   const pages = bytes / WASM_PAGE_BYTES;
   return { memory: new WebAssembly.Memory({ initial: pages, maximum: pages }), top: 0, canonical: [] };
@@ -34,7 +33,7 @@ export function take<T>(arena: Arena, ctor: ViewCtor<T>, length: number, canonic
   return view;
 }
 
-// Whole 8-byte regions keep every Float64Array aligned and let the state hash read whole 32-bit words.
+// 8-byte regions keep Float64Arrays aligned and let the hash read whole 32-bit words.
 function alignTo8(bytes: number): number {
   return (bytes + 7) & ~7;
 }

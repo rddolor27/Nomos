@@ -24,19 +24,15 @@ import {
 } from './record.ts';
 import { firstRecord, seatTown } from './town.ts';
 
-// Whether `homes` can seat the town `place` spawns. A row nobody has visited needs the beds a household has suppliers (the
-// least a town spawns with), and a visited row a bed for each of its people, which a crowd folded in bigger homes, such as a
-// ?tier= start's stand-in town, can outnumber (M2.2c review).
+// An unvisited town needs SUPPLIERS beds, a visited one a bed per person, which folding in bigger homes can exceed (M2.2c
+// review).
 export function homesSeat(world: World, place: number, homes: Homes): boolean {
   return bedCount(homes) >= Math.max(SUPPLIERS, populationAt(world.townRecords, place * LEDGER_FIELDS));
 }
 
-// Spends the pending request at a day boundary, before the day's window opens (M2.2c Ruling 2), for `place`, the town the
-// boundary's last logged focus names. The live town folds into its ledger row and hands its money back to MINT, and the
-// requested town spawns on the request's ground from its own row, keyed (place, day). A focus on the live town switches
-// nothing. The request is spent either way. The checks come before the fold, so a throw leaves the live town and every row as
-// they were: nothing after them throws on a row this module wrote. A world restored from a checkpoint holds the pending place
-// and its log entry but not the ground, homes and shops, so a place with none attached throws.
+// M2.2c Ruling 2: at the day boundary, folds the live town into its row, returns its money to MINT and spawns `place`,
+// keyed (place, day). Checks come before the fold, so a throw changes nothing. A restored world with no ground attached
+// throws.
 export function switchTown(world: World, place: number): void {
   const request = world.request;
   const attachedFor = request.place;
@@ -70,11 +66,9 @@ function leaveTown(world: World): void {
   emptyTown(world);
 }
 
-// Back to the layout's fresh state, so the next spawn finds what it finds in a new world. MINT takes back every cent of the
-// wallets and the firms, since a row's cash sits outside the ledger until it spawns again. The first fill clears every agent
-// column, culture and look included. Nothing in spawn/ reads them, and addAgent rewrites each blob's row as it spawns, so the
-// zeroes never show. The second fill clears the firms, scratch, households and goods; the cultureUid table between them stays.
-// The errand store empties last, and a town that wanders again until its own streets open.
+// Returns the layout to a fresh state; MINT takes back all cash. Agent columns are zeroed, culture and look included
+// (nothing in spawn/ reads them, and addAgent rewrites each row), then firms, scratch, households, goods and errands.
+// cultureUid stays.
 function emptyTown(world: World): void {
   retireCash(world);
   world.agentBytes.fill(0);
@@ -95,8 +89,7 @@ function retireCash(world: World): void {
   }
 }
 
-// Spawns `place` from its row, which a first visit makes first. A month's first-day systems make its consumption plans and
-// start its firms' demand counters, so a town that spawns on any other day has the month so far filled in at once.
+// A town entering mid-month gets the month's plans and demand so far.
 function enterTown(world: World, place: number, homes: Homes, shops: Shops, day: number): void {
   const row = world.recordRow;
   if (populationAt(world.townRecords, place * LEDGER_FIELDS) === 0) openTown(world, place, homes, day);
@@ -108,10 +101,8 @@ function enterTown(world: World, place: number, homes: Homes, shops: Shops, day:
   world.focus[0] = place;
 }
 
-// The payroll due on a month's last day waits on the month's sales, and a town entering on day k has lost the first k days of
-// them: a first record and a summary month leave its firms the cash a month starts with. So its firms hold at least that plus
-// k/21 of the wage bill, moved from the households as resetCashSplit moves cash at a month start. A row folded earlier this
-// month, whose firms already hold more, keeps its cash.
+// Month-end payroll waits on sales that a mid-month town missed, so its firms hold at least the month-start cash plus k/21
+// of the wage bill, moved from households. A row that already holds more keeps it.
 function fundPayroll(row: Float64Array, dayInMonth: number): void {
   const total = row[LEDGER_HOUSEHOLD_CASH] + row[LEDGER_FIRM_CASH];
   const monthSoFar = floorDiv(row[LEDGER_EMPLOYED] * row[LEDGER_WAGE] * dayInMonth, DAYS_PER_MONTH);
@@ -120,17 +111,14 @@ function fundPayroll(row: Float64Array, dayInMonth: number): void {
   row[LEDGER_HOUSEHOLD_CASH] = total - firms;
 }
 
-// The plans cover the whole month, and the demand counters start at the share of a month's demand that the first k days would
-// have asked. Left at 0, the month's close would hand the next decisions a demand short by k/21, and the firms would read
-// their stock as long, give notice and lay people off.
+// Demand starts at the share the first k days would have asked, else firms read stock as long and lay off.
 function startMidMonth(world: World, dayInMonth: number): void {
   planConsumption(world, CITY);
   const firms = world.firms;
   for (let f = 0; f < firms.count[0]; f++) firms.demand[f] = floorDiv(firms.lastDemand[f] * dayInMonth, DAYS_PER_MONTH);
 }
 
-// A first visit: the town's first record, advanced through every month that began before today, as the summary month would
-// have left a town away since day 0 (Ruling 8). A month that begins today steps the towns away after the switch, not this one.
+// First visit: the first record advanced through every month begun before today (Ruling 8).
 function openTown(world: World, place: number, homes: Homes, day: number): void {
   const row = world.recordRow;
   firstRecord(world, homes, row);

@@ -1,8 +1,7 @@
 import { draw3 } from './draw.ts';
 import { floorDiv, floorMod } from '../maths/int.ts';
 
-// Ported from tools/worldgen/noise.py. Fractions are Q15 (ONE is 1.0), so every product fits a signed
-// 32-bit int and >> floors exactly as Python's does.
+// Ported from tools/worldgen/noise.py. Q15 fractions keep products in int32, so >> floors as Python does.
 export const ONE = 1 << 15;
 
 function mulQ15(a: number, bQ15: number): number {
@@ -13,12 +12,12 @@ function lerp(a: number, b: number, tQ15: number): number {
   return a + mulQ15(b - a, tQ15);
 }
 
-// Smoothstep 3t^2 - 2t^3 for t in 0..ONE.
+// Smoothstep for t in 0..ONE.
 export function fade(t: number): number {
   return mulQ15(mulQ15(t, t), 3 * ONE - 2 * t);
 }
 
-// The draw is unsigned, so >>> keeps its top 16 bits as 0..65535.
+// The top 16 bits, 0..65535.
 function latticeValue(seed: number, stream: number, octave: number, ix: number, iy: number): number {
   return draw3(seed, stream, octave, ix, iy) >>> 16;
 }
@@ -35,7 +34,7 @@ export function value(seed: number, stream: number, x: number, y: number, cell: 
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
 }
 
-// Each octave halves the cell (never below 1) and the weight, and has its own lattice.
+// Each octave halves cell (at least 1) and weight, on its own lattice.
 export function fbm(seed: number, stream: number, x: number, y: number, cell: number, octaves = 5): number {
   let total = 0;
   let weight = 0;

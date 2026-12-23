@@ -10,8 +10,7 @@ export const MAX_SAFE_CENTS = 9_007_199_254_740_991;
 
 const SPLIT = 1 << 26;
 
-// Each balance splits at 2^26 so both partial sums stay exact below 2^26 accounts. A plain float sum rounds once
-// balances near 2^53 meet, and can hide a lost cent.
+// Each balance splits at 2^26 so both partial sums stay exact; a plain float sum can hide a lost cent near 2^53.
 export function checkCash(cash: Ledger): number {
   const balance = cash.balance;
   let hiSum = 0;
@@ -32,8 +31,7 @@ function sum(values: Float64Array, count: number): number {
   return total;
 }
 
-// Every term is a whole, non-negative number of cents, so a total within MAX_SAFE_CENTS means no partial sum rounded.
-// A total beyond it, or NaN, cannot be trusted to compare equal.
+// Whole non-negative terms, so a total within MAX_SAFE_CENTS was never rounded; beyond it, or NaN, cannot be trusted.
 export function checkClaims(claims: Claims): number {
   const debt = sum(claims.debt, claims.debt.length);
   const lent = sum(claims.lent, claims.lent.length);
@@ -47,7 +45,7 @@ export function checkInvariants(cash: Ledger, claims: Claims): number {
   return cashCode === OK ? checkClaims(claims) : cashCode;
 }
 
-// A separate cold function keeps the message string and the Error off the per-tick path.
+// A cold function keeps the string and Error off the per-tick path.
 export function failInvariant(code: number): never {
   throw new Error(`a money invariant failed with code ${code}`);
 }

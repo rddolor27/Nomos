@@ -14,27 +14,23 @@ import { spawnFromLedger } from './spawn.ts';
 
 const SETTLEMENT = 0;
 const DAY = 0;
-// Purpose 13 on SPAWN_DRAW, after spawn.ts's 1 to 12.
+// SPAWN_DRAW purpose after spawn.ts's 1-12.
 const WALK_START = 13;
 
-// The layout always holds the tier's whole count, so a smaller town moves no offset (interfaces.md, The world step). A town
-// with shops makes streets, and one without wanders.
+// The layout holds the tier's whole count, so no offset moves. With shops a town has streets; without, it wanders.
 export function createTown(seed: number, tier: Tier, ground: Ground, homes: Homes, shops: Shops = NO_SHOPS): World {
   const world = layoutWorld(seed, tier, TIER_AGENTS[tier], TIER_MEMORY_BYTES[tier], ground);
   spawnTown(world, homes, shops);
   return world;
 }
 
-// A town of exactly `people` in stand-in homes, for the tier's whole crowd under ?tier=, the bench and tests, where no map
-// draws any houses.
+// For ?tier=, bench and tests, where no map draws houses.
 export function createStandInTown(seed: number, tier: Tier, ground: Ground, people: number): World {
   return createTown(seed, tier, ground, createStandInTownHomes(ground, people));
 }
 
-// Fills an empty world with one blob to every bed of the homes, or to the layout's agent rows if the beds outnumber them. It
-// spawns CITY's settled record scaled to them, in HOUSEHOLD_MIX's households as far as the homes seat them, at settlement 0 on
-// day 0, and marks the world to run CITY, with settlement 0 the live town. The world must be at tick 0: the spawn leaves the
-// consumption plans empty, and only a month's first day, as day 0 is, makes them.
+// One blob a bed, up to the agent rows, from CITY's record at settlement 0 on day 0. The world must be at tick 0, since
+// only a month's first day makes the consumption plans.
 export function spawnTown(world: World, homes: Homes, shops: Shops = NO_SHOPS): void {
   const tick = currentTick(world);
   if (tick !== 0) throw new RangeError(`a town spawns at tick 0, and this world is at tick ${tick}`);
@@ -44,16 +40,12 @@ export function spawnTown(world: World, homes: Homes, shops: Shops = NO_SHOPS): 
   world.focus[0] = SETTLEMENT;
 }
 
-// A town's first record: CITY's settled record scaled to the homes' beds, or to the layout's agent rows if the beds outnumber
-// them. out takes all 14 fields.
 export function firstRecord(world: World, homes: Homes, out: Float64Array): void {
   townRecord(Math.min(bedCount(homes), world.agents.capacity), largestHome(homes), out);
 }
 
-// Spawns a record into an empty world at `place` on `day`, through CITY's days: the households it seats in the homes, as far
-// as they fit under this place's and day's key, and then the streets of its shops, whose blobs wake indoors, or a walking
-// start for three in four blobs if it has none. The record's households are trimmed to that fit, so a record folded under
-// another key seats too.
+// Spawns a record at `place` on `day`, trimmed to the households that fit under this key, then opens the streets, or
+// starts three in four blobs walking if there are none.
 export function seatTown(
   world: World,
   record: Float64Array,
@@ -69,8 +61,7 @@ export function seatTown(
   else startWalking(world, key);
 }
 
-// Three in four blobs set off on a keyed heading as populate's do, so the first frame already shows a crowd on the move. key
-// is the one spawnFromLedger keys on.
+// As populate does, so the first frame shows movement.
 function startWalking(world: World, key: number): void {
   const { agents, seed } = world;
   for (let p = 0; p < agents.count[0]; p++) {

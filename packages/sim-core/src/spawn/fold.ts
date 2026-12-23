@@ -15,7 +15,7 @@ import {
   LEDGER_WAGE,
 } from './record.ts';
 
-// Sums a city back into its ledger record (M2.2 Ruling 5). It only reads the world and writes all 14 fields of out.
+// M2.2 Ruling 5: reads the world only and writes all 14 fields.
 export function createFoldedRecord(world: World): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
@@ -33,7 +33,7 @@ function foldHouseholds(world: World, out: Float64Array): void {
   const { count, size } = world.households;
   for (let h = 0; h < count[0]; h++) {
     const people = size[h];
-    // A row of any other size counts for nobody, which checkRecord reports as a short population.
+    // Other sizes count for nobody, which checkRecord reports as a short population.
     if (people >= 1 && people <= MAX_HOUSEHOLD) out[LEDGER_HOUSEHOLDS + people - 1]++;
   }
 }
@@ -52,9 +52,7 @@ function foldBlobs(world: World, out: Float64Array): void {
   out[LEDGER_HOUSEHOLD_CASH] = cents;
 }
 
-// In a goods world (M2.4) the record's price and stock are the goods firms' alone, since a food firm counts portions where
-// they count units. A food firm adds only to the firm count, the wage mean and the cash. Spawn starts food fresh, so
-// nothing of it needs to fold.
+// M2.4: price and stock are goods firms' alone, since food counts portions. Food starts fresh at spawn.
 function foldFirms(world: World, out: Float64Array): void {
   const { firms, goods, cash } = world;
   const byGood = world.globals[GOODS] === 1;
@@ -80,7 +78,7 @@ function foldFirms(world: World, out: Float64Array): void {
   out[LEDGER_WAGE] = meanCents(wages, count);
 }
 
-// Exact for a whole total below 2^53, where the float quotient cannot round up across a whole cent.
+// Exact below 2^53.
 function meanCents(totalCents: number, count: number): number {
   return Math.floor(totalCents / count);
 }

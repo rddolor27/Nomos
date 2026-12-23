@@ -16,14 +16,14 @@ export function createFlowPlan(arena: Arena, slots: number): FlowPlan {
   };
 }
 
-// The slot comes from the entity (entity * flows per entity + k), never from the order the planner visits it (R4).
+// The slot comes from the entity, never from the planner's visiting order (R4).
 export function planFlow(plan: FlowPlan, slot: number, from: number, to: number, amount: number): void {
   plan.from[slot] = from;
   plan.to[slot] = to;
   plan.amount[slot] = amount;
 }
 
-// Applying in slot order, after planning has read every balance, keeps the result independent of the visiting order.
+// Applying in slot order after all reads keeps the result independent of visiting order.
 export function applyFlows(plan: FlowPlan, target: Float64Array): void {
   for (let slot = 0; slot < plan.slots; slot++) {
     const amount = plan.amount[slot];

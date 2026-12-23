@@ -17,25 +17,21 @@ import {
   scaleRecord,
 } from './record.ts';
 
-// The summary month (M2.2c Ruling 8): a town off screen advances its ledger row once a month and never runs its economy.
-// Employed, price and wage close a fitted share of their distance to a live town's mean, which is the town's first record,
-// scaleRecord(CITY_RECORD, people), times a fitted level, and take zero-mean keyed noise. The record itself sits off that
-// mean, so a drift to it would bring an away town back cheaper and worse paid than a live one. Stock and the split of cash
-// between households and firms return to the first record. People, households, firms and the cash total never change, since
-// this cut moves no person or money between towns. A row reads only itself, so no town's step depends on another's.
+// M2.2c Ruling 8: a town off screen steps its ledger row monthly, never its economy. Employed, price and wage drift by
+// fitted shares toward a live town's mean (the first record times a fitted level) with zero-mean keyed noise, since the
+// record itself sits off that mean. Stock and the cash split return to the first record. No person or money moves
+// between towns.
 
-// The fields that drift, in the order away-rates.ts lists their shares and noise.
+// In the order away-rates.ts lists shares and noise.
 export const AWAY_FIELDS = /* @__PURE__ */ Uint8Array.of(LEDGER_EMPLOYED, LEDGER_PRICE, LEDGER_WAGE);
 
-// checkRecord's floor on a posted price and wage.
+// checkRecord's floor on price and wage.
 const MIN_POSTED_CENTS = 100;
-// Steps are worked in thousandths of a person or cent. The noise then dithers the rounding, so a pull under one whole unit
-// still acts on average, where rounding the pull alone would stall a slow field.
+// Thousandths of a person or cent, so noise dithers the rounding and a pull under one unit still acts on average.
 const MILLI = 1_000;
 const HALF_MILLI = 500;
 
-// A step of the table's row `town` in place. `anchor` is the caller's scratch row, where the first record is rebuilt each
-// call. A row with no people is unvisited, and stays as it is.
+// anchor is caller's scratch; a row with no people is unvisited.
 export function stepAwayTown(rows: Float64Array, town: number, seed: number, month: number, anchor: Float64Array): void {
   const first = town * LEDGER_FIELDS;
   const people = populationAt(rows, first);
@@ -50,7 +46,7 @@ export function stepAwayTown(rows: Float64Array, town: number, seed: number, mon
   resetCashSplit(rows, first, anchor);
 }
 
-// Every row with people but the live town's, whose economy runs. `live` is -1 when no town is.
+// Skips the live town, whose economy runs; live is -1 for none.
 export function stepAwayTowns(rows: Float64Array, live: number, seed: number, month: number, anchor: Float64Array): void {
   const towns = floorDiv(rows.length, LEDGER_FIELDS);
   for (let town = 0; town < towns; town++) {
@@ -58,9 +54,7 @@ export function stepAwayTowns(rows: Float64Array, live: number, seed: number, mo
   }
 }
 
-// AR(1) about a live town's mean: the part of the gap the fit keeps, plus the month's noise, rounded to a whole unit. The mean
-// is the record's level times AWAY_LEVEL_PPM, which can pass PPM: mulPpm stays exact for a ppm just over PPM on levels this
-// small. The noise is a share of the record's level, as the fit measured it.
+// AR(1) about the live mean, rounded. The mean's ppm can pass PPM, where mulPpm stays exact on levels this small.
 function driftedLevel(
   current: number,
   record: number,
@@ -82,15 +76,14 @@ function driftedLevel(
   return floorDiv(meanMilli + (gapMilli < 0 ? -keptMilli : keptMilli) + noiseMilli + HALF_MILLI, MILLI);
 }
 
-// Two draws below n sum, less n - 1, to a zero-mean triangle of variance (n^2 - 1) / 6 thousandths, so n is the root of 6
-// sigma^2 + 1. Sigma is the fitted deviation of a town of AWAY_FIT_PEOPLE, in thousandths, and a town's month sums many
-// small choices, so it shrinks with the square root of the town's size (inference).
+// Two draws below n give a zero-mean triangle of variance (n^2 - 1) / 6, so n = sqrt(6 sigma^2 + 1). Sigma shrinks with
+// the square root of town size (inference).
 function noiseWidth(level: number, drift: number, people: number): number {
   const sigmaMilli = mulPpm(level * MILLI, AWAY_NOISE_PPM[drift]);
   return Math.round(Math.sqrt(1 + (6 * AWAY_FIT_PEOPLE * sigmaMilli * sigmaMilli) / people));
 }
 
-// Noise on a small town can pass either end of employed, or take a price or wage under checkRecord's floor.
+// Noise can pass either end of employed or sink price or wage below the floor.
 function keepWithinRecord(rows: Float64Array, first: number, people: number): void {
   const employed = Math.min(people, Math.max(0, rows[first + LEDGER_EMPLOYED]));
   rows[first + LEDGER_EMPLOYED] = employed;
@@ -99,7 +92,7 @@ function keepWithinRecord(rows: Float64Array, first: number, people: number): vo
   rows[first + LEDGER_WAGE] = Math.max(MIN_POSTED_CENTS, rows[first + LEDGER_WAGE]);
 }
 
-// Firms hold the first record's cash, or all of it if the total is smaller, and households the rest, so the total is exact.
+// Firms hold the first record's cash, capped at the total, and households the rest, so the total is exact.
 function resetCashSplit(rows: Float64Array, first: number, anchor: Float64Array): void {
   const total = rows[first + LEDGER_HOUSEHOLD_CASH] + rows[first + LEDGER_FIRM_CASH];
   const firms = Math.min(total, anchor[LEDGER_FIRM_CASH]);

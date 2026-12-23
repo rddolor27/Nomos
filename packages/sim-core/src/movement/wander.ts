@@ -7,9 +7,8 @@ import { REDRAW_TICKS, STAND, firstRedraw, offWall, wanderTo } from './steer.ts'
 import { setHeading } from './walk.ts';
 import { TICK, type World } from '../world/world.ts';
 
-// The walking loop only lists a chunk's blocked agents, and meetWall turns them once the chunk has walked. Any wall
-// work inside the loop, even a call-free mirror, took move at 100k from 0.41 to 0.6-1.1 ms. As built, move measured
-// 0.53 ms at 100k (Node 24.18.0), against the 0.8 ms budget.
+// Blocked agents are listed and turned after the chunk walks: any wall work inside the loop, even call-free, took move
+// at 100k from 0.41 to 0.6-1.1 ms. As built 0.53 ms (Node 24.18.0), budget 0.8 ms.
 const WALK_CHUNK = 1_024;
 const blocked = new Int32Array(WALK_CHUNK);
 
@@ -24,8 +23,8 @@ export function move(world: World): void {
   const vx = agents.vx;
   const vy = agents.vy;
   const action = agents.action;
-  // The redraw stays inline: as a function of its own it spent TurboFan's inlining budget for move, so the keyed
-  // draw's inner calls went uninlined and boxed a heap number a redraw, 7.2 MB a phone day under the allocation gate.
+  // The redraw stays inline: as its own function it spent TurboFan's inlining budget for move, so the draw boxed a heap
+  // number each time, 7.2 MB a phone day under the allocation gate.
   for (let i = firstRedraw(tick); i < count; i += REDRAW_TICKS) {
     const walking = action[i] === ACTION_WALK;
     const next = wanderTo(agents.heading[i], walking, draw2(seed, WANDER, i, tick));
@@ -55,8 +54,7 @@ export function move(world: World): void {
   }
 }
 
-// The blocked step left the agent's own tile, which is open, so the agent slides within it along the wall it met, or
-// stays put at a corner.
+// The agent's own tile is open, so it slides along the wall within it, or stays at a corner.
 function meetWall(agents: AgentStore, i: number): void {
   const x = agents.x;
   const y = agents.y;

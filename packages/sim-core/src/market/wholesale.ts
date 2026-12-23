@@ -4,8 +4,7 @@ import { draw3 } from '../random/draw.ts';
 const BID_SIDE = 0;
 const ASK_SIDE = 1;
 
-// One side's orders as a binary heap of order indices, best first. Equal limits go to the lower rank, so no trader
-// wins a tie by its place in the book.
+// A binary heap of order indices, best first; equal limits go to the lower rank, never to book position.
 class OrderHeap {
   private readonly order: Int32Array;
   private readonly limit: Float64Array;
@@ -78,8 +77,7 @@ function startOrders(
   }
 }
 
-// A uniform-price call auction (R1) for the wholesale trade. The book is scratch in the arena, outside the hash: a read
-// always follows this round's writes by reset, bid, ask and clear, so stale slots are never seen.
+// Uniform-price call auction (R1). The book is arena scratch outside the hash; reset makes stale slots unreachable.
 export class CallAuction {
   readonly capacity: number;
   readonly bidTrader: Int32Array;
@@ -126,10 +124,10 @@ export class CallAuction {
     this.askOrders = 0;
   }
 
-  // A bid that cash cannot back for one unit, and an ask with no stock, leave no order.
+  // A bid without cash for one unit, or an ask with no stock, leaves no order.
   bid(trader: number, units: number, limitCents: number, cashCents: number): void {
     if (this.bidOrders === this.capacity) throw new RangeError(`a call auction holds ${this.capacity} bids`);
-    // Exact: whole cash below 2^53 over a whole limit never rounds up to the next whole number.
+    // Exact: cash below 2^53 over a whole limit never rounds up to the next whole number.
     const kept = Math.min(units, Math.floor(cashCents / limitCents));
     if (kept < 1) return;
     const i = this.bidOrders++;
@@ -147,8 +145,8 @@ export class CallAuction {
     this.askLimit[i] = limitCents;
   }
 
-  // Settle every fill at the returned price, which is 0 when nothing matched. The marginal pair's midpoint sits between
-  // every matched ask and every matched bid, so no buyer pays above its limit and no seller gets below its ask (R1).
+  // Fills at the marginal pair's midpoint, so no buyer pays above its limit and no seller gets below its ask (R1).
+  // Returns 0 when nothing matched.
   clear(seed: number, stream: number, key: number): number {
     startOrders(this.bidRank, this.bidFilled, this.bidOrders, seed, stream, key, BID_SIDE);
     startOrders(this.askRank, this.askFilled, this.askOrders, seed, stream, key, ASK_SIDE);

@@ -4,7 +4,7 @@ export type Tier = 'phone' | 'phone-plus' | 'desktop';
 
 export const TIER_AGENTS: Readonly<Record<Tier, number>> = { phone: 10_000, 'phone-plus': 25_000, desktop: 100_000 };
 
-// One firm to 10 agent slots, as in Lengnick (1,000 households, 100 firms).
+// One firm to 10 agent slots, as in Lengnick.
 export const TIER_FIRMS: Readonly<Record<Tier, number>> = { phone: 1_000, 'phone-plus': 2_500, desktop: 10_000 };
 
 export const TIER_MEMORY_BYTES: Readonly<Record<Tier, number>> = {
