@@ -53,7 +53,7 @@ export function populate(
   for (const [job, tiles] of jobs) {
     if (placeWorker(crowd, job, tiles, i)) i++;
   }
-  const benches = freeBenches(crowd);
+  const benches = listFreeBenches(crowd);
   const pool = spots.filter(([x, y]) => !crowd.taken.has(site.cellAt(x, y)));
   for (; crowd.people.length < count && pool.length > 0; i++) placeFromPool(crowd, pool, benches, i);
   site.people = crowd.people;
@@ -71,7 +71,7 @@ function placeWorker(crowd: Crowd, job: string, tiles: readonly Cell[], i: numbe
   return false;
 }
 
-function freeBenches(crowd: Crowd): Cell[] {
+function listFreeBenches(crowd: Crowd): Cell[] {
   const site = crowd.site;
   const benches: Cell[] = [];
   for (let y = 0; y < site.h; y++) {

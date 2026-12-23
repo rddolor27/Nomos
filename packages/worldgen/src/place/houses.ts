@@ -142,14 +142,14 @@ export function placeHouses(site: Site): void {
   let made = 0;
   let misses = 0;
   for (let i = 0; i < count * 3 && made < count && misses < MISSES; i++) {
-    const units = placeAttempt(site, i, count - made, failed);
+    const units = placeNextHouses(site, i, count - made, failed);
     made += units;
     misses = units > 0 ? 0 : misses + 1;
   }
 }
 
 // Returns 0 when no way finds a lot.
-function placeAttempt(site: Site, i: number, left: number, failed: Set<string>): number {
+function placeNextHouses(site: Site, i: number, left: number, failed: Set<string>): number {
   const target = targetOf(site, i);
   const where = findZone(site, target[0], target[1]);
   for (const forms of listHouseWays(site, i, where, left)) {

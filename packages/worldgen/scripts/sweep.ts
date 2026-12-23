@@ -155,7 +155,7 @@ function findMarketCellProblems(map: WorldMap): string[] {
   });
 }
 
-function seatProblems(map: WorldMap): string[] {
+function findSeatProblems(map: WorldMap): string[] {
   const { settlements, regions } = map;
   const out: string[] = [];
   for (let r = 0; r < regions.seat.length; r++) {
@@ -168,7 +168,7 @@ function seatProblems(map: WorldMap): string[] {
 }
 
 function findRegionProblems(map: WorldMap): string[] {
-  return [...findRegionCellProblems(map), ...findMarketCellProblems(map), ...seatProblems(map)];
+  return [...findRegionCellProblems(map), ...findMarketCellProblems(map), ...findSeatProblems(map)];
 }
 
 // Hot springs, geysers and caldera lakes share the one hotspot survey finds, so each lies within its reach.
@@ -206,7 +206,7 @@ function findWonderProblems(map: WorldMap): string[] {
 }
 
 // Every place has one name, a word of the table (which words.test.ts holds to the name filter), and none repeats.
-function nameProblems(map: WorldMap): string[] {
+function findNameProblems(map: WorldMap): string[] {
   const names = listPlaceNames(map);
   const places = map.countries.capital.length + map.settlements.cell.length;
   const out = names.length === places ? [] : [`${names.length} names for ${places} places`];
@@ -224,7 +224,7 @@ function problemsOf(map: WorldMap, size: WorldSize, index: number): string[] {
     index < STRUCTURE_WORLDS
       ? [...findCountryProblems(map), ...findRegionProblems(map), ...findUnclassedRoads(map), ...cutOffHubs(map)]
       : [];
-  const named = [...found, ...nameProblems(map)];
+  const named = [...found, ...findNameProblems(map)];
   return size === 'standard' ? [...named, ...findWonderProblems(map)] : named;
 }
 

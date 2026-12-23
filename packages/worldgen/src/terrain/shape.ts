@@ -58,7 +58,7 @@ export function riseOf(
 
 // A short ramp up from the coast, then only a gentle rise, so inland relief comes from noise and chains while the land
 // still drains towards the sea.
-function rampFromCoast(u: number): number {
+function computeCoastRamp(u: number): number {
   if (u <= 0) return u;
   return floorDiv(PLATEAU * Math.min(u, RAMP), RAMP) + floorDiv(Math.max(0, u - RAMP), 16);
 }
@@ -69,7 +69,7 @@ export function rawOf(seed: number, rise: Int32Array, relief: Int32Array, ridges
   const out = new Int32Array(rise.length);
   for (let i = 0; i < out.length; i++) {
     const grain = (draw2(seed, ELEVATION, GRAIN, i) >>> 0) % (2 * GRAIN_RAW + 1) - GRAIN_RAW;
-    out[i] = rampFromCoast(rise[i]) + relief[i] + ridges[i] + grain;
+    out[i] = computeCoastRamp(rise[i]) + relief[i] + ridges[i] + grain;
   }
   return out;
 }
