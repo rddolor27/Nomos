@@ -7,7 +7,7 @@ function capitalised(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-// "Given Family" from one table (R8). The family word moves on when it would match the given word, so no name repeats one.
+// The family word moves on if it would match the given word (R8).
 export function personName(nameKey: number): string {
   const size = NAME_WORDS.length;
   const given = (nameKey & HALF_MASK) % size;

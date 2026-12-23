@@ -3,14 +3,13 @@ import { CUSTOM_FESTIVAL, CUSTOM_FOOD, CUSTOM_MUSIC, CUSTOM_NAMING, customOf, wi
 
 const CUSTOM_DOMAINS = [CUSTOM_FOOD, CUSTOM_FESTIVAL, CUSTOM_MUSIC, CUSTOM_NAMING];
 
-// The regions relabelCultures rewrites. The non-culture hash skips them and keeps homeRegion.
+// What relabelCultures rewrites; the non-culture hash skips these and keeps homeRegion.
 export function cultureViews(world: World): readonly ArrayBufferView[] {
   const { culture, birthCulture, customs } = world.agents;
   return [culture, birthCulture, customs, world.cultureUid];
 }
 
-// Renumbers culture c as perm[c] in every column and custom, and moves its uid along, so each culture keeps its
-// identity and no state outside cultureViews may change (R8's relabel test).
+// Renumbers culture c as perm[c] everywhere and moves its uid, so no state outside cultureViews changes (R8).
 export function relabelCultures(world: World, perm: Uint8Array): void {
   const uids = world.cultureUid;
   const cultures = culturesInUse(uids);
