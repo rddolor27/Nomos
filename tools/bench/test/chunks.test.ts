@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { uncoveredChunks } from '../src/chunks.ts';
+import { findUncoveredChunks } from '../src/chunks.ts';
 
 const WEB = fileURLToPath(new URL('../../../apps/web', import.meta.url));
 const CLI = fileURLToPath(new URL('../src/chunks.ts', import.meta.url));
@@ -37,7 +37,7 @@ describe('uncoveredChunks', () => {
       'assets/inspector-x.js',
       'sim-y.wasm',
     ]);
-    expect(uncoveredChunks(web)).toEqual(['dist/assets/inspector-x.js', `dist/sim-y.wasm: ${WASM_ADVICE}`]);
+    expect(findUncoveredChunks(web)).toEqual(['dist/assets/inspector-x.js', `dist/sim-y.wasm: ${WASM_ADVICE}`]);
   });
 
   it('counts scripts, styles, maps, atlases and modules, and nothing else', () => {
@@ -51,7 +51,7 @@ describe('uncoveredChunks', () => {
       'index.html',
       '_headers',
     ]);
-    expect(uncoveredChunks(web)).toEqual([
+    expect(findUncoveredChunks(web)).toEqual([
       'dist/a.js',
       'dist/assets/maps/town-1.nmap',
       'dist/atlas/atlas.webp',
@@ -67,7 +67,7 @@ describe('uncoveredChunks', () => {
       ],
       ['a.js', 'b.css', 'assets/maps/town-1.nmap'],
     );
-    expect(uncoveredChunks(web)).toEqual([]);
+    expect(findUncoveredChunks(web)).toEqual([]);
   });
 
   it('matches a glob by whole path segments', () => {
@@ -75,16 +75,16 @@ describe('uncoveredChunks', () => {
       'assets/index-a1.js',
       'assets/sub/index-b2.js',
     ]);
-    expect(uncoveredChunks(web)).toEqual(['dist/assets/sub/index-b2.js']);
+    expect(findUncoveredChunks(web)).toEqual(['dist/assets/sub/index-b2.js']);
   });
 
   it('refuses a build that holds no chunk, which would pass for nothing', () => {
     const web = makeWeb([{ name: 'Initial JS', path: ['dist/assets/index-*.js'], limit: '1 kB' }], ['index.html']);
-    expect(() => uncoveredChunks(web)).toThrow(/no built chunk/);
+    expect(() => findUncoveredChunks(web)).toThrow(/no built chunk/);
   });
 
   it.skipIf(!BUILT)('covers the real build', () => {
-    expect(uncoveredChunks(WEB)).toEqual([]);
+    expect(findUncoveredChunks(WEB)).toEqual([]);
   });
 });
 

@@ -34,7 +34,7 @@ interface EconomyOptions {
   readonly seeds: number;
 }
 
-export function wholeNumber(flag: string, text: string, min: number, max: number): number {
+export function parseWholeNumber(flag: string, text: string, min: number, max: number): number {
   const n = Number(text);
   if (!Number.isInteger(n) || n < min || n > max) {
     throw new RangeError(`--${flag} must be a whole number from ${min} to ${max}, not ${text}`);
@@ -42,7 +42,7 @@ export function wholeNumber(flag: string, text: string, min: number, max: number
   return n;
 }
 
-function presetParams(name: string): EconomyParams {
+function readPresetParams(name: string): EconomyParams {
   if (!isPreset(name)) throw new RangeError(`--preset must be one of ${Object.keys(PRESETS).join(', ')}, not ${name}`);
   return PRESETS[name];
 }
@@ -61,14 +61,14 @@ function parseEconomyArgs(args: readonly string[]): EconomyOptions {
       preset: { type: 'string', default: 'lengnick' },
     },
   });
-  const fiatIssuePpm = wholeNumber('fiat-ppm', values['fiat-ppm'], 0, MAX_INT32);
+  const fiatIssuePpm = parseWholeNumber('fiat-ppm', values['fiat-ppm'], 0, MAX_INT32);
   return {
-    seed: wholeNumber('seed', values.seed, 0, MAX_SEED),
-    days: wholeNumber('days', values.days, 1, MAX_INT32),
-    params: { ...presetParams(values.preset), fiatIssuePpm },
+    seed: parseWholeNumber('seed', values.seed, 0, MAX_SEED),
+    days: parseWholeNumber('days', values.days, 1, MAX_INT32),
+    params: { ...readPresetParams(values.preset), fiatIssuePpm },
     out: values.out,
     burnIn: values['burn-in'],
-    seeds: wholeNumber('seeds', values.seeds, 1, MAX_SEEDS),
+    seeds: parseWholeNumber('seeds', values.seeds, 1, MAX_SEEDS),
   };
 }
 
@@ -87,7 +87,7 @@ function runSeed(seed: number, params: EconomyParams, days: number, rows: Float6
 
 // Ruling 11: the last month's sales over the cash of households and firms, per 112-day year. The first month's days
 // average over the days run so far.
-function velocityPerYear(rows: Float64Array, day: number): number {
+function computeVelocityPerYear(rows: Float64Array, day: number): number {
   const first = Math.max(0, day - DAYS_PER_MONTH + 1);
   let salesCents = 0;
   for (let d = first; d <= day; d++) salesCents += rows[d * STATS + STAT_SALES_CENTS];
@@ -96,16 +96,16 @@ function velocityPerYear(rows: Float64Array, day: number): number {
 }
 
 // Counts and cents are whole; only the means carry a fraction.
-function cell(value: number): string {
+function formatValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
-function toCsv(rows: Float64Array, days: number): string {
+function formatCsv(rows: Float64Array, days: number): string {
   const lines = [['day', ...STAT_NAMES, 'velocity'].join(',')];
   for (let day = 0; day < days; day++) {
     const cells = [String(day)];
-    for (let slot = 0; slot < STATS; slot++) cells.push(cell(rows[day * STATS + slot]));
-    cells.push(velocityPerYear(rows, day).toFixed(4));
+    for (let slot = 0; slot < STATS; slot++) cells.push(formatValue(rows[day * STATS + slot]));
+    cells.push(computeVelocityPerYear(rows, day).toFixed(4));
     lines.push(cells.join(','));
   }
   return `${lines.join('\n')}\n`;
@@ -119,7 +119,7 @@ function reportSpeed(days: number, milliseconds: number): void {
 function writeSeries(options: EconomyOptions): void {
   const rows = new Float64Array(options.days * STATS);
   const milliseconds = runSeed(options.seed, options.params, options.days, rows);
-  const csv = toCsv(rows, options.days);
+  const csv = formatCsv(rows, options.days);
   if (options.out === undefined) {
     process.stdout.write(csv);
   } else {

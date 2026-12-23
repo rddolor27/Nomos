@@ -19,13 +19,13 @@ export function judge(
     const values = samples[row.system];
     const budgetMs = row.rmMs[scale];
     const limitMs = budgetMs * (1 + TOLERANCE);
-    const fastestMs = fastest(values);
+    const fastestMs = findFastest(values);
     const pass = values.length >= MIN_SAMPLES && fastestMs <= limitMs;
     return { system: row.system, scale, budgetMs, limitMs, fastestMs, samples: values.length, pass };
   });
 }
 
-function fastest(values: ArrayLike<number>): number {
+function findFastest(values: ArrayLike<number>): number {
   let ms = Infinity;
   for (let i = 0; i < values.length; i++) ms = Math.min(ms, values[i]);
   return ms;
@@ -34,7 +34,7 @@ function fastest(values: ArrayLike<number>): number {
 // A system timed without a budget, such as the economy: its worst tick on the best of the days sampled, which is how a max
 // row is judged.
 export function formatReported(scale: string, system: string, samples: ArrayLike<number>): string {
-  return `${scale} ${system}: worst tick ${fastest(samples).toFixed(3)} ms on the best of ${samples.length} days, no budget`;
+  return `${scale} ${system}: worst tick ${findFastest(samples).toFixed(3)} ms on the best of ${samples.length} days, no budget`;
 }
 
 export function formatVerdict(verdict: Verdict): string {

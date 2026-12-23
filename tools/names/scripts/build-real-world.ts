@@ -42,7 +42,7 @@ function isCountryKey(key: string): boolean {
   return /^[A-Z]{2}(-alt-[a-z]+)?$/.test(key) && !NOT_COUNTRIES.has(key.slice(0, 2));
 }
 
-async function cldr(file: 'territories' | 'languages'): Promise<Fetched> {
+async function fetchCldrNames(file: 'territories' | 'languages'): Promise<Fetched> {
   const url = `${CLDR_PACKAGE}main/en/${file}.json`;
   const names = (JSON.parse(await fetchText(url)) as CldrNames).main.en.localeDisplayNames[file];
   const keep = file === 'territories' ? isCountryKey : () => true;
@@ -50,13 +50,13 @@ async function cldr(file: 'territories' | 'languages'): Promise<Fetched> {
   return { labels, query: url, licence: 'Unicode-3.0' };
 }
 
-async function wikidata(sparql: string): Promise<Fetched> {
+async function fetchWikidataLabels(sparql: string): Promise<Fetched> {
   const query = sparql.replace(/\s+/g, ' ').trim();
   const rows = JSON.parse(await fetchText(`${WIKIDATA}?format=json&query=${encodeURIComponent(query)}`, 'application/sparql-results+json'));
   return { labels: (rows as SparqlRows).results.bindings.map((row) => row.label.value), query, licence: 'CC0-1.0' };
 }
 
-function labelsPerToken(labels: readonly string[]): Map<string, number> {
+function countLabelsPerToken(labels: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const label of labels) {
     for (const token of new Set(nameTokens(label))) counts.set(token, (counts.get(token) ?? 0) + 1);
@@ -73,11 +73,11 @@ function review(category: Category, counts: Map<string, number>, generic: Readon
 
 const generic = new Set(readFileSync(new URL('generic-words.txt', FIXTURES), 'utf8').split(/\r?\n/).filter((line) => line !== ''));
 const fetched: Record<Category, Fetched> = {
-  countries: await cldr('territories'),
-  languages: await cldr('languages'),
-  demonyms: await wikidata(SPARQL.demonyms),
-  ethnonyms: await wikidata(SPARQL.ethnonyms),
-  religions: await wikidata(SPARQL.religions),
+  countries: await fetchCldrNames('territories'),
+  languages: await fetchCldrNames('languages'),
+  demonyms: await fetchWikidataLabels(SPARQL.demonyms),
+  ethnonyms: await fetchWikidataLabels(SPARQL.ethnonyms),
+  religions: await fetchWikidataLabels(SPARQL.religions),
 };
 const licences = { cldr: await fetchText(`${CLDR_PACKAGE}LICENSE`), wikidata: await fetchText(CC0_TEXT) };
 
@@ -85,7 +85,7 @@ const date = new Date().toISOString().slice(0, 10);
 const sources: Record<string, SourceNote> = {};
 for (const category of CATEGORIES) {
   const { labels, query, licence } = fetched[category];
-  const counts = labelsPerToken(labels);
+  const counts = countLabelsPerToken(labels);
   const tokens = [...counts.keys()].filter((token) => !generic.has(token)).sort();
   writeFileSync(new URL(`${category}.txt`, FIXTURES), tokens.map((token) => `${token}\n`).join(''));
   sources[category] = { query, date, licence, count: tokens.length };

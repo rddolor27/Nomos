@@ -51,7 +51,7 @@ export const PLACE_TABLE: TableSpec = {
 };
 export const TABLES: readonly TableSpec[] = [PERSON_TABLE, PLACE_TABLE];
 
-function firstBrokenRule(word: string, sounds: SoundSet, kept: ReadonlySet<string>): string | null {
+function findFirstBrokenRule(word: string, sounds: SoundSet, kept: ReadonlySet<string>): string | null {
   if (word.length < MIN_LETTERS || word.length > MAX_LETTERS) return 'length';
   if (kept.has(word)) return 'repeat';
   if (sounds.sources.has(word)) return 'source';
@@ -67,7 +67,7 @@ export function buildTable(seed: number): Table {
   while (kept.size < TABLE_WORDS) {
     const word = drawWord(sounds, seed, drawn);
     drawn++;
-    const rule = firstBrokenRule(word, sounds, kept);
+    const rule = findFirstBrokenRule(word, sounds, kept);
     const counts = (byLength[word.length] ??= [0, 0]);
     counts[0]++;
     if (rule === null) {
@@ -80,7 +80,7 @@ export function buildTable(seed: number): Table {
   return { words: [...kept], drawn, rejected, byLength };
 }
 
-export function tableSource(words: readonly string[], constant: string): string {
+export function formatTableSource(words: readonly string[], constant: string): string {
   const sorted = [...words].sort();
   const rows: string[] = [];
   for (let first = 0; first < sorted.length; first += WORDS_PER_LINE) {
@@ -90,22 +90,22 @@ export function tableSource(words: readonly string[], constant: string): string 
   return `${HEADER}export const ${constant}: readonly string[] = [\n${rows.join('\n')}\n];\n`;
 }
 
-function capitalised(word: string): string {
+function capitalise(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
 // interfaces.md's personName rule, applied to the table just built, since the module it reads may not exist yet.
-function fullName(table: readonly string[], nameKey: number): string {
+function buildFullName(table: readonly string[], nameKey: number): string {
   const given = (nameKey & 0xffff) % table.length;
   let family = (nameKey >>> 16) % table.length;
   if (family === given) family = (family + 1) % table.length;
-  return `${capitalised(table[given])} ${capitalised(table[family])}`;
+  return `${capitalise(table[given])} ${capitalise(table[family])}`;
 }
 
 function sampleNames(words: readonly string[]): string[] {
   const table = [...words].sort();
   const names: string[] = [];
-  for (let i = 0; i < SAMPLE_NAMES; i++) names.push(fullName(table, draw1(PERSON_SEED, SAMPLE_STREAM, i)));
+  for (let i = 0; i < SAMPLE_NAMES; i++) names.push(buildFullName(table, draw1(PERSON_SEED, SAMPLE_STREAM, i)));
   return names;
 }
 
@@ -114,7 +114,7 @@ function sampleWords(words: readonly string[]): string[] {
   const table = [...words].sort();
   const names: string[] = [];
   for (let i = 0; i < SAMPLE_NAMES; i++) {
-    names.push(capitalised(table[draw1(PLACE_SEED, SAMPLE_STREAM, i) % table.length]));
+    names.push(capitalise(table[draw1(PLACE_SEED, SAMPLE_STREAM, i) % table.length]));
   }
   return names;
 }
@@ -132,9 +132,9 @@ function report(spec: TableSpec, table: Table): string[] {
   return lines;
 }
 
-function outputs(spec: TableSpec, words: readonly string[]): [path: string, text: string][] {
+function listOutputs(spec: TableSpec, words: readonly string[]): [path: string, text: string][] {
   return [
-    [`${spec.folder}words.ts`, tableSource(words, spec.constant)],
+    [`${spec.folder}words.ts`, formatTableSource(words, spec.constant)],
     [`${spec.folder}LICENSE-fmg.txt`, readFileSync(new URL('LICENSE-fmg.txt', FIXTURES), 'utf8')],
   ];
 }
@@ -151,7 +151,7 @@ function isStale(path: string, text: string): boolean {
 
 if (import.meta.main) {
   const tables = TABLES.map((spec) => ({ spec, table: buildTable(spec.seed) }));
-  const files = tables.flatMap(({ spec, table }) => outputs(spec, table.words));
+  const files = tables.flatMap(({ spec, table }) => listOutputs(spec, table.words));
   if (process.argv.includes('--check')) {
     const stale = files.filter(([path, text]) => isStale(path, text)).map(([path]) => path);
     if (stale.length > 0) {

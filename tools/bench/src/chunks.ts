@@ -19,7 +19,7 @@ function advise(chunk: string): string {
 }
 
 // A build with no chunk is refused rather than passed: nothing to check is not the same as everything gated.
-export function uncoveredChunks(webRoot: string): string[] {
+export function findUncoveredChunks(webRoot: string): string[] {
   const entries = JSON.parse(readFileSync(join(webRoot, '.size-limit.json'), 'utf8')) as SizeLimitEntry[];
   const covered = new Set(entries.flatMap((entry) => [entry.path].flat().flatMap((pattern) => expand(webRoot, pattern))));
   const built = expand(webRoot, BUILT_CHUNKS);
@@ -28,7 +28,7 @@ export function uncoveredChunks(webRoot: string): string[] {
 }
 
 if (import.meta.main) {
-  const ungated = uncoveredChunks(fileURLToPath(new URL('../../../apps/web', import.meta.url)));
+  const ungated = findUncoveredChunks(fileURLToPath(new URL('../../../apps/web', import.meta.url)));
   console.log([...ungated, `${ungated.length} ungated ${ungated.length === 1 ? 'chunk' : 'chunks'}`].join('\n'));
   process.exitCode = ungated.length === 0 ? 0 : 1;
 }

@@ -54,7 +54,7 @@ export function tQuantile95(degreesOfFreedom: number): number {
   return z + (z3 + z) / (4 * nu) + (5 * z5 + 16 * z3 + 3 * z) / (96 * nu * nu);
 }
 
-function confidenceInterval(values: readonly number[], center: number): readonly [number, number] {
+function computeConfidenceInterval(values: readonly number[], center: number): readonly [number, number] {
   if (values.length < MIN_SEEDS) return [NaN, NaN];
   const half = (tQuantile95(values.length - 1) * sampleSd(values)) / Math.sqrt(values.length);
   return [center - half, center + half];
@@ -72,7 +72,7 @@ function verdictOf(stats: SampleStats, [lower, upper]: readonly [number, number]
 // lies wholly outside, and is otherwise inconclusive.
 export function judge(values: readonly number[], low: number, high: number): Judgement {
   const stats = sampleStats(values);
-  const interval = confidenceInterval(values, stats.mean);
+  const interval = computeConfidenceInterval(values, stats.mean);
   return { ...stats, interval, verdict: verdictOf(stats, interval, low, high) };
 }
 
@@ -93,11 +93,11 @@ export function judgeTarget(target: Target, values: readonly number[]): Judgemen
 }
 
 // Ruling 12's filter checks each point's median against the band, and the tier-2 score counts how far outside it falls.
-export function inBand(value: number, low: number, high: number): boolean {
+export function isInBand(value: number, low: number, high: number): boolean {
   return low <= value && value <= high;
 }
 
-export function bandMiss(value: number, low: number, high: number): number {
+export function measureBandMiss(value: number, low: number, high: number): number {
   const outside = Math.max(low - value, value - high, 0);
   return Number.isNaN(outside) ? Infinity : outside / (high - low);
 }

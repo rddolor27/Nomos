@@ -17,7 +17,7 @@ const SHOPPING_TICK = 6;
 // The day system takes 1.0 ms at the boundary and 0.3 ms in each later slice, and the economy 0.4 ms in each of its ticks
 // but 1.1 ms in its 7th, which shops. Nothing else takes any time. The warm days' boundaries take 5.0 ms, as a cold first
 // day would, so a sample that kept them would show it.
-function lapClock(slices: number): () => number {
+function makeLapClock(slices: number): () => number {
   let reads = 0;
   let clockMs = 0;
   return () => {
@@ -39,7 +39,7 @@ function lapClock(slices: number): () => number {
 describe('sampling a tier', { timeout: 120_000 }, () => {
   it("takes each day's worst tick", () => {
     const slices = countDaySlices(TIER_AGENTS.phone, 0, SPOILAGE_RULE, 'phone');
-    const { day, economy } = sampleTier('phone', 2, lapClock(slices));
+    const { day, economy } = sampleTier('phone', 2, makeLapClock(slices));
     expect(Array.from(day)).toEqual([expect.closeTo(BOUNDARY_MS, 9), expect.closeTo(BOUNDARY_MS, 9)]);
     expect(Array.from(economy)).toEqual([expect.closeTo(SHOPPING_MS, 9), expect.closeTo(SHOPPING_MS, 9)]);
   });

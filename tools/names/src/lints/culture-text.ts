@@ -32,7 +32,7 @@ function tokenize(text: string): string[] {
   return foldName(text).match(TOKEN) ?? [];
 }
 
-function oneWord(name: string): string {
+function requireOneWord(name: string): string {
   const words = tokenize(name);
   if (words.length !== 1) throw new RangeError(`a culture name is one word, not ${JSON.stringify(name)}`);
   return words[0];
@@ -63,7 +63,7 @@ function nameHits(tokens: readonly string[], names: ReadonlySet<string>, plurals
   return hits;
 }
 
-function sentences(tokens: readonly string[]): string[][] {
+function splitSentences(tokens: readonly string[]): string[][] {
   const found: string[][] = [[]];
   for (const token of tokens) {
     found[found.length - 1].push(token);
@@ -72,45 +72,45 @@ function sentences(tokens: readonly string[]): string[][] {
   return found;
 }
 
-function raisedWithCustoms(sentence: readonly string[], i: number, names: ReadonlySet<string>): boolean {
+function isRaisedWithCustoms(sentence: readonly string[], i: number, names: ReadonlySet<string>): boolean {
   const opens = sentence[i] === 'raised' && sentence[i + 1] === 'with';
   return opens && names.has(sentence[i + 2]) && sentence[i + 3] === 'customs';
 }
 
 // R8: "6 in 10 people raised with Velan customs pick fish", never the same claim without a share.
-function unsharedClaims(tokens: readonly string[], names: ReadonlySet<string>): string[] {
+function findUnsharedClaims(tokens: readonly string[], names: ReadonlySet<string>): string[] {
   const hits: string[] = [];
-  for (const sentence of sentences(tokens)) {
+  for (const sentence of splitSentences(tokens)) {
     if (sentence.some(isShare)) continue;
     for (let i = 0; i < sentence.length; i++) {
-      if (raisedWithCustoms(sentence, i, names)) hits.push(`raised with ${sentence[i + 2]} customs`);
+      if (isRaisedWithCustoms(sentence, i, names)) hits.push(`raised with ${sentence[i + 2]} customs`);
     }
   }
   return hits;
 }
 
-function hierarchyHits(tokens: readonly string[]): string[] {
+function findHierarchyHits(tokens: readonly string[]): string[] {
   return tokens.filter((token) => HIERARCHY.has(token));
 }
 
-export function cultureTextHits(text: string, cultureNames: readonly string[] = ['{culture}']): string[] {
-  const names = new Set(cultureNames.map(oneWord));
+export function findCultureTextHits(text: string, cultureNames: readonly string[] = ['{culture}']): string[] {
+  const names = new Set(cultureNames.map(requireOneWord));
   const plurals = new Set([...names].flatMap((name) => [`${name}s`, `${name}es`]));
   const tokens = tokenize(text);
-  return [...hierarchyHits(tokens), ...nameHits(tokens, names, plurals), ...unsharedClaims(tokens, names)];
+  return [...findHierarchyHits(tokens), ...nameHits(tokens, names, plurals), ...findUnsharedClaims(tokens, names)];
 }
 
-function tableLineHits(line: string, lineNumber: number): LineHit[] {
+function findTableLineHits(line: string, lineNumber: number): LineHit[] {
   const hits: LineHit[] = [];
   for (const [literal, key] of line.matchAll(JSON_STRING)) {
     if (key !== undefined) continue;
     const value = JSON.parse(literal) as string;
-    const found = cultureTextHits(value);
+    const found = findCultureTextHits(value);
     if (found.length > 0) hits.push({ line: lineNumber, text: `${value} [${found.join(', ')}]` });
   }
   return hits;
 }
 
-export function cultureTableHits(json: string): LineHit[] {
-  return json.split('\n').flatMap((line, i) => tableLineHits(line, i + 1));
+export function findCultureTableHits(json: string): LineHit[] {
+  return json.split('\n').flatMap((line, i) => findTableLineHits(line, i + 1));
 }

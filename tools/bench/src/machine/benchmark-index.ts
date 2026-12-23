@@ -7,7 +7,7 @@
 export function computeBenchmarkIndex(): number {
   // GC-heavy: builds a 10,000-character string for 500 ms. Dividing by 10 keeps the magnitude of Lighthouse's earlier
   // 100,000-character version.
-  function benchmarkIndexGC(): number {
+  function runGcBenchmark(): number {
     const start = Date.now();
     let iterations = 0;
     while (Date.now() - start < 500) {
@@ -22,7 +22,7 @@ export function computeBenchmarkIndex(): number {
 
   // GC-free: copies 100,000 integers between two arrays for 500 ms. It reads the clock on every tenth iteration only,
   // which avoids a performance cliff on some Intel CPUs (V8 issue 10954).
-  function benchmarkIndexNoGC(): number {
+  function runCopyBenchmark(): number {
     const arrA: number[] = [];
     const arrB: number[] = [];
     for (let i = 0; i < 100000; i++) arrA[i] = arrB[i] = i;
@@ -38,5 +38,5 @@ export function computeBenchmarkIndex(): number {
     return Math.round(iterations / 10 / durationInSeconds);
   }
 
-  return (benchmarkIndexGC() + benchmarkIndexNoGC()) / 2;
+  return (runGcBenchmark() + runCopyBenchmark()) / 2;
 }

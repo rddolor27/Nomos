@@ -22,13 +22,13 @@ export function loadRealWorld(): RealWorld {
   return world;
 }
 
-export function allowedEdits(word: string): number {
+export function countAllowedEdits(word: string): number {
   return word.length <= ONE_EDIT_MAX_LETTERS ? 1 : 2;
 }
 
-export function nearRealWorld(name: string, fixture: RealWorld): string | null {
+export function findNearRealWorld(name: string, fixture: RealWorld): string | null {
   for (const word of nameTokens(name)) {
-    const edits = allowedEdits(word);
+    const edits = countAllowedEdits(word);
     for (const real of fixture.keys()) {
       if (withinDistance(word, real, edits)) return real;
     }

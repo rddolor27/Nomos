@@ -68,7 +68,7 @@ const PLAIN_DAY: AllocationLimit = { scavenges: 0, youngBytes: MAX_YOUNG_BYTES_P
 const MONTH_END: AllocationLimit = { scavenges: 2, youngBytes: 1_114_112 };
 const MONTH_START: AllocationLimit = { scavenges: 0, youngBytes: 262_144 };
 
-export function allocationLimit(day: number): AllocationLimit {
+export function pickAllocationLimit(day: number): AllocationLimit {
   const dayInMonth = dayOfMonth(day);
   if (dayInMonth === DAYS_PER_MONTH - 1) return MONTH_END;
   if (dayInMonth === 0) return MONTH_START;

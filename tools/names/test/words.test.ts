@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { rejectName } from '../src/filters/name-filter.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
 import { loadSoundSet } from '../src/sound-set/sound-set.ts';
-import { PERSON_TABLE, PLACE_TABLE, TABLE_WORDS, buildTable, tableSource, type Table } from '../scripts/words.ts';
+import { PERSON_TABLE, PLACE_TABLE, TABLE_WORDS, buildTable, formatTableSource, type Table } from '../scripts/words.ts';
 
 const ROOT = new URL('../../../', import.meta.url);
 const TIMEOUT_MS = 60_000;
@@ -21,7 +21,7 @@ for (const spec of [PERSON_TABLE, PLACE_TABLE]) {
     }, TIMEOUT_MS);
 
     it('matches a fresh build', () => {
-      expect(read(new URL(`${spec.folder}words.ts`, ROOT))).toBe(tableSource(table.words, spec.constant));
+      expect(read(new URL(`${spec.folder}words.ts`, ROOT))).toBe(formatTableSource(table.words, spec.constant));
       expect(read(new URL(`${spec.folder}LICENSE-fmg.txt`, ROOT))).toBe(read(new URL('LICENSE-fmg.txt', FIXTURES)));
     });
 

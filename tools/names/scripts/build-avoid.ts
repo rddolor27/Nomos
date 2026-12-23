@@ -2,7 +2,7 @@
 // profanity lists. Needs the network, so it is run by hand and its output committed: tokens only, never raw output.
 // The repo scan reads this file, so it names the franchise only as "the franchise".
 import { writeFileSync } from 'node:fs';
-import { franchiseHits } from '../src/filters/franchise.ts';
+import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
 import { foldName, nameTokens } from '../src/text/fold.ts';
 import { fetchText, mergeSourceNotes } from './source-notes.ts';
@@ -57,27 +57,27 @@ interface SparqlRows {
   readonly results: { readonly bindings: readonly Record<string, { readonly value: string }>[] };
 }
 
-function oneLine(query: string): string {
+function joinLines(query: string): string {
   return query.replace(/\s+/g, ' ').trim();
 }
 
-async function wikidata(query: string): Promise<Record<string, string>[]> {
-  const url = `${WIKIDATA}?format=json&query=${encodeURIComponent(oneLine(query))}`;
+async function fetchWikidataRows(query: string): Promise<Record<string, string>[]> {
+  const url = `${WIKIDATA}?format=json&query=${encodeURIComponent(joinLines(query))}`;
   const rows = JSON.parse(await fetchText(url, 'application/sparql-results+json')) as SparqlRows;
   return rows.results.bindings.map((row) =>
     Object.fromEntries(Object.entries(row).map(([key, cell]) => [key, cell.value.replace(/^.*\/entity\//, '')])),
   );
 }
 
-function asItem(row: Record<string, string>): Item {
+function toItem(row: Record<string, string>): Item {
   return { qid: row.item, label: row.label, revision: row.rev };
 }
 
-function species(rows: readonly Record<string, string>[]): Item[] {
+function collectSpecies(rows: readonly Record<string, string>[]): Item[] {
   const byNumber = new Map<string, Item>();
   for (const row of rows) {
     const held = byNumber.get(row.number);
-    const item = asItem(row);
+    const item = toItem(row);
     if (!held || item.label.length < held.label.length || (item.label.length === held.label.length && item.qid < held.qid)) {
       byNumber.set(row.number, item);
     }
@@ -91,24 +91,24 @@ function expectCount(what: string, items: readonly Item[], expected: number): vo
   }
 }
 
-function sorted(tokens: Iterable<string>): string[] {
+function sortUnique(tokens: Iterable<string>): string[] {
   return [...new Set(tokens)].sort();
 }
 
-function speciesTokens(items: readonly Item[]): string[] {
-  return sorted(
+function listSpeciesTokens(items: readonly Item[]): string[] {
+  return sortUnique(
     items.map((item) => foldName(item.label).replace(/[^a-z]/g, '')).filter((token) => token.length >= MIN_SPECIES_LETTERS),
   );
 }
 
 function placeTokens(items: readonly Item[]): string[] {
   const words = items.flatMap((item) => nameTokens(item.label));
-  const dropped = sorted(words.filter((word) => PLACE_KINDS.has(word) || ORDINARY_WORDS.has(word)));
+  const dropped = sortUnique(words.filter((word) => PLACE_KINDS.has(word) || ORDINARY_WORDS.has(word)));
   console.log(`place words dropped: ${dropped.join(' ')}`);
-  return sorted(words.filter((word) => word.length >= MIN_PLACE_LETTERS && !dropped.includes(word)));
+  return sortUnique(words.filter((word) => word.length >= MIN_PLACE_LETTERS && !dropped.includes(word)));
 }
 
-async function profanity(): Promise<string[]> {
+async function fetchProfanity(): Promise<string[]> {
   const entries: string[] = [];
   for (const list of LATIN_LISTS) {
     for (const line of (await fetchText(`${LDNOOBW}${list}`)).split(/\r?\n/)) {
@@ -116,23 +116,23 @@ async function profanity(): Promise<string[]> {
       if (/^[a-z]{3,}$/.test(entry)) entries.push(entry);
     }
   }
-  return sorted(entries);
+  return sortUnique(entries);
 }
 
 function writeLines(file: string, lines: readonly string[]): void {
   writeFileSync(new URL(file, FIXTURES), lines.map((line) => `${line}\n`).join(''));
 }
 
-const speciesItems = species(await wikidata(SPECIES_QUERY));
-const placeItems = (await wikidata(PLACES_QUERY)).map(asItem);
+const speciesItems = collectSpecies(await fetchWikidataRows(SPECIES_QUERY));
+const placeItems = (await fetchWikidataRows(PLACES_QUERY)).map(toItem);
 expectCount('species', speciesItems, EXPECTED_SPECIES);
 expectCount('settlements', placeItems, EXPECTED_PLACES);
 const tables: Record<string, string[]> = {
-  'avoid-species': speciesTokens(speciesItems),
+  'avoid-species': listSpeciesTokens(speciesItems),
   'avoid-places': placeTokens(placeItems),
-  profanity: await profanity(),
+  profanity: await fetchProfanity(),
 };
-const named = Object.values(tables).flat().filter((token) => franchiseHits(token).length > 0);
+const named = Object.values(tables).flat().filter((token) => findFranchiseHits(token).length > 0);
 if (named.length > 0) throw new Error(`the repo scan would flag ${named.join(', ')}`);
 
 const pins = [
@@ -145,8 +145,8 @@ writeFileSync(new URL('LICENSE-ldnoobw.txt', FIXTURES), `${LDNOOBW_ATTRIBUTION}\
 
 const date = new Date().toISOString().slice(0, 10);
 mergeSourceNotes({
-  'avoid-species': { query: oneLine(SPECIES_QUERY), date, licence: 'CC0-1.0', count: tables['avoid-species'].length },
-  'avoid-places': { query: oneLine(PLACES_QUERY), date, licence: 'CC0-1.0', count: tables['avoid-places'].length },
+  'avoid-species': { query: joinLines(SPECIES_QUERY), date, licence: 'CC0-1.0', count: tables['avoid-species'].length },
+  'avoid-places': { query: joinLines(PLACES_QUERY), date, licence: 'CC0-1.0', count: tables['avoid-places'].length },
   profanity: { query: `${LDNOOBW}{${LATIN_LISTS.join(',')}}`, date, licence: 'CC-BY-4.0', count: tables.profanity.length },
 });
 for (const [name, tokens] of Object.entries(tables)) console.log(`${name}: ${tokens.length} tokens`);

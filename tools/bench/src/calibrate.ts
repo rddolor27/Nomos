@@ -9,12 +9,12 @@ const MAX_CPU_RATE = 10;
 const BENCHMARK_RUNS = 3;
 
 // The CDP CPU throttling rate, in half steps, that slows a machine with this BenchmarkIndex to the target's.
-export function cpuRate(benchmarkIndex: number, target = TARGET_BENCHMARK_INDEX): number {
+export function computeCpuRate(benchmarkIndex: number, target = TARGET_BENCHMARK_INDEX): number {
   const halfSteps = Math.round((benchmarkIndex / target) * 2);
   return Math.min(MAX_CPU_RATE, Math.max(MIN_CPU_RATE, halfSteps / 2));
 }
 
-export async function benchmarkIndex(page: Page): Promise<number> {
+export async function measureBenchmarkIndex(page: Page): Promise<number> {
   const runs: number[] = [];
   for (let run = 0; run < BENCHMARK_RUNS; run++) runs.push(await page.evaluate(computeBenchmarkIndex));
   return runs.sort((a, b) => a - b)[BENCHMARK_RUNS >> 1];
@@ -25,9 +25,9 @@ if (import.meta.main) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
   try {
-    const index = await benchmarkIndex(await browser.newPage());
+    const index = await measureBenchmarkIndex(await browser.newPage());
     console.log(`BENCHMARK_INDEX=${index}`);
-    console.log(`CPU_RATE=${cpuRate(index)}`);
+    console.log(`CPU_RATE=${computeCpuRate(index)}`);
     console.error(`calibrated in chromium ${browser.version()}, loadavg ${readLoadavg()}`);
   } finally {
     await browser.close();

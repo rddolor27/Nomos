@@ -69,7 +69,7 @@ function reject(path: string, rule: string, got: unknown): never {
   throw new RangeError(`${path} must be ${rule}, not ${JSON.stringify(got) ?? 'missing'}`);
 }
 
-function object(value: unknown, path: string): Json {
+function requireObject(value: unknown, path: string): Json {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) reject(path, 'an object', value);
   return value as Json;
 }
@@ -79,19 +79,19 @@ function list(value: unknown, path: string): readonly unknown[] {
   return value;
 }
 
-function whole(value: unknown, path: string, min: number, max: number): number {
+function requireWholeNumber(value: unknown, path: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
     reject(path, `a whole number from ${min} to ${max}`, value);
   }
   return value;
 }
 
-function between(value: unknown, path: string, min: number, max: number): number {
+function requireBetween(value: unknown, path: string, min: number, max: number): number {
   if (typeof value !== 'number' || !(value >= min && value <= max)) reject(path, `a number from ${min} to ${max}`, value);
   return value;
 }
 
-function atLeast(value: unknown, path: string, min: number): number {
+function requireAtLeast(value: unknown, path: string, min: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min) reject(path, `a number of ${min} or more`, value);
   return value;
 }
@@ -100,14 +100,14 @@ function listOf<T>(value: unknown, path: string, read: (item: unknown, itemPath:
   return list(value, path).map((item, i) => read(item, `${path}[${i}]`));
 }
 
-function distinct(items: readonly number[], path: string): readonly number[] {
+function requireDistinct(items: readonly number[], path: string): readonly number[] {
   for (let i = 0; i < items.length; i++) {
     if (items.indexOf(items[i]) !== i) reject(`${path}[${i}]`, 'different from an earlier one', items[i]);
   }
   return items;
 }
 
-function onlyFields(fields: Json, allowed: readonly string[], path: string): void {
+function requireOnlyFields(fields: Json, allowed: readonly string[], path: string): void {
   for (const field of Object.keys(fields)) {
     if (!allowed.includes(field)) throw new RangeError(`${path}.${field} is no field of ${path}; they are ${allowed.join(', ')}`);
   }
@@ -124,26 +124,26 @@ function startOf(value: unknown): Start {
 }
 
 function seedOf(value: unknown, path: string): number {
-  return whole(value, path, 0, MAX_SEED);
+  return requireWholeNumber(value, path, 0, MAX_SEED);
 }
 
 function sizeOf(value: unknown, path: string): number {
-  const size = whole(value, path, SIZE_STEP, MAX_SIZE);
+  const size = requireWholeNumber(value, path, SIZE_STEP, MAX_SIZE);
   if (size % SIZE_STEP !== 0) reject(path, `a multiple of ${SIZE_STEP}`, size);
   return size;
 }
 
 function shockOf(value: unknown, path: string, days: number): Shock {
-  const shock = object(value, path);
-  onlyFields(shock, SHOCK_FIELDS, path);
+  const shock = requireObject(value, path);
+  requireOnlyFields(shock, SHOCK_FIELDS, path);
   return {
-    day: whole(shock.day, `${path}.day`, 0, days - 1),
-    unemploymentPoints: between(shock.unemploymentPoints, `${path}.unemploymentPoints`, 0, 100),
+    day: requireWholeNumber(shock.day, `${path}.day`, 0, days - 1),
+    unemploymentPoints: requireBetween(shock.unemploymentPoints, `${path}.unemploymentPoints`, 0, 100),
   };
 }
 
 function warmUpOf(value: unknown, days: number, preset: EconomyParams): number {
-  if (value !== undefined) return whole(value, 'grid.warmUpDays', 0, days - 1);
+  if (value !== undefined) return requireWholeNumber(value, 'grid.warmUpDays', 0, days - 1);
   if (preset.burnInDays >= days) {
     throw new RangeError(`grid.warmUpDays defaults to the preset's burnInDays, ${preset.burnInDays}, which is not below days ${days}; set it`);
   }
@@ -158,7 +158,7 @@ function requireParam(name: string, path: string, preset: EconomyParams): void {
 function paramsOf(value: unknown, preset: EconomyParams): Record<string, number> {
   const params: Record<string, number> = {};
   if (value === undefined) return params;
-  const given = object(value, 'grid.params');
+  const given = requireObject(value, 'grid.params');
   for (const name of Object.keys(given)) {
     const path = `grid.params.${name}`;
     requireParam(name, path, preset);
@@ -173,15 +173,15 @@ function rangeOf(knob: string, value: unknown, preset: EconomyParams, params: Js
   requireParam(knob, path, preset);
   if (Object.hasOwn(params, knob)) throw new RangeError(`${path} is also set in grid.params`);
   if (!Array.isArray(value) || value.length !== 2) reject(path, 'a [low, high] pair', value);
-  const low = whole(value[0], `${path}[0]`, 0, MAX_INT32);
-  const high = whole(value[1], `${path}[1]`, 0, MAX_INT32);
+  const low = requireWholeNumber(value[0], `${path}[0]`, 0, MAX_INT32);
+  const high = requireWholeNumber(value[1], `${path}[1]`, 0, MAX_INT32);
   if (high < low) reject(path, 'a range with low at most high', value);
   return [low, high];
 }
 
 // Knob j takes its n strata in a keyed order, and point i takes the stratum perm[i] with a keyed place inside it, so a knob's
 // points depend on the lhs seed, n and j alone: adding a knob after it moves nothing.
-function latinHypercube(n: number, seed: number, ranges: readonly Range[]): number[][] {
+function sampleLatinHypercube(n: number, seed: number, ranges: readonly Range[]): number[][] {
   const points: number[][] = [];
   for (let i = 0; i < n; i++) points.push([]);
   const perm = new Int32Array(n);
@@ -201,21 +201,21 @@ function hypercubeOf(value: unknown, start: Start, preset: EconomyParams, params
   if (start === 'spawn') {
     throw new RangeError('grid.lhs is no use with start "spawn": a point changes the params, and a spawned city is the preset\'s own');
   }
-  const lhs = object(value, 'grid.lhs');
-  onlyFields(lhs, LHS_FIELDS, 'grid.lhs');
-  const points = whole(lhs.points, 'grid.lhs.points', 1, MAX_LHS_POINTS);
-  const seed = whole(lhs.seed, 'grid.lhs.seed', 0, MAX_SEED);
-  const ranges = object(lhs.ranges, 'grid.lhs.ranges');
+  const lhs = requireObject(value, 'grid.lhs');
+  requireOnlyFields(lhs, LHS_FIELDS, 'grid.lhs');
+  const points = requireWholeNumber(lhs.points, 'grid.lhs.points', 1, MAX_LHS_POINTS);
+  const seed = requireWholeNumber(lhs.seed, 'grid.lhs.seed', 0, MAX_SEED);
+  const ranges = requireObject(lhs.ranges, 'grid.lhs.ranges');
   const knobs = Object.keys(ranges);
   if (knobs.length === 0) reject('grid.lhs.ranges', 'a range for at least one param', ranges);
-  return { knobs, points: latinHypercube(points, seed, knobs.map((knob) => rangeOf(knob, ranges[knob], preset, params))) };
+  return { knobs, points: sampleLatinHypercube(points, seed, knobs.map((knob) => rangeOf(knob, ranges[knob], preset, params))) };
 }
 
-function tierFor(size: number): Tier {
+function pickTier(size: number): Tier {
   return TIERS.find((tier) => TIER_AGENTS[tier] >= size) ?? 'desktop';
 }
 
-function cellParams(grid: Grid, size: number, point: number): EconomyParams {
+function buildCellParams(grid: Grid, size: number, point: number): EconomyParams {
   const knobs = Object.fromEntries(grid.knobs.map((knob, j) => [knob, grid.points[point][j]]));
   return { ...PRESETS[grid.preset], ...grid.params, ...knobs, households: size, firms: size / PEOPLE_PER_FIRM };
 }
@@ -225,7 +225,7 @@ function checkCells(grid: Grid): void {
   for (let point = 0; point < grid.points.length; point++) {
     for (const size of grid.sizes) {
       try {
-        checkParams(cellParams(grid, size, point), tierFor(size));
+        checkParams(buildCellParams(grid, size, point), pickTier(size));
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new RangeError(`grid point ${point} at size ${size}: ${reason}`, { cause: error });
@@ -235,20 +235,20 @@ function checkCells(grid: Grid): void {
 }
 
 export function parseGrid(raw: unknown): Grid {
-  const root = object(raw, 'grid');
-  onlyFields(root, GRID_FIELDS, 'grid');
+  const root = requireObject(raw, 'grid');
+  requireOnlyFields(root, GRID_FIELDS, 'grid');
   const preset = presetOf(root.preset);
   const start = startOf(root.start);
-  const days = whole(root.days, 'grid.days', 1, MAX_DAYS);
+  const days = requireWholeNumber(root.days, 'grid.days', 1, MAX_DAYS);
   const params = paramsOf(root.params, PRESETS[preset]);
   const grid: Grid = {
     preset,
     start,
     days,
     warmUpDays: warmUpOf(root.warmUpDays, days, PRESETS[preset]),
-    seeds: distinct(listOf(root.seeds, 'grid.seeds', seedOf), 'grid.seeds'),
-    sizes: distinct(listOf(root.sizes, 'grid.sizes', sizeOf), 'grid.sizes'),
-    policeShares: listOf(root.policeShares, 'grid.policeShares', (share, path) => atLeast(share, path, 0)),
+    seeds: requireDistinct(listOf(root.seeds, 'grid.seeds', seedOf), 'grid.seeds'),
+    sizes: requireDistinct(listOf(root.sizes, 'grid.sizes', sizeOf), 'grid.sizes'),
+    policeShares: listOf(root.policeShares, 'grid.policeShares', (share, path) => requireAtLeast(share, path, 0)),
     shocks: listOf(root.shocks, 'grid.shocks', (shock, path) => shockOf(shock, path, days)),
     params,
     ...hypercubeOf(root.lhs, start, PRESETS[preset], params),
@@ -258,8 +258,8 @@ export function parseGrid(raw: unknown): Grid {
 }
 
 function cellsAt(grid: Grid, point: number, size: number): Cell[] {
-  const params = cellParams(grid, size, point);
-  const tier = tierFor(size);
+  const params = buildCellParams(grid, size, point);
+  const tier = pickTier(size);
   const cells: Cell[] = [];
   for (let x = 0; x < grid.policeShares.length; x++) {
     for (let k = 0; k < grid.shocks.length; k++) {

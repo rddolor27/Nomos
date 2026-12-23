@@ -18,26 +18,26 @@ import {
 import { describe, expect, it } from 'vitest';
 import { BUDGET_ROWS, MIN_SAMPLES, SPAWN_ROW } from '../src/compute/budgets.ts';
 import { judge } from '../src/compute/judge.ts';
-import { benchHomes, benchRecord, sampleSpawn } from '../src/compute/spawn.ts';
+import { createBenchHomes, buildBenchRecord, sampleSpawn } from '../src/compute/spawn.ts';
 
-function desktopWorld(seed: number) {
+function layoutDesktopWorld(seed: number) {
   return layoutWorld(seed, 'desktop', TIER_AGENTS.desktop, TIER_MEMORY_BYTES.desktop);
 }
 
 // Each spawn of a 100,000-person city and each desktop layout takes tens of ms, and 64 MiB of arena.
 describe('the spawn bench city', { timeout: 120_000 }, () => {
   it('holds 100,000 people and 10,000 firms, and fits a desktop world', () => {
-    const record = benchRecord();
+    const record = buildBenchRecord();
     expect(populationOf(record)).toBe(100_000);
     expect(record[LEDGER_FIRMS]).toBe(10_000);
     expect(Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual([12_000, 12_000, 6_000, 6_000, 2_000, 2_000]);
-    expect(() => checkRecord(record, desktopWorld(1))).not.toThrow();
+    expect(() => checkRecord(record, layoutDesktopWorld(1))).not.toThrow();
   });
 
   it('spawns into a city that folds back into the record, and hashes as it did when the row was set', () => {
-    const record = benchRecord();
-    const world = desktopWorld(1);
-    spawnFromLedger(world, record, benchHomes(), LENGNICK, 0, 0);
+    const record = buildBenchRecord();
+    const world = layoutDesktopWorld(1);
+    spawnFromLedger(world, record, createBenchHomes(), LENGNICK, 0, 0);
 
     const folded = new Float64Array(LEDGER_FIELDS);
     foldToLedger(world, folded);
@@ -50,8 +50,8 @@ describe('the spawn bench city', { timeout: 120_000 }, () => {
 describe('sampling spawns', { timeout: 120_000 }, () => {
   it('times each spawn between two clock reads, after one that is not timed', () => {
     let reads = 0;
-    const steppingClock = () => 7 * reads++;
-    const samples = sampleSpawn(3, steppingClock);
+    const readSteppingClock = () => 7 * reads++;
+    const samples = sampleSpawn(3, readSteppingClock);
     expect(reads).toBe(2 * 3);
     expect(Object.keys(samples)).toEqual([SPAWN_ROW.system]);
     expect(Array.from(samples[SPAWN_ROW.system])).toEqual([7, 7, 7]);

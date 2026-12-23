@@ -2,13 +2,13 @@ import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { DAYS_PER_MONTH, FIRST_WALKING, TICKS_PER_DAY, TIER_AGENTS, dayOfMonth } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { allocationWindow, runTicks } from '../src/compute/allocation.ts';
+import { measureAllocationWindow, runTicks } from '../src/compute/allocation.ts';
 import {
   ALLOCATION_DAYS,
   MAX_HEAP_GROWTH_BYTES_PER_TICK,
   MAX_YOUNG_BYTES_PER_DAY,
   STREET_ALLOCATION_DAYS,
-  allocationLimit,
+  pickAllocationLimit,
 } from '../src/compute/budgets.ts';
 import { BENCH_WARM_DAYS, createBenchWorld, createStreetBenchWorld, type BenchWorld } from '../src/compute/sample.ts';
 
@@ -17,7 +17,7 @@ import { BENCH_WARM_DAYS, createBenchWorld, createStreetBenchWorld, type BenchWo
 setFlagsFromString('--expose-gc');
 globalThis.gc ??= runInNewContext('gc');
 
-function warmedPhoneWorld(create: typeof createBenchWorld = createBenchWorld, warmDays = BENCH_WARM_DAYS): BenchWorld {
+function warmPhoneWorld(create: typeof createBenchWorld = createBenchWorld, warmDays = BENCH_WARM_DAYS): BenchWorld {
   const bench = create('phone');
   runTicks(bench.world, warmDays * TICKS_PER_DAY, bench.view);
   return bench;
@@ -26,8 +26,8 @@ function warmedPhoneWorld(create: typeof createBenchWorld = createBenchWorld, wa
 // Each test steps two 10,000-agent days, the street one five, and waits a second for late GC reports.
 describe('the allocation window', { timeout: 120_000 }, () => {
   it('sees no scavenge in a day of phone ticks', async () => {
-    const { world, view } = warmedPhoneWorld();
-    const { scavenges, youngBytes, heapGrowthPerTick } = await allocationWindow(world, TICKS_PER_DAY, view);
+    const { world, view } = warmPhoneWorld();
+    const { scavenges, youngBytes, heapGrowthPerTick } = await measureAllocationWindow(world, TICKS_PER_DAY, view);
     expect(scavenges).toBe(0);
     expect(youngBytes).toBeLessThanOrEqual(MAX_YOUNG_BYTES_PER_DAY);
     expect(heapGrowthPerTick).toBeLessThan(MAX_HEAP_GROWTH_BYTES_PER_TICK);
@@ -35,8 +35,8 @@ describe('the allocation window', { timeout: 120_000 }, () => {
 
   // The stand-in town has no shops, so it never runs the street path: this world is the one that does, warmed up to its gate day.
   it('sees no scavenge in a day of phone ticks with the crowd on its errands', async () => {
-    const { world, view } = warmedPhoneWorld(createStreetBenchWorld, STREET_ALLOCATION_DAYS[0]);
-    const { scavenges, youngBytes, heapGrowthPerTick } = await allocationWindow(world, TICKS_PER_DAY, view);
+    const { world, view } = warmPhoneWorld(createStreetBenchWorld, STREET_ALLOCATION_DAYS[0]);
+    const { scavenges, youngBytes, heapGrowthPerTick } = await measureAllocationWindow(world, TICKS_PER_DAY, view);
     expect(scavenges).toBe(0);
     expect(youngBytes).toBeLessThanOrEqual(MAX_YOUNG_BYTES_PER_DAY);
     expect(heapGrowthPerTick).toBeLessThan(MAX_HEAP_GROWTH_BYTES_PER_TICK);
@@ -51,9 +51,9 @@ describe('the allocation window', { timeout: 120_000 }, () => {
   });
 
   it('counts a planted allocator', async () => {
-    const { world, view } = warmedPhoneWorld();
+    const { world, view } = warmPhoneWorld();
     const kept: unknown[] = [];
-    const { scavenges } = await allocationWindow(world, TICKS_PER_DAY, view, () => {
+    const { scavenges } = await measureAllocationWindow(world, TICKS_PER_DAY, view, () => {
       kept[0] = new Array(10_000);
     });
     expect(scavenges).toBeGreaterThan(0);
@@ -61,9 +61,9 @@ describe('the allocation window', { timeout: 120_000 }, () => {
 
   // A warmed young generation absorbs this whole day of garbage, so only the bytes in use show it.
   it('counts a planted allocator too small for a scavenge', async () => {
-    const { world, view } = warmedPhoneWorld();
+    const { world, view } = warmPhoneWorld();
     const kept: unknown[] = [];
-    const { scavenges, youngBytes } = await allocationWindow(world, TICKS_PER_DAY, view, () => {
+    const { scavenges, youngBytes } = await measureAllocationWindow(world, TICKS_PER_DAY, view, () => {
       kept[0] = new Array(8);
     });
     expect(scavenges).toBe(0);
@@ -87,7 +87,7 @@ describe('the allocation days', () => {
   it('give the street world one plain workday after its warm days', () => {
     expect(STREET_ALLOCATION_DAYS).toEqual([4]);
     expect(STREET_ALLOCATION_DAYS[0]).toBeGreaterThanOrEqual(BENCH_WARM_DAYS);
-    expect(allocationLimit(STREET_ALLOCATION_DAYS[0])).toEqual({ scavenges: 0, youngBytes: MAX_YOUNG_BYTES_PER_DAY });
+    expect(pickAllocationLimit(STREET_ALLOCATION_DAYS[0])).toEqual({ scavenges: 0, youngBytes: MAX_YOUNG_BYTES_PER_DAY });
   });
 });
 
@@ -95,14 +95,14 @@ describe('the allocation days', () => {
 // interim allowance until M6 (coordinator, 11 October 2026).
 describe('the allocation limits', () => {
   it('give a plain day 16 KiB and no scavenge, and a month end and start their allowance', () => {
-    expect(allocationLimit(1)).toEqual({ scavenges: 0, youngBytes: MAX_YOUNG_BYTES_PER_DAY });
-    expect(allocationLimit(20)).toEqual({ scavenges: 2, youngBytes: 1_114_112 });
-    expect(allocationLimit(21)).toEqual({ scavenges: 0, youngBytes: 262_144 });
+    expect(pickAllocationLimit(1)).toEqual({ scavenges: 0, youngBytes: MAX_YOUNG_BYTES_PER_DAY });
+    expect(pickAllocationLimit(20)).toEqual({ scavenges: 2, youngBytes: 1_114_112 });
+    expect(pickAllocationLimit(21)).toEqual({ scavenges: 0, youngBytes: 262_144 });
   });
 
   it('follow the day of the month, so day 0 starts a month and day 41 ends one', () => {
-    expect(allocationLimit(0)).toBe(allocationLimit(21));
-    expect(allocationLimit(41)).toBe(allocationLimit(20));
-    expect(allocationLimit(40)).toBe(allocationLimit(1));
+    expect(pickAllocationLimit(0)).toBe(pickAllocationLimit(21));
+    expect(pickAllocationLimit(41)).toBe(pickAllocationLimit(20));
+    expect(pickAllocationLimit(40)).toBe(pickAllocationLimit(1));
   });
 });

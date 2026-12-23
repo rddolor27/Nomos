@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { franchiseHits } from '../src/filters/franchise.ts';
-import { CATEGORIES, FIXTURES, loadRealWorld, nearRealWorld, type Category, type RealWorld } from '../src/filters/real-world.ts';
+import { findFranchiseHits } from '../src/filters/franchise.ts';
+import { CATEGORIES, FIXTURES, loadRealWorld, findNearRealWorld, type Category, type RealWorld } from '../src/filters/real-world.ts';
 
 interface SourceNote {
   readonly query: string;
@@ -30,31 +30,31 @@ describe('nearRealWorld', () => {
   ]);
 
   it('allows one edit up to five letters', () => {
-    expect(nearRealWorld('Japn', tiny)).toBe('japan');
-    expect(nearRealWorld('Jxpan', tiny)).toBe('japan');
-    expect(nearRealWorld('Hindo', tiny)).toBe('hindu');
+    expect(findNearRealWorld('Japn', tiny)).toBe('japan');
+    expect(findNearRealWorld('Jxpan', tiny)).toBe('japan');
+    expect(findNearRealWorld('Hindo', tiny)).toBe('hindu');
   });
 
   it('lets a five-letter name two edits away pass', () => {
-    expect(nearRealWorld('Jxpxn', tiny)).toBeNull();
+    expect(findNearRealWorld('Jxpxn', tiny)).toBeNull();
   });
 
   it('allows two edits from six letters up', () => {
-    expect(nearRealWorld('Franse', tiny)).toBe('france');
-    expect(nearRealWorld('Fxxnce', tiny)).toBe('france');
-    expect(nearRealWorld('Spanesh', tiny)).toBe('spanish');
-    expect(nearRealWorld('Fxxxce', tiny)).toBeNull();
+    expect(findNearRealWorld('Franse', tiny)).toBe('france');
+    expect(findNearRealWorld('Fxxnce', tiny)).toBe('france');
+    expect(findNearRealWorld('Spanesh', tiny)).toBe('spanish');
+    expect(findNearRealWorld('Fxxxce', tiny)).toBeNull();
   });
 
   it('folds accents and case', () => {
-    expect(nearRealWorld('JAPÓN', tiny)).toBe('japan');
-    expect(nearRealWorld('Ja' + 'pán', tiny)).toBe('japan');
+    expect(findNearRealWorld('JAPÓN', tiny)).toBe('japan');
+    expect(findNearRealWorld('Ja' + 'pán', tiny)).toBe('japan');
   });
 
   it('checks each word of a longer name, and not the short ones', () => {
-    expect(nearRealWorld('Velan Japn', tiny)).toBe('japan');
-    expect(nearRealWorld('Qzorvex of Velan', tiny)).toBeNull();
-    expect(nearRealWorld('Ja', tiny)).toBeNull();
+    expect(findNearRealWorld('Velan Japn', tiny)).toBe('japan');
+    expect(findNearRealWorld('Qzorvex of Velan', tiny)).toBeNull();
+    expect(findNearRealWorld('Ja', tiny)).toBeNull();
   });
 });
 
@@ -66,7 +66,7 @@ describe('the real-world fixture', () => {
     expect(lines.filter((line) => !/^[a-z]{3,}$/.test(line))).toEqual([]);
     expect(lines).toEqual([...lines].sort());
     expect(new Set(lines).size).toBe(lines.length);
-    expect(lines.filter((line) => franchiseHits(line).length > 0)).toEqual([]);
+    expect(lines.filter((line) => findFranchiseHits(line).length > 0)).toEqual([]);
     expect(lines.filter((line) => generic.has(line))).toEqual([]);
   });
 
@@ -104,15 +104,15 @@ describe('against the real fixture', () => {
   });
 
   it.each(['Japn', 'Franse', 'Spanesh', 'Hindo'])('rejects %s, a slip from a real place, people or faith', (name) => {
-    expect(nearRealWorld(name, fixture)).not.toBeNull();
+    expect(findNearRealWorld(name, fixture)).not.toBeNull();
   });
 
   it('lets a five-letter name two edits away pass and rejects a six-letter one', () => {
-    expect(nearRealWorld('Jxpxn', fixture)).toBeNull();
-    expect(nearRealWorld('Fxxnce', fixture)).toBe('france');
+    expect(findNearRealWorld('Jxpxn', fixture)).toBeNull();
+    expect(findNearRealWorld('Fxxnce', fixture)).toBe('france');
   });
 
   it('passes a name that is nowhere near', () => {
-    expect(nearRealWorld('Qzorvex', fixture)).toBeNull();
+    expect(findNearRealWorld('Qzorvex', fixture)).toBeNull();
   });
 });

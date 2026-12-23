@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { withinDistance } from '../src/text/edit.ts';
 import { foldName, nameTokens } from '../src/text/fold.ts';
-import { franchiseHits } from '../src/filters/franchise.ts';
+import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { formatFindings, scanPaths, scanRepo } from '../src/lints/scan.ts';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -49,13 +49,13 @@ describe('franchiseHits', () => {
     ['in a package name', `@nomos/${UNACCENTED}-ui`],
     ['inside a sentence', `the ${COMPOSED} league`],
   ])('catches the name %s', (_form, text) => {
-    expect(franchiseHits(text).length).toBeGreaterThan(0);
+    expect(findFranchiseHits(text).length).toBeGreaterThan(0);
   });
 
   it.each(['spoke', 'bespoke', 'poke', 'poker', 'spoken', 'spokesperson', 'Poke the fire', 'nothing to see'])(
     'allows the ordinary words in %j',
     (text) => {
-      expect(franchiseHits(text)).toEqual([]);
+      expect(findFranchiseHits(text)).toEqual([]);
     },
   );
 });

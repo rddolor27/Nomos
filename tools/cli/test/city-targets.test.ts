@@ -17,16 +17,16 @@ const CLI = fileURLToPath(new URL('../src/main.ts', import.meta.url));
 const CONFIRM_MONTHS = 100;
 const CONFIRM_SEED_COUNT = 50;
 
-function seedsFrom(first: number): number[] {
+function listSeedsFrom(first: number): number[] {
   return Array.from({ length: CONFIRM_SEED_COUNT }, (_, i) => first + i);
 }
 
-function gridPath(name: string): string {
+function resolveGridPath(name: string): string {
   return fileURLToPath(new URL(`../grids/${name}.json`, import.meta.url));
 }
 
 function readGrid(name: string): Grid {
-  return parseGrid(JSON.parse(readFileSync(gridPath(name), 'utf8')));
+  return parseGrid(JSON.parse(readFileSync(resolveGridPath(name), 'utf8')));
 }
 
 function readColumn(folder: string, column: string): Float64Array {
@@ -48,8 +48,8 @@ function summarizeRun(dir: string): Record<TargetId, number[]> {
 
 describe('the calibration grids', () => {
   it.each([
-    ['confirm-city', CITY, seedsFrom(3001)],
-    ['confirm-lengnick', LENGNICK, seedsFrom(1001)],
+    ['confirm-city', CITY, listSeedsFrom(3001)],
+    ['confirm-lengnick', LENGNICK, listSeedsFrom(1001)],
   ] as const)("%s measures 100 months from the first month start on or after its preset's burn-in", (name, preset, seeds) => {
     const grid = readGrid(name);
     expect(grid.warmUpDays).toBe(preset.burnInDays);
@@ -76,7 +76,7 @@ describe.runIf(LONG)('the city preset on fresh seeds (ECONOMY_LONG=1)', () => {
 
   beforeAll(() => {
     work = mkdtempSync(join(tmpdir(), 'nomos-confirm-city-'));
-    const run = spawnSync(process.execPath, [CLI, 'design', '--grid', gridPath('confirm-city'), '--out', work], {
+    const run = spawnSync(process.execPath, [CLI, 'design', '--grid', resolveGridPath('confirm-city'), '--out', work], {
       encoding: 'utf8',
     });
     if (run.status !== 0) throw new Error(run.stderr);

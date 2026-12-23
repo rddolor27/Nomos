@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PORTIONS_PER_UNIT } from '@nomos/sim-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bandMiss, inBand, judge, judgeEverySeed, median, tQuantile95 } from '../src/targets/judge.ts';
+import { measureBandMiss, isInBand, judge, judgeEverySeed, median, tQuantile95 } from '../src/targets/judge.ts';
 import { runTargets } from '../src/targets/run.ts';
 import {
   SUMMARY_COLUMNS,
@@ -71,7 +71,7 @@ function buildMonthlySeries(first: number, next: (previous: number, index: numbe
   return values;
 }
 
-function sizeSums(power: number): number[] {
+function sumFirmSizes(power: number): number[] {
   return UNEMPLOYED.map((unemployed, i) => {
     const big = (PEOPLE - unemployed - (FIRMS - BIG_FIRMS[i]) * SMALL_SIZE) / BIG_FIRMS[i];
     return (FIRMS - BIG_FIRMS[i]) * SMALL_SIZE ** power + BIG_FIRMS[i] * big ** power;
@@ -101,16 +101,16 @@ const BASE: Plan = {
   price_mean: [3200, 3200, 3300, 3100, 3200, 3400, 3000],
   wage_mean: WAGE_MEAN,
   stock: SALES_UNITS.map((units, i) => STOCK_PER_SALES[i] * units),
-  size_squares: sizeSums(2),
-  size_cubes: sizeSums(3),
+  size_squares: sumFirmSizes(2),
+  size_cubes: sumFirmSizes(3),
 };
 
-function zeroColumns(): Record<SummaryColumn, Float64Array> {
+function makeZeroColumns(): Record<SummaryColumn, Float64Array> {
   return Object.fromEntries(SUMMARY_COLUMNS.map((name) => [name, new Float64Array(DAYS)])) as Record<SummaryColumn, Float64Array>;
 }
 
 function columnsOf(plan: Plan): SummaryColumns {
-  const columns = zeroColumns();
+  const columns = makeZeroColumns();
   for (let j = 0; j < 6; j++) {
     const first = (6 + j) * MONTH;
     for (const name of ON_FIRST_DAY) columns[name][first] = plan[name][j];
@@ -136,7 +136,7 @@ function columnsOf(plan: Plan): SummaryColumns {
 
 // Junk in everything the window must not read: months 0 to 4, month 5 but for the last-day levels, its sales, its output
 // and its food, which month 6 compares with, and the partial month after the window.
-function polluted(columns: SummaryColumns): SummaryColumns {
+function polluteColumns(columns: SummaryColumns): SummaryColumns {
   const copy = Object.fromEntries(SUMMARY_COLUMNS.map((name) => [name, Float64Array.from(columns[name])])) as Record<
     SummaryColumn,
     Float64Array
@@ -195,8 +195,8 @@ function expectValues(actual: TargetValues, expected: TargetValues): void {
 
 describe('the target table', () => {
   it('holds six tier-1, seven tier-2 and six tier-3 targets, and six reported measures', () => {
-    const inTier = (tier: number | string): number => TARGETS.filter((target) => target.tier === tier).length;
-    expect([1, 2, 3, 'reported'].map(inTier)).toEqual([6, 7, 6, 6]);
+    const countInTier = (tier: number | string): number => TARGETS.filter((target) => target.tier === tier).length;
+    expect([1, 2, 3, 'reported'].map(countInTier)).toEqual([6, 7, 6, 6]);
   });
 
   it('keeps the pay-cut target out of the tier-1 filter, since closed money makes cuts balance raises', () => {
@@ -243,7 +243,7 @@ describe('summarize', () => {
   });
 
   it('reads nothing from the warm-up, the partial month after the window, or a year end outside it', () => {
-    expectValues(summarize(polluted(columnsOf(BASE)), META), EXPECTED);
+    expectValues(summarize(polluteColumns(columnsOf(BASE)), META), EXPECTED);
   });
 
   it('starts the window at the first month on or after warmUpDays and ends it at the last whole month', () => {
@@ -340,17 +340,17 @@ describe('tQuantile95 and judge', () => {
   });
 
   it("counts a value in its band, edges included, and scores a miss by its distance over the band's width", () => {
-    expect([inBand(0.09, 0.09, 0.12), inBand(0.12, 0.09, 0.12), inBand(0.121, 0.09, 0.12), inBand(NaN, 0.09, 0.12)]).toEqual([
+    expect([isInBand(0.09, 0.09, 0.12), isInBand(0.12, 0.09, 0.12), isInBand(0.121, 0.09, 0.12), isInBand(NaN, 0.09, 0.12)]).toEqual([
       true,
       true,
       false,
       false,
     ]);
-    expect(bandMiss(0.0125, 0.0145, 0.0165)).toBeCloseTo(1, 10);
-    expect(bandMiss(3.6, 4.6, 6.9)).toBeCloseTo(1 / 2.3, 10);
-    expect(bandMiss(7.9, 4.6, 6.9)).toBeCloseTo(1 / 2.3, 10);
-    expect(bandMiss(5, 4.6, 6.9)).toBe(0);
-    expect(bandMiss(NaN, 4.6, 6.9)).toBe(Infinity);
+    expect(measureBandMiss(0.0125, 0.0145, 0.0165)).toBeCloseTo(1, 10);
+    expect(measureBandMiss(3.6, 4.6, 6.9)).toBeCloseTo(1 / 2.3, 10);
+    expect(measureBandMiss(7.9, 4.6, 6.9)).toBeCloseTo(1 / 2.3, 10);
+    expect(measureBandMiss(5, 4.6, 6.9)).toBe(0);
+    expect(measureBandMiss(NaN, 4.6, 6.9)).toBe(Infinity);
   });
 });
 
@@ -382,7 +382,7 @@ function writeRun(cells: readonly CellSpec[]): string {
   return root;
 }
 
-function printed(...args: string[]): string {
+function capturePrinted(...args: string[]): string {
   const chunks: string[] = [];
   const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
     chunks.push(String(chunk));
@@ -416,22 +416,22 @@ describe('the targets command', () => {
       seed: i + 1,
       plan: { ...BASE, hires: lowHires, exits: repeatSixTimes(i % 2 === 0 ? 1.2 : 1.9) },
     }));
-    const text = printed(writeRun(cells));
+    const text = capturePrinted(writeRun(cells));
     expect(text).toContain('p000-n1000-x0-k0: 20 seeds');
-    const verdict = (id: TargetId): string => rowOf(text, id).at(-1) ?? '';
-    expect(verdict('price_change_share')).toBe('holds');
-    expect(verdict('job_finding')).toBe('fails');
-    expect(verdict('exit_rate')).toBe('inconclusive');
-    expect(verdict('phillips')).toBe('fails');
-    expect(verdict('size_skew')).toBe('holds');
-    expect(verdict('no_crisis')).toBe('holds');
+    const readVerdict = (id: TargetId): string => rowOf(text, id).at(-1) ?? '';
+    expect(readVerdict('price_change_share')).toBe('holds');
+    expect(readVerdict('job_finding')).toBe('fails');
+    expect(readVerdict('exit_rate')).toBe('inconclusive');
+    expect(readVerdict('phillips')).toBe('fails');
+    expect(readVerdict('size_skew')).toBe('holds');
+    expect(readVerdict('no_crisis')).toBe('holds');
     const reported = ['price_change_size', 'above_markup_share', 'visit_success', 'food_share', 'spoil_share', 'unmet_share'];
-    expect(reported.map((id) => verdict(id as TargetId))).toEqual(reported.map(() => 'reported'));
+    expect(reported.map((id) => readVerdict(id as TargetId))).toEqual(reported.map(() => 'reported'));
     expect(rowOf(text, 'job_finding')).toEqual(['job_finding', '1', '0.208 to 0.312', '0.2', '0.2 to 0.2', '0.2', '0.2 to 0.2', 'fails']);
   });
 
   it('reports medians only for a group of fewer than 20 seeds', () => {
-    const text = printed(writeRun(seedsOf(0, BASE, 5)));
+    const text = capturePrinted(writeRun(seedsOf(0, BASE, 5)));
     expect(rowOf(text, 'price_change_share')).toEqual([
       'price_change_share',
       '1',
@@ -446,7 +446,7 @@ describe('the targets command', () => {
   });
 
   it('prints one table per group in numeric point order, past three digits too', () => {
-    const text = printed(writeRun([...seedsOf(1000, BASE, 2), ...seedsOf(999, BASE, 2), ...seedsOf(2, BASE, 2)]));
+    const text = capturePrinted(writeRun([...seedsOf(1000, BASE, 2), ...seedsOf(999, BASE, 2), ...seedsOf(2, BASE, 2)]));
     const at = ['p002', 'p999', 'p1000'].map((point) => text.indexOf(`${point}-n1000-x0-k0: 2 seeds`));
     expect(at.every((index) => index >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -457,7 +457,7 @@ describe('the targets command', () => {
     // 1.0, which is 0.43 of its width, so only distances over width rank the short spells ahead.
     const shortExits = { ...BASE, exits: repeatSixTimes(1.25) };
     const shortSpells = { ...BASE, spell_months: [216, 252, 288, 216, 180, 144] };
-    const text = printed(
+    const text = capturePrinted(
       writeRun([
         ...cellsOf(0, [withPriceChanges(BASE, 10), BASE, BASE]),
         ...cellsOf(1, [shortExits, shortExits, withPriceChanges(shortExits, 10)]),
@@ -479,7 +479,7 @@ describe('the targets command', () => {
 
   it('with --filter, names the tier-1 targets that no point meets', () => {
     const farPrices = { ...BASE, price_mean: repeatSixTimes(100_000).concat(100_000) };
-    const text = printed(writeRun([...seedsOf(0, farPrices, 3), ...seedsOf(1, farPrices, 3)]), '--filter');
+    const text = capturePrinted(writeRun([...seedsOf(0, farPrices, 3), ...seedsOf(1, farPrices, 3)]), '--filter');
     expect(text).toContain('0 of 2 points (0.0%)');
     expect(text).toContain('tier-1 targets no point meets: price_ratio');
     expect(text).toContain('no point passes tier 1');
@@ -487,20 +487,20 @@ describe('the targets command', () => {
 
   it('refuses a missing folder argument, an empty folder and a schema it does not read', () => {
     expect(() => runTargets([])).toThrow('targets takes one run folder');
-    expect(() => printed(writeRun([]))).toThrow('no design cells');
-    expect(() => printed(writeRun([{ point: 0, seed: 1, plan: BASE, schema: 1 }]))).toThrow('schema 1');
+    expect(() => capturePrinted(writeRun([]))).toThrow('no design cells');
+    expect(() => capturePrinted(writeRun([{ point: 0, seed: 1, plan: BASE, schema: 1 }]))).toThrow('schema 1');
   });
 
   it('refuses a column file that holds fewer rows than the run has days', () => {
     const root = writeRun([{ point: 0, seed: 1, plan: BASE }]);
     writeFileSync(join(root, 'p000-n1000-x0-k0-s1', 'hires.f64'), new Uint8Array(8 * (DAYS - 1)));
-    expect(() => printed(root)).toThrow(/hires\.f64 holds 256 rows, not 257/);
+    expect(() => capturePrinted(root)).toThrow(/hires\.f64 holds 256 rows, not 257/);
   });
 
   it('ignores entries in the folder that are not cells', () => {
     const root = writeRun(seedsOf(0, BASE, 2));
     writeFileSync(join(root, 'grid.json'), '{}');
     mkdirSync(join(root, 'notes'));
-    expect(printed(root)).toContain('p000-n1000-x0-k0: 2 seeds');
+    expect(capturePrinted(root)).toContain('p000-n1000-x0-k0: 2 seeds');
   });
 });

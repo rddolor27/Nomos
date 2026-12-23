@@ -1,12 +1,12 @@
 import { TICKS_PER_DAY, readCurrentTick, type Tier, type World } from '@nomos/sim-core';
-import { allocationWindow, runTicks } from './compute/allocation.ts';
+import { measureAllocationWindow, runTicks } from './compute/allocation.ts';
 import {
   ALLOCATION_DAYS,
   MAX_HEAP_GROWTH_BYTES_PER_TICK,
   MAX_YOUNG_BYTES_PER_DAY,
   STREET_ALLOCATION_DAYS,
   TIERS,
-  allocationLimit,
+  pickAllocationLimit,
   type AllocationLimit,
 } from './compute/budgets.ts';
 import { readLoadavg } from './machine/loadavg.ts';
@@ -34,8 +34,8 @@ interface TierAllocation {
 // day of slices (R6), past R5's 1,000 ticks.
 async function checkDay(world: World, view: Uint32Array, day: number): Promise<DayAllocation> {
   runTicks(world, day * TICKS_PER_DAY - readCurrentTick(world), view);
-  const { scavenges, youngBytes, heapGrowthPerTick } = await allocationWindow(world, TICKS_PER_DAY, view);
-  const limit = allocationLimit(day);
+  const { scavenges, youngBytes, heapGrowthPerTick } = await measureAllocationWindow(world, TICKS_PER_DAY, view);
+  const limit = pickAllocationLimit(day);
   const withinLimit = scavenges <= limit.scavenges && youngBytes <= limit.youngBytes;
   // A NaN reading fails too: growth from a run without --expose-gc, young bytes if V8 renames new_space.
   const pass = withinLimit && heapGrowthPerTick < MAX_HEAP_GROWTH_BYTES_PER_TICK;

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { bandMiss, inBand, judgeTarget, median } from './judge.ts';
+import { measureBandMiss, isInBand, judgeTarget, median } from './judge.ts';
 import { SUMMARY_COLUMNS, summarize, type SummaryColumns, type SummaryMeta, type TargetValues } from './summarize.ts';
 import { TARGETS, type BandTarget, type Target, type TargetId } from './targets.ts';
 
@@ -35,7 +35,7 @@ interface Group {
   readonly params: Readonly<Record<string, number>>;
 }
 
-function bandTargets(tier: number): BandTarget[] {
+function listBandTargets(tier: number): BandTarget[] {
   const found: BandTarget[] = [];
   for (const target of TARGETS) {
     if (target.rule === 'band' && target.tier === tier) found.push(target);
@@ -43,8 +43,8 @@ function bandTargets(tier: number): BandTarget[] {
   return found;
 }
 
-const TIER_ONE = bandTargets(1);
-const TIER_TWO = bandTargets(2);
+const TIER_ONE = listBandTargets(1);
+const TIER_TWO = listBandTargets(2);
 
 function parseCellName(name: string): Cell | undefined {
   const match = CELL_NAME.exec(name);
@@ -87,7 +87,7 @@ function summarizeCell(dir: string, cell: Cell): { values: TargetValues; params:
   return { values: summarize(columns, meta), params: meta.params };
 }
 
-function emptyValues(): Record<TargetId, number[]> {
+function makeEmptyValues(): Record<TargetId, number[]> {
   const values: Partial<Record<TargetId, number[]>> = {};
   for (const target of TARGETS) values[target.id] = [];
   return values as Record<TargetId, number[]>;
@@ -98,7 +98,7 @@ function loadGroups(dir: string): Group[] {
   const groups = new Map<string, Group>();
   for (const cell of listCells(dir)) {
     const { values, params } = summarizeCell(dir, cell);
-    const group = groups.get(cell.group) ?? { key: cell.group, order: cell.order, seeds: [], values: emptyValues(), params };
+    const group = groups.get(cell.group) ?? { key: cell.group, order: cell.order, seeds: [], values: makeEmptyValues(), params };
     groups.set(cell.group, group);
     group.seeds.push(cell.seed);
     for (const target of TARGETS) group.values[target.id].push(values[target.id]);
@@ -106,14 +106,14 @@ function loadGroups(dir: string): Group[] {
   return [...groups.values()];
 }
 
-function toFourFigures(value: number): string {
+function formatFourFigures(value: number): string {
   return Number.isFinite(value) ? String(Number(value.toPrecision(4))) : String(value);
 }
 
-function bandText(target: Target): string {
+function formatBand(target: Target): string {
   switch (target.rule) {
     case 'band':
-      return `${toFourFigures(target.low)} to ${toFourFigures(target.high)}`;
+      return `${formatFourFigures(target.low)} to ${formatFourFigures(target.high)}`;
     case 'every seed':
       return 'every seed';
     case 'reported':
@@ -121,17 +121,17 @@ function bandText(target: Target): string {
   }
 }
 
-function targetRow(target: Target, values: readonly number[]): string[] {
+function formatTargetRow(target: Target, values: readonly number[]): string[] {
   const judgement = judgeTarget(target, values);
   const [lower, upper] = judgement.interval;
   return [
     target.id,
     target.tier === 'reported' ? '-' : String(target.tier),
-    bandText(target),
-    toFourFigures(judgement.median),
-    `${toFourFigures(judgement.min)} to ${toFourFigures(judgement.max)}`,
-    judgement.verdict === 'medians only' ? '-' : toFourFigures(judgement.mean),
-    Number.isNaN(lower) ? '-' : `${toFourFigures(lower)} to ${toFourFigures(upper)}`,
+    formatBand(target),
+    formatFourFigures(judgement.median),
+    `${formatFourFigures(judgement.min)} to ${formatFourFigures(judgement.max)}`,
+    judgement.verdict === 'medians only' ? '-' : formatFourFigures(judgement.mean),
+    Number.isNaN(lower) ? '-' : `${formatFourFigures(lower)} to ${formatFourFigures(upper)}`,
     judgement.verdict,
   ];
 }
@@ -141,35 +141,35 @@ function alignColumns(rows: readonly (readonly string[])[]): string[] {
   return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column])).join('  ').trimEnd());
 }
 
-function groupTable(group: Group): string[] {
-  const rows = TARGETS.map((target) => targetRow(target, group.values[target.id]));
+function formatGroupTable(group: Group): string[] {
+  const rows = TARGETS.map((target) => formatTargetRow(target, group.values[target.id]));
   return [`${group.key}: ${group.seeds.length} seeds`, ...alignColumns([HEADER, ...rows])];
 }
 
-function medianInBand(group: Group, target: BandTarget): boolean {
-  return inBand(median(group.values[target.id]), target.low, target.high);
+function isMedianInBand(group: Group, target: BandTarget): boolean {
+  return isInBand(median(group.values[target.id]), target.low, target.high);
 }
 
 // Ruling 12: a point passes when every tier-1 median is in its band.
 function passesTierOne(group: Group): boolean {
-  return TIER_ONE.every((target) => medianInBand(group, target));
+  return TIER_ONE.every((target) => isMedianInBand(group, target));
 }
 
 // The sum, over tier-2 targets, of each median's distance outside its band over the band's width.
-function tierTwoScore(group: Group): number {
+function scoreTierTwo(group: Group): number {
   let score = 0;
-  for (const target of TIER_TWO) score += bandMiss(median(group.values[target.id]), target.low, target.high);
+  for (const target of TIER_TWO) score += measureBandMiss(median(group.values[target.id]), target.low, target.high);
   return score;
 }
 
 // The params that differ between groups are the point's own; the rest come from the preset.
-function sweptParams(groups: readonly Group[]): string[] {
+function listSweptParams(groups: readonly Group[]): string[] {
   const first = groups[0].params;
   return Object.keys(first).filter((name) => groups.some((group) => group.params[name] !== first[name]));
 }
 
-function tierOneCounts(groups: readonly Group[]): string[] {
-  const counts = TIER_ONE.map((target) => groups.filter((group) => medianInBand(group, target)).length);
+function formatTierOneCounts(groups: readonly Group[]): string[] {
+  const counts = TIER_ONE.map((target) => groups.filter((group) => isMedianInBand(group, target)).length);
   const unmet = TIER_ONE.filter((_, i) => counts[i] === 0).map((target) => target.id);
   return [
     ...TIER_ONE.map((target, i) => `  ${target.id}: ${counts[i]} of ${groups.length} points in band`),
@@ -178,16 +178,16 @@ function tierOneCounts(groups: readonly Group[]): string[] {
 }
 
 // The sort is stable and the groups come in point order, so ties go to the lower point.
-function rankedLines(passing: readonly Group[], swept: readonly string[]): string[] {
+function formatRankedLines(passing: readonly Group[], swept: readonly string[]): string[] {
   if (passing.length === 0) return ['no point passes tier 1'];
   const ranked = passing
-    .map((group) => ({ group, score: tierTwoScore(group) }))
+    .map((group) => ({ group, score: scoreTierTwo(group) }))
     .sort((a, b) => a.score - b.score)
     .slice(0, BEST_POINTS);
-  const params = (group: Group): string => swept.map((name) => `${name}=${group.params[name]}`).join(' ');
+  const formatParams = (group: Group): string => swept.map((name) => `${name}=${group.params[name]}`).join(' ');
   return [
     'passing points by tier-2 score, lowest first:',
-    ...ranked.map(({ group, score }, i) => `${i + 1}. ${group.key}  score ${toFourFigures(score)}  ${params(group)}`.trimEnd()),
+    ...ranked.map(({ group, score }, i) => `${i + 1}. ${group.key}  score ${formatFourFigures(score)}  ${formatParams(group)}`.trimEnd()),
   ];
 }
 
@@ -196,8 +196,8 @@ function filterReport(groups: readonly Group[]): string[] {
   const share = ((100 * passing.length) / groups.length).toFixed(1);
   return [
     `tier 1 on each point's median over its seeds: ${passing.length} of ${groups.length} points (${share}%) pass`,
-    ...tierOneCounts(groups),
-    ...rankedLines(passing, sweptParams(groups)),
+    ...formatTierOneCounts(groups),
+    ...formatRankedLines(passing, listSweptParams(groups)),
   ];
 }
 
@@ -209,6 +209,6 @@ export function runTargets(args: readonly string[]): void {
   });
   if (positionals.length !== 1) throw new RangeError('targets takes one run folder: targets <dir> [--filter]');
   const groups = loadGroups(positionals[0]);
-  const text = values.filter ? filterReport(groups).join('\n') : groups.map((group) => groupTable(group).join('\n')).join('\n\n');
+  const text = values.filter ? filterReport(groups).join('\n') : groups.map((group) => formatGroupTable(group).join('\n')).join('\n\n');
   process.stdout.write(`${text}\n`);
 }

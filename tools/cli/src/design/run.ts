@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { computeSettledRecord } from '@nomos/sim-core';
 import { PRESETS } from '../economy/presets.ts';
-import { wholeNumber } from '../economy/run.ts';
+import { parseWholeNumber } from '../economy/run.ts';
 import type { CellResult } from './cell.ts';
 import { listCells, parseGrid, type Cell } from './grid.ts';
 import { runPool } from './pool.ts';
@@ -33,11 +33,11 @@ function reportCell(result: CellResult): void {
 }
 
 // The long cells start first and the short ones fill the gaps. The sort is stable, so equal sizes keep the grid's order.
-function largestFirst(cells: readonly Cell[]): Cell[] {
+function sortLargestFirst(cells: readonly Cell[]): Cell[] {
   return [...cells].sort((a, b) => b.size - a.size);
 }
 
-export function defaultThreads(ci: boolean, cores: number): number {
+export function pickDefaultThreads(ci: boolean, cores: number): number {
   return ci ? Math.max(1, cores - 1) : OWNER_THREADS;
 }
 
@@ -58,13 +58,13 @@ export async function runDesign(args: readonly string[]): Promise<void> {
   }
   const threads =
     values.threads === undefined
-      ? defaultThreads(Boolean(process.env.CI), availableParallelism())
-      : wholeNumber('threads', values.threads, 1, MAX_THREADS);
+      ? pickDefaultThreads(Boolean(process.env.CI), availableParallelism())
+      : parseWholeNumber('threads', values.threads, 1, MAX_THREADS);
   const grid = parseGrid(JSON.parse(readFileSync(values.grid, 'utf8')));
   requireNewOrEmpty(values.out);
   const cells = listCells(grid);
   const record = grid.start === 'spawn' ? computeSettledRecord(PRESETS[grid.preset]) : undefined;
   mkdirSync(values.out, { recursive: true });
-  await runPool(largestFirst(cells), { out: values.out, commit: readCommit(), record }, threads, reportCell);
+  await runPool(sortLargestFirst(cells), { out: values.out, commit: readCommit(), record }, threads, reportCell);
   process.stdout.write(`${cells.length} cells in ${values.out}\n`);
 }

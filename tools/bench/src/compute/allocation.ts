@@ -35,7 +35,7 @@ export function runTicks(world: World, ticks: number, view: Uint32Array, extra?:
 // such as Vitest's own. Young bytes are the young generation's growth between two readings with no GC in between, so
 // they are what the window allocated whenever no scavenge ran; a warmed young generation absorbs a day of small
 // garbage without one. Heap growth is NaN without --expose-gc.
-export async function allocationWindow(
+export async function measureAllocationWindow(
   world: World,
   ticks: number,
   view: Uint32Array,
@@ -48,25 +48,25 @@ export async function allocationWindow(
     }
   });
   observer.observe({ entryTypes: ['gc'] });
-  const heapBefore = collectedHeapBytes();
+  const heapBefore = readCollectedHeapBytes();
   const startMs = performance.now();
-  const youngBefore = youngBytesInUse();
+  const youngBefore = readYoungBytesInUse();
   runTicks(world, ticks, view, extra);
-  const youngAfter = youngBytesInUse();
+  const youngAfter = readYoungBytesInUse();
   const endMs = performance.now();
-  const heapAfter = collectedHeapBytes();
+  const heapAfter = readCollectedHeapBytes();
   await new Promise((resolve) => setTimeout(resolve, GC_REPORT_WAIT_MS));
   observer.disconnect();
   const scavenges = scavengeStartsMs.filter((ms) => ms >= startMs && ms <= endMs).length;
   return { scavenges, youngBytes: youngAfter - youngBefore, heapGrowthPerTick: (heapAfter - heapBefore) / ticks };
 }
 
-function youngBytesInUse(): number {
+function readYoungBytesInUse(): number {
   const youngSpace = getHeapSpaceStatistics().find((space) => space.space_name === 'new_space');
   return youngSpace?.space_used_size ?? NaN;
 }
 
-function collectedHeapBytes(): number {
+function readCollectedHeapBytes(): number {
   const gc = globalThis.gc;
   if (gc === undefined) return NaN;
   gc();

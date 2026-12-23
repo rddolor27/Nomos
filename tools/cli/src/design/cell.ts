@@ -41,7 +41,7 @@ export interface CellResult {
   readonly milliseconds: number;
 }
 
-function startedWorld(cell: Cell, record: Float64Array | undefined): World {
+function startWorld(cell: Cell, record: Float64Array | undefined): World {
   if (cell.start === 'hand') {
     const world = createWorld(cell.seed, cell.tier, undefined, cell.size);
     startEconomy(world, cell.params);
@@ -58,7 +58,7 @@ function startedWorld(cell: Cell, record: Float64Array | undefined): World {
 
 // world.checks stays on, since the CLI counts as development: a broken money invariant throws on the day it breaks.
 export function runCell(cell: Cell, record: Float64Array | undefined): CellRun {
-  const world = startedWorld(cell, record);
+  const world = startWorld(cell, record);
   const stats = world.economyScratch.stats;
   const columns = STAT_NAMES.map(() => new Float64Array(cell.days));
   const start = performance.now();

@@ -41,29 +41,29 @@ function windowOf(meta: SummaryMeta): Window {
   return { first, last: Math.max(first, Math.floor(meta.days / DAYS_PER_MONTH)) };
 }
 
-function perMonth(w: Window, read: (month: number) => number): number[] {
+function mapMonths(w: Window, read: (month: number) => number): number[] {
   const values: number[] = [];
   for (let month = w.first; month < w.last; month++) values.push(read(month));
   return values;
 }
 
-function sumOfMonth(column: Float64Array, month: number): number {
+function sumMonth(column: Float64Array, month: number): number {
   let total = 0;
   for (let day = month * DAYS_PER_MONTH; day < (month + 1) * DAYS_PER_MONTH; day++) total += column[day];
   return total;
 }
 
-function sums(column: Float64Array, w: Window): number[] {
-  return perMonth(w, (month) => sumOfMonth(column, month));
+function sumEachMonth(column: Float64Array, w: Window): number[] {
+  return mapMonths(w, (month) => sumMonth(column, month));
 }
 
 // A level at a month's end is its last day's, and at its start the day before its day 0 (the previous month's last).
 function endLevels(column: Float64Array, w: Window): number[] {
-  return perMonth(w, (month) => column[month * DAYS_PER_MONTH + LAST_DAY]);
+  return mapMonths(w, (month) => column[month * DAYS_PER_MONTH + LAST_DAY]);
 }
 
 function startLevels(column: Float64Array, w: Window): number[] {
-  return perMonth(w, (month) => column[month * DAYS_PER_MONTH - 1]);
+  return mapMonths(w, (month) => column[month * DAYS_PER_MONTH - 1]);
 }
 
 function total(values: readonly number[]): number {
@@ -73,11 +73,11 @@ function total(values: readonly number[]): number {
 }
 
 // An undefined rate is NaN, which no band holds.
-function ratio(numerator: number, denominator: number): number {
+function divideOrNaN(numerator: number, denominator: number): number {
   return denominator === 0 ? NaN : numerator / denominator;
 }
 
-function growth(now: readonly number[], before: readonly number[]): number[] {
+function computeGrowth(now: readonly number[], before: readonly number[]): number[] {
   return now.map((value, i) => value / before[i] - 1);
 }
 
@@ -97,77 +97,77 @@ function correlation(x: readonly number[], y: readonly number[]): number {
 
 // Counts per firm-month and per person-month, pooled over the window. The flow columns are zero outside the days that
 // write them, so a window's total takes the year ends inside it and nothing else.
-function flowRates(c: SummaryColumns, w: Window, meta: SummaryMeta) {
-  const flow = (column: Float64Array): number => total(sums(column, w));
+function computeFlowRates(c: SummaryColumns, w: Window, meta: SummaryMeta) {
+  const totalFlow = (column: Float64Array): number => total(sumEachMonth(column, w));
   const firmMonths = (w.last - w.first) * meta.params.firms;
   const unemployedAtStart = total(startLevels(c.unemployed, w));
   const employedAtStart = (w.last - w.first) * meta.size - unemployedAtStart;
   const unemployedAtEnd = total(endLevels(c.unemployed, w));
   return {
-    price_change_share: ratio(flow(c.price_changes), firmMonths),
-    stayer_cut_share: ratio(flow(c.stayer_cuts), flow(c.stayers)),
-    job_finding: ratio(flow(c.hires), unemployedAtStart),
-    markup: ratio(flow(c.sales_cents), flow(c.wage_bill)),
-    hires_rate: ratio(flow(c.hires) + flow(c.switches), employedAtStart),
-    layoff_rate: ratio(flow(c.firings), employedAtStart),
-    job_to_job: ratio(flow(c.switches), employedAtStart),
-    exit_rate: ratio(flow(c.exits), firmMonths),
-    long_spell_share: ratio(flow(c.long_spells), unemployedAtEnd),
-    mean_spell_months: ratio(flow(c.spell_months), unemployedAtEnd),
-    price_change_size: ratio(flow(c.price_change_ppm), flow(c.price_changes)),
-    above_markup_share: ratio(flow(c.above_markup), firmMonths),
-    visit_success: ratio(flow(c.hires), flow(c.job_visits)),
+    price_change_share: divideOrNaN(totalFlow(c.price_changes), firmMonths),
+    stayer_cut_share: divideOrNaN(totalFlow(c.stayer_cuts), totalFlow(c.stayers)),
+    job_finding: divideOrNaN(totalFlow(c.hires), unemployedAtStart),
+    markup: divideOrNaN(totalFlow(c.sales_cents), totalFlow(c.wage_bill)),
+    hires_rate: divideOrNaN(totalFlow(c.hires) + totalFlow(c.switches), employedAtStart),
+    layoff_rate: divideOrNaN(totalFlow(c.firings), employedAtStart),
+    job_to_job: divideOrNaN(totalFlow(c.switches), employedAtStart),
+    exit_rate: divideOrNaN(totalFlow(c.exits), firmMonths),
+    long_spell_share: divideOrNaN(totalFlow(c.long_spells), unemployedAtEnd),
+    mean_spell_months: divideOrNaN(totalFlow(c.spell_months), unemployedAtEnd),
+    price_change_size: divideOrNaN(totalFlow(c.price_change_ppm), totalFlow(c.price_changes)),
+    above_markup_share: divideOrNaN(totalFlow(c.above_markup), firmMonths),
+    visit_success: divideOrNaN(totalFlow(c.hires), totalFlow(c.job_visits)),
   };
 }
 
 const FOODS = ['bread', 'vegetables', 'fish', 'milk'] as const;
 
 // A window's total of one flow over the four foods.
-function foodFlow(c: SummaryColumns, w: Window, flow: 'sold_cents' | 'made' | 'spoiled'): number {
+function totalFoodFlow(c: SummaryColumns, w: Window, flow: 'sold_cents' | 'made' | 'spoiled'): number {
   let sum = 0;
-  for (const food of FOODS) sum += total(sums(c[`${flow}_${food}`], w));
+  for (const food of FOODS) sum += total(sumEachMonth(c[`${flow}_${food}`], w));
   return sum;
 }
 
 // A month's output in units of goods: what the goods firms made, plus the food made at PORTIONS_PER_UNIT portions to the
 // unit, since a worker-day makes 18 portions or 3 units. `produced` counts goods alone (M2.4 review), and a world without
 // goods makes no food, so its output is `produced` as before.
-function outputOfMonth(c: SummaryColumns, month: number): number {
+function computeMonthOutput(c: SummaryColumns, month: number): number {
   let portions = 0;
-  for (const food of FOODS) portions += sumOfMonth(c[`made_${food}`], month);
-  return sumOfMonth(c.produced, month) + portions / PORTIONS_PER_UNIT;
+  for (const food of FOODS) portions += sumMonth(c[`made_${food}`], month);
+  return sumMonth(c.produced, month) + portions / PORTIONS_PER_UNIT;
 }
 
-function outputs(c: SummaryColumns, w: Window): number[] {
-  return perMonth(w, (month) => outputOfMonth(c, month));
+function listOutputs(c: SummaryColumns, w: Window): number[] {
+  return mapMonths(w, (month) => computeMonthOutput(c, month));
 }
 
-function priorOutputs(c: SummaryColumns, w: Window): number[] {
-  return perMonth(w, (month) => outputOfMonth(c, month - 1));
+function listPriorOutputs(c: SummaryColumns, w: Window): number[] {
+  return mapMonths(w, (month) => computeMonthOutput(c, month - 1));
 }
 
 // M2.4's reported shares: food's part of all spending in cents, the part of the food made that spoiled, and the part of the
 // portions wanted that went short. A world with goods off has no food, so the last two are undefined.
-function foodShares(c: SummaryColumns, w: Window) {
-  const eaten = total(sums(c.eaten, w));
-  const unmet = total(sums(c.unmet, w));
+function computeFoodShares(c: SummaryColumns, w: Window) {
+  const eaten = total(sumEachMonth(c.eaten, w));
+  const unmet = total(sumEachMonth(c.unmet, w));
   return {
-    food_share: ratio(foodFlow(c, w, 'sold_cents'), total(sums(c.sales_cents, w))),
-    spoil_share: ratio(foodFlow(c, w, 'spoiled'), foodFlow(c, w, 'made')),
-    unmet_share: ratio(unmet, eaten + unmet),
+    food_share: divideOrNaN(totalFoodFlow(c, w, 'sold_cents'), total(sumEachMonth(c.sales_cents, w))),
+    spoil_share: divideOrNaN(totalFoodFlow(c, w, 'spoiled'), totalFoodFlow(c, w, 'made')),
+    unmet_share: divideOrNaN(unmet, eaten + unmet),
   };
 }
 
-function stockAndPrice(c: SummaryColumns, w: Window, meta: SummaryMeta) {
+function measureStockAndPrice(c: SummaryColumns, w: Window, meta: SummaryMeta) {
   const stock = endLevels(c.stock, w);
-  const monthlySales = sums(c.sales_units, w);
+  const monthlySales = sumEachMonth(c.sales_units, w);
   return {
-    stock_months: mean(stock.map((units, i) => ratio(units, monthlySales[i]))),
+    stock_months: mean(stock.map((units, i) => divideOrNaN(units, monthlySales[i]))),
     price_ratio: mean(endLevels(c.price_mean, w)) / meta.params.openingPrice,
   };
 }
 
-function cycleMeasures(c: SummaryColumns, w: Window, people: number) {
+function measureCycle(c: SummaryColumns, w: Window, people: number) {
   const unemployed = endLevels(c.unemployed, w);
   const u = unemployed.map((n) => n / people);
   const priorU = startLevels(c.unemployed, w).map((n) => n / people);
@@ -175,10 +175,10 @@ function cycleMeasures(c: SummaryColumns, w: Window, people: number) {
   return {
     unemployment_mean: mean(u),
     unemployment_sd: sampleSd(u),
-    phillips: correlation(growth(endLevels(c.wage_mean, w), startLevels(c.wage_mean, w)), u),
+    phillips: correlation(computeGrowth(endLevels(c.wage_mean, w), startLevels(c.wage_mean, w)), u),
     // Output is everything made, goods and food. Sales follow demand and stock, and measured on them Okun's sign came out
     // positive (M2.3 review).
-    okun: correlation(growth(outputs(c, w), priorOutputs(c, w)), u.map((value, i) => value - priorU[i])),
+    okun: correlation(computeGrowth(listOutputs(c, w), listPriorOutputs(c, w)), u.map((value, i) => value - priorU[i])),
     beveridge: correlation(vacancyRate, u),
   };
 }
@@ -190,7 +190,7 @@ function skewness(meanSize: number, meanSquares: number, meanCubes: number): num
   return m2 > 0 ? m3 / (m2 * Math.sqrt(m2)) : NaN;
 }
 
-function sizeSkew(c: SummaryColumns, w: Window, meta: SummaryMeta): number {
+function computeSizeSkew(c: SummaryColumns, w: Window, meta: SummaryMeta): number {
   const firms = meta.params.firms;
   const squares = endLevels(c.size_squares, w);
   const cubes = endLevels(c.size_cubes, w);
@@ -202,13 +202,13 @@ function sizeSkew(c: SummaryColumns, w: Window, meta: SummaryMeta): number {
 
 export function summarize(columns: SummaryColumns, meta: SummaryMeta): TargetValues {
   const w = windowOf(meta);
-  const cycle = cycleMeasures(columns, w, meta.size);
+  const cycle = measureCycle(columns, w, meta.size);
   return {
-    ...flowRates(columns, w, meta),
-    ...foodShares(columns, w),
-    ...stockAndPrice(columns, w, meta),
+    ...computeFlowRates(columns, w, meta),
+    ...computeFoodShares(columns, w),
+    ...measureStockAndPrice(columns, w, meta),
     ...cycle,
-    size_skew: sizeSkew(columns, w, meta),
+    size_skew: computeSizeSkew(columns, w, meta),
     no_crisis: cycle.unemployment_sd <= CRISIS_SD && cycle.unemployment_mean < CRISIS_MEAN ? 1 : 0,
   };
 }

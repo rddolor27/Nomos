@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { franchiseHits } from '../src/filters/franchise.ts';
-import { readFixtureLines, nearAny, profane, rejectName } from '../src/filters/name-filter.ts';
+import { findFranchiseHits } from '../src/filters/franchise.ts';
+import { readFixtureLines, isNearAny, isProfane, rejectName } from '../src/filters/name-filter.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
 
 interface SourceNote {
@@ -11,27 +11,27 @@ interface SourceNote {
 const LISTS = ['avoid-places', 'avoid-species', 'profanity', 'denied'];
 
 // One letter off at the end, inside every list's edit allowance, so no test spells a banned word.
-function oneLetterOff(word: string): string {
+function changeLastLetter(word: string): string {
   return `${word.slice(0, -1)}${word.endsWith('z') ? 'y' : 'z'}`;
 }
 
 describe('the person-name filter', { timeout: 30_000 }, () => {
   it('allows one edit up to 5 letters and two above', () => {
-    expect(nearAny('zorbax', ['zorbix'])).toBe(true);
-    expect(nearAny('zorb', ['zorbi'])).toBe(true);
-    expect(nearAny('zorb', ['zarbo'])).toBe(false);
+    expect(isNearAny('zorbax', ['zorbix'])).toBe(true);
+    expect(isNearAny('zorb', ['zorbi'])).toBe(true);
+    expect(isNearAny('zorb', ['zarbo'])).toBe(false);
   });
 
   it('matches 3-letter profanity whole and longer entries anywhere', () => {
-    expect(profane('cde', ['cde'])).toBe(true);
-    expect(profane('abcdefg', ['cde'])).toBe(false);
-    expect(profane('xxbadwxx', ['badw'])).toBe(true);
+    expect(isProfane('cde', ['cde'])).toBe(true);
+    expect(isProfane('abcdefg', ['cde'])).toBe(false);
+    expect(isProfane('xxbadwxx', ['badw'])).toBe(true);
   });
 
   it('rejects near misses of the franchise lists and words holding profanity', () => {
     for (const list of ['avoid-places', 'avoid-species']) {
       for (const token of readFixtureLines(`${list}.txt`).slice(0, 20)) {
-        expect(rejectName(oneLetterOff(token)), `${list}: ${token}`).not.toBeNull();
+        expect(rejectName(changeLastLetter(token)), `${list}: ${token}`).not.toBeNull();
       }
     }
     for (const entry of readFixtureLines('profanity.txt').filter((line) => line.length >= 4).slice(0, 20)) {
@@ -46,7 +46,7 @@ describe('the person-name filter', { timeout: 30_000 }, () => {
   // The Wikidata religions extract lacked these, so they were added by hand (sources.json, religions "added").
   it('rejects core faith words the Wikidata extract missed, and a slip of one letter', () => {
     for (const word of ['islam', 'Quran', 'allah']) expect(rejectName(word), word).toBe('real-world');
-    expect(rejectName(oneLetterOff('islam'))).toBe('real-world');
+    expect(rejectName(changeLastLetter('islam'))).toBe('real-world');
   });
 
   it('passes a clean word', () => {
@@ -68,7 +68,7 @@ describe('the person-name filter', { timeout: 30_000 }, () => {
       expect(tokens.every((token) => /^[a-z]{3,}$/.test(token)), list).toBe(true);
       expect([...new Set(tokens)].sort(), list).toEqual(tokens);
       expect(notes[list].count, list).toBe(tokens.length);
-      expect(tokens.filter((token) => franchiseHits(token).length > 0), list).toEqual([]);
+      expect(tokens.filter((token) => findFranchiseHits(token).length > 0), list).toEqual([]);
     }
     expect(readFixtureLines('avoid-places.txt').every((token) => token.length >= 4)).toBe(true);
     expect(readFixtureLines('avoid-species.txt')).toHaveLength(1_023);

@@ -26,7 +26,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listCells, parseGrid } from '../src/design/grid.ts';
 import { runPool } from '../src/design/pool.ts';
-import { defaultThreads } from '../src/design/run.ts';
+import { pickDefaultThreads } from '../src/design/run.ts';
 import { PRESETS } from '../src/economy/presets.ts';
 import { SUMMARY_COLUMNS } from '../src/targets/summarize.ts';
 
@@ -120,13 +120,13 @@ describe('a grid', () => {
 describe('a Latin hypercube', () => {
   const LHS = { points: 10, seed: 7, ranges: { priceStepPpm: [0, 99], bufferPpm: [1000, 1999] } };
 
-  function hypercube(seed: number): { step: number[]; buffer: number[] } {
+  function readHypercube(seed: number): { step: number[]; buffer: number[] } {
     const cells = listCells(parseGrid({ ...BASE, seeds: [1], sizes: [1000], shocks: [BASE.shocks[0]], lhs: { ...LHS, seed } }));
     return { step: cells.map((cell) => cell.params.priceStepPpm), buffer: cells.map((cell) => cell.params.bufferPpm) };
   }
 
   it('puts one point in each tenth of each range', () => {
-    const { step, buffer } = hypercube(LHS.seed);
+    const { step, buffer } = readHypercube(LHS.seed);
     expect(step.map((value) => Math.floor(value / 10)).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(buffer.map((value) => Math.floor((value - 1000) / 100)).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
@@ -134,34 +134,34 @@ describe('a Latin hypercube', () => {
   it('numbers its points from 0, and is the same for the same seed and not for another', () => {
     const cells = listCells(parseGrid({ ...BASE, seeds: [1], sizes: [1000], shocks: [BASE.shocks[0]], lhs: LHS }));
     expect(cells.map((cell) => cell.name.slice(0, 4))).toEqual(['p000', 'p001', 'p002', 'p003', 'p004', 'p005', 'p006', 'p007', 'p008', 'p009']);
-    expect(hypercube(7)).toEqual(hypercube(7));
-    expect(hypercube(8)).not.toEqual(hypercube(7));
+    expect(readHypercube(7)).toEqual(readHypercube(7));
+    expect(readHypercube(8)).not.toEqual(readHypercube(7));
   });
 
   it("does not move a knob's points when another knob is added after it", () => {
     const alone = listCells(parseGrid({ ...BASE, seeds: [1], sizes: [1000], shocks: [BASE.shocks[0]], lhs: { ...LHS, ranges: { priceStepPpm: [0, 99] } } }));
-    expect(alone.map((cell) => cell.params.priceStepPpm)).toEqual(hypercube(LHS.seed).step);
+    expect(alone.map((cell) => cell.params.priceStepPpm)).toEqual(readHypercube(LHS.seed).step);
   });
 });
 
 describe('the default thread count', () => {
   it('is two off CI, whatever the machine, and every core but one in CI', () => {
-    expect([4, 12, 64].map((cores) => defaultThreads(false, cores))).toEqual([2, 2, 2]);
-    expect([4, 12, 64].map((cores) => defaultThreads(true, cores))).toEqual([3, 11, 63]);
+    expect([4, 12, 64].map((cores) => pickDefaultThreads(false, cores))).toEqual([2, 2, 2]);
+    expect([4, 12, 64].map((cores) => pickDefaultThreads(true, cores))).toEqual([3, 11, 63]);
   });
 
   it('never falls under one thread in CI', () => {
-    expect(defaultThreads(true, 1)).toBe(1);
+    expect(pickDefaultThreads(true, 1)).toBe(1);
   });
 });
 
-function design(grid: string, out: string, threads: number): SpawnSyncReturns<string> {
+function runDesign(grid: string, out: string, threads: number): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [CLI, 'design', '--grid', grid, '--out', out, '--threads', String(threads)], {
     encoding: 'utf8',
   });
 }
 
-function filesOf(dir: string): string[] {
+function readFilesOf(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
@@ -169,8 +169,8 @@ function filesOf(dir: string): string[] {
 }
 
 function expectSameFiles(actual: string, expected: string): void {
-  const names = filesOf(expected);
-  expect(filesOf(actual)).toEqual(names);
+  const names = readFilesOf(expected);
+  expect(readFilesOf(actual)).toEqual(names);
   for (const name of names) {
     expect(readFileSync(join(actual, name)).equals(readFileSync(join(expected, name))), name).toBe(true);
   }
@@ -181,7 +181,7 @@ function readColumn(folder: string, name: string): number[] {
 }
 
 // The rows a bare runEconomyDay loop gives for a started world, one Float64Array of stats a day.
-function plainRows(world: World, params: EconomyParams, days: number, shock: { day: number; layoffs: number }): Float64Array[] {
+function runPlainRows(world: World, params: EconomyParams, days: number, shock: { day: number; layoffs: number }): Float64Array[] {
   const rows: Float64Array[] = [];
   for (let day = 0; day < days; day++) {
     runEconomyDay(world, params, day, day === shock.day ? shock.layoffs : 0);
@@ -200,7 +200,7 @@ function expectColumns(folder: string, rows: readonly Float64Array[]): void {
 
 // R*, as M2.2's burn-in comparison makes it: seed 42's hand-built city after 472 whole months, which is the first month end
 // on or after the preset's 9,893 burn-in days.
-function sourceRecord(): Float64Array {
+function buildSourceRecord(): Float64Array {
   const world = createWorld(42, 'phone', undefined, LENGNICK.households);
   startEconomy(world, LENGNICK);
   for (let day = 0; day < 472 * DAYS_PER_MONTH; day++) runEconomyDay(world, LENGNICK, day);
@@ -220,8 +220,8 @@ describe('the design command', { timeout: 300_000 }, () => {
     work = mkdtempSync(join(tmpdir(), 'nomos-design-'));
     handGrid = join(work, 'hand.json');
     writeFileSync(handGrid, JSON.stringify({ ...JSON.parse(readFileSync(SMOKE, 'utf8')), start: 'hand' }));
-    spawnRun = design(SMOKE, join(work, 'spawn-1'), 1);
-    handRun = design(handGrid, join(work, 'hand-1'), 1);
+    spawnRun = runDesign(SMOKE, join(work, 'spawn-1'), 1);
+    handRun = runDesign(handGrid, join(work, 'hand-1'), 1);
   }, 300_000);
 
   afterAll(() => {
@@ -231,9 +231,9 @@ describe('the design command', { timeout: 300_000 }, () => {
   it('design runner is deterministic: the same bytes on one thread and on four', () => {
     for (const [start, grid, run] of [['spawn', SMOKE, spawnRun], ['hand', handGrid, handRun]] as const) {
       expect(run.status, run.stderr).toBe(0);
-      const four = design(grid, join(work, `${start}-4`), 4);
+      const four = runDesign(grid, join(work, `${start}-4`), 4);
       expect(four.status, four.stderr).toBe(0);
-      expect(filesOf(join(work, `${start}-1`))).toHaveLength(8 * FILES_PER_CELL);
+      expect(readFilesOf(join(work, `${start}-1`))).toHaveLength(8 * FILES_PER_CELL);
       expectSameFiles(join(work, `${start}-4`), join(work, `${start}-1`));
     }
   });
@@ -271,17 +271,17 @@ describe('the design command', { timeout: 300_000 }, () => {
   it('writes the stats rows a plain economyDay loop gives, from a hand-built start', () => {
     const world = createWorld(1, 'phone', undefined, 1000);
     startEconomy(world, LENGNICK);
-    expectColumns(join(work, 'hand-1', 'p000-n1000-x0-k1-s1'), plainRows(world, LENGNICK, 63, { day: 30, layoffs: 50 }));
+    expectColumns(join(work, 'hand-1', 'p000-n1000-x0-k1-s1'), runPlainRows(world, LENGNICK, 63, { day: 30, layoffs: 50 }));
   });
 
   it("writes the stats rows a plain economyDay loop gives, from a spawn of R* scaled by the size", () => {
-    const record = sourceRecord();
+    const record = buildSourceRecord();
     for (const size of [1000, 3000]) {
       const scaled = record.map((value, field) => (field === LEDGER_PRICE || field === LEDGER_WAGE ? value : (value * size) / 1000));
       const params = { ...LENGNICK, households: size, firms: size / 10 };
       const world = layoutWorld(2, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
       spawnFromLedger(world, scaled, createStandInHomes(world.ground, Math.ceil(size / 3)), params, 0, 0);
-      const rows = plainRows(world, params, 63, { day: 30, layoffs: size / 20 });
+      const rows = runPlainRows(world, params, 63, { day: 30, layoffs: size / 20 });
       expectColumns(join(work, 'spawn-1', `p000-n${size}-x0-k1-s2`), rows);
     }
   });
@@ -307,31 +307,31 @@ describe('the design command', { timeout: 300_000 }, () => {
 
   it('refuses an --out folder that already holds files before any cell runs, and takes an empty one', () => {
     const used = join(work, 'hand-1');
-    const filesBefore = filesOf(used);
-    const refused = design(handGrid, used, 1);
+    const filesBefore = readFilesOf(used);
+    const refused = runDesign(handGrid, used, 1);
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain(`--out ${used} must be a new or empty folder`);
     expect(refused.stdout).toBe('');
-    expect(filesOf(used)).toEqual(filesBefore);
+    expect(readFilesOf(used)).toEqual(filesBefore);
 
     const oneCell = join(work, 'one-cell.json');
     writeFileSync(oneCell, JSON.stringify({ ...JSON.parse(readFileSync(handGrid, 'utf8')), seeds: [1], sizes: [1000], shocks: [BASE.shocks[0]] }));
     const empty = join(work, 'empty');
     mkdirSync(empty);
-    const taken = design(oneCell, empty, 1);
+    const taken = runDesign(oneCell, empty, 1);
     expect(taken.status, taken.stderr).toBe(0);
-    expect(filesOf(empty)).toHaveLength(FILES_PER_CELL);
+    expect(readFilesOf(empty)).toHaveLength(FILES_PER_CELL);
   });
 
   it('refuses a missing --grid or --out, a bad --threads and a bad grid, naming what is wrong', () => {
-    const refused = (...args: string[]): SpawnSyncReturns<string> =>
+    const runRefused = (...args: string[]): SpawnSyncReturns<string> =>
       spawnSync(process.execPath, [CLI, 'design', ...args], { encoding: 'utf8' });
-    expect(refused('--out', work).stderr).toContain('design takes --grid <file> --out <dir>');
-    expect(refused('--grid', SMOKE).stderr).toContain('design takes --grid <file> --out <dir>');
-    expect(refused('--grid', SMOKE, '--out', work, '--threads', '0').stderr).toContain('--threads must be a whole number');
+    expect(runRefused('--out', work).stderr).toContain('design takes --grid <file> --out <dir>');
+    expect(runRefused('--grid', SMOKE).stderr).toContain('design takes --grid <file> --out <dir>');
+    expect(runRefused('--grid', SMOKE, '--out', work, '--threads', '0').stderr).toContain('--threads must be a whole number');
     const bad = join(work, 'bad.json');
     writeFileSync(bad, JSON.stringify({ ...JSON.parse(readFileSync(SMOKE, 'utf8')), sizes: [1500] }));
-    const run = refused('--grid', bad, '--out', join(work, 'never'));
+    const run = runRefused('--grid', bad, '--out', join(work, 'never'));
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('grid.sizes[0] must be a multiple of 1000');
   });

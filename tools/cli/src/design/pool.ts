@@ -30,12 +30,12 @@ export async function runPool(
   let next = 0;
   let failed = false;
 
-  async function lane(): Promise<void> {
+  async function runLane(): Promise<void> {
     while (!failed && next < cells.length) onResult(await runInWorker(cells[next++], context, live));
   }
 
   try {
-    await Promise.all(Array.from({ length: Math.min(threads, cells.length) }, lane));
+    await Promise.all(Array.from({ length: Math.min(threads, cells.length) }, runLane));
   } catch (error) {
     failed = true;
     for (const worker of live) void worker.terminate();
