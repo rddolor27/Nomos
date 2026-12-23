@@ -2,14 +2,12 @@ import { CROWD_HUES } from '../world-map/world-map.ts';
 
 export { ITEM_GOODS } from './item-goods.ts';
 
-// A zoomed-in place as tools/worldgen/place.py lays it out: a settlement's centre district or a wonder's vista, with its
-// ground, buildings and props and its look-only blob people (owner, 9 October 2026). The map worker builds one on
-// request and render-gl's place pass draws it (M3.1's plan, the town view).
+// A zoomed-in place as tools/worldgen/place.py lays it out, with look-only people (owner, 9 October 2026). Built by the
+// map worker and drawn by render-gl's place pass.
 export const PLACE_TILE_PX = 16;
 
-// The codes of place.py's people. A look is one of tools/worldgen/looks.py's 96: hue look % 6, eyes floor(look / 6) % 4
-// and pattern floor(look / 24). NO_CODE marks a person with no job, or with no emote. place.py draws only the first six emotes;
-// speech, music and ball are the street's (M3.2), appended so no code of a saved layout moves.
+// Codes of place.py's people; looks are looks.py's 96. place.py draws the first six emotes; speech, music and ball are
+// the street's (M3.2), appended so no saved code moves.
 export const LOOK_HUES = CROWD_HUES;
 export const LOOK_EYES = ['round', 'dot', 'tall', 'wide'] as const;
 export const LOOK_PATTERNS = ['plain', 'speckle', 'spots', 'patch'] as const;
@@ -20,11 +18,9 @@ export const PLACE_JOBS = ['police', 'clinic', 'merchant', 'farmer', 'builder'] 
 export const PLACE_EMOTES = ['heart', 'coin', 'food', 'question', 'sweat', 'sleep', 'speech', 'music', 'ball'] as const;
 export const NO_CODE = 255;
 
-// A column per field of place.py's Person. x and y are the anchor, the ground point, in art pixels from the place's
-// top-left corner, and lift raises a sitter onto a bench. step is a walker's frame, 0 or 1, and 0 for anyone else.
-// The street's columns (M2.7) belong to the Town skin's people, since a layout the map worker builds has no street life, so
-// they are optional and a missing one reads as 0: item is the good carried, 0 for none or its code in ITEM_GOODS, eat is 0
-// or 1 plus the step of the eating loop, and indoors is 1 for a person inside a building, whom no pass draws.
+// Columns of place.py's Person. x and y are the ground point in art pixels, lift raises a sitter, step is a walker's
+// frame. The street's columns (M2.7) are optional, missing reads 0: item is an ITEM_GOODS code, eat is 1 + loop step, and
+// indoors people are not drawn.
 export interface PlacePeople {
   look: Uint8Array;
   pose: Uint8Array;
@@ -41,10 +37,8 @@ export interface PlacePeople {
   indoors?: Uint8Array;
 }
 
-// frames names each sprite once, as "<sheet>/<frame>", the key of tools/atlas's frame table, in order of first use:
-// tiles row by row, then ground, then standing. tiles holds a frame per tile, row-major; an animated tile shows frame 0.
-// A sprite is three numbers: its frame, then its anchor's x and y in art pixels. Ground sprites draw over the tiles,
-// sorted by y; standing sprites and people then draw together, sorted by y and then by order, standing sprites first.
+// frames are "<sheet>/<frame>" keys of the atlas table. A sprite is (frame, anchor x, anchor y). Ground sprites draw over
+// tiles sorted by y; standing sprites and people then sort by y and order, sprites first.
 export interface PlaceLayout {
   width: number;
   height: number;
@@ -55,16 +49,14 @@ export interface PlaceLayout {
   people: PlacePeople;
 }
 
-// Place p is settlement p, or wonder p minus the settlement count: the order of tools/worldgen/world.py's place_contexts.
+// Settlement p, or wonder p minus the settlement count, as world.py's place_contexts orders them.
 export type PlaceRequest = { type: 'place'; place: number };
-// map is a settlement's ground as .nmap bytes, which the page hands the sim worker in an open message to run the town live
-// (M2.2c), or null for a wonder's vista, which has none.
+// map is the ground as .nmap bytes for an open message (M2.2c), or null for a wonder's vista.
 export type PlaceReply = { type: 'place'; place: number; layout: PlaceLayout; map: ArrayBuffer | null; ms: number };
-// The map worker's answer instead when it cannot build place p: an unknown index, no world yet, or a failed build.
+// Unknown index, no world yet, or a failed build.
 export type PlaceError = { type: 'place-error'; place: number; message: string };
 
-// The starting town, Highcourt, which the first screen's Town skin draws under the sim's agents (owner request,
-// 10 October 2026). It needs no world: the town is the one tools/worldgen/export_map.py exports as the sim's map.
+// Highcourt, the town under the first screen's agents (owner request, 10 October 2026); it needs no world.
 export type TownRequest = { type: 'town' };
 export type TownReply = { type: 'town'; layout: PlaceLayout; ms: number };
 export type TownError = { type: 'town-error'; message: string };
@@ -73,7 +65,7 @@ function buffersOf(views: readonly ArrayBufferView[]): ArrayBuffer[] {
   return views.map((view) => view.buffer as ArrayBuffer);
 }
 
-// Every column owns its buffer, so each is listed once and the map worker can transfer them all.
+// Each column owns its buffer, so each is listed once for transfer.
 export function layoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
   const p = layout.people;
   return buffersOf([

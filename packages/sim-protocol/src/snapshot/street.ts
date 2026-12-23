@@ -20,30 +20,25 @@ import {
 import { SNAPSHOT_BYTES } from '../messages/messages.ts';
 import { EMOTE_BALL, EMOTE_COIN, EMOTE_HEART, EMOTE_MUSIC, EMOTE_QUESTION, EMOTE_SPEECH, packVisual } from './visual.ts';
 
-// What a blob shows of its errand (M2.7) and of its free time (M3.2): the street's bits of its visual word, read from the errand and
-// life stores in one pass over the town. A town without streets never writes the stores, whose zeroes read as asleep and so as
-// indoors, so writeSnapshot asks only a town with streets. The words for the common cases are made once: one pass with a word
-// for each phase took 0.12 to 0.14 ms at 10,000 blobs where a function for each bit, called for every blob, took 0.22 (measured
-// here, Node 24.18.0 on Windows, load not recorded).
+// The street's bits of the visual word (M2.7, M3.2), only for towns with streets, whose unwritten stores would read as
+// indoors. Common words are premade: 0.12 to 0.14 ms at 10,000 blobs against 0.22 with a function per bit (Node 24.18.0).
 const SNAPSHOT_WORDS = SNAPSHOT_BYTES / Uint32Array.BYTES_PER_ELEMENT;
 const INDOORS_WORD = packVisual(0, 0, 0, 0, 0, 0, 1);
 const COIN_WORD = packVisual(0, 0, EMOTE_COIN, 0, 0, 0);
-// A blob standing out at its doorstep or in a site sits, and one in a chat talks under a bubble of speech. The sim halts both, so its
-// own action is idle and these bits add to nothing. A sitter who chats keeps sitting under its bubble: the pose is the action's and
-// the bubble the emote's, as with an outing's sign, so the word needs no bit of its own for it, and ACTION_TALK is for a chatter on
-// its feet, a walker the chat stopped.
+// Halted by the sim, so these add to idle. A sitter who chats keeps sitting under its bubble; ACTION_TALK is for a
+// chatter on its feet.
 const SIT_WORD = packVisual(0, ACTION_SIT, 0, 0, 0, 0);
 const TALK_WORD = packVisual(0, ACTION_TALK, EMOTE_SPEECH, 0, 0, 0);
 const SIT_TALK_WORD = packVisual(0, ACTION_SIT, EMOTE_SPEECH, 0, 0, 0);
-// A visitor at the door of an empty house stands under the question, its own idle action and the facing the sim gave it.
+// A visitor at an empty house stands under the question.
 const QUESTION_WORD = packVisual(0, 0, EMOTE_QUESTION, 0, 0, 0);
 
-// An outing's sign over a blob sitting in its site, by the kind of site: the ball at the plaza, music on a green and a heart by water.
+// An outing's sign by site kind: ball at the plaza, music on a green, heart by water.
 const SIGN_WORDS = new Uint32Array(SITE_WATER + 1).fill(SIT_WORD);
 SIGN_WORDS[SITE_PLAZA] = packVisual(0, ACTION_SIT, EMOTE_BALL, 0, 0, 0);
 SIGN_WORDS[SITE_GREEN] = packVisual(0, ACTION_SIT, EMOTE_MUSIC, 0, 0, 0);
 SIGN_WORDS[SITE_WATER] = packVisual(0, ACTION_SIT, EMOTE_HEART, 0, 0, 0);
-// The sign shows in windows of 32 ticks, a quarter of the time, staggered by blob so that a crowd is not all lit at once.
+// Shown in windows of 32 ticks, a quarter of the time, staggered by blob.
 const SIGN_SHIFT = 5;
 const SIGN_STAGGER_MASK = 3;
 
@@ -53,16 +48,12 @@ function sittingWord(errands: Errands, blob: number, tick: number): number {
   return SIGN_WORDS[errands.siteKind[errands.shop[blob]]];
 }
 
-// A blob in a chat stands to talk. A chat stops a walker for the ticks before chatUntil and sets it off again in the step of tick
-// chatUntil, so the world, which waits to run that step, still shows the chat then. A blob that never chatted has no partner, which
-// tells the world's first tick, with chatUntil still 0, from the last of a chat. The blob card asks the same, so it names a partner
-// exactly while the bubble shows.
+// A walker sets off in the step of tick chatUntil, so the chat still shows then. A never-chatted blob has no partner,
+// which tells tick 0 from the end of a chat. The blob card asks the same, so it matches the bubble.
 export function chattingAt(life: Life, blob: number, tick: number): boolean {
   return life.chatWith[blob] !== 0 && tick <= life.chatUntil[blob];
 }
 
-// The bits of a blob out of doors: the coin of a buyer, the meal of an eater with the good it eats, a chat, a seat with a sign, or a
-// walker's load on its way home.
 function outdoorsWord(errands: Errands, life: Life, blob: number, phase: number, tick: number): number {
   if (phase === PHASE_BUYING) return COIN_WORD;
   if (phase === PHASE_EATING) return packVisual(0, 0, 0, 0, 0, 0, 0, carriedIn(phase, errands.good[blob]), 1);
@@ -72,7 +63,7 @@ function outdoorsWord(errands: Errands, life: Life, blob: number, phase: number,
   return phase === PHASE_COMING ? packVisual(0, 0, 0, 0, 0, 0, 0, carriedIn(phase, errands.good[blob])) : 0;
 }
 
-// Adds the street's bits to the words the base loop wrote for blobs 0 to agents - 1.
+// Adds to the words the base loop wrote.
 export function addStreet(world: World, view: Uint32Array, agents: number): void {
   const { errands, life } = world;
   const tick = world.globals[TICK];

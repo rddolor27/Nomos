@@ -14,9 +14,8 @@ export {
   FACING_UP,
 } from '@nomos/sim-core';
 
-// Snapshot v1's visual word (interfaces.md). Bit 31 is reserved, and there is no wanted bit (R1, R3). M2.7's street bits
-// are `indoors` (bit 7), `item`, the good carried (bits 27-29, 0 none or the good's id, BREAD 1 to FUEL 7), and `eating`
-// (bit 30).
+// Snapshot v1's visual word (interfaces.md). Bit 31 is reserved, with no wanted bit (R1, R3). M2.7 adds indoors (bit 7),
+// item (bits 27-29) and eating (bit 30).
 const LOOK_SHIFT = 0;
 const LOOK_BITS = 7;
 const INDOORS_SHIFT = 7;
@@ -36,9 +35,7 @@ const ITEM_BITS = 3;
 const EATING_SHIFT = 30;
 const EATING_BITS = 1;
 
-// The emote ids of the word's emote field, where 0 is none. The coin is the bubble over a buyer at a counter (M2.7 Ruling 8). The
-// rest are M3.2's (Ruling 3): speech over both of a chatting pair, an outing's sign (music on a green, the ball at the plaza, the
-// heart by water) and the question over a visitor whose friend is not at home (Task 7).
+// 0 is none. Coin over a buyer (M2.7 Ruling 8); speech, music, ball, heart and question are M3.2's (Ruling 3, Task 7).
 export const EMOTE_COIN = 1;
 export const EMOTE_SPEECH = 2;
 export const EMOTE_MUSIC = 3;
@@ -70,9 +67,7 @@ function readBits(word: number, shift: number, bits: number): number {
   return (word >>> shift) & maskOf(bits);
 }
 
-// Each field is masked so a stray value never reaches a neighbour or a reserved bit. The top bit used is 30, so the
-// result is a non-negative int32, which is already a valid uint32 and needs no >>> 0. The street's three default to 0, so
-// a caller with no street keeps the words it always packed.
+// Masked so a stray value never reaches a neighbour or bit 31; the top bit used is 30, so no >>> 0 is needed.
 export function packVisual(
   look: number,
   action: number,

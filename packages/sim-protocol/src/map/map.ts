@@ -1,8 +1,8 @@
 // Map v1 (interfaces.md), little-endian: header, terrain kinds, frame names, terrain, walk, tiles, then entities.
 export const MAP_MAGIC = 0x50414d4e; // "NMAP"
 export const MAP_EXTENSION = '.nmap';
-// Cloudflare's docs list this type as compressed, unlike application/octet-stream; whether it honours a type set
-// through _headers is unverified (load-memory.md §4).
+// Cloudflare documents this type as compressed, unlike application/octet-stream; whether a _headers type is honoured is
+// unverified (load-memory.md §4).
 export const MAP_CONTENT_TYPE = 'application/x-protobuf';
 
 export const WALK_BLOCKED = 0;
@@ -14,9 +14,7 @@ export const ENTITY_HOME = 1;
 export const ENTITY_WORKPLACE = 2;
 export const ENTITY_SHOP = 3;
 export const ENTITY_CIVIC = 4;
-// M3.2's leisure places, which blobs go to for their own sake. A plaza is where a place gathers: a town's paved square, its
-// door beside the fountain, or a village's green, its door beside the well. A green is open ground kept clear, its door at
-// its middle. Neither is built on, so their doors are no door tiles, and their frames are the ground tile under the door.
+// M3.2's leisure places. Neither is built on, so their doors are no door tiles, and their frames are the ground tile.
 export const ENTITY_PLAZA = 5;
 export const ENTITY_GREEN = 6;
 
@@ -26,7 +24,7 @@ const MAP_VERSION = 1;
 const MAX_SIDE = 1024;
 const MAX_KINDS = 255;
 const MINUTES_PER_DAY = 1440;
-// The file's fixed sizes: the header; a kind's colour and name length; a cell's terrain, walk and tile; an entity.
+// The file's fixed sizes.
 const HEADER_BYTES = 16;
 const KIND_BYTES = 4;
 const CELL_BYTES = 4;
@@ -89,8 +87,7 @@ interface Header {
   entityCount: number;
 }
 
-// Every read goes through here and checks the bytes left first, so a short buffer, such as an HTML 404 page served in
-// place of the map, is a MapError and never a RangeError or half a map.
+// Checks the bytes left first, so a short buffer, such as an HTML 404 page, is a MapError and never a RangeError.
 function take(cursor: Cursor, bytes: number, what: string): number {
   const start = cursor.at;
   if (bytes > cursor.view.byteLength - start) throw new MapError(`the map ends inside ${what}`);
@@ -200,7 +197,7 @@ function checkShopHours(opens: number, closes: number, what: string): void {
   }
 }
 
-// The layout's a and b are a home's capacity, or a shop's opening and closing minute; any other entity leaves both 0.
+// a and b are a home's capacity or a shop's opening and closing minute; other entities leave 0.
 function usageOf(kind: MapEntity['kind'], a: number, b: number, what: string): Pick<MapEntity, 'capacity' | 'opens' | 'closes'> {
   if (kind === ENTITY_HOME) return { capacity: homeCapacity(a, b, what), opens: 0, closes: 0 };
   if (kind === ENTITY_SHOP) {
@@ -305,7 +302,6 @@ function writeHeader(cursor: Cursor, map: MapV1): void {
   writeU16(cursor, map.entities.length);
 }
 
-// The layout's a is a home's capacity or a shop's opening minute, and its b a shop's closing minute.
 function writeEntity(cursor: Cursor, entity: MapEntity): void {
   writeU8(cursor, entity.kind);
   writeU8(cursor, entity.w);
@@ -327,8 +323,7 @@ function mapBytes(map: MapV1): number {
   return bytes;
 }
 
-// The bytes parseMap reads. It trusts its map, whose one maker, worldgen's ground, keeps every field in range; a script
-// or test that writes a file parses it back.
+// parseMap trusts its map; a script or test that writes a file parses it back.
 export function writeMap(map: MapV1): ArrayBuffer {
   const buffer = new ArrayBuffer(mapBytes(map));
   const cursor: Cursor = { view: new DataView(buffer), at: 0 };

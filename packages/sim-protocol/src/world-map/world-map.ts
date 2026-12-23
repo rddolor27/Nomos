@@ -1,5 +1,5 @@
-// The world M8.1's generator makes and M8.3's views draw (interfaces.md, The world map). Every code is an index into
-// one of these tables, which keep tools/worldgen's order. A leaf module, so the generator imports it without the rest.
+// M8.1's world (interfaces.md, The world map). Codes index these tables, in tools/worldgen's order. A leaf module for
+// the generator.
 export const WORLDGEN_VERSION = 1;
 
 export const WORLD_SIZES = { standard: [96, 64], large: [192, 128] } as const;
@@ -50,8 +50,7 @@ export const LANDMARK_NAMES = [
 ] as const;
 export const LANDMARK_SLOTS = 3;
 export const NO_LANDMARK = 255;
-// A road's class: major roads are the cheapest chains of roads joining the towns, cities and capitals that a spanning
-// tree links on each landmass.
+// Major roads are the cheapest road chains a spanning tree links on each landmass.
 export const ROAD_CLASS_NAMES = ['minor', 'major'] as const;
 
 // Path p is cells[offsets[p]] up to cells[offsets[p + 1] - 1].
@@ -97,7 +96,7 @@ export interface WorldMap {
   landmarks: { kind: Uint8Array; cell: Int32Array };
 }
 
-// Body hues in spritekit.py's BODY_HUES order, which place-layout.ts's look hues follow.
+// spritekit.py's BODY_HUES order, which place-layout.ts's look hues follow.
 export const CROWD_HUES = ['sun', 'lilac', 'rose', 'ice', 'mint', 'silver'] as const;
 
 export type MapAppMessage = { type: 'generate'; seed: number; size: WorldSize };
@@ -108,7 +107,7 @@ export type MapWorkerMessage = {
   stageMs: Record<string, number>;
 };
 
-// Every column owns its buffer, so each is listed once and the map worker can transfer them all.
+// Each column owns its buffer, so each is listed once for transfer.
 export function worldMapBuffers(map: WorldMap): ArrayBuffer[] {
   const { settlements: s, countries, regions, roads, lanes, wonders, landmarks } = map;
   const views: ArrayBufferView[] = [

@@ -1,5 +1,4 @@
-// sim-core owns the day, week, season and year; every side reads them from here so build-time half-lives and rates
-// convert from the same constants (Calendar).
+// sim-core owns the calendar; every side converts from the same constants.
 export { DAYS_PER_SEASON, DAYS_PER_WEEK, DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR } from '@nomos/sim-core';
 
 export const SEASONS_PER_YEAR = 4;

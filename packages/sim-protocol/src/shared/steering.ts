@@ -1,5 +1,4 @@
-// sim-core owns the wander rule. The town view's look-only walkers steer by it, with the same keyed draw and steps, so
-// they walk as the sim's blobs do (owner request, 10 October 2026).
+// The town view's look-only walkers steer by sim-core's wander rule (owner request, 10 October 2026).
 export {
   REDRAW_TICKS,
   STAND,

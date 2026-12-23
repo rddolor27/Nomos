@@ -4,8 +4,7 @@ import { addStreet } from './street.ts';
 import { packVisual } from './visual.ts';
 
 const SNAPSHOT_WORDS = SNAPSHOT_BYTES / Uint32Array.BYTES_PER_ELEMENT;
-// A power of two, so x * PX_PER_SUBPIXEL equals x / SUBPIXELS bit for bit, and it ran 15% faster at 100k agents
-// (snapshot budget 0.3 ms).
+// A power of two, so this matches x / SUBPIXELS bit for bit, and ran 15% faster at 100k (snapshot budget 0.3 ms).
 const PX_PER_SUBPIXEL = 1 / SUBPIXELS;
 
 export interface SnapshotPool {
@@ -32,8 +31,7 @@ export function takeView(pool: SnapshotPool): Uint32Array<ArrayBuffer> | null {
   return null;
 }
 
-// A transferred buffer comes back as a new object, so it needs a new view: one small object per snapshot, made outside
-// the tick, while the three buffers circulate (R1).
+// A transferred buffer comes back as a new object, so it needs a new view, made outside the tick (R1).
 export function giveBack(pool: SnapshotPool, buffer: ArrayBuffer): void {
   if (buffer.byteLength !== pool.bytes) {
     throw new RangeError(`a snapshot buffer holds ${pool.bytes} bytes, not ${buffer.byteLength}`);
@@ -43,8 +41,7 @@ export function giveBack(pool: SnapshotPool, buffer: ArrayBuffer): void {
   pool.free[slot] = new Uint32Array(buffer);
 }
 
-// One Float32Array aliased by a Uint32Array turns a float into its bits with no allocation. Every target platform is
-// little-endian, so the bits land in the buffer as the format's little-endian bytes.
+// Aliased arrays give a float's bits without allocation; targets are all little-endian.
 const floatSlot = new Float32Array(1);
 const floatSlotBits = new Uint32Array(floatSlot.buffer);
 
@@ -62,9 +59,8 @@ export function writeSnapshot(world: World, view: Uint32Array): number {
     view[at + 1] = float32Bits(y[i] * PX_PER_SUBPIXEL);
     view[at + 2] = packVisual(look[i], action[i], 0, 0, facing[i], 0);
   }
-  // The street's bits go in a second pass over a town with streets only. Read in the one loop for every blob of every world, the
-  // store's three fields more than doubled the 100k snapshot, from 0.38 to 0.83 ms against its 0.6 ms row (measured here,
-  // Node 24.18.0 on Windows, load not recorded).
+  // A second pass, towns with streets only: in the one loop the errand reads took the 100k snapshot from 0.38 to 0.83 ms
+  // against its 0.6 ms row (Node 24.18.0 on Windows).
   if (world.globals[STREETS] === 1) addStreet(world, view, agents);
   return agents;
 }

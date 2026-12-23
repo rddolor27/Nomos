@@ -1,11 +1,10 @@
 import { SITE_GREEN, SITE_PLAZA, SITE_WATER } from '@nomos/sim-core/kernels';
 import { ENTITY_GREEN, ENTITY_PLAZA, WALK_BLOCKED, WALK_OPEN, type MapEntity, type MapV1 } from './map.ts';
 
-// Where blobs go for their own sake (M3.2 Ruling 5): a place's plaza, its greens and up to WATER_SITES edges of water. A
-// leisure site is a ShopSite that sells nothing, so createShops takes the premises and then these, and each site gets a flow
-// field of its own.
+// Where blobs go for their own sake (M3.2 Ruling 5). A leisure site is a ShopSite that sells nothing, listed after the
+// premises.
 export const WATER_SITES = 3;
-// Water edges lie at least this many tiles apart, as the tiles walk, so each is a place of its own along a river.
+// Walking tiles between water edges, so each is a place of its own.
 export const WATER_APART = 12;
 const WATER_KIND = 'water';
 const STEPS: readonly (readonly [number, number])[] = [
@@ -16,12 +15,11 @@ const STEPS: readonly (readonly [number, number])[] = [
 ];
 
 export interface LeisureSite {
-  // SITE_PLAZA, SITE_GREEN or SITE_WATER.
   kind: number;
-  // The tile its field floods from: where the place gathers.
+  // The tile its field floods from.
   doorX: number;
   doorY: number;
-  // The ground it covers, for the spots people stand on: a water edge is one tile.
+  // Ground for the spots people stand on; a water edge is one tile.
   x: number;
   y: number;
   w: number;
@@ -34,8 +32,7 @@ function siteOf(kind: number, { doorX, doorY, x, y, w, h }: Pick<MapEntity, 'doo
   return { kind, doorX, doorY, x, y, w, h, goods: 0, stall: false };
 }
 
-// The cells a blob can walk to from `start`, as 1 in a cell. Four steps reach exactly what the walk grid's eight do, since a
-// diagonal step needs both cells it passes between to be open.
+// 1 in each cell reachable from `start`. Four steps reach what eight do, since a diagonal needs both passed cells open.
 function reachableFrom(map: MapV1, start: number): Uint8Array {
   const { width, height, walk } = map;
   const reach = new Uint8Array(width * height);
@@ -70,7 +67,7 @@ function touchesWater(map: MapV1, water: number, cell: number): boolean {
   });
 }
 
-// The open ground the plaza can walk to that lies beside water: a bank, not a road, a door or a bridge.
+// A bank beside water, not a road, door or bridge.
 function banksOf(map: MapV1, reach: Uint8Array): number[] {
   const water = map.kinds.findIndex((kind) => kind.name === WATER_KIND);
   const banks: number[] = [];
@@ -87,8 +84,7 @@ function distance(width: number, a: number, b: number): number {
   return Math.abs(ax - bx) + Math.abs((a - ax) / width - (b - bx) / width);
 }
 
-// Up to WATER_SITES banks, each the nearest to the plaza of those at least WATER_APART from the ones chosen before it, the first
-// in reading order at a tie, so a river through a town gives a few places along it rather than one.
+// Nearest the plaza first, at least WATER_APART apart, reading order at a tie.
 function waterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): LeisureSite[] {
   const banks = banksOf(map, reach);
   const chosen: number[] = [];
@@ -111,9 +107,7 @@ function waterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): LeisureSi
   });
 }
 
-// The leisure sites of a map that its plaza can walk to, in the order of the plaza, the greens as the map lists them, and the
-// water edges nearest the plaza first. A map with no plaza has none: a plaza is what the rest are reached from. At most a plaza,
-// 3 greens and 3 water edges of a capital, so 7 beside its 22 premises.
+// Only what the plaza can walk to, ordered plaza, greens, water edges; none without a plaza.
 export function leisureOf(map: MapV1): LeisureSite[] {
   const plaza = map.entities.find((entity) => entity.kind === ENTITY_PLAZA);
   if (plaza === undefined) return [];
