@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BEACH, CLIFFS, FARMLAND, INLAND, MOUNTAIN, PEAK, biomes } from '../src/climate/biomes.ts';
-import { habitability } from '../src/settle/habitability.ts';
+import { BEACH, CLIFFS, FARMLAND, INLAND, MOUNTAIN, PEAK, assignBiomes } from '../src/climate/biomes.ts';
+import { scoreHabitability } from '../src/settle/habitability.ts';
 
 // Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
 // unchanged. Every expected picture and number is what tools/worldgen returns for the same input: climate.biomes and
@@ -35,7 +35,7 @@ function picture(rows: readonly string[], seed = 1): string[] {
   const width = rows[0].length;
   const cells = Array.from(rows.join(''), (glyph) => RECIPES[glyph]);
   const none = new Uint8Array(cells.length);
-  const biome = biomes(
+  const biome = assignBiomes(
     seed,
     width,
     rows.length,
@@ -80,7 +80,7 @@ function riverScores(cells: ReadonlyArray<readonly [cover: number, elevation: nu
     river[at(k)] = 3;
   }
   const mild = new Uint8Array(n).fill(100);
-  const score = habitability(width, height, biome, elevation, river, new Uint8Array(n), mild, mild, new Int32Array(n));
+  const score = scoreHabitability(width, height, biome, elevation, river, new Uint8Array(n), mild, mild, new Int32Array(n));
   return cells.map((_, k) => score[at(k)]);
 }
 

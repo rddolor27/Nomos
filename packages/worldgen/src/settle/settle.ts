@@ -44,7 +44,7 @@ export interface Settlement {
 }
 
 // Every cell scoring MIN_SCORE or more, best first: the score jittered to 75% to 125%, with ties to the lower cell.
-function rankedCells(seed: number, score: Int32Array): number[] {
+function rankCells(seed: number, score: Int32Array): number[] {
   const jittered = new Int32Array(score.length);
   const ranked: number[] = [];
   for (let i = 0; i < score.length; i++) {
@@ -75,7 +75,7 @@ function takeSites(ranked: readonly number[], width: number, spacing: number, ta
 
 // Best sites first, each at least a spacing from those already taken (the first few further still); the spacing shrinks
 // until the land's quota of settlements fits.
-export function sites(
+export function pickSites(
   seed: number,
   width: number,
   height: number,
@@ -83,7 +83,7 @@ export function sites(
   landCells: number,
 ): [number, number][] {
   const target = Math.max(4, floorDiv(landCells, 50 + below(21, seed, SETTLEMENT, PER)));
-  const ranked = rankedCells(seed, score);
+  const ranked = rankCells(seed, score);
   let spacing = floorDiv(landCells * 64, target * 100);
   for (;;) {
     const taken = takeSites(ranked, width, spacing, target);
@@ -113,7 +113,7 @@ export function settle(
   score: Int32Array,
   landCells: number,
 ): Settlement[] {
-  const spots = sites(seed, width, height, score, landCells);
+  const spots = pickSites(seed, width, height, score, landCells);
   const top = 150_000 + below(350_001, seed, SETTLEMENT, CAPITAL_PEOPLE);
   const people: number[] = [];
   for (let k = 1; k <= spots.length; k++) {

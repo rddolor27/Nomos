@@ -1,8 +1,8 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { FORM, SPREAD, STYLE } from './keys.ts';
-import { frame, MARGIN, type Cell, type Lot, type Site } from './site.ts';
-import { zone, type Zone } from './zone.ts';
+import { findFrame, MARGIN, type Cell, type Lot, type Site } from './site.ts';
+import { findZone, type Zone } from './zone.ts';
 
 export const MATERIALS = ['board', 'brick', 'cottage', 'plaster', 'rubble', 'stone', 'timber'];
 export const ROOFS = ['green', 'plum', 'slate', 'terracotta', 'thatch'];
@@ -70,7 +70,7 @@ interface Piece {
 }
 
 // Material and roof are uniform draws keyed by the house alone, so no style can mark wealth.
-export function houseName(site: Site, i: number, unit: number, form: string): string {
+export function pickHouseName(site: Site, i: number, unit: number, form: string): string {
   const material = site.pick(MATERIALS, STYLE, i, unit, 0);
   const roof = site.pick(ROOFS, STYLE, i, unit, 1);
   return `house_${material}_${form}_roof-${roof}`;
@@ -85,43 +85,43 @@ function kindOf(where: Zone, perMille: number): string {
   throw new Error(`the forms of the ${where} zone sum to less than 1000`);
 }
 
-function walled(where: Zone): boolean {
+function isInsideWall(where: Zone): boolean {
   return where === 'centre' || where === 'rim';
 }
 
-function handed(site: Site, i: number, unit: number): boolean {
-  return site.below(2, FORM, i, unit, 2) === 1;
+function isHanded(site: Site, i: number, unit: number): boolean {
+  return site.drawBelow(2, FORM, i, unit, 2) === 1;
 }
 
 // A corner house has no handed version.
-function terrace(site: Site, kind: string, i: number, units: number): string[] {
+function buildTerrace(site: Site, kind: string, i: number, units: number): string[] {
   const [left, middle, right] = TERRACES[kind];
   const forms = [left, ...new Array<string>(units - 2).fill(middle), right];
-  return forms.map((form, unit) => (!form.startsWith('corner') && handed(site, i, unit) ? form + HANDED : form));
+  return forms.map((form, unit) => (!form.startsWith('corner') && isHanded(site, i, unit) ? form + HANDED : form));
 }
 
 // Tried in turn: the full terrace, then the shortest, with rows standing in for townhouses where the block is too
 // shallow. Inside the wall a detached house comes next, and a cabin last.
-function houseWays(site: Site, i: number, where: Zone, left: number): string[][] {
-  const kind = kindOf(where, site.below(1000, FORM, i));
+function listHouseWays(site: Site, i: number, where: Zone, left: number): string[][] {
+  const kind = kindOf(where, site.drawBelow(1000, FORM, i));
   const ways: string[][] = [];
   if (Object.hasOwn(TERRACES, kind)) {
-    const units = Math.min(left, 2 + site.below(4, FORM, i, 1));
+    const units = Math.min(left, 2 + site.drawBelow(4, FORM, i, 1));
     const kinds = kind === 'townhouse' ? [kind, 'row'] : [kind];
     for (const length of units > 2 ? [units, 2] : [units]) {
-      for (const k of kinds) if (length >= 2) ways.push(terrace(site, k, i, length));
+      for (const k of kinds) if (length >= 2) ways.push(buildTerrace(site, k, i, length));
     }
   } else {
     ways.push([kind]);
   }
-  if (walled(where)) ways.push([DETACHED], [INFILL]);
+  if (isInsideWall(where)) ways.push([DETACHED], [INFILL]);
   return ways;
 }
 
 // Four uniform draws on 0..n, less their mean 2n: a bell from -2n to 2n with a standard deviation of about 0.58n.
-function spread(site: Site, n: number, i: number, axis: number): number {
+function drawBellOffset(site: Site, n: number, i: number, axis: number): number {
   let sum = 0;
-  for (let k = 0; k < 4; k++) sum += site.below(n + 1, SPREAD, i, axis, k);
+  for (let k = 0; k < 4; k++) sum += site.drawBelow(n + 1, SPREAD, i, axis, k);
   return sum - 2 * n;
 }
 
@@ -131,13 +131,13 @@ function targetOf(site: Site, i: number): Cell {
   if (wall === null) return [site.cx, site.cy];
   const sx = floorDiv(floorDiv(wall.x1 - wall.x0, 2) * SPREAD_PER_MILLE, 1000);
   const sy = floorDiv(floorDiv(wall.y1 - wall.y0, 2) * SPREAD_PER_MILLE, 1000);
-  return [site.cx + spread(site, sx, i, 0), site.cy + spread(site, sy, i, 1)];
+  return [site.cx + drawBellOffset(site, sx, i, 0), site.cy + drawBellOffset(site, sy, i, 1)];
 }
 
 export function placeHouses(site: Site): void {
   const tier = site.ctx.tier ?? '';
   const [lo, hi] = HOUSES[tier];
-  const count = lo + site.below(hi - lo + 1, FORM, 0);
+  const count = lo + site.drawBelow(hi - lo + 1, FORM, 0);
   const failed = new Set<string>();
   let made = 0;
   let misses = 0;
@@ -151,8 +151,8 @@ export function placeHouses(site: Site): void {
 // Returns 0 when no way finds a lot.
 function placeAttempt(site: Site, i: number, left: number, failed: Set<string>): number {
   const target = targetOf(site, i);
-  const where = zone(site, target[0], target[1]);
-  for (const forms of houseWays(site, i, where, left)) {
+  const where = findZone(site, target[0], target[1]);
+  for (const forms of listHouseWays(site, i, where, left)) {
     if (placeRow(site, i, forms, target, where, failed)) return forms.length;
   }
   return 0;
@@ -162,8 +162,8 @@ function placeAttempt(site: Site, i: number, left: number, failed: Set<string>):
 // shape stays in `failed` until a spur lays a road. Budget: a capital or city builds within 250 ms at the median,
 // where the failed searches of its last houses took half of it.
 function placeRow(site: Site, i: number, forms: readonly string[], target: Cell, where: Zone, failed: Set<string>): boolean {
-  const names = forms.map((form, unit) => houseName(site, i, unit, form));
-  const frames = names.map((name) => frame('houses', name));
+  const names = forms.map((form, unit) => pickHouseName(site, i, unit, form));
+  const frames = names.map((name) => findFrame('houses', name));
   const doors: number[] = [];
   let x = 0;
   for (const f of frames) {
@@ -172,7 +172,7 @@ function placeRow(site: Site, i: number, forms: readonly string[], target: Cell,
   }
   const fw = frames.reduce((total, f) => total + f.footprintW, 0);
   const fh = frames[0].footprintH;
-  const rules = walled(where) ? INSIDE : OUTSIDE;
+  const rules = isInsideWall(where) ? INSIDE : OUTSIDE;
   const spur = forms.length > 1 ? 0 : rules.spur;
   const shape = `${fw}.${fh}.${doors.join(',')}.${spur}.${rules.margin}`;
   if (failed.has(shape)) return false;
@@ -185,9 +185,9 @@ function placeRow(site: Site, i: number, forms: readonly string[], target: Cell,
   const pieces: Piece[] = [];
   let left = lot.tx;
   forms.forEach((form, unit) => {
-    const piece = atStreet(site, i, unit, form, names[unit], left, lot.ty + fh - 1);
+    const piece = fitCornerToStreet(site, i, unit, form, names[unit], left, lot.ty + fh - 1);
     pieces.push(piece);
-    left = piece.x + frame('houses', piece.name).footprintW;
+    left = piece.x + findFrame('houses', piece.name).footprintW;
   });
   buildRow(site, lot, pieces);
   return true;
@@ -196,21 +196,21 @@ function placeRow(site: Site, i: number, forms: readonly string[], target: Cell,
 // Corner houses stand where a terrace meets a street (the houses designer's advice). Where the tile beside a corner's
 // outer side, on the terrace's front row, is no road, the corner gives way to a plain end on its two inner columns,
 // leaving its outer column free, if that end's door is on a road; otherwise the corner stays.
-function atStreet(site: Site, i: number, unit: number, form: string, name: string, x: number, front: number): Piece {
+function fitCornerToStreet(site: Site, i: number, unit: number, form: string, name: string, x: number, front: number): Piece {
   const end = PLAIN_ENDS[form];
   if (end === undefined || roadAt(site, x + end.beside, front)) return { name, x };
-  const plain = houseName(site, i, unit, handed(site, i, unit) ? end.form + HANDED : end.form);
-  const door = x + end.shift + floorDiv(frame('houses', plain).doorX, TILE);
+  const plain = pickHouseName(site, i, unit, isHanded(site, i, unit) ? end.form + HANDED : end.form);
+  const door = x + end.shift + floorDiv(findFrame('houses', plain).doorX, TILE);
   return roadAt(site, door, front + 1) ? { name: plain, x: x + end.shift } : { name, x };
 }
 
 function roadAt(site: Site, x: number, y: number): boolean {
-  return site.inside(x, y) && site.road[site.at(x, y)] === 1;
+  return site.isInside(x, y) && site.road[site.cellAt(x, y)] === 1;
 }
 
 function buildRow(site: Site, lot: Lot, pieces: readonly Piece[]): void {
   for (const { name, x } of pieces) {
-    const f = frame('houses', name);
+    const f = findFrame('houses', name);
     site.build('houses', name, x, lot.ty);
     site.doors.push({ name, x: x + floorDiv(f.doorX, TILE), y: lot.ty + f.footprintH });
   }

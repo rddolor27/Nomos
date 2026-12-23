@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateWorld, placeContexts, TOWN } from '../src/index.ts';
+import { generateWorld, listPlaceContexts, TOWN } from '../src/index.ts';
 import { buildSite, siteFor } from '../src/place/build.ts';
 import type { PlaceContext } from '../src/place/context.ts';
 import { planOf, ringOf, STYLES } from '../src/place/plan.ts';
@@ -21,7 +21,7 @@ const RIVER_PLACES = 2;
 
 const contexts: PlaceContext[] = [];
 for (let k = 0; k < WORLDS; k++) {
-  for (const ctx of placeContexts(generateWorld(FIRST_SEED + k, 'standard'))) {
+  for (const ctx of listPlaceContexts(generateWorld(FIRST_SEED + k, 'standard'))) {
     if (WALLED.includes(ctx.tier ?? '')) contexts.push(ctx);
   }
 }
@@ -33,7 +33,7 @@ function ringArea(ctx: PlaceContext): number {
   let area = 0;
   for (let y = wall.y0; y <= wall.y1; y++) {
     for (let x = wall.x0; x <= wall.x1; x++) {
-      if (wall.inset(x, y) >= 0) area++;
+      if (wall.measureInset(x, y) >= 0) area++;
     }
   }
   return area;

@@ -1,4 +1,4 @@
-import { wetCells } from '../climate/biomes.ts';
+import { findWetCells } from '../climate/biomes.ts';
 import { CAPITAL_TIERS } from '../countries/countries.ts';
 import { grow } from '../countries/grow.ts';
 import type { Settlement } from '../settle/settle.ts';
@@ -26,7 +26,7 @@ function regionsOf(
   seats: readonly Settlement[],
   zones: Regions,
 ): void {
-  const wet = wetCells(biome);
+  const wet = findWetCells(biome);
   const open = new Uint8Array(country.length);
   for (let k = 1; k <= Math.max(0, ...zones.country); k++) {
     const own = seats.map((_, r) => r).filter((r) => zones.country[r] === k);
@@ -40,7 +40,7 @@ function regionsOf(
 
 // Every capital, city and town seats one region, in id order. Regions grow inside their country with the countries'
 // growth, and market territories from the same seats across every border, since trade crosses them (Countries).
-export function regions(
+export function divideRegions(
   width: number,
   height: number,
   biome: Uint8Array,

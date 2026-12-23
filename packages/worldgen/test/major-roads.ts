@@ -1,5 +1,5 @@
 import { ROAD_CLASS_NAMES, TIER_NAMES, type WorldMap } from '@nomos/sim-protocol/world-map';
-import { landmasses } from '../src/routes/graph.ts';
+import { labelLandmasses } from '../src/routes/graph.ts';
 
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 // Capitals, cities and towns: the tiers up to town.
@@ -36,7 +36,7 @@ function majorRoots(map: WorldMap): Int32Array {
 // The capitals, cities and towns that major roads leave cut off from the first of them on their landmass.
 export function cutOffHubs(map: WorldMap): string[] {
   const root = majorRoots(map);
-  const mass = landmasses(map.width, map.height, map.biome);
+  const mass = labelLandmasses(map.width, map.height, map.biome);
   const { cell, tier } = map.settlements;
   const firstHub = new Map<number, number>();
   const out: string[] = [];

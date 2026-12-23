@@ -1,7 +1,7 @@
 import { below, draw2 } from '@nomos/sim-core/kernels';
-import { CONIFER, DECIDUOUS, HILLS, MOUNTAIN, wetCells } from '../climate/biomes.ts';
-import { slopes } from '../climate/climate.ts';
-import { type Adjacency, dist2, distances, neighbours, unionCells, xOf, yOf } from '../grid/grid.ts';
+import { CONIFER, DECIDUOUS, HILLS, MOUNTAIN, findWetCells } from '../climate/biomes.ts';
+import { measureSlopes } from '../climate/climate.ts';
+import { type Adjacency, dist2, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
 import { WONDER } from '../random/streams.ts';
 import { CAPITAL, CITY } from '../settle/settle.ts';
 import type { FeatureWorld } from '../world/draft.ts';
@@ -42,10 +42,10 @@ function hotspotOf(world: FeatureWorld): number {
   return best;
 }
 
-export function survey(world: FeatureWorld): Land {
+export function surveyLand(world: FeatureWorld): Land {
   const { width, height, biome, settlements } = world;
-  const nbrs = neighbours(width, height);
-  const water = wetCells(biome);
+  const nbrs = listNeighbours(width, height);
+  const water = findWetCells(biome);
   const forest = new Uint8Array(biome.length);
   const unforested: number[] = [];
   for (let i = 0; i < biome.length; i++) {
@@ -57,28 +57,28 @@ export function survey(world: FeatureWorld): Land {
   return {
     nbrs,
     water,
-    slope: slopes(width, height, world.elevation, water),
-    forestDepth: distances(nbrs, unforested, forest, 8),
-    town: distances(nbrs, homes, null, 12),
-    big: distances(nbrs, big, null, 12),
-    wet: distances(nbrs, unionCells(water, world.river), null, 8),
+    slope: measureSlopes(width, height, world.elevation, water),
+    forestDepth: measureDistances(nbrs, unforested, forest, 8),
+    town: measureDistances(nbrs, homes, null, 12),
+    big: measureDistances(nbrs, big, null, 12),
+    wet: measureDistances(nbrs, listUnionCells(water, world.river), null, 8),
     hotspot: hotspotOf(world),
     hotReach: 6 + below(5, world.seed, WONDER, HOT_REACH),
   };
 }
 
-export function cellOnMap(world: FeatureWorld, x: number, y: number): number {
+export function findCell(world: FeatureWorld, x: number, y: number): number {
   return x >= 0 && x < world.width && y >= 0 && y < world.height ? y * world.width + x : -1;
 }
 
 // Far enough inside the map for an icon that rises into the row above.
-export function framed(world: FeatureWorld, cell: number): boolean {
+export function isFramed(world: FeatureWorld, cell: number): boolean {
   const x = xOf(cell, world.width);
   const y = yOf(cell, world.width);
   return x >= 1 && x < world.width - 1 && y >= 2 && y < world.height - 1;
 }
 
-export function heated(world: FeatureWorld, land: Land, cell: number): boolean {
+export function isHeated(world: FeatureWorld, land: Land, cell: number): boolean {
   if (land.hotspot < 0) return false;
   const x = xOf(cell, world.width);
   const y = yOf(cell, world.width);

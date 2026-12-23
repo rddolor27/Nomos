@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { cellOnMap, heated, survey, type Land } from '../src/features/survey.ts';
+import { findCell, isHeated, surveyLand, type Land } from '../src/features/survey.ts';
 import {
-  calderaLake,
-  canyonView,
-  crystalCave,
-  dune,
-  geyser,
-  giantTree,
-  glacier,
-  hotSprings,
-  seaArch,
-  stoneArch,
-  waterfall,
-  wonders,
+  scoreCalderaLake,
+  scoreCanyon,
+  scoreCrystalCave,
+  scoreDune,
+  scoreGeyser,
+  scoreGiantTree,
+  scoreGlacier,
+  scoreHotSprings,
+  scoreSeaArch,
+  scoreStoneArch,
+  scoreWaterfall,
+  placeWonders,
   type SiteRule,
 } from '../src/features/wonders.ts';
 import type { FeatureWorld } from '../src/world/draft.ts';
@@ -83,7 +83,7 @@ function scene(rows: readonly string[], cells: Record<string, Cell> = {}, seed =
 }
 
 function landAt(world: FeatureWorld, [x, y]: Xy, patch: Patch): Land {
-  const land = survey(world);
+  const land = surveyLand(world);
   const cell = y * world.width + x;
   for (const name of PATCHED_ARRAYS) land[name][cell] = patch[name] ?? land[name][cell];
   if (patch.hotspot) land.hotspot = patch.hotspot[1] * world.width + patch.hotspot[0];
@@ -114,7 +114,7 @@ function canyon(river: Cell, banks: readonly number[]): number {
     '5,2': { elevation: banks[3] },
     '3,2': { ...river, river: 1, to: [3, 3] },
   };
-  return score(canyonView, scene(Array.from({ length: 5 }, () => '.......'), cells), [3, 2]);
+  return score(scoreCanyon, scene(Array.from({ length: 5 }, () => '.......'), cells), [3, 2]);
 }
 
 // All land, with five kinds of site nine cells apart and nothing else a rule would score: a peak for a glacier, a ring
@@ -133,7 +133,7 @@ function sited(width: number, height: number): { world: FeatureWorld; land: Land
     '13,13': { moisture: 140 },
   };
   const world = scene(grid.map((row) => row.join('')), cells, COUNTED_SEED);
-  const land = survey(world);
+  const land = surveyLand(world);
   land.hotspot = -1;
   land.slope[13 * width + 4] = 60;
   land.forestDepth[13 * width + 13] = 2;
@@ -145,7 +145,7 @@ describe('the wonder site rules at their limits', () => {
     // A river 160 high into a cell 100 high drops 60: 2 * 60 + 20 * 3. One cell lower drops 59 and counts for nothing.
     // At 380 the bonus of 40 joins in, so a strict comparison there would lose it.
     const fall = (cell: Cell, below = 100) =>
-      score(waterfall, scene(GRASS_5, { '2,2': { ...cell, to: [2, 3] }, '2,3': { elevation: below } }), MIDDLE);
+      score(scoreWaterfall, scene(GRASS_5, { '2,2': { ...cell, to: [2, 3] }, '2,3': { elevation: below } }), MIDDLE);
     expect(fall({ elevation: 160, river: 3 })).toBe(180);
     expect(fall({ elevation: 159, river: 3 })).toBe(0);
     expect(fall({ elevation: 380, river: 2 }, 300)).toBe(240);
@@ -154,7 +154,7 @@ describe('the wonder site rules at their limits', () => {
   it('lets a river run into cell 0', () => {
     // A receiver of 0 is the first cell, not the -1 that means none; a test for falsehood would drop it.
     const world = scene(['...', '...', '...'], { '1,1': { elevation: 200, river: 1, to: [0, 0] } });
-    expect(score(waterfall, world, [1, 1])).toBe(220);
+    expect(score(scoreWaterfall, world, [1, 1])).toBe(220);
   });
 
   it('keeps a canyon to dry cells between 150 and 650 high', () => {
@@ -176,7 +176,7 @@ describe('the wonder site rules at their limits', () => {
   it('wants moisture of 140 under a giant tree', () => {
     const tree = (moisture: number) => {
       const world = scene(['...', '...', '...'], { '1,1': { moisture } });
-      return score(giantTree, world, [1, 1], { forestDepth: 2, town: 4 });
+      return score(scoreGiantTree, world, [1, 1], { forestDepth: 2, town: 4 });
     };
     expect(tree(139)).toBe(0);
     expect(tree(140)).toBe(120);
@@ -185,23 +185,23 @@ describe('the wonder site rules at their limits', () => {
   it('counts each open side of a sea arch, and never reads past the edge', () => {
     // Open sea three cells out to the north and east: 200 + 2 * 40.
     const sea = ['...~...', '...~...', '...~...', '....~~~', '.......', '.......', '.......'];
-    expect(score(seaArch, scene(sea, { '3,3': { coast: CLIFFS, elevation: 200 } }), [3, 3])).toBe(280);
+    expect(score(scoreSeaArch, scene(sea, { '3,3': { coast: CLIFFS, elevation: 200 } }), [3, 3])).toBe(280);
     // Beside the left edge, two cells west of (1, 3) is off the map, though index arithmetic would land on the ocean
     // at the end of the row above.
     const edge = ['.......', '.......', '.....~~', '~......', '.......', '.......', '.......'];
-    expect(score(seaArch, scene(edge, { '1,3': { coast: CLIFFS, elevation: 200 } }), [1, 3])).toBe(0);
+    expect(score(scoreSeaArch, scene(edge, { '1,3': { coast: CLIFFS, elevation: 200 } }), [1, 3])).toBe(0);
   });
 
   it('takes a stone arch where hills meet sand, and where sand meets a mountain', () => {
     const arch = (row: string, cell: Cell, slope: number) =>
-      score(stoneArch, scene(middleRow(row), { '2,2': cell }), MIDDLE, { slope });
+      score(scoreStoneArch, scene(middleRow(row), { '2,2': cell }), MIDDLE, { slope });
     expect(arch('..hs.', { temperature: 130, moisture: 120 }, 10)).toBe(50);
     expect(arch('..hs.', { temperature: 130, moisture: 121 }, 10)).toBe(0);
     expect(arch('..sM.', { temperature: 140, moisture: 100 }, 0)).toBe(70);
   });
 
   it('wants a dune hot, dry and ringed by six sand cells', () => {
-    const hot = (cell: Cell) => score(dune, scene(['ss.', 'sss', 's.s'], { '1,1': cell }), [1, 1]);
+    const hot = (cell: Cell) => score(scoreDune, scene(['ss.', 'sss', 's.s'], { '1,1': cell }), [1, 1]);
     expect(hot({ temperature: 150, moisture: 90 })).toBe(90);
     expect(hot({ temperature: 149, moisture: 90 })).toBe(0);
     expect(hot({ temperature: 150, moisture: 91 })).toBe(0);
@@ -209,39 +209,39 @@ describe('the wonder site rules at their limits', () => {
 
   it('adds one to a glacier on a peak as cold as 40', () => {
     const world = scene(['...', '.P.', '...'], { '1,1': { temperature: 40, elevation: 200 } });
-    expect(score(glacier, world, [1, 1])).toBe(21);
+    expect(score(scoreGlacier, world, [1, 1])).toBe(21);
   });
 
   it('wants a crystal cave on a slope of 60 or more, away from rivers', () => {
     // Python's draw adds 56 to the slope at cell 4 on this seed.
     const hills = ['...', '.h.', '...'];
-    expect(score(crystalCave, scene(hills), [1, 1], { slope: 60 })).toBe(116);
-    expect(score(crystalCave, scene(hills), [1, 1], { slope: 59 })).toBe(0);
-    expect(score(crystalCave, scene(hills, { '1,1': { river: 1 } }), [1, 1], { slope: 60 })).toBe(0);
+    expect(score(scoreCrystalCave, scene(hills), [1, 1], { slope: 60 })).toBe(116);
+    expect(score(scoreCrystalCave, scene(hills), [1, 1], { slope: 59 })).toBe(0);
+    expect(score(scoreCrystalCave, scene(hills, { '1,1': { river: 1 } }), [1, 1], { slope: 60 })).toBe(0);
   });
 
   it('puts hot springs on hills or beside them, never on a peak or in water', () => {
     // Hills with no hills about them still count, and so does a cell beside hills. Wet 1 costs 30, and a quarter of
     // the slope adds.
-    expect(score(hotSprings, scene(middleRow('..h..')), MIDDLE, { ...HOT, slope: 8 })).toBe(102);
+    expect(score(scoreHotSprings, scene(middleRow('..h..')), MIDDLE, { ...HOT, slope: 8 })).toBe(102);
     const beside = scene(middleRow('...h.'));
-    expect(score(hotSprings, beside, MIDDLE, { ...HOT, wet: 1, slope: 20 })).toBe(75);
-    expect(score(hotSprings, scene(middleRow('..Ph.')), MIDDLE, HOT)).toBe(0);
-    expect(score(hotSprings, beside, MIDDLE, { ...HOT, water: 1 })).toBe(0);
+    expect(score(scoreHotSprings, beside, MIDDLE, { ...HOT, wet: 1, slope: 20 })).toBe(75);
+    expect(score(scoreHotSprings, scene(middleRow('..Ph.')), MIDDLE, HOT)).toBe(0);
+    expect(score(scoreHotSprings, beside, MIDDLE, { ...HOT, water: 1 })).toBe(0);
   });
 
   it('puts a geyser on flat ground of slope 40 or less, never on high ground or in water', () => {
     const flat = scene(GRASS_5);
-    expect(score(geyser, flat, MIDDLE, { ...HOT, slope: 40 })).toBe(60);
-    expect(score(geyser, flat, MIDDLE, { ...HOT, slope: 41 })).toBe(0);
-    expect(score(geyser, flat, MIDDLE, { ...HOT, water: 1 })).toBe(0);
-    expect(score(geyser, scene(middleRow('..P..')), MIDDLE, HOT)).toBe(0);
-    expect(score(geyser, scene(middleRow('..M..')), MIDDLE, HOT)).toBe(0);
+    expect(score(scoreGeyser, flat, MIDDLE, { ...HOT, slope: 40 })).toBe(60);
+    expect(score(scoreGeyser, flat, MIDDLE, { ...HOT, slope: 41 })).toBe(0);
+    expect(score(scoreGeyser, flat, MIDDLE, { ...HOT, water: 1 })).toBe(0);
+    expect(score(scoreGeyser, scene(middleRow('..P..')), MIDDLE, HOT)).toBe(0);
+    expect(score(scoreGeyser, scene(middleRow('..M..')), MIDDLE, HOT)).toBe(0);
   });
 
   it('gives a caldera lake a quarter of its height and nothing more', () => {
     const hills = scene(middleRow('..h..'), { '2,2': { elevation: 401 } });
-    expect(score(calderaLake, hills, MIDDLE, HOT)).toBe(100);
+    expect(score(scoreCalderaLake, hills, MIDDLE, HOT)).toBe(100);
   });
 });
 
@@ -251,7 +251,7 @@ describe('how many wonders a map gets', () => {
     // goes unused. On 2700 cells it is 2 + 3 + 0 = 5, and all five are placed.
     const placed = (width: number, height: number) => {
       const { world, land } = sited(width, height);
-      return wonders(world, land).map((spot) => [spot.kind, spot.x, spot.y]);
+      return placeWonders(world, land).map((spot) => [spot.kind, spot.x, spot.y]);
     };
     expect(placed(30, 30)).toEqual([
       [0, 22, 4],
@@ -274,7 +274,7 @@ describe('the survey helpers at their limits', () => {
     // -1 means no hotspot, so cell 0 is a hotspot like any other.
     const world = scene(['...', '...', '...']);
     const patch = { hotspot: [0, 0], reach: 2 } as const;
-    const near = (spot: Xy) => heated(world, landAt(world, spot, patch), spot[1] * 3 + spot[0]);
+    const near = (spot: Xy) => isHeated(world, landAt(world, spot, patch), spot[1] * 3 + spot[0]);
     expect(near([1, 0])).toBe(true);
     expect(near([2, 0])).toBe(true);
     expect(near([2, 1])).toBe(false);
@@ -282,7 +282,7 @@ describe('the survey helpers at their limits', () => {
 
   it('maps a cell to its index, and anything off the map to -1', () => {
     const world = scene(Array.from({ length: 5 }, () => '......'));
-    expect([cellOnMap(world, 0, 0), cellOnMap(world, 3, 2), cellOnMap(world, 5, 4)]).toEqual([0, 15, 29]);
-    expect([cellOnMap(world, -1, 0), cellOnMap(world, 6, 0), cellOnMap(world, 0, -1), cellOnMap(world, 0, 5)]).toEqual([-1, -1, -1, -1]);
+    expect([findCell(world, 0, 0), findCell(world, 3, 2), findCell(world, 5, 4)]).toEqual([0, 15, 29]);
+    expect([findCell(world, -1, 0), findCell(world, 6, 0), findCell(world, 0, -1), findCell(world, 0, 5)]).toEqual([-1, -1, -1, -1]);
   });
 });

@@ -1,4 +1,4 @@
-import { type Adjacency, adjacency, neighbours, parts } from '../grid/grid.ts';
+import { type Adjacency, buildAdjacency, listNeighbours, labelParts } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import { LAKE_DEPTH, MAX_LAKE } from './flood.ts';
 
@@ -17,7 +17,7 @@ function pitsOf(elevation: Int32Array, filled: Int32Array, ocean: Uint8Array): U
 }
 
 // Each cell's neighbours that share its filled height, so a part of pit cells is one level of water.
-function sameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
+function linkSameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
   const lists: number[][] = [];
   for (let i = 0; i < filled.length; i++) {
     const list: number[] = [];
@@ -26,7 +26,7 @@ function sameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
     }
     lists.push(list);
   }
-  return adjacency(lists);
+  return buildAdjacency(lists);
 }
 
 // The cells of each pit part, in index order.
@@ -46,7 +46,7 @@ function depthOf(cells: readonly number[], elevation: Int32Array, filled: Int32A
 }
 
 // min(cells, key=lambda i: (elevation[i], i))
-function deepest(cells: readonly number[], elevation: Int32Array): number {
+function findDeepest(cells: readonly number[], elevation: Int32Array): number {
   let best = cells[0];
   for (const i of cells) {
     if (elevation[i] < elevation[best] || (elevation[i] === elevation[best] && i < best)) best = i;
@@ -56,12 +56,12 @@ function deepest(cells: readonly number[], elevation: Int32Array): number {
 
 // The basin's lowest MAX_LAKE cells as one connected body, grown upwards from its deepest. A cell can be pushed from two
 // neighbours, so it pops twice and the second pop is skipped.
-export function lowest(cells: readonly number[], elevation: Int32Array, nbrs: Adjacency): number[] {
+export function growLowestBasin(cells: readonly number[], elevation: Int32Array, nbrs: Adjacency): number[] {
   const inside = new Uint8Array(elevation.length);
   for (const i of cells) inside[i] = 1;
   const taken = new Uint8Array(elevation.length);
   const body: number[] = [];
-  const start = deepest(cells, elevation);
+  const start = findDeepest(cells, elevation);
   const heap = new MinHeap(cells.length);
   heap.push(elevation[start], start);
   while (heap.size > 0 && body.length < MAX_LAKE) {
@@ -90,20 +90,20 @@ function fillBasin(
   } else if (cells.length <= MAX_LAKE) {
     for (const i of cells) pools.lake[i] = 1;
   } else {
-    for (const i of lowest(cells, elevation, nbrs)) {
+    for (const i of growLowestBasin(cells, elevation, nbrs)) {
       pools.lake[i] = 1;
       pools.terminal[i] = 1;
     }
   }
 }
 
-function sumAround(flags: Uint8Array, nbrs: Adjacency, cell: number): number {
+function sumNeighbours(flags: Uint8Array, nbrs: Adjacency, cell: number): number {
   let total = 0;
   for (let k = nbrs.start[cell]; k < nbrs.start[cell + 1]; k++) total += flags[nbrs.cells[k]];
   return total;
 }
 
-function maxAround(flags: Uint8Array, nbrs: Adjacency, cell: number): number {
+function findNeighbourMax(flags: Uint8Array, nbrs: Adjacency, cell: number): number {
   let top = 0;
   for (let k = nbrs.start[cell]; k < nbrs.start[cell + 1]; k++) top = Math.max(top, flags[nbrs.cells[k]]);
   return top;
@@ -116,10 +116,10 @@ function smoothShores(nbrs: Adjacency, filled: Int32Array, ocean: Uint8Array, po
   const closed = pools.terminal.slice();
   for (let i = 0; i < before.length; i++) {
     if (ocean[i] !== 0) continue;
-    const wet = sumAround(before, nbrs, i);
+    const wet = sumNeighbours(before, nbrs, i);
     if (before[i] === 0 && wet >= 6) {
       pools.lake[i] = 1;
-      pools.terminal[i] = maxAround(closed, nbrs, i);
+      pools.terminal[i] = findNeighbourMax(closed, nbrs, i);
     } else if (before[i] !== 0 && wet <= 1) {
       pools.lake[i] = 0;
       pools.terminal[i] = 0;
@@ -131,16 +131,16 @@ function smoothShores(nbrs: Adjacency, filled: Int32Array, ocean: Uint8Array, po
 // A filled depression deep enough and 2+ cells becomes a lake; shallower ones are levelled. A basin too big for one lake
 // holds water only in its lowest MAX_LAKE cells, with no outlet, like a lake in a dry closed basin. level is the
 // elevation with the levelled pits raised to their fill.
-export function lakes(
+export function formLakes(
   width: number,
   height: number,
   elevation: Int32Array,
   filled: Int32Array,
   ocean: Uint8Array,
 ): Pools {
-  const nbrs = neighbours(width, height);
+  const nbrs = listNeighbours(width, height);
   const pit = pitsOf(elevation, filled, ocean);
-  const { label, sizes } = parts(sameHeight(nbrs, filled), pit);
+  const { label, sizes } = labelParts(linkSameHeight(nbrs, filled), pit);
   const pools: Pools = {
     lake: new Uint8Array(elevation.length),
     terminal: new Uint8Array(elevation.length),

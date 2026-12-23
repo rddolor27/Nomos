@@ -29,14 +29,14 @@ interface Row {
   id: number;
 }
 
-export function gridKnobs(site: Site): GridKnobs {
+export function drawGridKnobs(site: Site): GridKnobs {
   return {
-    rowGap: 6 + site.below(3, PLAN, ROW_GAP),
-    crossGap: 16 + site.below(17, PLAN, CROSS_GAP),
-    shift: site.below(2, PLAN, SHIFT),
+    rowGap: 6 + site.drawBelow(3, PLAN, ROW_GAP),
+    crossGap: 16 + site.drawBelow(17, PLAN, CROSS_GAP),
+    shift: site.drawBelow(2, PLAN, SHIFT),
     // Up to a tenth, where Part 4 dealt a fifth: a block whose row piece is left out has no street to face, and with a
     // fifth Task 27's median grid capital held 358 houses inside the wall, in the first 2 standard worlds.
-    skip: site.below(101, PLAN, SKIP),
+    skip: site.drawBelow(101, PLAN, SKIP),
   };
 }
 
@@ -44,7 +44,7 @@ export function gridKnobs(site: Site): GridKnobs {
 // Each runs from 2 tiles inside one ring line to 2 inside the other and skips water, so a town's bridges are its main
 // roads'.
 export function layGrid(site: Site, wall: Wall, plaza: Rect, knobs: GridKnobs): void {
-  const columns = crossColumns(wall, plaza, knobs.crossGap);
+  const columns = listCrossColumns(wall, plaza, knobs.crossGap);
   for (const row of rowsOf(site, wall, plaza, knobs)) layRow(site, wall, row, columns, knobs.skip);
   for (const c of columns) layColumn(site, wall, c);
 }
@@ -65,10 +65,10 @@ function rowsOf(site: Site, wall: Wall, [, py, , ph]: Rect, knobs: GridKnobs): R
 }
 
 function shiftOf(site: Site, knobs: GridKnobs, id: number): number {
-  return knobs.shift === 0 ? 0 : site.below(knobs.shift + 1, PLAN, ROW, id);
+  return knobs.shift === 0 ? 0 : site.drawBelow(knobs.shift + 1, PLAN, ROW, id);
 }
 
-function crossColumns(wall: Wall, [px, , pw]: Rect, gap: number): number[] {
+function listCrossColumns(wall: Wall, [px, , pw]: Rect, gap: number): number[] {
   const columns: number[] = [];
   for (let c = px - 2; c > wall.x0 + 1; c -= gap) columns.push(c);
   for (let c = px + pw; c < wall.x1 - 2; c += gap) columns.push(c);
@@ -76,25 +76,25 @@ function crossColumns(wall: Wall, [px, , pw]: Rect, gap: number): number[] {
 }
 
 function layRow(site: Site, wall: Wall, row: Row, columns: readonly number[], skip: number): void {
-  const out = piecesLeftOut(site, row.id, columns.length + 1, skip);
+  const out = drawPiecesLeftOut(site, row.id, columns.length + 1, skip);
   let piece = 0;
   for (let x = wall.x0 + 2; x < wall.x1 - 1; x++) {
     while (piece < columns.length && columns[piece] <= x) piece++;
-    if (out[piece] || wall.inset(x, row.y) < 2 || wall.inset(x, row.y + 1) < 2) continue;
+    if (out[piece] || wall.measureInset(x, row.y) < 2 || wall.measureInset(x, row.y + 1) < 2) continue;
     layStreet(site, x, row.y);
     layStreet(site, x, row.y + 1);
   }
 }
 
-function piecesLeftOut(site: Site, id: number, count: number, skip: number): boolean[] {
+function drawPiecesLeftOut(site: Site, id: number, count: number, skip: number): boolean[] {
   const out: boolean[] = [];
-  for (let piece = 0; piece < count; piece++) out.push(skip > 0 && site.chance(skip, PLAN, PIECE, id, piece));
+  for (let piece = 0; piece < count; piece++) out.push(skip > 0 && site.drawChance(skip, PLAN, PIECE, id, piece));
   return out;
 }
 
 function layColumn(site: Site, wall: Wall, c: number): void {
   for (let y = wall.y0 + 2; y < wall.y1 - 1; y++) {
-    if (wall.inset(c, y) < 2 || wall.inset(c + 1, y) < 2) continue;
+    if (wall.measureInset(c, y) < 2 || wall.measureInset(c + 1, y) < 2) continue;
     layStreet(site, c, y);
     layStreet(site, c + 1, y);
   }

@@ -13,7 +13,7 @@ import {
 } from '@nomos/sim-protocol/map';
 import { premisesOf, sellersOf, TRADES } from '@nomos/sim-protocol/premises';
 import { describe, expect, it } from 'vitest';
-import { buildPlace, generateWorld, placeContexts, TOWN } from '../src/index.ts';
+import { buildPlace, generateWorld, listPlaceContexts, TOWN } from '../src/index.ts';
 import { firstDifferingByte } from './bytes.ts';
 
 const TOWN_FILE = new URL('../../../assets/maps/town.nmap', import.meta.url);
@@ -173,7 +173,7 @@ describe('the ground of a place', { timeout: 300_000 }, () => {
     let most = { beds: 0, label: '' };
     for (let w = 0; w < WORLDS; w++) {
       const seed = FIRST_SEED + w;
-      placeContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
+      listPlaceContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
         const label = `${seed.toString(16)} place ${i} (${ctx.name})`;
         const { map } = buildPlace(ctx);
         if (ctx.wonder) {

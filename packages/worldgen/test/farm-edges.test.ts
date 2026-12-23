@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { farm } from '../src/settle/farm.ts';
+import { plantFarmland } from '../src/settle/farm.ts';
 import { CAPITAL, TOWN, type Settlement } from '../src/settle/settle.ts';
 
 // Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
@@ -31,7 +31,7 @@ function placeAt(width: number, x: number, y: number, tier: number): Settlement 
 
 function fieldsOf(rows: readonly string[], x: number, y: number, tier: number): string[] {
   const width = rows[0].length;
-  return rowsOf(farm(SEED, width, biomeOf(rows), [placeAt(width, x, y, tier)]), width);
+  return rowsOf(plantFarmland(SEED, width, biomeOf(rows), [placeAt(width, x, y, tier)]), width);
 }
 
 describe('the farmland choices the goldens barely see', () => {
@@ -77,7 +77,7 @@ describe('the farmland choices the goldens barely see', () => {
     const rows = ['.........', '..d......', '....d....', '......~..', '.........'];
     const biome = biomeOf(rows);
     const before = biome.slice();
-    const out = farm(SEED, rows[0].length, biome, [placeAt(rows[0].length, 4, 2, TOWN)]);
+    const out = plantFarmland(SEED, rows[0].length, biome, [placeAt(rows[0].length, 4, 2, TOWN)]);
     expect(biome).toEqual(before);
     expect(rowsOf(out, rows[0].length)).toEqual([
       '...fff...',

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { rivers } from '../src/drainage/drain.ts';
+import { traceRivers } from '../src/drainage/drain.ts';
 import { RAIN_UNIT, RIVER_CELLS } from '../src/drainage/flood.ts';
-import { type Pools, lakes, lowest } from '../src/drainage/lakes.ts';
-import { neighbours, sum } from '../src/grid/grid.ts';
+import { type Pools, formLakes, growLowestBasin } from '../src/drainage/lakes.ts';
+import { listNeighbours, sum } from '../src/grid/grid.ts';
 
 // Rules the 200 golden worlds barely or never see: flipping any one of them leaves most worlds unchanged. Every expected
 // value is what tools/worldgen/drainage.py returns for the same input: _lakes, _lowest and rivers.
@@ -11,7 +11,7 @@ const GRID = 12;
 
 // A flood fills every pit to the rim, so filled is the rim, or an ocean cell's own height, since the flood seeds it.
 function lakesOf(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Pools {
-  return lakes(width, height, elevation, elevation.map((e) => Math.max(e, RIM)), ocean);
+  return formLakes(width, height, elevation, elevation.map((e) => Math.max(e, RIM)), ocean);
 }
 
 function heightOf(symbol: string): number {
@@ -74,7 +74,7 @@ describe('the drainage rules the goldens barely see', () => {
     elevation[99] = 0;
     const taken = new Uint8Array(100);
     const cells = Array.from({ length: 100 }, (_, i) => i);
-    for (const cell of lowest(cells, elevation, neighbours(10, 10))) taken[cell] = 1;
+    for (const cell of growLowestBasin(cells, elevation, listNeighbours(10, 10))) taken[cell] = 1;
     // Growing from cell 99 instead takes a different 80 cells.
     expect(picture(taken, 10, '.T')).toEqual([
       'TTTTTTTTTT',
@@ -100,7 +100,7 @@ describe('the drainage rules the goldens barely see', () => {
     // One chain, so no run of river cells is a stub that gets dropped, and a size can only come from the flow.
     const receiver = Int32Array.from(flow, (_, i) => (i + 1 < flow.length ? i + 1 : -1));
     const none = new Uint8Array(flow.length);
-    expect([...rivers(flow.length, 1, flow, receiver, none, none)]).toEqual([3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0]);
+    expect([...traceRivers(flow.length, 1, flow, receiver, none, none)]).toEqual([3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0]);
   });
 
   it('holds a pit of two cells as a lake until the shore pass, so a dry cell it helps ring joins the lake', () => {

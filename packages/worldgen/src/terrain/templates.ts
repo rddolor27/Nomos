@@ -61,7 +61,7 @@ const PERMILLE_OF: Record<TemplateName, readonly [number, number]> = {
 };
 export const LAND_PERMILLE: readonly (readonly [number, number])[] = TEMPLATE_NAMES.map((name) => PERMILLE_OF[name]);
 
-export function blob(width: number, height: number, cx: number, cy: number, rx: number, ry: number): Int32Array {
+export function drawBlob(width: number, height: number, cx: number, cy: number, rx: number, ry: number): Int32Array {
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
@@ -73,7 +73,7 @@ export function blob(width: number, height: number, cx: number, cy: number, rx: 
 }
 
 // The distance from map edge `side`, in the order of (y, width - 1 - x, height - 1 - y, x): north, east, south, west.
-function sideDistance(side: number, x: number, y: number, width: number, height: number): number {
+function measureSideDistance(side: number, x: number, y: number, width: number, height: number): number {
   if (side === 0) return y;
   if (side === 1) return width - 1 - x;
   if (side === 2) return height - 1 - y;
@@ -82,7 +82,7 @@ function sideDistance(side: number, x: number, y: number, width: number, height:
 
 // _continent's `around`, which reads cx, cy, rx and ry from the enclosing function: a blob `size` percent of the body,
 // pushed `reach` sixteenths of the body's radius out along bearing j.
-function lobeBlob(
+function drawLobe(
   seed: number,
   width: number,
   height: number,
@@ -95,7 +95,7 @@ function lobeBlob(
   size: number,
 ): Int32Array {
   const [bx, by] = BEARINGS[below(16, seed, SHAPE, LOBE, j)];
-  return blob(
+  return drawBlob(
     width,
     height,
     cx + floorDiv(bx * rx * reach, 1600),
@@ -106,26 +106,26 @@ function lobeBlob(
 }
 
 // One body with two lobes on keyed bearings and a bay bitten out of its rim.
-export function continent(seed: number, width: number, height: number): Int32Array {
+export function shapeContinent(seed: number, width: number, height: number): Int32Array {
   const cx = floorDiv(width, 2) + below(floorDiv(width, 5) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(width, 10);
   const cy = floorDiv(height, 2) + below(floorDiv(height, 5) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(height, 10);
   const rx = floorDiv(width * (30 + below(8, seed, SHAPE, RADIUS, 0)), 100);
   const ry = floorDiv(height * (30 + below(8, seed, SHAPE, RADIUS, 1)), 100);
-  const out = blob(width, height, cx, cy, rx, ry);
+  const out = drawBlob(width, height, cx, cy, rx, ry);
   for (let j = 0; j < 2; j++) {
     const reach = 55 + below(30, seed, SHAPE, LOBE, j, 0);
     const size = 40 + below(25, seed, SHAPE, LOBE, j, 1);
-    const lobe = lobeBlob(seed, width, height, cx, cy, rx, ry, j, reach, size);
+    const lobe = drawLobe(seed, width, height, cx, cy, rx, ry, j, reach, size);
     for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i], lobe[i]);
   }
   const bayReach = 95 + below(20, seed, SHAPE, LOBE, 2, 0);
   const baySize = 22 + below(18, seed, SHAPE, LOBE, 2, 1);
-  const bay = lobeBlob(seed, width, height, cx, cy, rx, ry, 2, bayReach, baySize);
+  const bay = drawLobe(seed, width, height, cx, cy, rx, ry, 2, bayReach, baySize);
   for (let i = 0; i < out.length; i++) out[i] -= 2 * Math.max(0, bay[i]);
   return out;
 }
 
-export function peninsula(seed: number, width: number, height: number): Int32Array {
+export function shapePeninsula(seed: number, width: number, height: number): Int32Array {
   const root = below(4, seed, SHAPE, SIDE);
   const rootIsNorthOrSouth = root === 0 || root === 2;
   const along = rootIsNorthOrSouth ? height : width;
@@ -139,7 +139,7 @@ export function peninsula(seed: number, width: number, height: number): Int32Arr
   let i = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const a = sideDistance(root, x, y, width, height);
+      const a = measureSideDistance(root, x, y, width, height);
       const c = rootIsNorthOrSouth ? x : y;
       const t = Math.min(a, length);
       const half = base - floorDiv((base - tip) * t, length);
@@ -151,35 +151,35 @@ export function peninsula(seed: number, width: number, height: number): Int32Arr
   return out;
 }
 
-function coastFalloff(seas: readonly number[], x: number, y: number, width: number, height: number): number {
+function computeCoastFalloff(seas: readonly number[], x: number, y: number, width: number, height: number): number {
   let f = 3 * ONE;
   for (const s of seas) {
     const span = s === 0 || s === 2 ? height : width;
-    f = Math.min(f, floorDiv((sideDistance(s, x, y, width, height) * 2 - span) * ONE, span));
+    f = Math.min(f, floorDiv((measureSideDistance(s, x, y, width, height) * 2 - span) * ONE, span));
   }
   return f;
 }
 
 // _coast, renamed since `coasts` names the climate stage.
-export function coastShape(seed: number, width: number, height: number): Int32Array {
+export function shapeCoast(seed: number, width: number, height: number): Int32Array {
   const mode = below(3, seed, SHAPE, SIDE, 0);
   const first = below(4, seed, SHAPE, SIDE, 1);
   const seas = mode === 0 ? [first] : [first, floorMod(first + 1 + floorMod(mode, 2), 4)];
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) out[i++] = coastFalloff(seas, x, y, width, height);
+    for (let x = 0; x < width; x++) out[i++] = computeCoastFalloff(seas, x, y, width, height);
   }
   return out;
 }
 
 // The highest island blob at each cell, cut down along the line where two blobs meet so neighbouring islands keep a
 // strait between them.
-export function islands(width: number, height: number, spots: readonly Spot[]): Int32Array {
+export function joinIslands(width: number, height: number, spots: readonly Spot[]): Int32Array {
   const first = new Int32Array(width * height).fill(-4 * ONE);
   const second = first.slice();
   for (const [cx, cy, rx, ry] of spots) {
-    const body = blob(width, height, cx, cy, rx, ry);
+    const body = drawBlob(width, height, cx, cy, rx, ry);
     for (let i = 0; i < body.length; i++) {
       const f = body[i];
       if (f > first[i]) {
@@ -196,7 +196,7 @@ export function islands(width: number, height: number, spots: readonly Spot[]): 
 }
 
 // The smallest gap between a try and the islands placed so far, 0 while none is placed.
-function nearestGap(x: number, y: number, rx: number, ry: number, spots: readonly Spot[]): number {
+function findNearestGap(x: number, y: number, rx: number, ry: number, spots: readonly Spot[]): number {
   let gap = 0;
   for (let s = 0; s < spots.length; s++) {
     const [sx, sy, sr, sq] = spots[s];
@@ -222,7 +222,7 @@ function placeIsland(
   for (let t = 0; t < 16; t++) {
     const x = rx + 2 + below(Math.max(1, width - 2 * rx - 4), seed, SHAPE, ISLAND, j, t, 0);
     const y = ry + 2 + below(Math.max(1, height - 2 * ry - 4), seed, SHAPE, ISLAND, j, t, 1);
-    const gap = nearestGap(x, y, rx, ry, spots);
+    const gap = findNearestGap(x, y, rx, ry, spots);
     if (t === 0 || gap > bestGap) {
       bestX = x;
       bestY = y;
@@ -232,7 +232,7 @@ function placeIsland(
   return [bestX, bestY, rx, ry];
 }
 
-export function archipelago(seed: number, width: number, height: number, landPermille: number): Int32Array {
+export function shapeArchipelago(seed: number, width: number, height: number, landPermille: number): Int32Array {
   const count = 3 + below(4, seed, SHAPE, ISLAND);
   const area = floorDiv(floorDiv(width * height * landPermille * 5, 4000), count);
   const spots: Spot[] = [];
@@ -242,7 +242,7 @@ export function archipelago(seed: number, width: number, height: number, landPer
     const ry = Math.max(3, Math.min(floorDiv(height, 2) - 3, floorDiv(r * r, rx)));
     spots.push(placeIsland(seed, width, height, j, rx, ry, spots));
   }
-  return islands(width, height, spots);
+  return joinIslands(width, height, spots);
 }
 
 // The two islands' centres in percent of the map, one pair for each layout.
@@ -252,7 +252,7 @@ const TWIN_ENDS: readonly (readonly (readonly [number, number])[])[] = [
   [[28, 64], [72, 36]],
 ];
 
-export function twinIsles(seed: number, width: number, height: number, landPermille: number): Int32Array {
+export function shapeTwinIsles(seed: number, width: number, height: number, landPermille: number): Int32Array {
   const r = isqrt(floorDiv(floorDiv(width * height * landPermille * 5, 8000) * 113, 355));
   const big = 90 + below(21, seed, SHAPE, RADIUS);
   const ends = TWIN_ENDS[below(3, seed, SHAPE, CENTRE)];
@@ -265,40 +265,40 @@ export function twinIsles(seed: number, width: number, height: number, landPermi
     const y = floorDiv(height * py, 100) + below(7, seed, SHAPE, CENTRE, j, 1) - 3;
     spots.push([x, y, floorDiv(rr * 6, 5), Math.min(floorDiv(height, 2) - 3, floorDiv(rr * 5, 6))]);
   }
-  return islands(width, height, spots);
+  return joinIslands(width, height, spots);
 }
 
 const SHAPE_OF: Record<TemplateName, ShapeFn> = {
-  continent,
-  peninsula,
-  coast: coastShape,
-  archipelago,
-  'twin-isles': twinIsles,
+  continent: shapeContinent,
+  peninsula: shapePeninsula,
+  coast: shapeCoast,
+  archipelago: shapeArchipelago,
+  'twin-isles': shapeTwinIsles,
 };
 export const SHAPES: readonly ShapeFn[] = TEMPLATE_NAMES.map((name) => SHAPE_OF[name]);
 
-function edgeReach(skip: number, x: number, y: number, width: number, height: number): number {
+function measureEdgeReach(skip: number, x: number, y: number, width: number, height: number): number {
   let reach = Math.max(width, height);
   for (let s = 0; s < 4; s++) {
-    if (s !== skip) reach = Math.min(reach, sideDistance(s, x, y, width, height));
+    if (s !== skip) reach = Math.min(reach, measureSideDistance(s, x, y, width, height));
   }
   return reach;
 }
 
-function seaRim(root: number, x: number, y: number, width: number, height: number): number {
-  return Math.min(0, floorDiv((edgeReach(root, x, y, width, height) - 4) * ONE, 2));
+function computeSeaRim(root: number, x: number, y: number, width: number, height: number): number {
+  return Math.min(0, floorDiv((measureEdgeReach(root, x, y, width, height) - 4) * ONE, 2));
 }
 
 // Coast wiggle from one octave of value noise, and sea along the map edges a template keeps clear: all of them for
 // islands, all but the root for a peninsula.
-export function edges(seed: number, width: number, height: number, template: number): Int32Array {
+export function buildEdgeNoise(seed: number, width: number, height: number, template: number): Int32Array {
   const root = template === PENINSULA ? below(4, seed, SHAPE, SIDE) : -1;
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const wiggle = floorDiv(floorDiv((sampleValueNoise(seed, SHAPE, x, y, 7, WIGGLE) - 32768) * ONE * 3, 32768), 8);
-      out[i++] = template === COAST ? wiggle : wiggle + seaRim(root, x, y, width, height);
+      out[i++] = template === COAST ? wiggle : wiggle + computeSeaRim(root, x, y, width, height);
     }
   }
   return out;
@@ -321,7 +321,7 @@ export function falloffOf(
   landPermille: number,
 ): Int32Array {
   const body = SHAPES[template](seed, width, height, landPermille);
-  const rim = edges(seed, width, height, template);
+  const rim = buildEdgeNoise(seed, width, height, template);
   const out = new Int32Array(body.length);
   for (let i = 0; i < out.length; i++) out[i] = Math.max(-4 * ONE, Math.min(3 * ONE, body[i] + rim[i]));
   return out;

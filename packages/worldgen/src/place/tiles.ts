@@ -28,19 +28,19 @@ const VARIED_TILES: Readonly<Record<string, string>> = { cobble: 'terrain_cobble
 
 // The shore rule of tools/sprites/showcase_wonders.py: a land tile takes its shape from its water neighbours.
 export function tileFor(site: Site, x: number, y: number): Tile {
-  const kind = site.kind[site.at(x, y)];
+  const kind = site.kind[site.cellAt(x, y)];
   if (kind === 'water') return ['nature', 'terrain_water_0'];
   if (OPEN.includes(kind)) {
-    const shore = shoreTile(site, x, y, kind === 'sand' ? 'sand' : 'grass');
+    const shore = pickShoreTile(site, x, y, kind === 'sand' ? 'sand' : 'grass');
     if (shore !== null) return ['scenery', shore];
   }
-  return dryTile(kind, x, y);
+  return pickDryTile(kind, x, y);
 }
 
-function shoreTile(site: Site, x: number, y: number, shore: string): string | null {
+function pickShoreTile(site: Site, x: number, y: number, shore: string): string | null {
   const wet = new Set<string>();
   for (const [side, dx, dy] of SIDES) {
-    if (site.water(x + dx, y + dy)) wet.add(side);
+    if (site.isWater(x + dx, y + dy)) wet.add(side);
   }
   for (const [corner] of CORNERS) {
     if (wet.has(corner[0]) && wet.has(corner[1])) return `shore_${shore}_${corner}-outer_0`;
@@ -49,12 +49,12 @@ function shoreTile(site: Site, x: number, y: number, shore: string): string | nu
     if (wet.has(side)) return `shore_${shore}_${side}_0`;
   }
   for (const [corner, dx, dy] of CORNERS) {
-    if (site.water(x + dx, y + dy)) return `shore_${shore}_${corner}-inner_0`;
+    if (site.isWater(x + dx, y + dy)) return `shore_${shore}_${corner}-inner_0`;
   }
   return null;
 }
 
-function dryTile(kind: string, x: number, y: number): Tile {
+function pickDryTile(kind: string, x: number, y: number): Tile {
   if (kind === 'grass') return ['nature', `terrain_grass_${floorMod(floorMod(x * 7 + y * 13, 5), 3)}`];
   if (kind === 'meadow') return ['scenery', `terrain_meadow_${floorMod(x * 5 + y * 3, 3)}`];
   if (kind === 'cliff_face') return ['scenery', `cliff_face_${floorMod(x * 3 + y, 2)}`];

@@ -10,10 +10,10 @@ import {
   type WorldMap,
   type WorldSize,
 } from '@nomos/sim-protocol/world-map';
-import { survey } from '../src/features/survey.ts';
+import { surveyLand } from '../src/features/survey.ts';
 import { dist2, xOf, yOf } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
-import { placeNames } from '../src/names/place-names.ts';
+import { listPlaceNames } from '../src/names/place-names.ts';
 import { PLACE_WORDS } from '../src/names/words.ts';
 import { featureWorldOf } from '../test/feature-world.ts';
 import { cutOffHubs, unclassedRoads } from '../test/major-roads.ts';
@@ -50,15 +50,15 @@ function isWater(map: WorldMap, cell: number): boolean {
   return map.biome[cell] === OCEAN || map.biome[cell] === LAKE;
 }
 
-function where(map: WorldMap, cell: number): string {
+function formatCell(map: WorldMap, cell: number): string {
   return `(${xOf(cell, map.width)}, ${yOf(cell, map.width)})`;
 }
 
-function squaredApart(map: WorldMap, a: number, b: number): number {
+function measureSquaredDistance(map: WorldMap, a: number, b: number): number {
   return dist2(xOf(a, map.width), yOf(a, map.width), xOf(b, map.width), yOf(b, map.width));
 }
 
-function wrongCells(map: WorldMap, what: string, wrong: (cell: number) => boolean): string[] {
+function findWrongCells(map: WorldMap, what: string, wrong: (cell: number) => boolean): string[] {
   let count = 0;
   let first = -1;
   for (let cell = 0; cell < map.biome.length; cell++) {
@@ -66,23 +66,23 @@ function wrongCells(map: WorldMap, what: string, wrong: (cell: number) => boolea
     if (count === 0) first = cell;
     count++;
   }
-  return count > 0 ? [`cells ${what}: ${count}, the first at ${where(map, first)}`] : [];
+  return count > 0 ? [`cells ${what}: ${count}, the first at ${formatCell(map, first)}`] : [];
 }
 
-function countryCount(map: WorldMap): string[] {
+function findCountryCountProblems(map: WorldMap): string[] {
   const k = map.countries.capital.length;
   return k >= MIN_COUNTRIES && k <= MAX_COUNTRIES ? [] : [`${k} countries`];
 }
 
-function landCountries(map: WorldMap): string[] {
+function findLandCountryProblems(map: WorldMap): string[] {
   const k = map.countries.capital.length;
-  return wrongCells(map, 'in the wrong country', (cell) => {
+  return findWrongCells(map, 'in the wrong country', (cell) => {
     const country = map.country[cell];
     return isWater(map, cell) ? country !== 0 : country < 1 || country > k;
   });
 }
 
-function settlementCountries(map: WorldMap): string[] {
+function findSettlementCountryProblems(map: WorldMap): string[] {
   const { settlements } = map;
   const k = map.countries.capital.length;
   const held = new Int32Array(k + 1);
@@ -105,7 +105,7 @@ function settlementCountries(map: WorldMap): string[] {
   return out;
 }
 
-function capitalProblems(map: WorldMap): string[] {
+function findCapitalProblems(map: WorldMap): string[] {
   const { settlements, countries } = map;
   const out: string[] = [];
   for (let n = 0; n < countries.capital.length; n++) {
@@ -120,35 +120,35 @@ function capitalProblems(map: WorldMap): string[] {
   return out;
 }
 
-function colourProblems(map: WorldMap): string[] {
+function findColourProblems(map: WorldMap): string[] {
   const colours = Array.from(map.countries.colour);
   const fine = new Set(colours).size === colours.length && colours.every((colour) => colour < COLOUR_COUNT);
   return fine ? [] : [`colours ${colours.join(' ')}`];
 }
 
-function countryProblems(map: WorldMap): string[] {
+function findCountryProblems(map: WorldMap): string[] {
   return [
-    ...countryCount(map),
-    ...landCountries(map),
-    ...settlementCountries(map),
-    ...capitalProblems(map),
-    ...colourProblems(map),
+    ...findCountryCountProblems(map),
+    ...findLandCountryProblems(map),
+    ...findSettlementCountryProblems(map),
+    ...findCapitalProblems(map),
+    ...findColourProblems(map),
   ];
 }
 
 // Regions nest in countries, so a land cell's region belongs to the cell's own country.
-function regionCells(map: WorldMap): string[] {
+function findRegionCellProblems(map: WorldMap): string[] {
   const regions = map.regions.seat.length;
-  return wrongCells(map, 'in the wrong region', (cell) => {
+  return findWrongCells(map, 'in the wrong region', (cell) => {
     const region = map.region[cell];
     if (isWater(map, cell)) return region !== 0;
     return region < 1 || region > regions || map.regions.country[region - 1] !== map.country[cell];
   });
 }
 
-function marketCells(map: WorldMap): string[] {
+function findMarketCellProblems(map: WorldMap): string[] {
   const regions = map.regions.seat.length;
-  return wrongCells(map, 'in the wrong market', (cell) => {
+  return findWrongCells(map, 'in the wrong market', (cell) => {
     const market = map.market[cell];
     if (isWater(map, cell)) return market !== 0;
     return market < 1 || market > regions;
@@ -167,47 +167,47 @@ function seatProblems(map: WorldMap): string[] {
   return out;
 }
 
-function regionProblems(map: WorldMap): string[] {
-  return [...regionCells(map), ...marketCells(map), ...seatProblems(map)];
+function findRegionProblems(map: WorldMap): string[] {
+  return [...findRegionCellProblems(map), ...findMarketCellProblems(map), ...seatProblems(map)];
 }
 
 // Hot springs, geysers and caldera lakes share the one hotspot survey finds, so each lies within its reach.
-function hotspotProblems(map: WorldMap): string[] {
+function findHotspotProblems(map: WorldMap): string[] {
   const { kind, cell } = map.wonders;
   const hot: number[] = [];
   for (let w = 0; w < kind.length; w++) {
     if (HOT_WONDERS.includes(kind[w])) hot.push(w);
   }
   if (hot.length === 0) return [];
-  const { hotspot, hotReach } = survey(featureWorldOf(map));
+  const { hotspot, hotReach } = surveyLand(featureWorldOf(map));
   const out: string[] = [];
   for (const w of hot) {
-    const name = `${WONDER_NAMES[kind[w]]} at ${where(map, cell[w])}`;
+    const name = `${WONDER_NAMES[kind[w]]} at ${formatCell(map, cell[w])}`;
     if (hotspot < 0) {
       out.push(`${name}, but the world has no hotspot`);
       continue;
     }
-    const apart = squaredApart(map, cell[w], hotspot);
+    const apart = measureSquaredDistance(map, cell[w], hotspot);
     if (apart > hotReach * hotReach) {
-      out.push(`${name} is ${apart} squared from the hotspot at ${where(map, hotspot)}, reach ${hotReach}`);
+      out.push(`${name} is ${apart} squared from the hotspot at ${formatCell(map, hotspot)}, reach ${hotReach}`);
     }
   }
   return out;
 }
 
-function wonderProblems(map: WorldMap): string[] {
+function findWonderProblems(map: WorldMap): string[] {
   const { kind } = map.wonders;
   const out: string[] = [];
   if (kind.length < MIN_WONDERS || kind.length > MAX_WONDERS) out.push(`${kind.length} wonders`);
   if (new Set(kind).size !== kind.length) {
     out.push(`a wonder kind twice: ${Array.from(kind, (k) => WONDER_NAMES[k]).join(' ')}`);
   }
-  return [...out, ...hotspotProblems(map)];
+  return [...out, ...findHotspotProblems(map)];
 }
 
 // Every place has one name, a word of the table (which words.test.ts holds to the name filter), and none repeats.
 function nameProblems(map: WorldMap): string[] {
-  const names = placeNames(map);
+  const names = listPlaceNames(map);
   const places = map.countries.capital.length + map.settlements.cell.length;
   const out = names.length === places ? [] : [`${names.length} names for ${places} places`];
   const seen = new Set<string>();
@@ -222,13 +222,13 @@ function nameProblems(map: WorldMap): string[] {
 function problemsOf(map: WorldMap, size: WorldSize, index: number): string[] {
   const found =
     index < STRUCTURE_WORLDS
-      ? [...countryProblems(map), ...regionProblems(map), ...unclassedRoads(map), ...cutOffHubs(map)]
+      ? [...findCountryProblems(map), ...findRegionProblems(map), ...unclassedRoads(map), ...cutOffHubs(map)]
       : [];
   const named = [...found, ...nameProblems(map)];
-  return size === 'standard' ? [...named, ...wonderProblems(map)] : named;
+  return size === 'standard' ? [...named, ...findWonderProblems(map)] : named;
 }
 
-function majorRoads(map: WorldMap): number {
+function countMajorRoads(map: WorldMap): number {
   return map.roadClass.filter((roadClass) => roadClass === MAJOR).length;
 }
 
@@ -245,7 +245,7 @@ function sweep(): { worlds: number; problems: string[]; roads: number; major: nu
       for (const problem of problemsOf(map, size, index)) problems.push(`${name}: ${problem}`);
       if (index < STRUCTURE_WORLDS) {
         roads += map.roadClass.length;
-        major += majorRoads(map);
+        major += countMajorRoads(map);
       }
       worlds++;
     }

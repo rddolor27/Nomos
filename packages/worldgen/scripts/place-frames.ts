@@ -58,7 +58,7 @@ export const HOUSE_FORMS = [
 const SAMPLE_HOUSE = 'brick';
 const SAMPLE_ROOF = 'green';
 
-export function manifestFrames(sheet: string): Record<string, ManifestFrame> {
+export function readManifestFrames(sheet: string): Record<string, ManifestFrame> {
   return JSON.parse(readFileSync(new URL(`${sheet}.json`, SPRITES), 'utf8')).frames;
 }
 
@@ -67,7 +67,7 @@ export function fieldsOf(frame: ManifestFrame): number[] {
   return [frame.w, frame.anchor[0], frame.anchor[1], fw, fh, frame.door ? frame.door[0] : 0];
 }
 
-function entry(key: string, frame: ManifestFrame | undefined): string {
+function formatEntry(key: string, frame: ManifestFrame | undefined): string {
   if (!frame) throw new Error(`no frame ${key} in assets/sprites`);
   return `  '${key}': [${fieldsOf(frame).join(', ')}],`;
 }
@@ -79,12 +79,12 @@ export function placeFramesSource(): string {
     'export const FRAMES: Record<string, readonly number[]> = {',
   ];
   for (const [sheet, names] of Object.entries(USED)) {
-    const frames = manifestFrames(sheet);
-    for (const name of names) lines.push(entry(`${sheet}/${name}`, frames[name]));
+    const frames = readManifestFrames(sheet);
+    for (const name of names) lines.push(formatEntry(`${sheet}/${name}`, frames[name]));
   }
-  const houses = manifestFrames('houses');
+  const houses = readManifestFrames('houses');
   for (const form of HOUSE_FORMS) {
-    lines.push(entry(`houses/${form}`, houses[`house_${SAMPLE_HOUSE}_${form}_roof-${SAMPLE_ROOF}`]));
+    lines.push(formatEntry(`houses/${form}`, houses[`house_${SAMPLE_HOUSE}_${form}_roof-${SAMPLE_ROOF}`]));
   }
   lines.push('};', '');
   return lines.join('\n');

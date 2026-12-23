@@ -8,7 +8,7 @@ import {
   WONDER_NAMES,
   type WorldMap,
 } from '@nomos/sim-protocol/world-map';
-import { inside, neighbours, side, sidesText, xOf, yOf } from '../grid/grid.ts';
+import { isInside, listNeighbours, pickSide, formatSides, xOf, yOf } from '../grid/grid.ts';
 import { PLACE } from '../random/streams.ts';
 import type { PlaceContext } from './context.ts';
 import type { Cell } from './site.ts';
@@ -30,7 +30,7 @@ type Extra = Pick<PlaceContext, 'tier' | 'population' | 'landmarks' | 'wonder'>;
 
 // world.py's place_contexts: one per settlement in id order, then one per wonder, each with its own keyed seed.
 // Place p of the map worker's requests is contexts[p].
-export function placeContexts(map: WorldMap): PlaceContext[] {
+export function listPlaceContexts(map: WorldMap): PlaceContext[] {
   const { settlements, wonders } = map;
   const contexts: PlaceContext[] = [];
   for (let id = 0; id < settlements.cell.length; id++) {
@@ -60,7 +60,7 @@ function landmarksOf(map: WorldMap, id: number): string[] {
 function contextOf(map: WorldMap, cell: number, seed: number, name: string, extra: Extra): PlaceContext {
   const x = xOf(cell, map.width);
   const y = yOf(cell, map.width);
-  const sea = facing(map, x, y, OCEAN);
+  const sea = listFacingSides(map, x, y, OCEAN);
   return {
     seed,
     name,
@@ -71,28 +71,28 @@ function contextOf(map: WorldMap, cell: number, seed: number, name: string, extr
     population: extra.population,
     sea,
     coast: sea ? COASTS[map.coast[cell]] : '',
-    river: sidesText(riverSides(map, cell)),
-    roads: sidesText(roadSides(map, cell, sea)),
-    farmland: facing(map, x, y, FARMLAND),
+    river: formatSides(listRiverSides(map, cell)),
+    roads: formatSides(listCellRoadSides(map, cell, sea)),
+    farmland: listFacingSides(map, x, y, FARMLAND),
     landmarks: extra.landmarks,
     wonder: extra.wonder,
   };
 }
 
-function facing(map: WorldMap, x: number, y: number, kind: number): string {
+function listFacingSides(map: WorldMap, x: number, y: number, kind: number): string {
   let sides = '';
   for (const [letter, cells] of FACING) {
     const faces = cells.some(
-      ([dx, dy]) => inside(x + dx, y + dy, map.width, map.height) && map.biome[(y + dy) * map.width + x + dx] === kind,
+      ([dx, dy]) => isInside(x + dx, y + dy, map.width, map.height) && map.biome[(y + dy) * map.width + x + dx] === kind,
     );
     if (faces) sides += letter;
   }
-  return sidesText(sides);
+  return formatSides(sides);
 }
 
-function riverSides(map: WorldMap, cell: number): string {
+function listRiverSides(map: WorldMap, cell: number): string {
   if (!map.river[cell]) return '';
-  const nbrs = neighbours(map.width, map.height);
+  const nbrs = listNeighbours(map.width, map.height);
   const flows = map.receiver[cell] >= 0 ? [map.receiver[cell]] : [];
   for (let k = nbrs.start[cell]; k < nbrs.start[cell + 1]; k++) {
     const u = nbrs.cells[k];
@@ -103,7 +103,7 @@ function riverSides(map: WorldMap, cell: number): string {
   return sides;
 }
 
-function roadSides(map: WorldMap, cell: number, sea: string): string {
+function listCellRoadSides(map: WorldMap, cell: number, sea: string): string {
   const { offsets, cells } = map.roads;
   let sides = '';
   for (let p = 0; p + 1 < offsets.length; p++) {
@@ -117,5 +117,5 @@ function roadSides(map: WorldMap, cell: number, sea: string): string {
 }
 
 function stepSide(map: WorldMap, from: number, to: number, taken: string): string {
-  return side(xOf(to, map.width) - xOf(from, map.width), yOf(to, map.width) - yOf(from, map.width), taken);
+  return pickSide(xOf(to, map.width) - xOf(from, map.width), yOf(to, map.width) - yOf(from, map.width), taken);
 }

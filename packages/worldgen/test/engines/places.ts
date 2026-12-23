@@ -11,7 +11,7 @@ import {
 } from '@nomos/sim-protocol/place';
 import { buildPlace, SETTLEMENT_STAGES, siteFor } from '../../src/place/build.ts';
 import type { PlaceContext } from '../../src/place/context.ts';
-import { placeContexts } from '../../src/place/contexts.ts';
+import { listPlaceContexts } from '../../src/place/contexts.ts';
 import { layoutOf } from '../../src/place/layout.ts';
 import type { Person, Site, Sprite } from '../../src/place/site.ts';
 import { layGround } from '../../src/place/terrain.ts';
@@ -157,7 +157,7 @@ export function checkPlaces(goldens: PlaceGoldens, worlds: number): PlaceReport 
   const report: PlaceReport = { places: 0, failures: [] };
   for (const pin of goldens.pinned) checkBuilt(report, goldens, `pinned ${pin.name}`, pin.context, pin.prints, true);
   goldens.worlds.slice(0, worlds).forEach((world, w) => {
-    const contexts = placeContexts(generateWorld(world.seed, 'standard'));
+    const contexts = listPlaceContexts(generateWorld(world.seed, 'standard'));
     if (contexts.length !== world.places.length) {
       report.failures.push(`${toHex8(world.seed)}: ${contexts.length} places, want ${world.places.length}`);
       return;

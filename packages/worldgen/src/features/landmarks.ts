@@ -2,12 +2,12 @@ import { below, draw2, draw3 } from '@nomos/sim-core/kernels';
 import { LANDMARK_NAMES } from '@nomos/sim-protocol/world-map';
 import { FARMLAND, GRASSLAND, HILLS, HILLS_AT, MOUNTAIN, OCEAN, PEAK } from '../climate/biomes.ts';
 import { dist2, xOf, yOf } from '../grid/grid.ts';
-import { chance, shuffled } from '../random/keyed.ts';
+import { rollChance, shuffle } from '../random/keyed.ts';
 import { LANDMARK } from '../random/streams.ts';
 import { CAPITAL, CITY, type Settlement, TOWN } from '../settle/settle.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
-import { cellOnMap, countAround, framed, type Land } from './survey.ts';
-import { beats, crowded } from './wonders.ts';
+import { findCell, countAround, isFramed, type Land } from './survey.ts';
+import { isBetterScore, isNearPlacedWonder } from './wonders.ts';
 
 // features.py's sub-purposes of the LANDMARK stream, by value.
 const ODDS = 0;
@@ -56,23 +56,23 @@ function canLight(world: FeatureWorld, land: Land, cell: number, used: Uint8Arra
     world.coast[cell] !== 0 &&
     land.town[cell] !== 0 &&
     used[cell] === 0 &&
-    framed(world, cell)
+    isFramed(world, cell)
   );
 }
 
 // The cell among the settlement's own and its eight neighbours that faces the most sea, below it if possible, or -1. A
 // strict comparison keeps the first of two equal keys.
-function lighthouseSpot(world: FeatureWorld, land: Land, s: Settlement, used: Uint8Array): number {
+function findLighthouseSpot(world: FeatureWorld, land: Land, s: Settlement, used: Uint8Array): number {
   let best = -1;
   let bestSea = 0;
   let bestTie = 0;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      const i = cellOnMap(world, s.x + dx, s.y + dy);
+      const i = findCell(world, s.x + dx, s.y + dy);
       if (!canLight(world, land, i, used)) continue;
       const sea = countAround(world, land, i, [OCEAN]) + (dy >= 0 ? 2 : 0);
       const tie = draw3(world.seed, LANDMARK, SPOTS, s.uid, i);
-      if (best < 0 || beats(sea, tie, bestSea, bestTie)) {
+      if (best < 0 || isBetterScore(sea, tie, bestSea, bestTie)) {
         best = i;
         bestSea = sea;
         bestTie = tie;
@@ -82,7 +82,7 @@ function lighthouseSpot(world: FeatureWorld, land: Land, s: Settlement, used: Ui
   return best;
 }
 
-function fits(world: FeatureWorld, land: Land, s: Settlement, kind: number): boolean {
+function isSiteFor(world: FeatureWorld, land: Land, s: Settlement, kind: number): boolean {
   const i = s.y * world.width + s.x;
   switch (kind) {
     case GLASSHOUSE:
@@ -101,28 +101,28 @@ function fits(world: FeatureWorld, land: Land, s: Settlement, kind: number): boo
 }
 
 // A capital rolls its clock tower at 1000 per mille, so it is always among the kinds, as Python's remove needs.
-function clockTowerFirst(kinds: number[]): void {
+function moveClockTowerFirst(kinds: number[]): void {
   kinds.splice(kinds.indexOf(CLOCK_TOWER), 1);
   kinds.unshift(CLOCK_TOWER);
 }
 
 // The kinds that fit the site and win their roll, shuffled, then cut to what a settlement holds: 3 for the capital, 2
 // for the rest.
-function chosenKinds(world: FeatureWorld, land: Land, s: Settlement, light: number): number[] {
+function chooseLandmarkKinds(world: FeatureWorld, land: Land, s: Settlement, light: number): number[] {
   const rolled: number[] = [];
   for (const [kind, perMille] of CHANCES) {
     if (kind === LIGHTHOUSE && light < 0) continue;
-    const wins = chance(perMille[s.tier], world.seed, LANDMARK, ODDS, s.uid, kind);
-    if (fits(world, land, s, kind) && wins) rolled.push(kind);
+    const wins = rollChance(perMille[s.tier], world.seed, LANDMARK, ODDS, s.uid, kind);
+    if (isSiteFor(world, land, s, kind) && wins) rolled.push(kind);
   }
-  const kinds = shuffled(rolled, world.seed, LANDMARK, ARRANGE, s.uid);
-  if (s.tier === CAPITAL) clockTowerFirst(kinds);
+  const kinds = shuffle(rolled, world.seed, LANDMARK, ARRANGE, s.uid);
+  if (s.tier === CAPITAL) moveClockTowerFirst(kinds);
   return kinds.slice(0, s.tier === CAPITAL ? 3 : 2);
 }
 
 // Per cell, how far the banks stand above a bridge a road crosses: the lower of the two banks' higher cells, less the
 // bridge's own height, at its deepest over every road. The two cells at each end of a road have no bank to read.
-function bridgeDepths(world: FeatureWorld, used: Uint8Array): Int32Array {
+function measureBridgeDepths(world: FeatureWorld, used: Uint8Array): Int32Array {
   const { elevation } = world;
   const bridges = new Uint8Array(elevation.length);
   for (const c of world.bridges) bridges[c] = 1;
@@ -142,8 +142,8 @@ function bridgeDepths(world: FeatureWorld, used: Uint8Array): Int32Array {
 }
 
 // Where a road crosses a river between steep banks: at most two, apart from each other, the deepest first.
-function viaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
-  const depth = bridgeDepths(world, used);
+function findViaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
+  const depth = measureBridgeDepths(world, used);
   const ranked: Crossing[] = [];
   for (let c = 0; c < depth.length; c++) {
     if (depth[c] >= MIN_DEPTH) ranked.push([depth[c], draw2(world.seed, LANDMARK, GAPS, c), c]);
@@ -153,7 +153,7 @@ function viaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
   for (const [, , c] of ranked) {
     const x = xOf(c, world.width);
     const y = yOf(c, world.width);
-    if (out.length < MAX_VIADUCTS && !crowded(x, y, out)) {
+    if (out.length < MAX_VIADUCTS && !isNearPlacedWonder(x, y, out)) {
       used[c] = 1;
       out.push({ kind: VIADUCT, x, y });
     }
@@ -161,18 +161,18 @@ function viaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
   return out;
 }
 
-function highGround(world: FeatureWorld, land: Land, cell: number, used: Uint8Array): boolean {
+function isHighGround(world: FeatureWorld, land: Land, cell: number, used: Uint8Array): boolean {
   return (
     land.water[cell] === 0 &&
     world.elevation[cell] >= HILLS_AT &&
     used[cell] === 0 &&
     world.biome[cell] !== PEAK &&
-    framed(world, cell)
+    isFramed(world, cell)
   );
 }
 
 // 2 to 4 cells from the capital, a city or a town; the squares are 4 and 16.
-function nearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
+function isNearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
   for (const t of towns) {
     const d = dist2(x, y, t.x, t.y);
     if (d >= 4 && d <= 16) return true;
@@ -181,12 +181,12 @@ function nearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
 }
 
 // A draw of up to 49 is added to the height.
-function lookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookout[] {
+function rankLookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookout[] {
   const { seed, width, elevation } = world;
   const towns = world.settlements.filter((s) => s.tier === CAPITAL || s.tier === CITY || s.tier === TOWN);
   const sites: Lookout[] = [];
   for (let i = 0; i < elevation.length; i++) {
-    if (highGround(world, land, i, used) && nearTown(xOf(i, width), yOf(i, width), towns)) {
+    if (isHighGround(world, land, i, used) && isNearTown(xOf(i, width), yOf(i, width), towns)) {
       sites.push([elevation[i] + ((draw2(seed, LANDMARK, LOOKOUTS, i) >>> 0) % 50), i]);
     }
   }
@@ -194,14 +194,14 @@ function lookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookou
 }
 
 // One or two per world, apart from each other.
-function observatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[] {
-  const sites = lookoutSites(world, land, used);
+function findObservatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[] {
+  const sites = rankLookoutSites(world, land, used);
   const wanted = 1 + below(2, world.seed, LANDMARK, LOOKOUTS);
   const out: Spot[] = [];
   for (const [, i] of sites) {
     const x = xOf(i, world.width);
     const y = yOf(i, world.width);
-    if (out.length < wanted && !crowded(x, y, out)) {
+    if (out.length < wanted && !isNearPlacedWonder(x, y, out)) {
       used[i] = 1;
       out.push({ kind: OBSERVATORY, x, y });
     }
@@ -211,21 +211,21 @@ function observatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[
 
 // Fills each settlement's landmarks in place and returns the ones with cells of their own: lighthouses, then viaducts,
 // then observatories. used grows as they are placed, so a later one keeps off an earlier one's cell.
-export function landmarks(world: FeatureWorld, land: Land, wonderSpots: readonly Spot[]): Spot[] {
+export function placeWorldLandmarks(world: FeatureWorld, land: Land, wonderSpots: readonly Spot[]): Spot[] {
   const { width, height, settlements } = world;
   const used = new Uint8Array(width * height);
   for (const s of settlements) used[s.y * width + s.x] = 1;
   for (const p of wonderSpots) used[p.y * width + p.x] = 1;
   const out: Spot[] = [];
   for (const s of settlements) {
-    const light = world.coast[s.y * width + s.x] !== 0 ? lighthouseSpot(world, land, s, used) : -1;
-    s.landmarks = chosenKinds(world, land, s, light);
+    const light = world.coast[s.y * width + s.x] !== 0 ? findLighthouseSpot(world, land, s, used) : -1;
+    s.landmarks = chooseLandmarkKinds(world, land, s, light);
     if (s.landmarks.includes(LIGHTHOUSE)) {
       used[light] = 1;
       out.push({ kind: LIGHTHOUSE, x: xOf(light, width), y: yOf(light, width) });
     }
   }
-  out.push(...viaducts(world, used));
-  out.push(...observatories(world, land, used));
+  out.push(...findViaducts(world, used));
+  out.push(...findObservatories(world, land, used));
   return out;
 }

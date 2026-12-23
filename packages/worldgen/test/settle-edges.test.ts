@@ -1,6 +1,6 @@
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
-import { sites, tierOf } from '../src/settle/settle.ts';
+import { pickSites, tierOf } from '../src/settle/settle.ts';
 
 // Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
 // unchanged. Every expected list and name is what tools/worldgen/settle.py returns for the same input: _sites and _tier.
@@ -25,7 +25,7 @@ const LEADERS: readonly Cell[] = [
 function sitesOf(cells: readonly Cell[], landCells: number): [number, number][] {
   const score = new Int32Array(WIDTH * HEIGHT);
   for (const [x, y, value] of cells) score[y * WIDTH + x] = value;
-  return sites(SEED, WIDTH, HEIGHT, score, landCells);
+  return pickSites(SEED, WIDTH, HEIGHT, score, landCells);
 }
 
 describe('the settlement choices the goldens barely see', () => {

@@ -4,29 +4,29 @@
 import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { fold, paths, rows, type Part } from './fold.ts';
 import { falloffOf, landPermilleOf, templateOf } from '../../src/terrain/templates.ts';
-import { chains } from '../../src/terrain/chains.ts';
-import { landOf, levelLeaving, rawOf, reliefOf, riseOf, shape } from '../../src/terrain/shape.ts';
-import { rain } from '../../src/climate/rain.ts';
+import { raiseMountainChains } from '../../src/terrain/chains.ts';
+import { landOf, findCutLevel, rawOf, reliefOf, riseOf, shapeLand } from '../../src/terrain/shape.ts';
+import { simulateRain } from '../../src/climate/rain.ts';
 import { EROSION_PASSES, accumulate, erode, flood } from '../../src/drainage/flood.ts';
-import { lakes } from '../../src/drainage/lakes.ts';
+import { formLakes } from '../../src/drainage/lakes.ts';
 import { drain } from '../../src/drainage/drain.ts';
-import { sum, union } from '../../src/grid/grid.ts';
-import { coasts, moisture, slopes, temperature } from '../../src/climate/climate.ts';
-import { biomes } from '../../src/climate/biomes.ts';
-import { habitability } from '../../src/settle/habitability.ts';
+import { sum, uniteFlags } from '../../src/grid/grid.ts';
+import { classifyCoasts, computeMoisture, measureSlopes, computeTemperature } from '../../src/climate/climate.ts';
+import { assignBiomes } from '../../src/climate/biomes.ts';
+import { scoreHabitability } from '../../src/settle/habitability.ts';
 import { settle } from '../../src/settle/settle.ts';
-import { found } from '../../src/countries/countries.ts';
-import { regions } from '../../src/regions/regions.ts';
-import { farm } from '../../src/settle/farm.ts';
-import { landmasses, routeGraph } from '../../src/routes/graph.ts';
+import { foundCountries } from '../../src/countries/countries.ts';
+import { divideRegions } from '../../src/regions/regions.ts';
+import { plantFarmland } from '../../src/settle/farm.ts';
+import { labelLandmasses, buildRouteGraph } from '../../src/routes/graph.ts';
 import { buildRoads } from '../../src/routes/roads.ts';
-import { roadClasses } from '../../src/routes/classes.ts';
-import { lanes } from '../../src/routes/lanes.ts';
-import { survey } from '../../src/features/survey.ts';
-import { wonders } from '../../src/features/wonders.ts';
-import { landmarks } from '../../src/features/landmarks.ts';
-import { generateWorld, worldFingerprint } from '../../src/index.ts';
-import { placeWordIndexes } from '../../src/names/place-names.ts';
+import { classifyRoads } from '../../src/routes/classes.ts';
+import { sailSeaLanes } from '../../src/routes/lanes.ts';
+import { surveyLand } from '../../src/features/survey.ts';
+import { placeWonders } from '../../src/features/wonders.ts';
+import { placeWorldLandmarks } from '../../src/features/landmarks.ts';
+import { generateWorld, computeWorldFingerprint } from '../../src/index.ts';
+import { pickPlaceWordIndexes } from '../../src/names/place-names.ts';
 import type { FeatureWorld } from '../../src/world/draft.ts';
 
 export function stagePrints(seed: number, size: WorldSize): Map<string, number> {
@@ -41,17 +41,17 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   const relief = reliefOf(seed, width, height);
   prints.set('relief', fold(relief));
   const { coastCut, rise } = riseOf(falloff, relief, landPermille);
-  const ridges = chains(seed, width, height, rise);
+  const ridges = raiseMountainChains(seed, width, height, rise);
   prints.set('chains', fold(coastCut, ridges));
 
   const raw = rawOf(seed, rise, relief, ridges);
-  const sea = levelLeaving(raw, landPermille);
+  const sea = findCutLevel(raw, landPermille);
   prints.set('raw', fold(sea, raw));
   prints.set('land', fold(landOf(raw, sea, width, height)));
-  const shaped = shape(seed, width, height);
+  const shaped = shapeLand(seed, width, height);
   prints.set('shape', fold(shaped.template, shaped.elevation, shaped.ocean));
 
-  const rained = rain(seed, width, height, shaped.elevation, shaped.ocean);
+  const rained = simulateRain(seed, width, height, shaped.elevation, shaped.ocean);
   prints.set('rain', fold(rained.wind, rained.rain));
 
   let eroded = shaped.elevation;
@@ -65,18 +65,18 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   prints.set('erode', fold(...passes));
 
   const settled = flood(seed, width, height, eroded, shaped.ocean);
-  const pools = lakes(width, height, eroded, settled.filled, shaped.ocean);
+  const pools = formLakes(width, height, eroded, settled.filled, shaped.ocean);
   prints.set('lakes', fold(settled.filled, settled.receiver, settled.order, pools.lake, pools.terminal, pools.level));
   const drained = drain(seed, width, height, shaped.elevation, shaped.ocean, rained.rain);
   prints.set('drain', fold(drained.elevation, drained.lake, drained.receiver, drained.flow, drained.river));
 
-  const water = union(shaped.ocean, drained.lake);
-  const warmth = temperature(seed, width, height, drained.elevation);
-  const wetness = moisture(seed, width, height, rained.rain, water, drained.river);
-  const coast = coasts(width, height, drained.elevation, shaped.ocean);
+  const water = uniteFlags(shaped.ocean, drained.lake);
+  const warmth = computeTemperature(seed, width, height, drained.elevation);
+  const wetness = computeMoisture(seed, width, height, rained.rain, water, drained.river);
+  const coast = classifyCoasts(width, height, drained.elevation, shaped.ocean);
   prints.set('climate', fold(warmth.cold, warmth.temperature, wetness, coast));
 
-  const biome = biomes(
+  const biome = assignBiomes(
     seed,
     width,
     height,
@@ -89,8 +89,8 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
     coast,
   );
   prints.set('biomes', fold(biome));
-  const slope = slopes(width, height, drained.elevation, water);
-  const score = habitability(
+  const slope = measureSlopes(width, height, drained.elevation, water);
+  const score = scoreHabitability(
     width,
     height,
     biome,
@@ -107,22 +107,22 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   const settlements = settle(seed, width, height, score, landCells);
   prints.set('settle', fold(rows(settlements.map((s) => [s.id, s.x, s.y, s.tier, s.population, s.uid]))));
 
-  const founded = found(seed, width, height, biome, drained.river, drained.receiver, settlements, landCells);
+  const founded = foundCountries(seed, width, height, biome, drained.river, drained.receiver, settlements, landCells);
   const nations = rows(founded.countries.map((c) => [c.id, c.capital, c.colour]));
   prints.set('countries', fold(founded.country, nations, settlements.map((s) => s.tier)));
 
   // Python has no regions, so frozen-v1.json holds their prints.
-  const zoned = regions(width, height, biome, drained.river, drained.receiver, founded.country, settlements);
+  const zoned = divideRegions(width, height, biome, drained.river, drained.receiver, founded.country, settlements);
   prints.set('regions', fold(zoned.region, zoned.market, zoned.seat, zoned.country));
 
-  const farmed = farm(seed, width, biome, settlements);
+  const farmed = plantFarmland(seed, width, biome, settlements);
   prints.set('farm', fold(farmed));
-  const mass = landmasses(width, height, farmed);
-  prints.set('routes', fold(rows(routeGraph(settlements, settlements.map((s) => mass[s.uid])))));
+  const mass = labelLandmasses(width, height, farmed);
+  prints.set('routes', fold(rows(buildRouteGraph(settlements, settlements.map((s) => mass[s.uid])))));
   const built = buildRoads(width, height, farmed, drained.elevation, drained.river, drained.receiver, settlements);
   prints.set('roads', fold(paths(built.roads), built.bridges));
-  prints.set('classes', fold(roadClasses(width, height, farmed, settlements, built.roads)));
-  const sailed = lanes(width, height, farmed, settlements);
+  prints.set('classes', fold(classifyRoads(width, height, farmed, settlements, built.roads)));
+  const sailed = sailSeaLanes(width, height, farmed, settlements);
   prints.set('lanes', fold(paths(sailed)));
 
   const world: FeatureWorld = {
@@ -140,17 +140,17 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
     roads: built.roads,
     bridges: built.bridges,
   };
-  const land = survey(world);
+  const land = surveyLand(world);
   prints.set('survey', fold(land.slope, land.forestDepth, land.town, land.big, land.wet, land.hotspot, land.hotReach));
-  const spots = wonders(world, land);
+  const spots = placeWonders(world, land);
   prints.set('wonders', fold(rows(spots.map((p) => [p.kind, p.x, p.y]))));
-  const own = landmarks(world, land, spots);
+  const own = placeWorldLandmarks(world, land, spots);
   prints.set('landmarks', fold(rows(own.map((p) => [p.kind, p.x, p.y])), paths(settlements.map((s) => s.landmarks))));
 
   const map = generateWorld(seed, size);
-  prints.set('world', worldFingerprint(map));
+  prints.set('world', computeWorldFingerprint(map));
   // Python has no names, so frozen-v1.json holds this print: the fold of each name's index into PLACE_WORDS.
-  prints.set('names', fold(placeWordIndexes(map)));
+  prints.set('names', fold(pickPlaceWordIndexes(map)));
 
   return prints;
 }

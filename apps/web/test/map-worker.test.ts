@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { writeMap } from '@nomos/sim-protocol/map';
 import { layoutBuffers, listPlaceBuffers, type PlaceError, type PlaceReply } from '@nomos/sim-protocol/place';
-import { buildPlace, TOWN, worldFingerprint } from '@nomos/worldgen';
+import { buildPlace, TOWN, computeWorldFingerprint } from '@nomos/worldgen';
 import { answerGenerate, answerPlace, answerTown } from '../src/map/generate.ts';
 
 const TOWN_MAP = new URL('../../../assets/maps/town.nmap', import.meta.url);
@@ -16,7 +16,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
     let now = 0;
     const { reply, transfer } = answerGenerate({ type: 'generate', seed: 0x5eed0001, size: 'standard' }, () => (now += 2));
     expect(reply.type).toBe('world');
-    expect(worldFingerprint(reply.map)).toBe(0x4a765ce2);
+    expect(computeWorldFingerprint(reply.map)).toBe(0x4a765ce2);
     expect(reply.names).toHaveLength(reply.map.countries.capital.length + reply.map.settlements.cell.length);
     expect(reply.names.slice(0, 2)).toEqual(['Kapsembia', 'Chuen']);
     expect(Object.keys(reply.stageMs)).toEqual([
@@ -25,7 +25,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
     expect(Object.values(reply.stageMs).every((ms) => ms === 2)).toBe(true);
     expect(new Set(transfer).size).toBe(transfer.length);
     const moved = structuredClone(reply, { transfer });
-    expect(worldFingerprint(moved.map)).toBe(0x4a765ce2);
+    expect(computeWorldFingerprint(moved.map)).toBe(0x4a765ce2);
   });
 
   // The first screen's town is every world's capital (M2.2c Ruling 1), so entering it from the map returns to the live town.

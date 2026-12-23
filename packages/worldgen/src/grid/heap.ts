@@ -21,7 +21,7 @@ export class MinHeap {
     let at = this.size++;
     while (at > 0) {
       const up = (at - 1) >> 1;
-      if (!this.keyBefore(a, b, c, up)) break;
+      if (!this.isKeyBefore(a, b, c, up)) break;
       this.move(up, at);
       at = up;
     }
@@ -41,22 +41,22 @@ export class MinHeap {
     for (;;) {
       let child = 2 * at + 1;
       if (child >= last) break;
-      if (child + 1 < last && this.slotBefore(child + 1, child)) child++;
-      if (this.keyBefore(a, b, c, child)) break;
+      if (child + 1 < last && this.isSlotBefore(child + 1, child)) child++;
+      if (this.isKeyBefore(a, b, c, child)) break;
       this.move(child, at);
       at = child;
     }
     this.setKeys(at, a, b, c);
   }
 
-  private keyBefore(a: number, b: number, c: number, slot: number): boolean {
+  private isKeyBefore(a: number, b: number, c: number, slot: number): boolean {
     if (a !== this.keyA[slot]) return a < this.keyA[slot];
     if (b !== this.keyB[slot]) return b < this.keyB[slot];
     return c < this.keyC[slot];
   }
 
-  private slotBefore(i: number, j: number): boolean {
-    return this.keyBefore(this.keyA[i], this.keyB[i], this.keyC[i], j);
+  private isSlotBefore(i: number, j: number): boolean {
+    return this.isKeyBefore(this.keyA[i], this.keyB[i], this.keyC[i], j);
   }
 
   private move(from: number, to: number): void {
@@ -70,13 +70,13 @@ export class MinHeap {
   }
 
   private grow(): void {
-    this.keyA = doubled(this.keyA);
-    this.keyB = doubled(this.keyB);
-    this.keyC = doubled(this.keyC);
+    this.keyA = growDoubled(this.keyA);
+    this.keyB = growDoubled(this.keyB);
+    this.keyC = growDoubled(this.keyC);
   }
 }
 
-function doubled(keys: Float64Array): Float64Array {
+function growDoubled(keys: Float64Array): Float64Array {
   const next = new Float64Array(keys.length * 2);
   next.set(keys);
   return next;

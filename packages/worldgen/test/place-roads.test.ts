@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { generateWorld, placeContexts } from '../src/index.ts';
+import { generateWorld, listPlaceContexts } from '../src/index.ts';
 import { buildSite, siteFor } from '../src/place/build.ts';
 import type { PlaceContext } from '../src/place/context.ts';
 import { layRoad } from '../src/place/roads.ts';
-import { frame, type Cell, type Site } from '../src/place/site.ts';
+import { findFrame, type Cell, type Site } from '../src/place/site.ts';
 import type { Wall } from '../src/place/walls.ts';
 
 // M3.1's Part 3, Task 11: roads by role, the ring a walled town keeps for its wall, and the stone bridges wide roads
@@ -61,7 +61,7 @@ function surfaceProblems(label: string, site: Site, ring: Wall): string[] {
   const problems: string[] = [];
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const kind = site.kind[site.at(x, y)];
+      const kind = site.kind[site.cellAt(x, y)];
       const inside = ring.contains(x, y);
       if ((kind === 'stone' || kind === 'cobble') && !inside) problems.push(`${label}: ${kind} outside the ring at ${x},${y}`);
       if (kind === 'gravel' && inside) problems.push(`${label}: gravel inside the ring at ${x},${y}`);
@@ -102,7 +102,7 @@ function roadRuns(site: Site, line: readonly Cell[]): number[] {
   const runs: number[] = [];
   let run = 0;
   for (const [x, y] of line) {
-    if (site.road[site.at(x, y)]) {
+    if (site.road[site.cellAt(x, y)]) {
       run++;
       continue;
     }
@@ -133,15 +133,15 @@ function crossingProblems(label: string, site: Site, ring: Wall): string[] {
 function reachesCentre(site: Site, x: number, y: number): boolean {
   const seen = new Uint8Array(site.w * site.h);
   const queue: Cell[] = [[x, y]];
-  seen[site.at(x, y)] = 1;
+  seen[site.cellAt(x, y)] = 1;
   for (let head = 0; head < queue.length; head++) {
     const [qx, qy] = queue[head];
     if (Math.abs(qx - site.cx) + Math.abs(qy - site.cy) <= 3) return true;
     for (const [dx, dy] of STEPS) {
       const nx = qx + dx;
       const ny = qy + dy;
-      if (!site.inside(nx, ny) || seen[site.at(nx, ny)] || !site.road[site.at(nx, ny)]) continue;
-      seen[site.at(nx, ny)] = 1;
+      if (!site.isInside(nx, ny) || seen[site.cellAt(nx, ny)] || !site.road[site.cellAt(nx, ny)]) continue;
+      seen[site.cellAt(nx, ny)] = 1;
       queue.push([nx, ny]);
     }
   }
@@ -161,7 +161,7 @@ function bridgedTiles(site: Site): Set<number> {
   for (const s of site.ground) {
     if (s.name === 'prop_footbridge') {
       const left = s.x - FOOTBRIDGE.anchor[0];
-      for (let x = left; x < left + FOOTBRIDGE.w; x += TILE) tiles.add(site.at(Math.floor(x / TILE), Math.floor(s.y / TILE)));
+      for (let x = left; x < left + FOOTBRIDGE.w; x += TILE) tiles.add(site.cellAt(Math.floor(x / TILE), Math.floor(s.y / TILE)));
     } else if (s.name.startsWith('bridge_')) {
       for (const tile of footprint(site, s.category, s.name, s.x, s.y)) tiles.add(tile);
     }
@@ -170,12 +170,12 @@ function bridgedTiles(site: Site): Set<number> {
 }
 
 function footprint(site: Site, category: string, name: string, x: number, y: number): number[] {
-  const f = frame(category, name);
+  const f = findFrame(category, name);
   const left = (x - (f.footprintW * TILE) / 2) / TILE;
   const top = (y + 1) / TILE - f.footprintH;
   const tiles: number[] = [];
   for (let ty = top; ty < top + f.footprintH; ty++) {
-    for (let tx = left; tx < left + f.footprintW; tx++) if (site.inside(tx, ty)) tiles.push(site.at(tx, ty));
+    for (let tx = left; tx < left + f.footprintW; tx++) if (site.isInside(tx, ty)) tiles.push(site.cellAt(tx, ty));
   }
   return tiles;
 }
@@ -201,7 +201,7 @@ function threeWide(site: Site, x: number, y: number, dx: number, dy: number): bo
   return [-1, 0, 1].every((k) => {
     const tx = x + k * Math.abs(dy);
     const ty = y + k * Math.abs(dx);
-    return site.inside(tx, ty) && site.road[site.at(tx, ty)] === 1;
+    return site.isInside(tx, ty) && site.road[site.cellAt(tx, ty)] === 1;
   });
 }
 
@@ -229,7 +229,7 @@ function treesBeside(site: Site, cells: readonly Cell[], dx: number, dy: number)
     for (const k of [-2, 2]) {
       const tx = x + k * Math.abs(dy);
       const ty = y + k * Math.abs(dx);
-      if (site.inside(tx, ty) && site.solid[site.at(tx, ty)]?.startsWith('tree_')) trees++;
+      if (site.isInside(tx, ty) && site.solid[site.cellAt(tx, ty)]?.startsWith('tree_')) trees++;
     }
   }
   return trees;
@@ -273,7 +273,7 @@ function survey(): Findings {
   };
   for (let k = 0; k < WORLDS; k++) {
     const seed = FIRST_SEED + k;
-    placeContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
+    listPlaceContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
       if (ctx.wonder) return;
       const site = buildSite(ctx);
       const label = `${seed.toString(16)} place ${i} (${ctx.tier})`;
@@ -292,17 +292,17 @@ describe('laying a road tile', () => {
     const site = siteFor(BARE);
     const laid = (x: number, y: number, kinds: readonly string[]): string => {
       for (const kind of kinds) layRoad(site, x, y, kind);
-      return site.kind[site.at(x, y)];
+      return site.kind[site.cellAt(x, y)];
     };
     expect(laid(10, 10, ['path', 'cobble', 'stone'])).toBe('stone');
     expect(laid(10, 10, ['path'])).toBe('stone');
     expect(laid(12, 10, ['stone', 'gravel', 'path'])).toBe('stone');
     expect(laid(14, 10, ['path', 'gravel'])).toBe('gravel');
-    site.kind[site.at(16, 10)] = 'paving';
-    site.road[site.at(16, 10)] = 1;
+    site.kind[site.cellAt(16, 10)] = 'paving';
+    site.road[site.cellAt(16, 10)] = 1;
     expect(laid(16, 10, ['path', 'track', 'gravel', 'cobble', 'stone'])).toBe('paving');
-    expect([10, 12, 14, 16].map((x) => site.road[site.at(x, 10)])).toEqual([1, 1, 1, 1]);
-    expect(site.road[site.at(11, 10)]).toBe(0);
+    expect([10, 12, 14, 16].map((x) => site.road[site.cellAt(x, 10)])).toEqual([1, 1, 1, 1]);
+    expect(site.road[site.cellAt(11, 10)]).toBe(0);
   });
 });
 

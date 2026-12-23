@@ -1,15 +1,15 @@
 import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
-import { GRASSLAND, OCEAN, biomes } from '../src/climate/biomes.ts';
-import { coasts, moisture, slopes, temperature } from '../src/climate/climate.ts';
-import { rain } from '../src/climate/rain.ts';
-import { found } from '../src/countries/countries.ts';
+import { GRASSLAND, OCEAN, assignBiomes } from '../src/climate/biomes.ts';
+import { classifyCoasts, computeMoisture, measureSlopes, computeTemperature } from '../src/climate/climate.ts';
+import { simulateRain } from '../src/climate/rain.ts';
+import { foundCountries } from '../src/countries/countries.ts';
 import { drain } from '../src/drainage/drain.ts';
-import { sum, union } from '../src/grid/grid.ts';
-import { regions, type Regions } from '../src/regions/regions.ts';
-import { habitability } from '../src/settle/habitability.ts';
+import { sum, uniteFlags } from '../src/grid/grid.ts';
+import { divideRegions, type Regions } from '../src/regions/regions.ts';
+import { scoreHabitability } from '../src/settle/habitability.ts';
 import { CAPITAL, TOWN, settle, type Settlement } from '../src/settle/settle.ts';
-import { shape } from '../src/terrain/shape.ts';
+import { shapeLand } from '../src/terrain/shape.ts';
 
 function town(id: number, uid: number, tier: number): Settlement {
   return { id, x: uid, y: 0, tier, population: 100_000 - id, uid, landmarks: [] };
@@ -22,26 +22,26 @@ function regionsOn(rows: readonly string[], seats: readonly Settlement[]): Regio
   const country = Uint8Array.from(cells, (c) => (c === 'O' ? 0 : Number(c)));
   const river = new Uint8Array(cells.length);
   const receiver = new Int32Array(cells.length).fill(-1);
-  return regions(rows[0].length, rows.length, biome, river, receiver, country, seats);
+  return divideRegions(rows[0].length, rows.length, biome, river, receiver, country, seats);
 }
 
 // world.generate up to the countries stage, as the goldens' mirror runs it.
 function countriesOf(seed: number, size: WorldSize) {
   const [width, height] = WORLD_SIZES[size];
-  const shaped = shape(seed, width, height);
-  const rained = rain(seed, width, height, shaped.elevation, shaped.ocean);
+  const shaped = shapeLand(seed, width, height);
+  const rained = simulateRain(seed, width, height, shaped.elevation, shaped.ocean);
   const drained = drain(seed, width, height, shaped.elevation, shaped.ocean, rained.rain);
-  const water = union(shaped.ocean, drained.lake);
-  const warmth = temperature(seed, width, height, drained.elevation);
-  const wetness = moisture(seed, width, height, rained.rain, water, drained.river);
-  const coast = coasts(width, height, drained.elevation, shaped.ocean);
+  const water = uniteFlags(shaped.ocean, drained.lake);
+  const warmth = computeTemperature(seed, width, height, drained.elevation);
+  const wetness = computeMoisture(seed, width, height, rained.rain, water, drained.river);
+  const coast = classifyCoasts(width, height, drained.elevation, shaped.ocean);
   const { elevation, lake, river, receiver } = drained;
-  const biome = biomes(seed, width, height, elevation, warmth.temperature, wetness, shaped.ocean, lake, river, coast);
-  const slope = slopes(width, height, elevation, water);
-  const score = habitability(width, height, biome, elevation, river, coast, warmth.temperature, wetness, slope);
+  const biome = assignBiomes(seed, width, height, elevation, warmth.temperature, wetness, shaped.ocean, lake, river, coast);
+  const slope = measureSlopes(width, height, elevation, water);
+  const score = scoreHabitability(width, height, biome, elevation, river, coast, warmth.temperature, wetness, slope);
   const landCells = water.length - sum(water);
   const settlements = settle(seed, width, height, score, landCells);
-  const { country } = found(seed, width, height, biome, river, receiver, settlements, landCells);
+  const { country } = foundCountries(seed, width, height, biome, river, receiver, settlements, landCells);
   return { width, height, biome, river, receiver, country, settlements };
 }
 
@@ -73,7 +73,7 @@ describe('regions and market territories', { timeout: 120_000 }, () => {
     for (const [seed, size] of SAMPLE) {
       const world = countriesOf(seed, size);
       const { width, height, biome, river, receiver, country, settlements } = world;
-      const zones = regions(width, height, biome, river, receiver, country, settlements);
+      const zones = divideRegions(width, height, biome, river, receiver, country, settlements);
       const where = `${size} ${seed.toString(16)}`;
       const strays = Array.from(country.keys()).filter((cell) => {
         const r = zones.region[cell];

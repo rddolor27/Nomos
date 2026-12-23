@@ -1,8 +1,8 @@
 import { LANDMARK_NAMES } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
 import { BEACH, GRASSLAND, INLAND, LAKE } from '../src/climate/biomes.ts';
-import { CHANCES, landmarks } from '../src/features/landmarks.ts';
-import { survey } from '../src/features/survey.ts';
+import { CHANCES, placeWorldLandmarks } from '../src/features/landmarks.ts';
+import { surveyLand } from '../src/features/survey.ts';
 import { CITY, TOWN, VILLAGE } from '../src/settle/settle.ts';
 import type { FeatureWorld } from '../src/world/draft.ts';
 
@@ -80,7 +80,7 @@ function worldOf(scene: Scene, seed: number): FeatureWorld {
 // The landmarks with cells of their own, and each settlement's own, by name.
 function landmarksOf(scene: Scene, seed = SEED) {
   const world = worldOf(scene, seed);
-  const spots = landmarks(world, survey(world), []);
+  const spots = placeWorldLandmarks(world, surveyLand(world), []);
   return {
     spots: spots.map((p) => [LANDMARK_NAMES[p.kind], p.x, p.y]),
     kinds: world.settlements.map((s) => s.landmarks.map((kind) => LANDMARK_NAMES[kind])),

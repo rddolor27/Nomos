@@ -10,7 +10,7 @@ const NO_SETTLEMENT = -1;
 
 // The first attempt whose word nobody holds yet, as an index into PLACE_WORDS. Keyed on the place's cell, so a name
 // never depends on an id or a population rank.
-function freeWord(seed: number, kind: number, cell: number, taken: Uint8Array): number {
+function findFreeWord(seed: number, kind: number, cell: number, taken: Uint8Array): number {
   for (let attempt = 0; ; attempt++) {
     const word = (draw3(seed, NAME, kind, cell, attempt) >>> 0) % PLACE_WORDS.length;
     if (taken[word] === 0) {
@@ -22,7 +22,7 @@ function freeWord(seed: number, kind: number, cell: number, taken: Uint8Array): 
 
 // Each name's index into PLACE_WORDS: the countries by id, then the settlements by id. Countries claim words first,
 // then settlements in cell order, so a collision falls on the later claimant whatever order the ids run in.
-export function placeWordIndexes(map: WorldMap): Int32Array {
+export function pickPlaceWordIndexes(map: WorldMap): Int32Array {
   const countries = map.countries.capital.length;
   const settlements = map.settlements.cell.length;
   const places = countries + settlements;
@@ -32,25 +32,25 @@ export function placeWordIndexes(map: WorldMap): Int32Array {
   const indexes = new Int32Array(places);
   for (let k = 0; k < countries; k++) {
     const capitalCell = map.settlements.cell[map.countries.capital[k]];
-    indexes[k] = freeWord(map.seed, KIND_COUNTRY, capitalCell, taken);
+    indexes[k] = findFreeWord(map.seed, KIND_COUNTRY, capitalCell, taken);
   }
   const idAt = new Int32Array(map.width * map.height).fill(NO_SETTLEMENT);
   for (let id = 0; id < settlements; id++) idAt[map.settlements.cell[id]] = id;
   for (let cell = 0; cell < idAt.length; cell++) {
     const id = idAt[cell];
-    if (id !== NO_SETTLEMENT) indexes[countries + id] = freeWord(map.seed, KIND_SETTLEMENT, cell, taken);
+    if (id !== NO_SETTLEMENT) indexes[countries + id] = findFreeWord(map.seed, KIND_SETTLEMENT, cell, taken);
   }
   return indexes;
 }
 
-function capitalised(word: string): string {
+function capitalise(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
 // The K country names, then the settlement names in id order. Display text, outside the map and its fingerprint.
-export function placeNames(map: WorldMap): string[] {
-  const indexes = placeWordIndexes(map);
+export function listPlaceNames(map: WorldMap): string[] {
+  const indexes = pickPlaceWordIndexes(map);
   const names: string[] = [];
-  for (let i = 0; i < indexes.length; i++) names.push(capitalised(PLACE_WORDS[indexes[i]]));
+  for (let i = 0; i < indexes.length; i++) names.push(capitalise(PLACE_WORDS[indexes[i]]));
   return names;
 }

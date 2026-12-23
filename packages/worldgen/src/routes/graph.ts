@@ -1,6 +1,6 @@
 import { floorDiv, isqrt } from '@nomos/sim-core/kernels';
-import { wetCells } from '../climate/biomes.ts';
-import { dist2, neighbours, parts } from '../grid/grid.ts';
+import { findWetCells } from '../climate/biomes.ts';
+import { dist2, listNeighbours, labelParts } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { SPAN2 } from './costs.ts';
@@ -11,9 +11,9 @@ type Pair = readonly [d2: number, a: number, b: number];
 type Link = readonly [to: number, tenths: number];
 
 // Each connected group of land cells, joined by their four sides, labelled 0, 1, ... in index order; -1 on water.
-export function landmasses(width: number, height: number, biome: Uint8Array): Int32Array {
-  const land = wetCells(biome).map((wet) => 1 - wet);
-  return parts(neighbours(width, height, false), land).label;
+export function labelLandmasses(width: number, height: number, biome: Uint8Array): Int32Array {
+  const land = findWetCells(biome).map((wet) => 1 - wet);
+  return labelParts(listNeighbours(width, height, false), land).label;
 }
 
 // A straight line's length in tenths of a cell, rounded down: the integer root of 100 times the squared distance.
@@ -22,7 +22,7 @@ function tenthsOf(d2: number): number {
 }
 
 // Every pair on one landmass, nearest first. The key is a total order: no two pairs share both indices.
-function pairsOnOneLandmass(settlements: readonly Settlement[], mass: readonly number[]): Pair[] {
+function listPairsOnOneLandmass(settlements: readonly Settlement[], mass: readonly number[]): Pair[] {
   const pairs: Pair[] = [];
   for (let a = 0; a < settlements.length; a++) {
     for (let b = a + 1; b < settlements.length; b++) {
@@ -51,7 +51,7 @@ function join(edges: [number, number][], links: Link[][], a: number, b: number, 
 
 // Kruskal's tree over the pairs, nearest first. A pair that closes a loop within span2 is left over, in order, as a
 // candidate for an extra.
-function spanningTree(
+function buildSpanningTree(
   pairs: readonly Pair[],
   count: number,
   edges: [number, number][],
@@ -77,7 +77,7 @@ function spanningTree(
 
 // The cheapest way from start to goal along the links, or limit + 1 when it costs more than limit. A settlement not yet
 // reached costs limit + 1 (Python's best.get(m, limit + 1)), so nothing dearer than limit is ever queued.
-export function wayRoundCost(
+export function findWayRoundCost(
   links: readonly (readonly [number, number])[][],
   start: number,
   goal: number,
@@ -109,20 +109,20 @@ export function wayRoundCost(
 function addSpanners(rest: readonly Pair[], edges: [number, number][], links: Link[][]): void {
   for (const [d2, a, b] of rest) {
     const direct = tenthsOf(d2);
-    if (wayRoundCost(links, a, b, floorDiv(direct * 3, 2)) * 2 > direct * 3) join(edges, links, a, b, direct);
+    if (findWayRoundCost(links, a, b, floorDiv(direct * 3, 2)) * 2 > direct * 3) join(edges, links, a, b, direct);
   }
 }
 
 // Route edges (a, b) by settlement index: a spanning tree per landmass, then the shortest extra pairs within span2
 // whose way round the graph is over 1.5 times the straight line. With span2 = 0 it is the spanning tree alone.
-export function routeGraph(
+export function buildRouteGraph(
   settlements: readonly Settlement[],
   mass: readonly number[],
   span2 = SPAN2,
 ): [number, number][] {
   const links: Link[][] = settlements.map(() => []);
   const edges: [number, number][] = [];
-  const rest = spanningTree(pairsOnOneLandmass(settlements, mass), settlements.length, edges, links, span2);
+  const rest = buildSpanningTree(listPairsOnOneLandmass(settlements, mass), settlements.length, edges, links, span2);
   addSpanners(rest, edges, links);
   return edges;
 }

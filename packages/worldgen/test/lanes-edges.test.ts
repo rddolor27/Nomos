@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lanes } from '../src/routes/lanes.ts';
+import { sailSeaLanes } from '../src/routes/lanes.ts';
 import { TOWN, type Settlement } from '../src/settle/settle.ts';
 
 // Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
@@ -20,7 +20,7 @@ function lanesOf(rows: readonly string[], spots: readonly (readonly [number, num
     uid: y * width + x,
     landmarks: [],
   }));
-  return lanes(width, rows.length, biome, settlements);
+  return sailSeaLanes(width, rows.length, biome, settlements);
 }
 
 describe('the sea-lane choices the goldens barely see', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neighbours } from '../src/grid/grid.ts';
+import { listNeighbours } from '../src/grid/grid.ts';
 import { oceanOf, smooth, tidy } from '../src/terrain/shape.ts';
 
 // '#' is land, and '~' an ocean cell in an expected picture. Every expected picture is what tools/worldgen/terrain.py
@@ -26,7 +26,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '.....',
     ];
     // Updating in place lets the first erosion run on through every cell and leaves no land at all.
-    expect(picture(smooth(bitmap(land), neighbours(5, 5)), 5)).toEqual([
+    expect(picture(smooth(bitmap(land), listNeighbours(5, 5)), 5)).toEqual([
       '.....',
       '..#..',
       '.##..',

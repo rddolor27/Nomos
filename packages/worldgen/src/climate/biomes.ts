@@ -1,6 +1,6 @@
 import { sampleValueNoise } from '@nomos/sim-core/kernels';
 import { BIOME_NAMES } from '@nomos/sim-protocol/world-map';
-import { type Adjacency, anyAround, distances, neighbours, unionCells, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
 import { MOISTURE } from '../random/streams.ts';
 
 export const OCEAN = BIOME_NAMES.indexOf('ocean');
@@ -33,7 +33,7 @@ export const MARSH_BELOW = 140;
 export const BEACHES = 0x105;
 
 // 1 on ocean and lakes, which roads never enter and countries pay to cross.
-export function wetCells(biome: Uint8Array): Uint8Array {
+export function findWetCells(biome: Uint8Array): Uint8Array {
   const wet = new Uint8Array(biome.length);
   for (let i = 0; i < biome.length; i++) wet[i] = biome[i] === OCEAN || biome[i] === LAKE ? 1 : 0;
   return wet;
@@ -46,12 +46,12 @@ const NONE = -1;
 const SOFT = [GRASSLAND, DECIDUOUS, CONIFER, MARSH, SAND, SNOW];
 
 // Low warm shores take sand in long stretches, not as a ring round every coast.
-function sandy(seed: number, width: number, i: number, ocean: Uint8Array, nbrs4: Adjacency): boolean {
-  return anyAround(ocean, nbrs4, i) && sampleValueNoise(seed, MOISTURE, xOf(i, width), yOf(i, width), 10, BEACHES) >= 30000;
+function isSandy(seed: number, width: number, i: number, ocean: Uint8Array, nbrs4: Adjacency): boolean {
+  return hasFlaggedNeighbour(ocean, nbrs4, i) && sampleValueNoise(seed, MOISTURE, xOf(i, width), yOf(i, width), 10, BEACHES) >= 30000;
 }
 
 // Higher than its neighbours on average: a summit or ridge line, not a flank or a plateau.
-function crest(elevation: Int32Array, nbrs: Adjacency, i: number): boolean {
+function isCrest(elevation: Int32Array, nbrs: Adjacency, i: number): boolean {
   const count = nbrs.start[i + 1] - nbrs.start[i];
   let around = 0;
   for (let k = nbrs.start[i]; k < nbrs.start[i + 1]; k++) around += elevation[nbrs.cells[k]];
@@ -59,7 +59,7 @@ function crest(elevation: Int32Array, nbrs: Adjacency, i: number): boolean {
 }
 
 // The chain's first branches, the water and then the high ground; NONE passes the cell on.
-function waterOrHeight(
+function pickWaterOrHeightCover(
   elevation: Int32Array,
   i: number,
   t: number,
@@ -70,20 +70,20 @@ function waterOrHeight(
   const e = elevation[i];
   if (ocean[i] !== 0) return OCEAN;
   if (lake[i] !== 0) return LAKE;
-  if ((e >= PEAK_AT || (e >= MOUNTAIN_AT && t < 30)) && crest(elevation, nbrs8, i)) return PEAK;
+  if ((e >= PEAK_AT || (e >= MOUNTAIN_AT && t < 30)) && isCrest(elevation, nbrs8, i)) return PEAK;
   if (e >= MOUNTAIN_AT) return MOUNTAIN;
   if (e >= HILLS_AT) return HILLS;
   return NONE;
 }
 
 // Cold lowland is snow and hot dry ground is sand; NONE passes the cell on.
-function coldOrDry(t: number, m: number): number {
+function pickColdOrDryCover(t: number, m: number): number {
   if (t < SNOW_BELOW) return SNOW;
   if (t >= 165 && m < 85) return SAND;
   return NONE;
 }
 
-function beachSand(
+function markBeachSand(
   seed: number,
   width: number,
   i: number,
@@ -93,11 +93,11 @@ function beachSand(
   ocean: Uint8Array,
   nbrs4: Adjacency,
 ): boolean {
-  return shore === BEACH && e < BEACH_BELOW && t >= 70 && sandy(seed, width, i, ocean, nbrs4);
+  return shore === BEACH && e < BEACH_BELOW && t >= 70 && isSandy(seed, width, i, ocean, nbrs4);
 }
 
 // freshSteps is the distance to the nearest lake or river, capped at 4.
-function greenCover(e: number, t: number, m: number, freshSteps: number): number {
+function pickGreenCover(e: number, t: number, m: number, freshSteps: number): number {
   if (e < MARSH_BELOW && m >= 185 && freshSteps <= 1) return MARSH;
   if (m >= 130 && (t < 90 || e >= 280)) return CONIFER;
   if (m >= 140) return DECIDUOUS;
@@ -131,7 +131,7 @@ function despeckle(biome: Uint8Array, nbrs: Adjacency): Uint8Array {
 }
 
 // The first branch that holds wins, so each helper asks in the chain's order and answers NONE to pass the cell on.
-export function biomes(
+export function assignBiomes(
   seed: number,
   width: number,
   height: number,
@@ -143,18 +143,18 @@ export function biomes(
   river: Uint8Array,
   coast: Uint8Array,
 ): Uint8Array {
-  const nbrs4 = neighbours(width, height, false);
-  const nbrs8 = neighbours(width, height);
-  const fresh = distances(nbrs8, unionCells(lake, river), null, 4);
+  const nbrs4 = listNeighbours(width, height, false);
+  const nbrs8 = listNeighbours(width, height);
+  const fresh = measureDistances(nbrs8, listUnionCells(lake, river), null, 4);
   const out = new Uint8Array(width * height);
   for (let i = 0; i < elevation.length; i++) {
     const e = elevation[i];
     const t = temperature[i];
     const m = moisture[i];
-    let b = waterOrHeight(elevation, i, t, ocean, lake, nbrs8);
-    if (b === NONE) b = coldOrDry(t, m);
-    if (b === NONE && beachSand(seed, width, i, e, t, coast[i], ocean, nbrs4)) b = SAND;
-    if (b === NONE) b = greenCover(e, t, m, fresh[i]);
+    let b = pickWaterOrHeightCover(elevation, i, t, ocean, lake, nbrs8);
+    if (b === NONE) b = pickColdOrDryCover(t, m);
+    if (b === NONE && markBeachSand(seed, width, i, e, t, coast[i], ocean, nbrs4)) b = SAND;
+    if (b === NONE) b = pickGreenCover(e, t, m, fresh[i]);
     out[i] = b;
   }
   return despeckle(out, nbrs8);

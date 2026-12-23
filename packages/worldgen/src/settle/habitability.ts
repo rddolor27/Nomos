@@ -1,14 +1,14 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { BIOME_NAMES } from '@nomos/sim-protocol/world-map';
 import { BEACH, CLIFFS, CONIFER, DECIDUOUS, GRASSLAND, HILLS, LAKE, MARSH, MOUNTAIN, SAND } from '../climate/biomes.ts';
-import { type Adjacency, anyAround, neighbours, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, listNeighbours, xOf, yOf } from '../grid/grid.ts';
 
 // Settlement icons rise up to four rows above their cell, so keep them clear of the top edge.
 export const MARGIN = 2;
 export const TOP_MARGIN = 4;
 
 // Python's BASE dict as an array by biome code. -1 stands for a missing entry, and a cell of that cover scores 0.
-function baseScores(): number[] {
+function buildBaseScores(): number[] {
   const scores = new Array<number>(BIOME_NAMES.length).fill(-1);
   scores[GRASSLAND] = 100;
   scores[DECIDUOUS] = 75;
@@ -20,20 +20,20 @@ function baseScores(): number[] {
   return scores;
 }
 
-export const BASE: readonly number[] = baseScores();
+export const BASE: readonly number[] = buildBaseScores();
 
-function insideMargins(x: number, y: number, width: number, height: number): boolean {
+function isInsideMargins(x: number, y: number, width: number, height: number): boolean {
   return MARGIN <= x && x < width - MARGIN && TOP_MARGIN <= y && y < height - MARGIN;
 }
 
-function besideLake(biome: Uint8Array, nbrs: Adjacency, i: number): boolean {
+function isBesideLake(biome: Uint8Array, nbrs: Adjacency, i: number): boolean {
   for (let k = nbrs.start[i]; k < nbrs.start[i + 1]; k++) {
     if (biome[nbrs.cells[k]] === LAKE) return true;
   }
   return false;
 }
 
-function shoreBonus(shore: number): number {
+function scoreShore(shore: number): number {
   if (shore === BEACH) return 35;
   if (shore === CLIFFS) return 15;
   return 0;
@@ -41,7 +41,7 @@ function shoreBonus(shore: number): number {
 
 // How good a cell is to settle: its cover, water, slope and height. Cells of a cover with no BASE, or outside the
 // margins, score 0.
-export function habitability(
+export function scoreHabitability(
   width: number,
   height: number,
   biome: Uint8Array,
@@ -52,16 +52,16 @@ export function habitability(
   moisture: Uint8Array,
   slope: Int32Array,
 ): Int32Array {
-  const nbrs = neighbours(width, height);
+  const nbrs = listNeighbours(width, height);
   const out = new Int32Array(width * height);
   for (let i = 0; i < biome.length; i++) {
     const b = biome[i];
-    if (BASE[b] < 0 || !insideMargins(xOf(i, width), yOf(i, width), width, height)) continue;
+    if (BASE[b] < 0 || !isInsideMargins(xOf(i, width), yOf(i, width), width, height)) continue;
     let h = BASE[b];
     if (river[i] !== 0) h += 30 + 10 * river[i];
-    else if (anyAround(river, nbrs, i)) h += 20;
-    h += shoreBonus(coast[i]);
-    if (besideLake(biome, nbrs, i)) h += 25;
+    else if (hasFlaggedNeighbour(river, nbrs, i)) h += 20;
+    h += scoreShore(coast[i]);
+    if (isBesideLake(biome, nbrs, i)) h += 25;
     const t = temperature[i];
     h -=
       floorDiv(slope[i], 3) +

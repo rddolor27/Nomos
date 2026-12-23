@@ -5,7 +5,7 @@
 // keeps frozen-v1.json. All 20 worlds take about 3 minutes.
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { PlaceContext } from '../src/place/context.ts';
-import { placeContexts } from '../src/place/contexts.ts';
+import { listPlaceContexts } from '../src/place/contexts.ts';
 import { generateWorld } from '../src/world/generate.ts';
 import { toHex8 } from '../test/engines/fold.ts';
 import { placePrints, type PlaceGoldens } from '../test/engines/places.ts';
@@ -19,8 +19,8 @@ function printsOf(ctx: PlaceContext, kinds: readonly string[]): string {
     .join(' ');
 }
 
-function worldPrints(seed: number, places: readonly string[], kinds: readonly string[]): string[] {
-  const contexts = placeContexts(generateWorld(seed, 'standard'));
+function printWorld(seed: number, places: readonly string[], kinds: readonly string[]): string[] {
+  const contexts = listPlaceContexts(generateWorld(seed, 'standard'));
   if (contexts.length !== places.length) {
     throw new Error(`world ${seed.toString(16)} has ${contexts.length} places, but the goldens list ${places.length}`);
   }
@@ -28,15 +28,15 @@ function worldPrints(seed: number, places: readonly string[], kinds: readonly st
   return contexts.map((ctx) => printsOf(ctx, kinds));
 }
 
-function rebuilt(goldens: PlaceGoldens): PlaceGoldens {
+function rebuildGoldens(goldens: PlaceGoldens): PlaceGoldens {
   const { kinds } = goldens;
   const pinned = goldens.pinned.map((pin) => ({ ...pin, prints: printsOf(pin.context, kinds) }));
-  const worlds = goldens.worlds.map((world) => ({ ...world, places: worldPrints(world.seed, world.places, kinds) }));
+  const worlds = goldens.worlds.map((world) => ({ ...world, places: printWorld(world.seed, world.places, kinds) }));
   return { ...goldens, pinned, worlds };
 }
 
 const goldens: PlaceGoldens = JSON.parse(readFileSync(FILE, 'utf8'));
-const text = `${JSON.stringify(rebuilt(goldens), null, 1)}\n`;
+const text = `${JSON.stringify(rebuildGoldens(goldens), null, 1)}\n`;
 const places = goldens.pinned.length + goldens.worlds.reduce((total, world) => total + world.places.length, 0);
 if (!process.argv.includes('--check')) {
   writeFileSync(FILE, text);

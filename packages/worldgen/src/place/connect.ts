@@ -1,7 +1,7 @@
 import { WALK_BLOCKED } from '@nomos/sim-protocol/map';
 import { xOf, yOf } from '../grid/grid.ts';
 import { walkAt } from './ground.ts';
-import { pave, route } from './roads.ts';
+import { pave, findRoute } from './roads.ts';
 import { DIRS, RANK, type Cell, type Site } from './site.ts';
 
 // The queue holds the latest flood's tiles from its start.
@@ -16,25 +16,25 @@ export function connect(site: Site): void {
   const reach: Reach = { reached: new Uint8Array(site.w * site.h), queue: new Int32Array(site.w * site.h) };
   spread(site, reach, centreOf(site));
   for (let c = 0; c < site.w * site.h; c++) {
-    if (site.road[c] === 0 || reach.reached[c] === 1 || !walkable(site, c)) continue;
-    const path = lane(site, reach.reached, c);
+    if (site.road[c] === 0 || reach.reached[c] === 1 || !isWalkable(site, c)) continue;
+    const path = findLane(site, reach.reached, c);
     if (path === null) {
-      unroad(site, reach, c);
+      removeRoads(site, reach, c);
     } else {
       pave(site, path, 'lane');
-      spread(site, reach, path.map(([x, y]) => site.at(x, y)));
+      spread(site, reach, path.map(([x, y]) => site.cellAt(x, y)));
     }
   }
 }
 
 // As the map's walk grid judges it.
-function walkable(site: Site, c: number): boolean {
+function isWalkable(site: Site, c: number): boolean {
   return walkAt(site, c, false) !== WALK_BLOCKED;
 }
 
 // The wall will stand there.
-function shut(site: Site, x: number, y: number, c: number): boolean {
-  return site.wall !== null && site.road[c] === 0 && site.wall.onLine(x, y);
+function isShut(site: Site, x: number, y: number, c: number): boolean {
+  return site.wall !== null && site.road[c] === 0 && site.wall.isOnLine(x, y);
 }
 
 function centreOf(site: Site): number[] {
@@ -42,14 +42,14 @@ function centreOf(site: Site): number[] {
   if (site.plaza !== null) {
     const [px, py, pw, ph] = site.plaza;
     for (let y = py; y < py + ph; y++) {
-      for (let x = px; x < px + pw; x++) cells.push(site.at(x, y));
+      for (let x = px; x < px + pw; x++) cells.push(site.cellAt(x, y));
     }
     return cells;
   }
   for (const [gx, gy] of site.green) {
     for (const dy of [-1, 0, 1]) {
       for (const dx of [-1, 0, 1]) {
-        if (site.inside(gx + dx, gy + dy)) cells.push(site.at(gx + dx, gy + dy));
+        if (site.isInside(gx + dx, gy + dy)) cells.push(site.cellAt(gx + dx, gy + dy));
       }
     }
   }
@@ -59,14 +59,14 @@ function centreOf(site: Site): number[] {
 // Returns how many tiles it marked, which are the queue's first.
 function spread(site: Site, reach: Reach, from: readonly number[]): number {
   let tail = 0;
-  for (const c of from) tail = take(site, reach, c, tail);
+  for (const c of from) tail = takeTile(site, reach, c, tail);
   for (let head = 0; head < tail; head++) tail = spreadFrom(site, reach, reach.queue[head], tail);
   return tail;
 }
 
 // Returns the new tail.
-function take(site: Site, reach: Reach, c: number, tail: number): number {
-  if (reach.reached[c] === 1 || !walkable(site, c) || shut(site, xOf(c, site.w), yOf(c, site.w), c)) return tail;
+function takeTile(site: Site, reach: Reach, c: number, tail: number): number {
+  if (reach.reached[c] === 1 || !isWalkable(site, c) || isShut(site, xOf(c, site.w), yOf(c, site.w), c)) return tail;
   reach.reached[c] = 1;
   reach.queue[tail] = c;
   return tail + 1;
@@ -77,30 +77,30 @@ function spreadFrom(site: Site, reach: Reach, c: number, tail: number): number {
   const y = yOf(c, site.w);
   let next = tail;
   for (const [dx, dy] of DIRS) {
-    if (site.inside(x + dx, y + dy)) next = take(site, reach, site.at(x + dx, y + dy), next);
+    if (site.isInside(x + dx, y + dy)) next = takeTile(site, reach, site.cellAt(x + dx, y + dy), next);
   }
   return next;
 }
 
-function lane(site: Site, reached: Uint8Array, c: number): Cell[] | null {
+function findLane(site: Site, reached: Uint8Array, c: number): Cell[] | null {
   const x = xOf(c, site.w);
   const y = yOf(c, site.w);
-  const goal = (gx: number, gy: number): boolean => {
-    const g = site.at(gx, gy);
-    return reached[g] === 1 && site.road[g] === 1 && !site.water(gx, gy);
+  const isReachedRoad = (gx: number, gy: number): boolean => {
+    const g = site.cellAt(gx, gy);
+    return reached[g] === 1 && site.road[g] === 1 && !site.isWater(gx, gy);
   };
-  return route(site, [x, y], towardMiddle(site, x, y), goal);
+  return findRoute(site, [x, y], pickHeadingToMiddle(site, x, y), isReachedRoad);
 }
 
 // A DIRS index, along the longer of the two gaps.
-function towardMiddle(site: Site, x: number, y: number): number {
+function pickHeadingToMiddle(site: Site, x: number, y: number): number {
   const dx = site.cx - x;
   const dy = site.cy - y;
   if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 1 : 3;
   return dy > 0 ? 2 : 0;
 }
 
-function unroad(site: Site, reach: Reach, c: number): void {
+function removeRoads(site: Site, reach: Reach, c: number): void {
   const count = spread(site, reach, [c]);
   for (let i = 0; i < count; i++) {
     const t = reach.queue[i];

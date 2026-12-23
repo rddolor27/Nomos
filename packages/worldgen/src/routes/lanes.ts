@@ -1,7 +1,7 @@
 import { OCEAN } from '../climate/biomes.ts';
-import { type Adjacency, anyAround, dist2, neighbours } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, dist2, listNeighbours } from '../grid/grid.ts';
 import type { Settlement } from '../settle/settle.ts';
-import { landmasses } from './graph.ts';
+import { labelLandmasses } from './graph.ts';
 
 // 2^31 - 1: the parent of a cell the sail has not met. The start's own parent is -1, which ends a trace.
 const UNSEEN = 0x7fffffff;
@@ -40,11 +40,11 @@ export function sail(start: number, goal: number, nbrs: Adjacency, biome: Uint8A
 // A port is a settlement with open sea beside it, diagonals included. A lake does not count.
 function portsOf(biome: Uint8Array, nbrs: Adjacency, settlements: readonly Settlement[]): Settlement[] {
   const ocean = biome.map((cover) => (cover === OCEAN ? 1 : 0));
-  return settlements.filter((s) => anyAround(ocean, nbrs, s.uid));
+  return settlements.filter((s) => hasFlaggedNeighbour(ocean, nbrs, s.uid));
 }
 
 // Every pair of ports on different landmasses, nearest first. The key is a total order: no two pairs share both cells.
-function portPairs(ports: readonly Settlement[], label: Int32Array): Pair[] {
+function listPortPairs(ports: readonly Settlement[], label: Int32Array): Pair[] {
   const pairs: Pair[] = [];
   for (const a of ports) {
     for (const b of ports) {
@@ -64,17 +64,17 @@ function rootOf(joined: ReadonlyMap<number, number>, landmass: number): number {
 // Sea lanes as cell paths: a spanning tree over the landmasses whose links are the closest pair of ports, each sailed
 // over open sea, so every settlement on a landmass with a port reaches the rest. Two landmasses join only when a sail
 // is found; otherwise the pair is passed over and a farther one may join them.
-export function lanes(
+export function sailSeaLanes(
   width: number,
   height: number,
   biome: Uint8Array,
   settlements: readonly Settlement[],
 ): number[][] {
-  const label = landmasses(width, height, biome);
-  const nbrs = neighbours(width, height);
+  const label = labelLandmasses(width, height, biome);
+  const nbrs = listNeighbours(width, height);
   const joined = new Map<number, number>();
   const out: number[][] = [];
-  for (const [, a, b] of portPairs(portsOf(biome, nbrs, settlements), label)) {
+  for (const [, a, b] of listPortPairs(portsOf(biome, nbrs, settlements), label)) {
     const ra = rootOf(joined, label[a]);
     const rb = rootOf(joined, label[b]);
     if (ra === rb) continue;

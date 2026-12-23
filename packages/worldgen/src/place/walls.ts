@@ -22,7 +22,7 @@ export class Wall {
 
   // How many tiles (x, y) lies inside the ring line: 0 on it, and less than 0 outside. Across a cut it counts steps
   // along the edges, which is what a street running at right angles to the cut needs.
-  inset(x: number, y: number): number {
+  measureInset(x: number, y: number): number {
     const left = x - this.x0;
     const right = this.x1 - x;
     const top = y - this.y0;
@@ -34,18 +34,18 @@ export class Wall {
   }
 
   contains(x: number, y: number): boolean {
-    return this.inset(x, y) > 0;
+    return this.measureInset(x, y) > 0;
   }
 
-  onLine(x: number, y: number): boolean {
-    return this.inset(x, y) === 0;
+  isOnLine(x: number, y: number): boolean {
+    return this.measureInset(x, y) === 0;
   }
 
   // Keeps every tile of the line that no road crosses, so nothing is built where the wall will stand.
   reserve(site: Site): void {
     for (let y = this.y0; y <= this.y1; y++) {
       for (let x = this.x0; x <= this.x1; x++) {
-        if (this.onLine(x, y) && !site.road[site.at(x, y)]) site.keep[site.at(x, y)] = 1;
+        if (this.isOnLine(x, y) && !site.road[site.cellAt(x, y)]) site.keep[site.cellAt(x, y)] = 1;
       }
     }
   }

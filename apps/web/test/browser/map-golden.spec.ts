@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
-import { generateWorld, placeNames } from '@nomos/worldgen';
+import { generateWorld, listPlaceNames } from '@nomos/worldgen';
 import type { Page } from 'playwright/test';
 import { expect, test } from '../../../../packages/render-gl/test/browser/scale.ts';
 import { WEB } from './web.ts';
@@ -124,7 +124,7 @@ async function openFlatMap(page: Page): Promise<void> {
 }
 
 async function expectLegend(page: Page, map: WorldMap): Promise<void> {
-  const names = placeNames(map);
+  const names = listPlaceNames(map);
   const count = map.countries.capital.length;
   // Settlement 0 is every world's capital, Highcourt, which map/generate.ts names so (M2.2c Ruling 1).
   names[count] = 'Highcourt';

@@ -32,7 +32,7 @@ function sowFields(
 
 // Grassland and broadleaf forest round each settlement turn to fields, out to a ragged radius that grows with tier; the
 // settlement's own cell keeps its land.
-export function farm(seed: number, width: number, biome: Uint8Array, settlements: readonly Settlement[]): Uint8Array {
+export function plantFarmland(seed: number, width: number, biome: Uint8Array, settlements: readonly Settlement[]): Uint8Array {
   const out = biome.slice();
   const homes = new Uint8Array(biome.length);
   for (const s of settlements) homes[s.y * width + s.x] = 1;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fieldsOf, HOUSE_FORMS, manifestFrames, placeFramesSource } from '../scripts/place-frames.ts';
+import { fieldsOf, HOUSE_FORMS, readManifestFrames, placeFramesSource } from '../scripts/place-frames.ts';
 import { FRAMES } from '../src/place/frames.ts';
 import { MATERIALS, ROOFS } from '../src/place/houses.ts';
 
@@ -11,7 +11,7 @@ describe("the place port's sprite table", () => {
   });
 
   it('holds every house of a form, whatever its material and roof', () => {
-    const houses = manifestFrames('houses');
+    const houses = readManifestFrames('houses');
     for (const form of HOUSE_FORMS) {
       for (const material of MATERIALS) {
         for (const roof of ROOFS) {

@@ -1,7 +1,7 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import type { MapV1 } from '@nomos/sim-protocol/map';
 import type { PlaceLayout } from '@nomos/sim-protocol/place';
-import { herd } from './animals.ts';
+import { placeHerds } from './animals.ts';
 import { connect } from './connect.ts';
 import type { PlaceContext } from './context.ts';
 import { decorate, placeFields } from './decor.ts';
@@ -11,7 +11,7 @@ import { placeHouses } from './houses.ts';
 import { placeLandmarks, placeWindmill } from './landmarks.ts';
 import { layoutOf } from './layout.ts';
 import { plant, plantAvenues } from './nature.ts';
-import { settlementPeople } from './people.ts';
+import { populateSettlement } from './people.ts';
 import { layRoads } from './roads.ts';
 import {
   civicOf,
@@ -25,7 +25,7 @@ import {
   PLAZAS,
 } from './settlement.ts';
 import { Site } from './site.ts';
-import { layGround, layRidges, layWater, riverPoints } from './terrain.ts';
+import { layGround, layRidges, layWater, pickRiverPoints } from './terrain.ts';
 import { placeInnsAndStables, placeTrades } from './trades.ts';
 import { buildVista, VISTA_SIZE } from './vista.ts';
 
@@ -73,7 +73,7 @@ export const SETTLEMENT_STAGES: readonly ((site: Site) => void)[] = [
   settleBuildings,
   decorate,
   settleNature,
-  settlementPeople,
+  populateSettlement,
 ];
 
 export function buildSettlement(site: Site): void {
@@ -83,11 +83,11 @@ export function buildSettlement(site: Site): void {
 export function settleWater(site: Site): void {
   const ctx = site.ctx;
   const middle = [floorDiv(site.w, 4), floorDiv(site.h, 4), floorDiv(site.w * 3, 4), floorDiv(site.h * 3, 4)];
-  const spare = (x: number, y: number): boolean => middle[0] <= x && x < middle[2] && middle[1] <= y && y < middle[3];
+  const isSpared = (x: number, y: number): boolean => middle[0] <= x && x < middle[2] && middle[1] <= y && y < middle[3];
   const sides = [...'nesw'].filter((s) => ctx.river.includes(s));
   const depth = ctx.tier === 'city' || ctx.tier === 'capital' ? 4 : 3;
-  layWater(site, ctx.sea, ctx.coast === 'cliffs', depth, sides.length > 0 ? riverPoints(site, sides) : [], spare);
-  if (ROCKY.includes(ctx.biome)) layRidges(site, ctx.biome === 'hills' ? 1 : 2, spare);
+  layWater(site, ctx.sea, ctx.coast === 'cliffs', depth, sides.length > 0 ? pickRiverPoints(site, sides) : [], isSpared);
+  if (ROCKY.includes(ctx.biome)) layRidges(site, ctx.biome === 'hills' ? 1 : 2, isSpared);
 }
 
 export function settleCentre(site: Site): void {
@@ -124,7 +124,7 @@ export function settleBuildings(site: Site): void {
 
 export function settleNature(site: Site): void {
   plant(site);
-  herd(site);
+  placeHerds(site);
 }
 
 // A hamlet's field, a village's three, or one for each side that faces farmland, and one more on farmland.

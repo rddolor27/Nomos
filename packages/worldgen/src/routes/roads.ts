@@ -1,10 +1,10 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
-import { wetCells } from '../climate/biomes.ts';
-import { type Adjacency, dist2, neighbours, xOf, yOf } from '../grid/grid.ts';
+import { findWetCells } from '../climate/biomes.ts';
+import { type Adjacency, dist2, listNeighbours, xOf, yOf } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { BRIDGE, COVER, DIAGONAL, STRAIGHT } from './costs.ts';
-import { landmasses, routeGraph } from './graph.ts';
+import { labelLandmasses, buildRouteGraph } from './graph.ts';
 
 // The cells a road may step to from each cell, in Adjacency's layout, with each move's base cost beside it.
 export interface Moves extends Adjacency {
@@ -15,14 +15,14 @@ export interface Moves extends Adjacency {
 const UNSEEN = 0x7fffffff;
 
 // A diagonal may not cut a water corner, nor slip between two river cells that flow into each other.
-function pinched(a: number, b: number, wet: Uint8Array, river: Uint8Array, receiver: Int32Array): boolean {
+function isPinched(a: number, b: number, wet: Uint8Array, river: Uint8Array, receiver: Int32Array): boolean {
   if (wet[a] !== 0 || wet[b] !== 0) return true;
   return river[a] !== 0 && river[b] !== 0 && (receiver[a] === b || receiver[b] === a);
 }
 
 // Per cell, the moves A* may take, in the neighbours' order. A move into water is left out, but a river cell is land: a
 // road enters it at a bridge's price.
-export function steps(
+export function listRoadMoves(
   width: number,
   height: number,
   biome: Uint8Array,
@@ -30,8 +30,8 @@ export function steps(
   receiver: Int32Array,
 ): Moves {
   const n = width * height;
-  const nbrs = neighbours(width, height);
-  const wet = wetCells(biome);
+  const nbrs = listNeighbours(width, height);
+  const wet = findWetCells(biome);
   const start = new Int32Array(n + 1);
   const cells = new Int32Array(nbrs.cells.length);
   const base = new Int32Array(nbrs.cells.length);
@@ -44,7 +44,7 @@ export function steps(
       const dx = xOf(m, width) - x;
       const dy = yOf(m, width) - y;
       const diagonal = dx !== 0 && dy !== 0;
-      if (wet[m] !== 0 || (diagonal && pinched(c + dx, c + dy * width, wet, river, receiver))) continue;
+      if (wet[m] !== 0 || (diagonal && isPinched(c + dx, c + dy * width, wet, river, receiver))) continue;
       cells[count] = m;
       base[count++] = diagonal ? DIAGONAL : STRAIGHT;
     }
@@ -114,13 +114,13 @@ export class Walker {
       const ng = g + step;
       if (ng < this.cost[m]) {
         this.reach(m, ng, c);
-        this.heap.push(ng + this.ahead(m, gx, gy), ng, m);
+        this.heap.push(ng + this.estimateCostAhead(m, gx, gy), ng, m);
       }
     }
   }
 
   // Half the octile distance: the cheapest step is a reused road at half price.
-  private ahead(m: number, gx: number, gy: number): number {
+  private estimateCostAhead(m: number, gx: number, gy: number): number {
     const dx = Math.abs(xOf(m, this.width) - gx);
     const dy = Math.abs(yOf(m, this.width) - gy);
     return floorDiv(STRAIGHT * Math.max(dx, dy) + (DIAGONAL - STRAIGHT) * Math.min(dx, dy), 2);
@@ -145,7 +145,7 @@ export class Walker {
 
 // What entering each cell costs, in sixteenths of the move's base: 16 plus its cover, a fortieth of its height above
 // the sea and a bridge's price on a river.
-function entryCosts(biome: Uint8Array, elevation: Int32Array, river: Uint8Array): Int32Array {
+function computeRoadEntryCosts(biome: Uint8Array, elevation: Int32Array, river: Uint8Array): Int32Array {
   const enter = new Int32Array(biome.length);
   for (let i = 0; i < biome.length; i++) {
     enter[i] = 16 + COVER[biome[i]] + floorDiv(Math.max(0, elevation[i]), 40) + (river[i] !== 0 ? BRIDGE : 0);
@@ -156,7 +156,7 @@ function entryCosts(biome: Uint8Array, elevation: Int32Array, river: Uint8Array)
 // The edges by pull, strongest first, so the busiest routes lay their roads first and later ones reuse them at half
 // price. The key is a total order: no two edges share both indices. A product of two populations is far below 2^52,
 // so floorDiv stays exact.
-function inPullOrder(settlements: readonly Settlement[], edges: readonly (readonly [number, number])[]): number[][] {
+function sortByPull(settlements: readonly Settlement[], edges: readonly (readonly [number, number])[]): number[][] {
   const pulled = edges.map(([a, b]) => {
     const d2 = dist2(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y);
     return [-floorDiv(settlements[a].population * settlements[b].population, d2), a, b];
@@ -184,14 +184,14 @@ export function buildRoads(
   receiver: Int32Array,
   settlements: readonly Settlement[],
 ): { roads: number[][]; bridges: number[] } {
-  const label = landmasses(width, height, biome);
+  const label = labelLandmasses(width, height, biome);
   const cells = settlements.map((s) => s.y * width + s.x);
-  const edges = routeGraph(settlements, cells.map((c) => label[c]));
+  const edges = buildRouteGraph(settlements, cells.map((c) => label[c]));
   const road = new Uint8Array(width * height);
-  const moves = steps(width, height, biome, river, receiver);
-  const walker = new Walker(width, moves, entryCosts(biome, elevation, river), elevation, road);
+  const moves = listRoadMoves(width, height, biome, river, receiver);
+  const walker = new Walker(width, moves, computeRoadEntryCosts(biome, elevation, river), elevation, road);
   const roads: number[][] = [];
-  for (const [, a, b] of inPullOrder(settlements, edges)) {
+  for (const [, a, b] of sortByPull(settlements, edges)) {
     const path = walker.walk(cells[a], cells[b]);
     for (const c of path) road[c] = 1;
     roads.push(path);

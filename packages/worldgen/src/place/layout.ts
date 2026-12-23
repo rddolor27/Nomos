@@ -16,7 +16,7 @@ class FrameCodes {
   readonly names: string[] = [];
   private readonly index = new Map<string, number>();
 
-  code(category: string, name: string): number {
+  numberFrame(category: string, name: string): number {
     const key = `${category}/${name}`;
     const known = this.index.get(key);
     if (known !== undefined) return known;
@@ -31,17 +31,17 @@ export function layoutOf(site: Site): PlaceLayout {
   const frames = new FrameCodes();
   const tiles = new Uint16Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
-    for (let x = 0; x < site.w; x++) tiles[site.at(x, y)] = frames.code(...tileFor(site, x, y));
+    for (let x = 0; x < site.w; x++) tiles[site.cellAt(x, y)] = frames.numberFrame(...tileFor(site, x, y));
   }
-  const ground = spriteCodes(site.ground, frames);
-  const standing = spriteCodes(site.standing, frames);
-  return { width: site.w, height: site.h, frames: frames.names, tiles, ground, standing, people: peopleCodes(site.people) };
+  const ground = packSpriteCodes(site.ground, frames);
+  const standing = packSpriteCodes(site.standing, frames);
+  return { width: site.w, height: site.h, frames: frames.names, tiles, ground, standing, people: packPeopleCodes(site.people) };
 }
 
-function spriteCodes(sprites: readonly Sprite[], frames: FrameCodes): Int32Array {
+function packSpriteCodes(sprites: readonly Sprite[], frames: FrameCodes): Int32Array {
   const out = new Int32Array(sprites.length * 3);
   sprites.forEach((s, i) => {
-    out[3 * i] = frames.code(s.category, s.name);
+    out[3 * i] = frames.numberFrame(s.category, s.name);
     out[3 * i + 1] = s.x;
     out[3 * i + 2] = s.y;
   });
@@ -55,7 +55,7 @@ function codeOf(codes: readonly string[], value: string | null): number {
   return code;
 }
 
-function peopleCodes(people: readonly Person[]): PlacePeople {
+function packPeopleCodes(people: readonly Person[]): PlacePeople {
   const n = people.length;
   const out: PlacePeople = {
     look: new Uint8Array(n),

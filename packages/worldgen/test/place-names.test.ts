@@ -2,7 +2,7 @@ import { draw3 } from '@nomos/sim-core/kernels';
 import type { WorldMap, WorldSize } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
 import { generateWorld } from '../src/index.ts';
-import { placeNames } from '../src/names/place-names.ts';
+import { listPlaceNames } from '../src/names/place-names.ts';
 import { PLACE_WORDS } from '../src/names/words.ts';
 import { NAME } from '../src/random/streams.ts';
 
@@ -75,13 +75,13 @@ describe('place names', { timeout: 60_000 }, () => {
     for (const [size, seed] of WORLDS) {
       const label = `${size} ${seed.toString(16)}`;
       const map = generateWorld(seed, size);
-      const names = placeNames(map);
+      const names = listPlaceNames(map);
       expect(names, label).toHaveLength(map.countries.capital.length + map.settlements.cell.length);
       expect(new Set(names).size, `${label} repeats a name`).toBe(names.length);
       expect(names.filter((name) => !/^[A-Z][a-z]+$/.test(name) || !table.has(name.toLowerCase())), label).toEqual([]);
     }
     const map = generateWorld(SEED, 'standard');
-    const names = placeNames(map);
+    const names = listPlaceNames(map);
     const count = map.countries.capital.length;
     expect(names.slice(0, count)).toEqual(['Kapsembia', 'Chuen', 'Ndudos', 'Ephi', 'Byzandon']);
     expect(Array.from(map.countries.capital, (id) => names[count + id])).toEqual([
@@ -96,8 +96,8 @@ describe('place names', { timeout: 60_000 }, () => {
   it('keeps every name with its cell when the ids run the other way', () => {
     for (const [size, seed] of WORLDS.slice(0, 2)) {
       const map = generateWorld(seed, size);
-      const names = placeNames(map);
-      const reversed = placeNames(withIdsReversed(map));
+      const names = listPlaceNames(map);
+      const reversed = listPlaceNames(withIdsReversed(map));
       const count = map.countries.capital.length;
       const settlements = map.settlements.cell.length;
       expect(reversed.slice(0, count), `${size} ${seed.toString(16)} countries`).toEqual(names.slice(0, count));
@@ -110,14 +110,14 @@ describe('place names', { timeout: 60_000 }, () => {
   it('hands a word already taken to the next attempt: countries first, then cells in order', () => {
     // Settlement 0 sits on the higher of two cells with the same first draw, so the ids run against the cell order.
     const [lower, higher] = firstRepeat(SETTLEMENT);
-    expect(placeNames(tinyMap([higher, lower], 1))).toEqual([
+    expect(listPlaceNames(tinyMap([higher, lower], 1))).toEqual([
       drawn(COUNTRY, lower, 0),
       drawn(SETTLEMENT, higher, 1),
       drawn(SETTLEMENT, lower, 0),
     ]);
 
     const [capital, other] = firstOverlap();
-    expect(placeNames(tinyMap([capital, other], 0))).toEqual([
+    expect(listPlaceNames(tinyMap([capital, other], 0))).toEqual([
       drawn(COUNTRY, capital, 0),
       drawn(SETTLEMENT, capital, 0),
       drawn(SETTLEMENT, other, 1),

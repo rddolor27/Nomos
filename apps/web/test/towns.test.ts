@@ -22,7 +22,7 @@ import {
   type World,
 } from '@nomos/sim-core';
 import { ENTITY_HOME, type MapV1 } from '@nomos/sim-protocol/map';
-import { buildPlace, generateWorld, placeContexts } from '@nomos/worldgen';
+import { buildPlace, generateWorld, listPlaceContexts } from '@nomos/worldgen';
 import { describe, expect, it } from 'vitest';
 
 const WORLDS = 2;
@@ -64,7 +64,7 @@ describe('every town runs the sim', { timeout: 300_000 }, () => {
     const problems: string[] = [];
     let places = 0;
     for (let w = 0; w < WORLDS; w++) {
-      const contexts = placeContexts(generateWorld(FIRST_SEED + w, 'standard'));
+      const contexts = listPlaceContexts(generateWorld(FIRST_SEED + w, 'standard'));
       let world: World | null = null;
       for (let place = 0; place < contexts.length; place++) {
         if (contexts[place].wonder !== null) continue;

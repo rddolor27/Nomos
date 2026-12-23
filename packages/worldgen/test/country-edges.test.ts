@@ -1,6 +1,6 @@
 import { BIOME_NAMES, TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
-import { capitals, found } from '../src/countries/countries.ts';
+import { pickCapitals, foundCountries } from '../src/countries/countries.ts';
 import { WATER } from '../src/countries/grow.ts';
 import type { Settlement } from '../src/settle/settle.ts';
 
@@ -31,7 +31,7 @@ function settlementsAt(points: readonly Point[]): Settlement[] {
 function stripOf(places: readonly Place[]) {
   const settlements = settlementsAt(places.map(([x, tier]) => [x, 0, tier] as const));
   const grassland = new Uint8Array(WIDTH).fill(BIOME_NAMES.indexOf('grassland'));
-  const { country, countries } = found(
+  const { country, countries } = foundCountries(
     SEED,
     WIDTH,
     1,
@@ -108,7 +108,7 @@ describe('the country rules the goldens barely see', () => {
   it('takes a place at exactly the spacing from a capital', () => {
     // 50 cells of land and two countries make a spacing of 5, and the town at (3, 4) is exactly 5 from the capital.
     // Rejecting an exact fit would skip it for the town at (4, 4), a little over 5 away.
-    expect(capitals(settlementsAt([[0, 0, 'capital'], [3, 4, 'town'], [4, 4, 'town']]), 2, 50)).toEqual([0, 1]);
+    expect(pickCapitals(settlementsAt([[0, 0, 'capital'], [3, 4, 'town'], [4, 4, 'town']]), 2, 50)).toEqual([0, 1]);
   });
 
   it('returns every town or larger, in id order, when fewer than k can be found', () => {
@@ -116,7 +116,7 @@ describe('the country rules the goldens barely see', () => {
     // from 7, and the city beside the capital only fits at 1. Giving up after the first pass, or with nothing, would
     // leave it out, and carrying the places of one pass into the next would list some twice.
     const points: Point[] = [[0, 0, 'capital'], [1, 0, 'city'], [10, 0, 'town'], [20, 0, 'village'], [0, 10, 'town']];
-    expect(capitals(settlementsAt(points), 5, 300)).toEqual([0, 1, 2, 4]);
+    expect(pickCapitals(settlementsAt(points), 5, 300)).toEqual([0, 1, 2, 4]);
   });
 
   it('charges 640 to enter a water cell', () => {

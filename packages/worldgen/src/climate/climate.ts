@@ -1,6 +1,6 @@
 import { below, fbm, floorDiv } from '@nomos/sim-core/kernels';
 import { SIDE_NAMES } from '@nomos/sim-protocol/world-map';
-import { anyAround, distances, neighbours, unionCells } from '../grid/grid.ts';
+import { hasFlaggedNeighbour, measureDistances, listNeighbours, listUnionCells } from '../grid/grid.ts';
 import { MOISTURE, TEMPERATURE } from '../random/streams.ts';
 import { BEACH, CLIFFS, CLIFF_AT, INLAND } from './biomes.ts';
 
@@ -14,7 +14,7 @@ const SOUTH = SIDE_NAMES.indexOf('s');
 
 // Warm to cold towards a keyed edge, colder with height. Returns the temperature, 0..255 a cell, and the cold side, an
 // index into SIDE_NAMES.
-export function temperature(
+export function computeTemperature(
   seed: number,
   width: number,
   height: number,
@@ -39,7 +39,7 @@ export function temperature(
 
 // Rain, a keyed wobble, and a bonus that fades to nothing four steps from water or a river. Water is the ocean with the
 // lakes.
-export function moisture(
+export function computeMoisture(
   seed: number,
   width: number,
   height: number,
@@ -47,7 +47,7 @@ export function moisture(
   water: Uint8Array,
   river: Uint8Array,
 ): Uint8Array {
-  const near = distances(neighbours(width, height), unionCells(water, river), null, 4);
+  const near = measureDistances(listNeighbours(width, height), listUnionCells(water, river), null, 4);
   const out = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -60,19 +60,19 @@ export function moisture(
 }
 
 // Beach or cliffs for each land cell beside the ocean: cliffs where high ground meets it.
-export function coasts(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Uint8Array {
-  const nbrs = neighbours(width, height);
+export function classifyCoasts(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Uint8Array {
+  const nbrs = listNeighbours(width, height);
   const out = new Uint8Array(width * height);
   for (let i = 0; i < out.length; i++) {
-    if (ocean[i] !== 0 || !anyAround(ocean, nbrs, i)) out[i] = INLAND;
+    if (ocean[i] !== 0 || !hasFlaggedNeighbour(ocean, nbrs, i)) out[i] = INLAND;
     else out[i] = elevation[i] >= CLIFF_AT ? CLIFFS : BEACH;
   }
   return out;
 }
 
 // The steepest drop or climb to a neighbour, where a neighbour below sea level counts as sea level; water has none.
-export function slopes(width: number, height: number, elevation: Int32Array, water: Uint8Array): Int32Array {
-  const nbrs = neighbours(width, height);
+export function measureSlopes(width: number, height: number, elevation: Int32Array, water: Uint8Array): Int32Array {
+  const nbrs = listNeighbours(width, height);
   const out = new Int32Array(width * height);
   for (let i = 0; i < out.length; i++) {
     if (water[i] !== 0) continue;

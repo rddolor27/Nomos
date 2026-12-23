@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { countBeds, createHomes } from '@nomos/sim-core';
 import { ENTITY_HOME } from '@nomos/sim-protocol/map';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
-import { TOWN, buildPlace, generateWorld, placeContexts, placeNames, type PlaceContext } from '@nomos/worldgen';
+import { TOWN, buildPlace, generateWorld, listPlaceContexts, listPlaceNames, type PlaceContext } from '@nomos/worldgen';
 import { expect, test, type Locator, type Page } from 'playwright/test';
 import { findGoToList, showMap } from './map-page.ts';
 import { WEB } from './web.ts';
@@ -52,8 +52,8 @@ function firstVillage(): Village {
   if (cachedVillage) return cachedVillage;
   const map = generateWorld(SEED, 'large');
   const place = map.settlements.tier.findIndex((tier) => TIER_NAMES[tier] === 'village');
-  const name = placeNames(map)[map.countries.capital.length + place];
-  cachedVillage = { place, name, beds: bedsOf(placeContexts(map)[place]) };
+  const name = listPlaceNames(map)[map.countries.capital.length + place];
+  cachedVillage = { place, name, beds: bedsOf(listPlaceContexts(map)[place]) };
   return cachedVillage;
 }
 

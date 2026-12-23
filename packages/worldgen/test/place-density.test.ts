@@ -3,7 +3,7 @@ import { TOWN } from '../src/index.ts';
 import { buildSite } from '../src/place/build.ts';
 import { MATERIALS, ROOFS } from '../src/place/houses.ts';
 import { STYLES } from '../src/place/plan.ts';
-import { zone } from '../src/place/zone.ts';
+import { findZone } from '../src/place/zone.ts';
 import { insideCount, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
 import { median } from './median.ts';
 
@@ -128,12 +128,12 @@ describe('the zones of a town', () => {
     const { wall, cx, cy } = site;
     if (wall === null) throw new Error('Highcourt has no wall');
 
-    expect(zone(site, cx, cy)).toBe('centre');
-    expect(zone(site, cx + Math.floor((wall.x1 - cx) / 2) - 1, cy)).toBe('centre');
-    expect(zone(site, cx + Math.floor((wall.x1 - cx) / 2) + 1, cy)).toBe('rim');
-    expect(zone(site, wall.x1 - 1, cy)).toBe('rim');
-    expect(zone(site, wall.x1, cy)).toBe('outside');
-    expect(zone(site, wall.x1 + 3, cy)).toBe('outside');
-    expect(zone(buildSite({ ...TOWN, tier: 'village', style: undefined }), 10, 10)).toBe('open');
+    expect(findZone(site, cx, cy)).toBe('centre');
+    expect(findZone(site, cx + Math.floor((wall.x1 - cx) / 2) - 1, cy)).toBe('centre');
+    expect(findZone(site, cx + Math.floor((wall.x1 - cx) / 2) + 1, cy)).toBe('rim');
+    expect(findZone(site, wall.x1 - 1, cy)).toBe('rim');
+    expect(findZone(site, wall.x1, cy)).toBe('outside');
+    expect(findZone(site, wall.x1 + 3, cy)).toBe('outside');
+    expect(findZone(buildSite({ ...TOWN, tier: 'village', style: undefined }), 10, 10)).toBe('open');
   });
 });

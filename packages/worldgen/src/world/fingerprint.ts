@@ -2,7 +2,7 @@ import { floorDiv, floorMod, mix } from '@nomos/sim-core/kernels';
 import { LANDMARK_SLOTS, NO_LANDMARK, type PathTable, type WorldMap } from '@nomos/sim-protocol/world-map';
 
 // world.py's fingerprint, read back from the map: the same values fed in the same order, so the two agree exactly.
-export function worldFingerprint(map: WorldMap): number {
+export function computeWorldFingerprint(map: WorldMap): number {
   let h = feed(feed(mix(map.seed), map.width), map.height);
   for (const column of [map.elevation, map.biome, map.temperature, map.moisture, map.river, map.receiver, map.coast]) {
     h = feedColumn(h, column);
@@ -28,7 +28,7 @@ function feedColumn(h: number, column: ArrayLike<number>): number {
   return out;
 }
 
-function landmarkCount(landmarks: Uint8Array, first: number): number {
+function countLandmarks(landmarks: Uint8Array, first: number): number {
   let count = 0;
   while (count < LANDMARK_SLOTS && landmarks[first + count] !== NO_LANDMARK) count++;
   return count;
@@ -41,7 +41,7 @@ function feedSettlements(h: number, map: WorldMap): number {
     out = feed(feed(feed(out, id), floorMod(cell[id], map.width)), floorDiv(cell[id], map.width));
     out = feed(feed(out, tier[id]), population[id]);
     const first = id * LANDMARK_SLOTS;
-    const count = landmarkCount(landmarks, first);
+    const count = countLandmarks(landmarks, first);
     out = feed(out, count);
     for (let k = 0; k < count; k++) out = feed(out, landmarks[first + k]);
   }

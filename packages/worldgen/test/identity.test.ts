@@ -1,8 +1,8 @@
 import { LANDMARK_SLOTS, NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
 import { INLAND } from '../src/climate/biomes.ts';
-import { landmarks } from '../src/features/landmarks.ts';
-import { survey } from '../src/features/survey.ts';
+import { placeWorldLandmarks } from '../src/features/landmarks.ts';
+import { surveyLand } from '../src/features/survey.ts';
 import { xOf, yOf } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
 import type { FeatureWorld, Spot } from '../src/world/draft.ts';
@@ -22,7 +22,7 @@ function recordedLandmarks(map: WorldMap, id: number): number[] {
 
 // Runs survey and landmarks on the world, which fills in each settlement's landmarks, and returns them by cell.
 function landmarksByCell(map: WorldMap, world: FeatureWorld): Map<number, number[]> {
-  landmarks(world, survey(world), wonderSpots(map));
+  placeWorldLandmarks(world, surveyLand(world), wonderSpots(map));
   return new Map(world.settlements.map((s) => [s.uid, s.landmarks]));
 }
 
@@ -30,7 +30,7 @@ describe('landmarks follow a settlement by its cell, not its id', { timeout: 60_
   it("rebuilds the generator's own landmarks from the map's columns", () => {
     const map = generateWorld(SEED, 'standard');
     const world = featureWorldOf(map);
-    const spots = landmarks(world, survey(world), wonderSpots(map));
+    const spots = placeWorldLandmarks(world, surveyLand(world), wonderSpots(map));
     expect(spots.map((p) => p.kind)).toEqual(Array.from(map.landmarks.kind));
     expect(spots.map((p) => p.y * map.width + p.x)).toEqual(Array.from(map.landmarks.cell));
     const recorded = world.settlements.map((s) => recordedLandmarks(map, s.id));

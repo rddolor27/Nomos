@@ -1,8 +1,8 @@
-import { generateWorld, placeContexts } from '../src/index.ts';
+import { generateWorld, listPlaceContexts } from '../src/index.ts';
 import { buildSite } from '../src/place/build.ts';
 import type { PlaceContext } from '../src/place/context.ts';
 import { CLIFFS, type Cell, type Site } from '../src/place/site.ts';
-import { zone, type Zone } from '../src/place/zone.ts';
+import { findZone, type Zone } from '../src/place/zone.ts';
 
 // What the density tests read off a walled place, so each place is built once and every test reads its share of it.
 export const WALLED = ['capital', 'city', 'town'];
@@ -46,7 +46,7 @@ export interface Survey {
 function roadWithin(site: Site, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - NEAR; y < ty + fh + NEAR; y++) {
     for (let x = tx - NEAR; x < tx + fw + NEAR; x++) {
-      if (site.inside(x, y) && site.road[site.at(x, y)]) return true;
+      if (site.isInside(x, y) && site.road[site.cellAt(x, y)]) return true;
     }
   }
   return false;
@@ -55,7 +55,7 @@ function roadWithin(site: Site, tx: number, ty: number, fw: number, fh: number):
 function cornerBeside(site: Site, form: string, tx: number, ty: number, fw: number, fh: number): boolean | null {
   if (form !== 'corner-left' && form !== 'corner-right') return null;
   const x = form === 'corner-left' ? tx - 1 : tx + fw;
-  return site.inside(x, ty + fh - 1) && site.road[site.at(x, ty + fh - 1)] === 1;
+  return site.isInside(x, ty + fh - 1) && site.road[site.cellAt(x, ty + fh - 1)] === 1;
 }
 
 function houseOf(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]): House {
@@ -67,7 +67,7 @@ function houseOf(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]):
     form,
     roof: roof.replace('roof-', ''),
     handed: formName.endsWith(HANDED),
-    zone: zone(site, tx, ty),
+    zone: findZone(site, tx, ty),
     inside: wall !== null && wall.contains(tx, ty),
     nearRoad: roadWithin(site, tx, ty, fw, fh),
     cornerBesideRoad: cornerBeside(site, form, tx, ty, fw, fh),
@@ -87,9 +87,9 @@ function landOf(site: Site): { land: Record<string, number>; under: Record<strin
   const under: Record<string, number> = { centre: 0, rim: 0, outside: 0 };
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.at(x, y);
+      const c = site.cellAt(x, y);
       if (!isLand(site, c)) continue;
-      const where = zone(site, x, y);
+      const where = findZone(site, x, y);
       land[where]++;
       if (site.big[c]) under[where]++;
     }
@@ -103,7 +103,7 @@ function worksOutside(site: Site): boolean[] {
   for (const name of OUTSIDE_WORKS) {
     for (const [tx, ty, fw, fh] of site.places.get(name) ?? []) {
       const corners: Cell[] = [[tx, ty], [tx + fw - 1, ty], [tx, ty + fh - 1], [tx + fw - 1, ty + fh - 1]];
-      outside.push(wall !== null && corners.every(([x, y]) => !wall.contains(x, y) && !wall.onLine(x, y)));
+      outside.push(wall !== null && corners.every(([x, y]) => !wall.contains(x, y) && !wall.isOnLine(x, y)));
     }
   }
   return outside;
@@ -120,7 +120,7 @@ export function surveyOf(label: string, ctx: PlaceContext): Survey {
   const meadow = site.townGreens.every(([tx, ty, fw, fh]) => {
     for (let y = ty; y < ty + fh; y++) {
       for (let x = tx; x < tx + fw; x++) {
-        if (site.kind[site.at(x, y)] !== 'meadow' || !site.keep[site.at(x, y)]) return false;
+        if (site.kind[site.cellAt(x, y)] !== 'meadow' || !site.keep[site.cellAt(x, y)]) return false;
       }
     }
     return true;
@@ -145,7 +145,7 @@ export function surveyWalled(worlds: number): Survey[] {
   const surveys: Survey[] = [];
   for (let k = 0; k < worlds; k++) {
     const seed = FIRST_SEED + k;
-    placeContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
+    listPlaceContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
       if (WALLED.includes(ctx.tier ?? '')) surveys.push(surveyOf(`${seed.toString(16)} place ${i} (${ctx.tier})`, ctx));
     });
   }

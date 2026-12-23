@@ -1,8 +1,8 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import type { Style } from './context.ts';
-import { gridKnobs, TIGHT, type GridKnobs } from './grid.ts';
+import { drawGridKnobs, TIGHT, type GridKnobs } from './grid.ts';
 import { PLAN } from './keys.ts';
-import { ringKnobs, type RingKnobs } from './rings.ts';
+import { drawRingKnobs, type RingKnobs } from './rings.ts';
 import type { Site } from './site.ts';
 import { Wall } from './walls.ts';
 
@@ -55,7 +55,7 @@ export function styleOf(site: Site): Style {
   if (style !== undefined) return style;
   const weights = WEIGHTS[tier ?? ''];
   if (weights === undefined) throw new Error(`a ${tier} has no street plan`);
-  let draw = site.below(
+  let draw = site.drawBelow(
     weights.reduce((total, weight) => total + weight, 0),
     PLAN,
     DEAL,
@@ -69,12 +69,12 @@ export function styleOf(site: Site): Style {
 
 export function planOf(site: Site): Plan {
   const style = styleOf(site);
-  const rings = style === 'rings' ? ringKnobs(site) : null;
+  const rings = style === 'rings' ? drawRingKnobs(site) : null;
   return { style, line: lineOf(site, style), rings, grid: gridOf(site, style) };
 }
 
 function gridOf(site: Site, style: Style): GridKnobs | null {
-  if (style === 'grid') return gridKnobs(site);
+  if (style === 'grid') return drawGridKnobs(site);
   return style === 'winding' ? TIGHT : null;
 }
 
@@ -85,19 +85,19 @@ function lineOf(site: Site, style: Style): Line {
     return { hx, hy, offsetX: 0, offsetY: 0, cuts: floorDiv(Math.min(hx, hy), 2) };
   }
   const [hx, hy] = BOXED[tier];
-  if (style === 'grid') return { hx, hy, offsetX: 0, offsetY: 0, cuts: gridCuts(site) };
+  if (style === 'grid') return { hx, hy, offsetX: 0, offsetY: 0, cuts: drawGridCuts(site) };
   return {
     hx,
     hy,
-    offsetX: site.below(9, PLAN, OFFSET_X) - 4,
-    offsetY: site.below(9, PLAN, OFFSET_Y) - 4,
-    cuts: 6 + site.below(11, PLAN, CUT),
+    offsetX: site.drawBelow(9, PLAN, OFFSET_X) - 4,
+    offsetY: site.drawBelow(9, PLAN, OFFSET_Y) - 4,
+    cuts: 6 + site.drawBelow(11, PLAN, CUT),
   };
 }
 
 // A grid is a plain rectangle half the time, and otherwise has its corners cut by 4 to 8 tiles.
-function gridCuts(site: Site): number {
-  return site.below(2, PLAN, CUT_ON) === 0 ? 0 : 4 + site.below(5, PLAN, CUT);
+function drawGridCuts(site: Site): number {
+  return site.drawBelow(2, PLAN, CUT_ON) === 0 ? 0 : 4 + site.drawBelow(5, PLAN, CUT);
 }
 
 // The ring line of a plan round the plaza's centre, each edge kept BELT_MIN tiles inside the place. The corners are cut

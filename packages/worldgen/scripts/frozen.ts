@@ -15,7 +15,7 @@ function printOf(prints: Map<string, number>, stage: string): string {
   return toHex8(print);
 }
 
-function rebuilt(goldens: Goldens): Goldens {
+function rebuildGoldens(goldens: Goldens): Goldens {
   const worlds = goldens.worlds.map(({ size, seed }) => {
     const prints = stagePrints(seed, size);
     return { size, seed, prints: STAGES.map((stage) => printOf(prints, stage)).join(' ') };
@@ -24,7 +24,7 @@ function rebuilt(goldens: Goldens): Goldens {
 }
 
 const goldens: Goldens = JSON.parse(readFileSync(GOLDENS, 'utf8'));
-const text = `${JSON.stringify(rebuilt(goldens), null, 1)}\n`;
+const text = `${JSON.stringify(rebuildGoldens(goldens), null, 1)}\n`;
 const name = 'packages/worldgen/test/fixtures/frozen-v1.json';
 if (!process.argv.includes('--check')) {
   writeFileSync(FROZEN, text);

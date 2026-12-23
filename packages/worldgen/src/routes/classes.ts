@@ -1,7 +1,7 @@
 import { ROAD_CLASS_NAMES, TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
-import { landmasses, routeGraph } from './graph.ts';
+import { labelLandmasses, buildRouteGraph } from './graph.ts';
 
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 // Capitals, cities and towns: every tier up to town.
@@ -29,7 +29,7 @@ function linksOf(cells: number, settlements: readonly Settlement[], roads: reado
 
 // The roads along the cheapest way between two settlements: Dijkstra over the roads, each weighted by its steps. The
 // heap key is (cost, settlement), so ties go to the lower settlement index, as Python's heapq orders them.
-function roadsBetween(links: readonly Link[][], start: number, goal: number): number[] {
+function findRoadsBetween(links: readonly Link[][], start: number, goal: number): number[] {
   const best = new Int32Array(links.length).fill(UNSEEN);
   const from = new Int32Array(links.length).fill(-1);
   const via = new Int32Array(links.length).fill(-1);
@@ -57,19 +57,19 @@ function roadsBetween(links: readonly Link[][], start: number, goal: number): nu
 
 // One ROAD_CLASS_NAMES index per road. On each landmass a spanning tree links the capitals, cities and towns, and the
 // cheapest chain of roads between each linked pair is major; every other road is minor.
-export function roadClasses(
+export function classifyRoads(
   width: number,
   height: number,
   biome: Uint8Array,
   settlements: readonly Settlement[],
   roads: readonly (readonly number[])[],
 ): Uint8Array {
-  const label = landmasses(width, height, biome);
+  const label = labelLandmasses(width, height, biome);
   const hubs: number[] = [];
   for (let s = 0; s < settlements.length; s++) {
     if (settlements[s].tier <= TOWN) hubs.push(s);
   }
-  const tree = routeGraph(
+  const tree = buildRouteGraph(
     hubs.map((s) => settlements[s]),
     hubs.map((s) => label[settlements[s].uid]),
     0,
@@ -77,7 +77,7 @@ export function roadClasses(
   const links = linksOf(width * height, settlements, roads);
   const out = new Uint8Array(roads.length);
   for (const [a, b] of tree) {
-    for (const road of roadsBetween(links, hubs[a], hubs[b])) out[road] = MAJOR;
+    for (const road of findRoadsBetween(links, hubs[a], hubs[b])) out[road] = MAJOR;
   }
   return out;
 }

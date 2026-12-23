@@ -10,7 +10,7 @@ import { firstDifferingByte } from '../test/bytes.ts';
 const FILE = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const NAME = 'assets/maps/town.nmap';
 
-function townBytes(): Uint8Array {
+function buildTownBytes(): Uint8Array {
   const { map } = buildPlace(TOWN);
   if (map === null) throw new Error('Highcourt has no ground map');
   const bytes = writeMap(map);
@@ -18,7 +18,7 @@ function townBytes(): Uint8Array {
   return new Uint8Array(bytes);
 }
 
-const built = townBytes();
+const built = buildTownBytes();
 if (!process.argv.includes('--check')) {
   writeFileSync(FILE, built);
   console.log(`wrote ${NAME}: ${built.length} bytes`);
