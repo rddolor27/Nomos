@@ -29,11 +29,6 @@ KEY = sk.cmap(
 )
 
 
-def _hash(x, y):
-    """A fixed pseudo-random value for (x, y), for scattered texture without randomness."""
-    return ((x * 73856093) ^ (y * 19349663)) & 0xFFFF
-
-
 def profile(points, x):
     """Piecewise-linear height through hand-placed (x, y) points."""
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
@@ -48,34 +43,10 @@ def ellipse(cx, cy, rx, ry):
             if ((x - cx) / (rx + 0.5)) ** 2 + ((y - cy) / (ry + 0.5)) ** 2 <= 1]
 
 
-class Canvas:
+class Canvas(sk.Canvas):
     """A grid of KEY symbols ('.' is transparent) that shapes and hand-drawn parts are put on."""
 
-    def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.a = [['.'] * w for _ in range(h)]
-
-    def put(self, x, y, ch):
-        if ch not in '. ' and 0 <= x < self.w and 0 <= y < self.h:
-            self.a[y][x] = ch
-
-    def erase(self, x, y):
-        if 0 <= x < self.w and 0 <= y < self.h:
-            self.a[y][x] = '.'
-
-    def get(self, x, y):
-        return self.a[y][x] if 0 <= x < self.w and 0 <= y < self.h else '.'
-
-    def stamp(self, x, y, rows):
-        for dy, row in enumerate(rows):
-            for dx, ch in enumerate(row):
-                self.put(x + dx, y + dy, ch)
-
-    def rows(self):
-        return [''.join(r) for r in self.a]
-
-    def image(self):
-        return sk.add_outline(sk.from_ascii(self.rows(), KEY))
+    symbols = KEY
 
 
 def region(x0, x1, top, bottom):
@@ -117,7 +88,7 @@ def rockface(c, pts, ramp='Hhx', crevice=None, size=(10, 7, 5, 8, 3, 5), salt=0)
     xs, ys = [p[0] for p in area], [p[1] for p in area]
     for j, ty in enumerate(range(min(ys) - sy // 2, max(ys) + sy, sy)):
         for tx in range(min(xs) - sx // 2 - (sx // 2) * (j % 2), max(xs) + sx, sx):
-            hv = _hash(tx + salt, ty + 7 * salt)
+            hv = sk.hash_xy(tx + salt, ty + 7 * salt)
             cx, cy = tx + hv % 5 - 2, ty + (hv >> 3) % 3 - 1
             a = rx0 + (hv >> 5) % (rx1 - rx0 + 1)
             b = ry0 + (hv >> 7) % (ry1 - ry0 + 1)
@@ -249,7 +220,7 @@ def waterfall(frame):
 
     # grassy hilltop, then the gorge: back wall, shaded left wall, lit right wall, two fronts
     for x, y in region(1, 62, top, lambda x: _wf_brow(x) - 1):
-        hv = _hash(x, y)
+        hv = sk.hash_xy(x, y)
         c.put(x, y, 'G' if y == top(x) or hv % 9 == 0 else 'k' if hv % 11 == 0 else 'g')
     rockface(c, region(BACK_X0, BACK_X1, lambda x: BACK_BROW, lambda x: BACK_BASE + 2), salt=1)
     rockface(c, region(1, 13, _wf_brow, lambda x: FRONT_BASE), salt=2)
@@ -262,11 +233,11 @@ def waterfall(frame):
         for y in range(BACK_BROW, BACK_BASE + 3):              # wet foot darken the back wall
             ch = c.get(x, y)
             if x < BACK_X0 + 4 + (y - BACK_BROW) // 6 or y > BACK_BASE - 5:
-                c.put(x, y, {'H': 'h', 'h': 'x', 'x': 'n' if _hash(x, y) % 3 == 0 else 'x'}[ch])
+                c.put(x, y, {'H': 'h', 'h': 'x', 'x': 'n' if sk.hash_xy(x, y) % 3 == 0 else 'x'}[ch])
     for x in range(1, 63):                                     # grass lip and the shade under it
         b = _wf_brow(x)
         c.put(x, b - 1, 'k')
-        c.put(x, b, 'k' if _hash(x, 1) % 3 == 0 else 'x')
+        c.put(x, b, 'k' if sk.hash_xy(x, 1) % 3 == 0 else 'x')
     for tx, ty in ((3, 38), (8, 52), (55, 44), (59, 31), (21, 30)):
         c.stamp(tx, ty, ['.G.', 'Ggk'])
 
@@ -307,7 +278,7 @@ def waterfall(frame):
     # the gorge floor and the plunge pool, with ripples widening from the fall
     for x, y in ellipse(32, 67, 20, 8):
         if y > _wf_base(x):
-            c.put(x, y, 'x' if _hash(x, y) % 3 else 'h')
+            c.put(x, y, 'x' if sk.hash_xy(x, y) % 3 else 'h')
     for x, y in ellipse(32, 66, 16, 6):
         c.put(x, y, 'a')
     for k in range(3):
@@ -538,7 +509,7 @@ def _sea_rock(c, rock, salt):
             continue
         for y in range(t, t + rock['cap']):                     # grass cap, dark at its lip
             c.put(x, y, 'G' if y == t else 'k' if y == t + rock['cap'] - 1 else 'g')
-        if rock['cap'] and _hash(x, t) % 4 == 0:
+        if rock['cap'] and sk.hash_xy(x, t) % 4 == 0:
             c.put(x, t + rock['cap'], 'k')
         if not rock['cap']:
             c.put(x, t, 'H')
@@ -636,7 +607,7 @@ def strata(c, pts, y0):
             ch = DARKER[DARKER[ch]] if (x + 1, y) not in area else DARKER[ch]
         elif (x - 1, y) not in area:
             ch = LIGHTER[ch]
-        elif _hash(x, y) % 23 == 0:
+        elif sk.hash_xy(x, y) % 23 == 0:
             ch = DARKER[ch]                                     # pits worn by the wind
         c.put(x, y, ch)
 
@@ -646,9 +617,9 @@ def stone_arch():
 
     # the sandy apron: a lit top, a low front face, drifts against the foot
     for x, y in ellipse(32, 48, 31, 6):
-        c.put(x, y, 'S' if _hash(x, y) % 7 else 's')
+        c.put(x, y, 'S' if sk.hash_xy(x, y) % 7 else 's')
     for x in range(2, 62):
-        bottom = 52 + (1 if _hash(x, 5) % 3 == 0 else 0) - (1 if x < 7 or x > 56 else 0)
+        bottom = 52 + (1 if sk.hash_xy(x, 5) % 3 == 0 else 0) - (1 if x < 7 or x > 56 else 0)
         for y in range(50, bottom + 1):
             c.put(x, y, 's' if y < bottom else 'L')
 
@@ -747,8 +718,8 @@ def hot_springs(frame):
     for x in range(2, 79):                                      # the sinter mound
         for y in range(top(x), 62):
             shade = x > 44 + (y - 9) * 0.55
-            ch = 'c' if shade or _hash(x, y) % 6 == 0 else 'C'
-            if x % 9 == 4 and _hash(x, y // 5) % 3 == 0 and y > top(x) + 2:
+            ch = 'c' if shade or sk.hash_xy(x, y) % 6 == 0 else 'C'
+            if x % 9 == 4 and sk.hash_xy(x, y // 5) % 3 == 0 and y > top(x) + 2:
                 ch = 's' if shade else 'S'                      # mineral stains running down
             if y == top(x):
                 ch = 'C' if shade else 'W'
@@ -912,7 +883,7 @@ def crystal_cave(frame):
         for y in range(t, t + 3):
             if (x, y) in area:
                 c.put(x, y, 'G' if y == t else 'g' if y == t + 1 else 'k')
-        if _hash(x, t) % 3 == 0 and (x, t + 3) in area:
+        if sk.hash_xy(x, t) % 3 == 0 and (x, t + 3) in area:
             c.put(x, t + 3, 'k')
 
     # the mouth: a dark rim, then the depths, faintly lit around the crystals inside
@@ -1001,7 +972,7 @@ def caldera_lake():
             ch = 'H' if lit else 'x'
             if d in (4, 8) and x % 4:
                 ch = 'h' if lit else 'n'
-            snow = CL_SNOW.get(i, 0) - _hash(x, i) % 3
+            snow = CL_SNOW.get(i, 0) - sk.hash_xy(x, i) % 3
             if d < snow:
                 ch = ('W' if lit else '2') if d < snow - 1 else ('1' if lit else '3')
             if d > 9 and c.get(x, y) not in 'Hhxn':
@@ -1028,14 +999,14 @@ def caldera_lake():
     # the low rim in front: grass falling to an uneven foot, a dark lip along the water
     crest = lambda x: profile(CL_CREST, x)
     for x in range(1, CL_W - 1):
-        foot = 61 - round(7 * (abs(x - 47.5) / 47.5) ** 3) - (_hash(x // 3, 61) % 3 == 0)
+        foot = 61 - round(7 * (abs(x - 47.5) / 47.5) ** 3) - (sk.hash_xy(x // 3, 61) % 3 == 0)
         for y in range(crest(x), foot + 1):
-            hv = _hash(x, y)
+            hv = sk.hash_xy(x, y)
             ch = 'G' if y == crest(x) or hv % 13 == 0 else 'k' if hv % 11 == 0 else 'g'
             if y == foot:
                 ch = 'k'
             c.put(x, y, ch)
-        c.put(x, crest(x) + 1, 'k' if _hash(x, 3) % 2 else 'g')
+        c.put(x, crest(x) + 1, 'k' if sk.hash_xy(x, 3) % 2 else 'g')
     for b in ((9, 56, 4, 3), (24, 60, 3, 2), (39, 61, 3, 1), (63, 61, 4, 1), (78, 59, 3, 2),
               (88, 55, 4, 3), (52, 61, 2, 1)):
         boulder(c, *b)
@@ -1090,9 +1061,9 @@ def _canyon_wall(x, y, top, floor):
     floor."""
     edge = top
     for k, (rows, ramp, cliff) in enumerate(CV_BANDS):
-        start = edge + (_hash((x + 5 * k) // (4 + k % 3), k) % 3 - 1 if k else 0)
+        start = edge + (sk.hash_xy((x + 5 * k) // (4 + k % 3), k) % 3 - 1 if k else 0)
         edge += rows
-        nxt = edge + _hash((x + 5 * (k + 1)) // (4 + (k + 1) % 3), k + 1) % 3 - 1
+        nxt = edge + sk.hash_xy((x + 5 * (k + 1)) // (4 + (k + 1) % 3), k + 1) % 3 - 1
         if y < nxt or k == len(CV_BANDS) - 1:
             r = y - start
             ch = ramp[0] if r <= 0 else ramp[2] if r >= rows - 1 else ramp[1]
@@ -1112,10 +1083,10 @@ def canyon_view():
 
     # the far rim: grass to the lip, shaded where it hangs over, tufts along its top
     for x in range(1, CV_W - 1):
-        if _hash(x, 1) % 5 == 0:
+        if sk.hash_xy(x, 1) % 5 == 0:
             c.put(x, rim(x) - 1, 'G')
         for y in range(rim(x), far(x)):
-            hv = _hash(x, y)
+            hv = sk.hash_xy(x, y)
             ch = 'G' if y == rim(x) or hv % 11 == 0 else 'k' if hv % 13 == 0 else 'g'
             c.put(x, y, 'k' if y == far(x) - 1 else ch)
     for tx, ty, tree in CV_TREES:
@@ -1144,13 +1115,13 @@ def canyon_view():
             right = c.get(x + 1, y)
             c.put(x + 1, y, LIGHTER.get(right) or {'n': 'x', 'x': 'h', 'h': 'H'}.get(right, right))
     for x in range(1, CV_W - 1):
-        if _hash(x, 2) % 4 == 0:
+        if sk.hash_xy(x, 2) % 4 == 0:
             c.put(x, far(x), 'g')                               # grass tufts over the lip
 
     # the near rim: a lit lip of bare rock, then grass down to a ragged foot
     for x in range(1, CV_W - 1):
         for y in range(near(x), foot(x) + 1):
-            hv = _hash(x, y)
+            hv = sk.hash_xy(x, y)
             if y == near(x):
                 ch = 'C' if hv % 5 else 'S'
             elif y == near(x) + 1:
@@ -1229,7 +1200,7 @@ def glacier():
     for x, y in walls:
         ch = c.get(x, y)
         apex = min(GL_PEAKS, key=lambda p: abs(p - x))
-        if y - sky(x) < 8 - _hash(x, 2) % 3 and y < 30:
+        if y - sky(x) < 8 - sk.hash_xy(x, 2) % 3 and y < 30:
             lit = x < apex
             c.put(x, y, ('W' if lit else '2') if y - sky(x) < 6 else ('1' if lit else '3'))
         elif x < 40 and y > 12:

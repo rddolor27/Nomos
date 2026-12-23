@@ -16,7 +16,8 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 
 import icons
-from spritekit import TILE, Sheet, add_outline, cmap, from_ascii, overlay
+import spritekit as sk
+from spritekit import TILE, Sheet, add_outline, cmap, from_ascii, hash_xy, overlay
 
 SYM = cmap(
     O='OUTLINE', W='WHITE', C='CREAM', c='CREAM_D', S='SAND', s='SAND_D',
@@ -35,45 +36,20 @@ STOREYS = UPPER + CORNICE + WALL
 
 
 # ------------------------------------------------------------------ canvas
-def _outer(rows, dx, dy):
-    """True if the stamp pixel at (dx, dy) touches a transparent cell or the stamp's edge."""
-    for nx, ny in ((dx - 1, dy), (dx + 1, dy), (dx, dy - 1), (dx, dy + 1)):
-        if ny < 0 or ny >= len(rows) or nx < 0 or nx >= len(rows[ny]) or rows[ny][nx] in '. ':
-            return True
-    return False
-
-
-class Canvas:
+class Canvas(sk.Canvas):
     """A grid of palette symbols; '.' is transparent. Stamps skip '.' and ' ', and '_' erases."""
 
+    symbols = SYM
+
     def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.a = [['.'] * w for _ in range(h)]
+        super().__init__(w, h)
         self.under = []           # (x, y, rows) composited beneath the outlined art, unoutlined
 
     def put(self, x, y, ch):
-        if ch in '. ' or not (0 <= x < self.w and 0 <= y < self.h):
-            return
-        self.a[y][x] = '.' if ch == '_' else ch
-
-    def get(self, x, y):
-        return self.a[y][x] if 0 <= x < self.w and 0 <= y < self.h else '.'
-
-    def stamp(self, x, y, rows, flip=False):
-        for dy, row in enumerate(rows):
-            row = row[::-1] if flip else row
-            for dx, ch in enumerate(row):
-                self.put(x + dx, y + dy, ch)
-
-    def prop(self, x, y, rows, flip=False):
-        """Stamp art whose outer outline ring is written only over opaque pixels. Over
-        transparency add_outline draws the ring instead, so outlines stay 1 px wide."""
-        rows = [r[::-1] for r in rows] if flip else rows
-        for dy, row in enumerate(rows):
-            for dx, ch in enumerate(row):
-                if ch == 'O' and self.get(x + dx, y + dy) == '.' and _outer(rows, dx, dy):
-                    continue
-                self.put(x + dx, y + dy, ch)
+        if ch == '_':
+            self.erase(x, y)
+        else:
+            super().put(x, y, ch)
 
     def ground(self, x, rows, flip=False):
         """A prop standing on the ground row: its bottom outline lands on the ground outline."""
@@ -106,9 +82,6 @@ class Canvas:
                 if ch in mapping:
                     self.a[y][x] = mapping[ch]
 
-    def rows(self):
-        return [''.join(r) for r in self.a]
-
     def image(self):
         im = add_outline(from_ascii(self.rows(), SYM))
         if self.under:
@@ -127,11 +100,6 @@ class Sprite:
 
     def __init__(self, c, footprint, anchor=None, door=None):
         self.c, self.footprint, self.anchor, self.door = c, footprint, anchor, door
-
-
-def _hash(x, y):
-    """A fixed pseudo-random value for (x, y), for scattered texture without randomness."""
-    return ((x * 73856093) ^ (y * 19349663)) & 0xFFFF
 
 
 # ------------------------------------------------------------------ materials
@@ -1279,14 +1247,14 @@ def quarry():
     for y in range(H):
         for x in range(W):
             lv = max((i for i, box in enumerate(levels) if _in_rrect(x, y, box)), default=-1)
-            if lv == 0 and not _in_rrect(x, y, (2, 8, 43, g - 1, 7)) and _hash(x, y) % 3 == 0:
+            if lv == 0 and not _in_rrect(x, y, (2, 8, 43, g - 1, 7)) and hash_xy(x, y) % 3 == 0:
                 continue                                      # ragged outer edge
             if lv < 0:
                 continue
             if lv == 0:                                       # dirt rim around the pit
-                ch = 'S' if _hash(x, y) % 9 == 0 else 's'
+                ch = 'S' if hash_xy(x, y) % 9 == 0 else 's'
             elif lv == 3:                                     # pit floor
-                ch = 'k' if _hash(x, y) % 11 == 0 else 'x'
+                ch = 'k' if hash_xy(x, y) % 11 == 0 else 'x'
             else:
                 top = min(yy for yy in range(H) if _in_rrect(x, yy, levels[lv]))
                 nxt = levels[lv + 1]
@@ -1335,9 +1303,9 @@ def mine():
         t = tops[x]
         c.vline(x, t, g, 'k')
         for y in range(t + 5, g + 1):
-            if _hash(x, y) % 13 == 0:
+            if hash_xy(x, y) % 13 == 0:
                 c.put(x, y, 'x')
-            elif _hash(x, y) % 17 == 0:
+            elif hash_xy(x, y) % 17 == 0:
                 c.put(x, y, 'K')
         c.vline(x, t, t + 2, 'G')
         c.put(x, t, 'g')
@@ -1401,7 +1369,7 @@ def fuel_works():
                 ch = 'L'
             if u > 0.55 or t > 0.82:
                 ch = 'd'
-            if _hash(x, y) % 19 == 0 and t > 0.15:
+            if hash_xy(x, y) % 19 == 0 and t > 0.15:
                 ch = 'G' if ch != 'd' else 'l'
             c.put(x, y, ch)
     c.prop(cx - 3, top - 2, ['OOOOOOO', 'OKkkkxO', 'OxxxxxO', 'OOOOOOO'])   # vent

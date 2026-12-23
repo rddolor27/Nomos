@@ -19,7 +19,7 @@ Build: python tools/sprites/map.py
 import numpy as np
 from PIL import Image
 
-from spritekit import PALETTE, Sheet, add_outline, cmap, from_ascii, mirror, pad
+from spritekit import PALETTE, GridKey, Sheet, add_outline, cmap, mirror, pad
 
 # One symbol per palette colour; where colours pair up, uppercase is the lighter one.
 # The BODY_* colours stay out so the blob body is unique, VERMILLION is kept for the
@@ -32,21 +32,9 @@ P = cmap(
     H='STONE_L', h='STONE', x='STONE_D', R='ROOF', r='ROOF_D', V='VERMILLION',
     Y='GOLD', P='PINK', p='PINK_D', U='PLUM', I='ICE_L', i='ICE',
 )
-
-
-def grid(rows, size=None):
-    """Render one hand-drawn grid; rows must all be the same width."""
-    width = len(rows[0])
-    ragged = [i for i, r in enumerate(rows) if len(r) != width]
-    if ragged:
-        raise ValueError(f'ragged rows {ragged} (expected width {width})')
-    if size and (width, len(rows)) != size:
-        raise ValueError(f'grid is {width}x{len(rows)}, expected {size[0]}x{size[1]}')
-    return from_ascii(rows, P)
-
-
-def outlined(rows):
-    return add_outline(pad(grid(rows)))
+KEYED = GridKey(P)
+grid = KEYED.draw_grid
+outlined = KEYED.draw_outlined
 
 
 def stack(size, parts, base=None):

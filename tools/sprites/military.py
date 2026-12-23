@@ -14,7 +14,7 @@ Build: python tools/sprites/military.py
 import buildings
 from buildings import Building, Canvas, add_with_snow, roof_hip, snowing, wall
 from landmarks import ring
-from spritekit import Sheet, add_outline, from_ascii, pad
+from spritekit import Sheet, add_outline, from_ascii, hash_xy, pad
 
 KEY = buildings.SYM
 
@@ -198,7 +198,7 @@ def fort():
     c.rect(9, 17, W - 10, 44, earth)                           # the packed-earth yard
     for y in range(17, 45):
         for x in range(9, W - 9):
-            if buildings._hash(x, y) % 9 == 0:
+            if hash_xy(x, y) % 9 == 0:
                 c.put(x, y, speck)
     c.prop(13, 0, ring(curtain(W - 26, 17, far=True)))         # back wall
     for x, side in ((1, 'left'), (W - 9, 'right')):

@@ -178,6 +178,98 @@ def off_palette(im):
     return colours - PALETTE_RGB, partial
 
 
+def hash_xy(x, y):
+    """A fixed pseudo-random value for (x, y), for scattered texture without randomness."""
+    return ((x * 73856093) ^ (y * 19349663)) & 0xFFFF
+
+
+def make_blank_grid(w, h):
+    return [['.'] * w for _ in range(h)]
+
+
+def join_rows(grid):
+    return [''.join(r) for r in grid]
+
+
+def draw_ringed(im):
+    """A drawing made of fills, padded and ringed with the shared outline."""
+    return add_outline(pad(im))
+
+
+class GridKey:
+    """One module's symbols, for drawing its hand-made grids."""
+
+    def __init__(self, symbols):
+        self.symbols = symbols
+
+    def draw_grid(self, rows, size=None):
+        """Render one hand-drawn grid; rows must all be the same width."""
+        width = len(rows[0])
+        ragged = [i for i, r in enumerate(rows) if len(r) != width]
+        if ragged:
+            raise ValueError(f'ragged rows {ragged} (expected width {width})')
+        if size and (width, len(rows)) != size:
+            raise ValueError(f'grid is {width}x{len(rows)}, expected {size[0]}x{size[1]}')
+        return from_ascii(rows, self.symbols)
+
+    def draw_tile(self, rows):
+        return self.draw_grid(rows, (TILE, TILE))
+
+    def draw_outlined(self, rows):
+        return draw_ringed(self.draw_grid(rows))
+
+
+def _is_on_edge(rows, dx, dy):
+    """True if the stamp pixel at (dx, dy) touches a transparent cell or the stamp's edge."""
+    for nx, ny in ((dx - 1, dy), (dx + 1, dy), (dx, dy - 1), (dx, dy + 1)):
+        if ny < 0 or ny >= len(rows) or nx < 0 or nx >= len(rows[ny]) or rows[ny][nx] in '. ':
+            return True
+    return False
+
+
+class Canvas:
+    """A grid of the subclass's `symbols`; '.' is transparent. Stamps skip '.' and ' '."""
+
+    symbols = None
+
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.a = make_blank_grid(w, h)
+
+    def put(self, x, y, ch):
+        if ch not in '. ' and 0 <= x < self.w and 0 <= y < self.h:
+            self.a[y][x] = ch
+
+    def erase(self, x, y):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.a[y][x] = '.'
+
+    def get(self, x, y):
+        return self.a[y][x] if 0 <= x < self.w and 0 <= y < self.h else '.'
+
+    def stamp(self, x, y, rows, flip=False):
+        for dy, row in enumerate(rows):
+            row = row[::-1] if flip else row
+            for dx, ch in enumerate(row):
+                self.put(x + dx, y + dy, ch)
+
+    def prop(self, x, y, rows, flip=False):
+        """Stamp art whose outer outline ring is written only over opaque pixels. Over
+        transparency add_outline draws the ring instead, so outlines stay 1 px wide."""
+        rows = [r[::-1] for r in rows] if flip else rows
+        for dy, row in enumerate(rows):
+            for dx, ch in enumerate(row):
+                if ch == 'O' and self.get(x + dx, y + dy) == '.' and _is_on_edge(rows, dx, dy):
+                    continue
+                self.put(x + dx, y + dy, ch)
+
+    def rows(self):
+        return join_rows(self.a)
+
+    def image(self):
+        return add_outline(from_ascii(self.rows(), self.symbols))
+
+
 class Sheet:
     """Collects named sprites, packs them into one PNG with a JSON manifest.
 

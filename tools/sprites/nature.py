@@ -4,7 +4,7 @@ GBA-era top-down pixel art in three-quarter view with light from the top left, d
 ASCII grids in the shared 32-colour palette. Terrain and crop tiles have no outline and tile
 seamlessly with themselves; trees, rocks and props get the 1-px outline ring.
 """
-from spritekit import TILE, Sheet, add_outline, cmap, from_ascii, mirror, pad
+from spritekit import TILE, GridKey, Sheet, add_outline, cmap, mirror, pad
 
 # One symbol per palette colour; where colours pair up, uppercase is the lighter one.
 # The BODY_* colours are left out on purpose so the blob body stays unique on the map,
@@ -16,21 +16,10 @@ P = cmap(
     H='STONE_L', h='STONE', x='STONE_D', R='ROOF', r='ROOF_D', V='VERMILLION',
     Y='GOLD', P='PINK', p='PINK_D', U='PLUM',
 )
-
-
-def grid(rows, size=None):
-    """Render one hand-drawn grid; rows must all be the same width."""
-    width = len(rows[0])
-    ragged = [i for i, r in enumerate(rows) if len(r) != width]
-    if ragged:
-        raise ValueError(f'ragged rows {ragged} (expected width {width})')
-    if size and (width, len(rows)) != size:
-        raise ValueError(f'grid is {width}x{len(rows)}, expected {size[0]}x{size[1]}')
-    return from_ascii(rows, P)
-
-
-def tile(rows):
-    return grid(rows, (TILE, TILE))
+KEYED = GridKey(P)
+grid = KEYED.draw_grid
+outlined = KEYED.draw_outlined
+tile = KEYED.draw_tile
 
 
 def over(base, rows):
@@ -38,10 +27,6 @@ def over(base, rows):
     out = base.copy()
     out.alpha_composite(grid(rows, base.size))
     return out
-
-
-def outlined(rows):
-    return add_outline(pad(grid(rows)))
 
 
 def transposed(rows):

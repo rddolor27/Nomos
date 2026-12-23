@@ -19,8 +19,8 @@ import numpy as np
 from PIL import Image
 
 import buildings
-from buildings import BOOK, SHRUB, _hash, arched_window, entrance_bay, fanlight_arch, reading_hall, roof_hip
-from spritekit import Sheet, add_outline, cmap, from_ascii, pad
+from buildings import BOOK, SHRUB, arched_window, entrance_bay, fanlight_arch, reading_hall, roof_hip
+from spritekit import Sheet, add_outline, cmap, draw_ringed, from_ascii, hash_xy, join_rows, make_blank_grid, pad
 
 KEY = {**buildings.SYM, **cmap(I='ICE_L', i='ICE', e='LILAC', o='ROSE', u='BODY_L')}
 
@@ -79,18 +79,10 @@ def ring(rows):
     return [''.join(r) for r in out]
 
 
-def layer(w, h):
-    return [['.'] * w for _ in range(h)]
-
-
-def rows_of(grid):
-    return [''.join(r) for r in grid]
-
-
 def grass(x, y, ch='G'):
     """Grass with the terrain tiles' sparse light and dark blades. In buildings.SYM 'g' is the
     light green and 'G' the mid green."""
-    n = _hash(x, y) % 19
+    n = hash_xy(x, y) % 19
     if n == 0:
         return 'g' if ch != 'l' else 'G'
     if n == 1 and ch != 'l':
@@ -107,10 +99,6 @@ def mound(c, cx, base, rx, ry):
         lit = u + v * 0.7
         ch = 'g' if lit < -0.95 else 'l' if u > 0.62 or lit > 0.45 or y >= base - 1 else 'G'
         c.put(x, y, grass(x, y, ch))
-
-
-def outlined(rows):
-    return add_outline(pad(from_ascii(rows, KEY)))
 
 
 # ------------------------------------------------------------------ library
@@ -267,7 +255,7 @@ def observatory_night():
     """Lit glass only, drawn over the day sprite after dark like the houses' night overlays.
     The telescope is left out, so the night-tinted tube shows dark against the glowing slit."""
     c, windows = observatory_canvas()
-    g = layer(c.w, c.h)
+    g = make_blank_grid(c.w, c.h)
     for y in range(c.h):
         for x in range(c.w):
             if c.get(x, y) == 'n':
@@ -278,7 +266,7 @@ def observatory_night():
                 if ch in 'AaW':
                     g[wy + dy][wx + dx] = 'Y'
         g[wy + 2][wx + 1] = 'u'
-    return from_ascii(rows_of(g), KEY), [4, 3]
+    return from_ascii(join_rows(g), KEY), [4, 3]
 
 
 def observatory_canvas():
@@ -361,7 +349,7 @@ def sails(angle):
     """Four sails at `angle` degrees, supersampled 4x4 per pixel; stock and bars win ties."""
     size = 2 * SAIL_R + 3
     c0 = size / 2
-    grid = layer(size, size)
+    grid = make_blank_grid(size, size)
     for y in range(size):
         for x in range(size):
             hits = {'d': 0, 'w': 0, 'C': 0}
@@ -376,7 +364,7 @@ def sails(angle):
                 grid[y][x] = 'w'
             elif sum(hits.values()) >= 8:
                 grid[y][x] = 'C'
-    return rows_of(grid)
+    return join_rows(grid)
 
 
 def windmill(frame):
@@ -452,7 +440,7 @@ def fountain(frame):
     bowl(c, cx, 11.0, 5.5, 2, lip=2)               # upper bowl
     jet = ['AW', 'WA', 'AW', 'WA', 'AW'] if frame == 0 else ['WA', 'AW', 'WA', 'AW', 'WA']
     c.prop(22, 4, ring(jet))
-    spill = layer(W, H)                            # water spilling from both bowls, in arcs
+    spill = make_blank_grid(W, H)                            # water spilling from both bowls, in arcs
     arcs = (((11, 22), (12, 23), (12, 24), (12, 25), (13, 26), (13, 27), (13, 28), (13, 29), (14, 30),
              (14, 31), (14, 32)),
             ((6, 12), (6, 13), (7, 14), (7, 15), (7, 16), (7, 17), (8, 18)),
@@ -467,7 +455,7 @@ def fountain(frame):
         for k in range(3):                         # splashes where the outer falls land
             x = int(cx) + side * (13 + k) - (side < 0)
             spill[33 + (k + frame) % 2][x] = 'W' if k != 1 else 'A'
-    c.over.append((0, 0, rows_of(spill)))
+    c.over.append((0, 0, join_rows(spill)))
     return c.image(), [3, 2]
 
 
@@ -555,14 +543,14 @@ def lighthouse(frame):
 
 def beam(w, h, frame):
     """The lamp's light: a wedge sweeping left, a flare toward the viewer, then right."""
-    g = layer(w, h)
+    g = make_blank_grid(w, h)
     lamp_y = 13
     if frame == 1:
         for (dx, dy, ch) in ((7, 0, 'W'), (8, 0, 'W'), (9, 0, 'C'), (11, 0, 'C'), (6, -4, 'C'), (6, 4, 'C'),
                              (5, -3, 'W'), (5, 3, 'W'), (0, -8, 'W'), (0, -9, 'C')):
             for x in (23 - dx, 24 + dx) if dx else (23, 24):
                 g[lamp_y + dy][x] = ch
-        return rows_of(g)
+        return join_rows(g)
     for i in range(20):                            # wedge widening away from the lamp
         x = 18 - i if frame == 0 else 29 + i
         if not 0 <= x < w:
@@ -574,12 +562,12 @@ def beam(w, h, frame):
                 g[y][x] = 'W' if abs(d) < 1 + i // 8 else 'C'
             elif (x + y) % 2 == 0:
                 g[y][x] = 'C'
-    return rows_of(g)
+    return join_rows(g)
 
 
 def surf(c, islet, frame):
     """Foam lapping along the rocks' waterline and a few crests nearby, shifting each frame."""
-    g = layer(c.w, c.h)
+    g = make_blank_grid(c.w, c.h)
     for x in range(c.w):
         rock = [y for y in range(islet, c.h) if c.get(x, y) != '.']
         if not rock:
@@ -594,7 +582,7 @@ def surf(c, islet, frame):
         for i in range(3):
             if 0 <= x + dx + i < c.w:
                 g[y][x + dx + i] = 'W' if i == 1 else 'A'
-    return rows_of(g)
+    return join_rows(g)
 
 
 # ------------------------------------------------------------------ viaduct
@@ -694,11 +682,11 @@ PALM = [                                           # a palm crown rising above t
 
 def canopy(c, x0, x1, top, bottom, seed):
     """Dense planting behind glass: rounded crowns lit on top, flowers in the lower leaves."""
-    crowns = [(x0 + 4 + 9 * i + _hash(i, seed) % 3, 4 + _hash(seed, i) % 3) for i in range((x1 - x0) // 9 + 1)]
+    crowns = [(x0 + 4 + 9 * i + hash_xy(i, seed) % 3, 4 + hash_xy(seed, i) % 3) for i in range((x1 - x0) // 9 + 1)]
     for x in range(x0, x1 + 1):
         edge = min(top + 6 - math.sqrt(max(0.0, r * r - (x - cx) ** 2)) for cx, r in crowns)
         for y in range(max(top, int(edge)), bottom):
-            n = _hash(x, y + seed) % 17
+            n = hash_xy(x, y + seed) % 17
             depth = y - edge
             if depth < 1.5 or n < 3:
                 ch = 'g'
@@ -800,7 +788,7 @@ def amphitheatre():
         for y in range(H):
             gx, gy = ground(x, y, rim)
             if in_half(gx, gy, radii[-1] + 2.5) and not in_half(gx, gy, radii[-1]):
-                c.put(x, y, 'S' if _hash(x, y) % 5 else 's')
+                c.put(x, y, 'S' if hash_xy(x, y) % 5 else 's')
     for t in range(tiers - 1, -1, -1):
         h = rise * (t + 1)
         for x in range(W):
@@ -819,7 +807,7 @@ def amphitheatre():
                 for y in range(int(cy - h) + 1, int(cy) + 1):
                     c.put(x, y, 'x' if (y - int(cy)) % 3 == 0 or (x + (y // 3) * 4) % 8 == 0 else 'k')
     for x, y, u, v in ellipse(cx, cy + 0.5, radii[0] + 1, k * radii[0] + 3):   # orchestra floor
-        c.put(x, y, 'C' if u * u + v * v > 0.78 else 'S' if _hash(x, y) % 7 else 's')
+        c.put(x, y, 'C' if u * u + v * v > 0.78 else 'S' if hash_xy(x, y) % 7 else 's')
     sx0, sx1, st = 30, 65, 53                      # wooden stage, open to the seats
     for y in range(st, st + 6):
         for x in range(sx0, sx1 + 1):
@@ -881,7 +869,7 @@ def flower_bed(c, x0, x1, y0, y1):
     c.rect(x0, y0, x1, y1, 'l')
     for y in range(y0 + 1, y1, 2):
         for x in range(x0 + 1 + (y // 2) % 2 * 2, x1 - 1, 4):
-            ch = FLOWERS[_hash(x, y) % len(FLOWERS)]
+            ch = FLOWERS[hash_xy(x, y) % len(FLOWERS)]
             c.rect(x, y, min(x + 2, x1 - 1), y, ch)
             c.put(x + 1, y - 1, ch if y > y0 + 1 else c.get(x + 1, y - 1))
             c.hline(x, min(x + 2, x1 - 1), y + 1, 'G')
@@ -904,7 +892,7 @@ def retaining_wall(c, x0, x1, y0, y1):
     c.vline(x0, y0 + 2, y1, 'K')
     c.vline(x1, y0 + 2, y1, 'x')
     for x in range(x0 + 3, x1 - 3):              # ivy hanging from the coping
-        drop = (_hash(x // 3, y0) % 7) - 2
+        drop = (hash_xy(x // 3, y0) % 7) - 2
         for y in range(y0 + 2, y0 + 2 + max(0, drop)):
             c.put(x, y, 'G' if (x + y) % 3 else 'l')
 
@@ -937,7 +925,7 @@ def garden_terraces():
     # front terrace: gravel walk, beds and the fountain
     for y in range(51, g + 1):
         for x in range(cx - 7, cx + 7):
-            c.put(x, y, 'S' if _hash(x, y) % 6 else 's')
+            c.put(x, y, 'S' if hash_xy(x, y) % 6 else 's')
     flower_bed(c, 5, 31, 53, 59)
     flower_bed(c, W - 32, W - 6, 53, 59)
     hedge(c, 2, cx - 16, 64)
@@ -1241,7 +1229,7 @@ def build():
         for name, rows in icons.items():
             if len({len(r) for r in rows}) != 1 or len(rows[0]) != size - 2 or len(rows) > tall - 2:
                 raise ValueError(f'map{size} {name}: fill must be {size - 2} wide and at most {tall - 2} tall')
-            im = outlined(rows)
+            im = draw_ringed(from_ascii(rows, KEY))
             sheet.add(f'map{size}_landmark_{name}', pad(im, 0, max(0, size - im.height), 0, 0))
     return sheet
 

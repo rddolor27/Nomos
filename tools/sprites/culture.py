@@ -65,57 +65,20 @@ def icon(rows, size, name):
     return sk.add_outline(grid(rows, name))
 
 
-def _outer(rows, dx, dy):
-    """True if the part pixel at (dx, dy) touches transparency or the part's edge."""
-    for nx, ny in ((dx - 1, dy), (dx + 1, dy), (dx, dy - 1), (dx, dy + 1)):
-        if ny < 0 or ny >= len(rows) or nx < 0 or nx >= len(rows[ny]) or rows[ny][nx] in '. ':
-            return True
-    return False
-
-
-class Canvas:
+class Canvas(sk.Canvas):
     """A grid of KEY symbols ('.' is transparent) that hand-drawn parts are stamped onto."""
 
-    def __init__(self, w, h):
-        self.w, self.h = w, h
-        self.a = [['.'] * w for _ in range(h)]
-
-    def put(self, x, y, ch):
-        if ch not in '. ' and 0 <= x < self.w and 0 <= y < self.h:
-            self.a[y][x] = ch
-
-    def get(self, x, y):
-        return self.a[y][x] if 0 <= x < self.w and 0 <= y < self.h else '.'
-
-    def stamp(self, x, y, rows):
-        for dy, row in enumerate(rows):
-            for dx, ch in enumerate(row):
-                self.put(x + dx, y + dy, ch)
-
-    def prop(self, x, y, rows):
-        """Stamp a part drawn with its own OUTLINE ring. Ring pixels over transparency are
-        skipped, so the final add_outline draws them and every outline stays 1 px wide."""
-        for dy, row in enumerate(rows):
-            for dx, ch in enumerate(row):
-                if ch == 'O' and self.get(x + dx, y + dy) == '.' and _outer(rows, dx, dy):
-                    continue
-                self.put(x + dx, y + dy, ch)
-
-    def rows(self):
-        return [''.join(r) for r in self.a]
-
-    def image(self):
-        return sk.add_outline(grid(self.rows()))
+    symbols = KEY
 
 
 def layer(w, h, rows, x=0, y=0):
     """Place a small hand-drawn grid at (x, y) on an empty w x h grid, ready for overlay()."""
-    out = [['.'] * w for _ in range(h)]
+    out = sk.make_blank_grid(w, h)
     for dy, row in enumerate(rows):
         for dx, ch in enumerate(row):
             if ch != '.':
                 out[y + dy][x + dx] = ch
-    return [''.join(r) for r in out]
+    return sk.join_rows(out)
 
 
 def overlay(im, rows):

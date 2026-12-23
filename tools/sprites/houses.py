@@ -17,7 +17,7 @@ Build: python tools/sprites/houses.py
 import numpy as np
 from PIL import Image
 
-from spritekit import PALETTE, TILE, Sheet, add_outline, cmap, from_ascii, overlay, recolor
+from spritekit import PALETTE, TILE, Sheet, add_outline, cmap, from_ascii, make_blank_grid, overlay, recolor
 
 # One symbol per palette colour, shared by every grid in this module. The digits are the
 # roof ramp (light, base, shade, deep): roofs are drawn in terracotta and recoloured.
@@ -48,10 +48,6 @@ SHADE = {'C': 'c', 'c': 'S', 'w': 'C', 'Y': 'y', 'y': 'W', 'L': 'W', 'W': 'D', '
 
 
 # ------------------------------------------------------------------ grid helpers
-def blank(w, h):
-    return [['.'] * w for _ in range(h)]
-
-
 def stamp(g, rows, x, y):
     """Paste ASCII rows at (x, y): '.' leaves a pixel alone, '~' darkens what is there."""
     for dy, row in enumerate(rows):
@@ -528,7 +524,7 @@ class WingRoof(HipRoof):
         self.wing = wing
 
     def draw(self, g, style, plain=False):
-        behind = blank(len(g[0]), len(g))
+        behind = make_blank_grid(len(g[0]), len(g))
         self.wing.draw(behind, style, plain)
         super().draw(g, style, plain)
         for y, row in enumerate(behind):
@@ -714,7 +710,7 @@ def draw_house(plan, style, roof, snow=False):
     w, h = plan.w, plan.h
     x0, y0, x1, y1 = plan.walls
     trim = Trim(style, roof)
-    g = blank(w, h)
+    g = make_blank_grid(w, h)
     wall(g, style, x0, y0, x1, y1, plan.openings(), lambda x: plan.roof.wall_top(x, y0))
     for x in plan.doors:
         stamp(g, trim.door, x, y1 - len(DOOR) + 1)
@@ -725,7 +721,7 @@ def draw_house(plan, style, roof, snow=False):
         elif extra == 'sill':
             stamp(g, [r[:len(art[0]) + 2] for r in SILL], x - 1, y + len(art))
     im = render(g)
-    r = blank(w, h)
+    r = make_blank_grid(w, h)
     plan.roof.draw(r, style, plain=snow)
     stacks = plan.stacks(style, trim.pots)
     for (cx, cy, art) in stacks:              # each chimney shades the roof to its right
@@ -736,7 +732,7 @@ def draw_house(plan, style, roof, snow=False):
     if snow:
         r = [[SNOW_TONE.get(ch, ch) for ch in row] for row in r]
     im.alpha_composite(recolor(render(r), ROOF_COLOURS[roof]))
-    c = blank(w, h)
+    c = make_blank_grid(w, h)
     for (cx, cy, art) in stacks:
         stamp(c, art, cx, cy)
     cim = render(c)
@@ -747,7 +743,7 @@ def draw_house(plan, style, roof, snow=False):
 
 def draw_night(plan):
     """Lit glass only, to draw over any style of this shape after dark."""
-    g = blank(plan.w, plan.h)
+    g = make_blank_grid(plan.w, plan.h)
     for (x, y, _, art) in plan.windows:
         lit = [''.join('o' if ch in 'Bbw' else '.' for ch in row) for row in art]
         stamp(g, lit, x, y)

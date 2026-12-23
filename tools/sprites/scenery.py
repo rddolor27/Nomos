@@ -33,11 +33,15 @@ import nature
 from buildings import Canvas, add_with_snow, snowing
 from military import tops
 from seasons import snow_tile
-from spritekit import PALETTE, TILE, Sheet, add_outline, cmap, from_ascii, pad
+from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, cmap
 from walls import COURSE
 
 # nature.py's symbols plus foam, the sea-glass shallows off a beach and lilac flowers
 P = {**nature.P, **cmap(I='ICE_L', Q='MINT_S', q='MINT_D', B='LILAC_L', b='LILAC_S')}
+KEYED = GridKey(P)
+grid = KEYED.draw_grid
+outlined = KEYED.draw_outlined
+tile = KEYED.draw_tile
 
 # Shore symbols that change between the two frames: (frame 0, frame 1), where None shows the
 # water frame underneath. '#' shows the land texture and '.' the water frame.
@@ -56,25 +60,6 @@ CORNERS = {
     'ne-outer': '0010', 'se-outer': '1000', 'sw-outer': '0100', 'nw-outer': '0001',
     'ne-inner': '1011', 'se-inner': '1110', 'sw-inner': '1101', 'nw-inner': '0111',
 }
-
-
-def grid(rows, size=None):
-    """Render one hand-drawn grid; rows must all be the same width."""
-    width = len(rows[0])
-    ragged = [i for i, r in enumerate(rows) if len(r) != width]
-    if ragged:
-        raise ValueError(f'ragged rows {ragged} (expected width {width})')
-    if size and (width, len(rows)) != size:
-        raise ValueError(f'grid is {width}x{len(rows)}, expected {size[0]}x{size[1]}')
-    return from_ascii(rows, P)
-
-
-def tile(rows):
-    return grid(rows, (TILE, TILE))
-
-
-def outlined(rows):
-    return add_outline(pad(grid(rows)))
 
 
 # --------------------------------------------------------------------------- shores
