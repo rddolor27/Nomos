@@ -5,7 +5,7 @@ import { addSample, buildChartData, computeLevelRange, buildSeriesOptions, build
 // The page background in index.html, its --ui-bg token.
 const PAGE = 0x20242c;
 
-function plot(labels: string[]): Plot {
+function buildPlot(labels: string[]): Plot {
   return { caption: 'Tick time by system (ms)', labels, samples: [] };
 }
 
@@ -17,14 +17,14 @@ function strokesOf(count: number): string[] {
 }
 
 test('keeps the last 20 samples', () => {
-  const systems = plot(['day']);
+  const systems = buildPlot(['day']);
   for (let tick = 1; tick <= 25; tick++) addSample(systems, tick, [tick / 10]);
 
   expect(systems.samples.map((sample) => sample.tick)).toEqual(Array.from({ length: 20 }, (_, index) => index + 6));
 });
 
 test('turns a missing or non-finite timing into a gap', () => {
-  const systems = plot(['day', 'move', 'snapshot', 'other']);
+  const systems = buildPlot(['day', 'move', 'snapshot', 'other']);
   const reported: Record<string, number> = { day: 0.5, move: Number.NaN, snapshot: Number.POSITIVE_INFINITY };
   addSample(systems, 3, systems.labels.map((label) => reported[label]));
 
@@ -32,7 +32,7 @@ test('turns a missing or non-finite timing into a gap', () => {
 });
 
 test('lines the series up for uPlot', () => {
-  const systems = plot(['day', 'move']);
+  const systems = buildPlot(['day', 'move']);
   expect(buildChartData(systems)).toEqual([[], [], []]);
 
   addSample(systems, 10, [0.1, 0.2]);
@@ -46,7 +46,7 @@ test('lines the series up for uPlot', () => {
 });
 
 test('formats the data table in the en locale', () => {
-  const systems = plot(['day', 'move']);
+  const systems = buildPlot(['day', 'move']);
   addSample(systems, 12_345, [0.1234, 1234.5]);
   addSample(systems, 12_348, [Number.NaN, 0]);
 

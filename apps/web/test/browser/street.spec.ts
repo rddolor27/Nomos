@@ -79,19 +79,19 @@ function watchForPlazaChat(watch: Watch): void {
     }
     return speakers;
   };
-  const aloneAt = ({ agent, x, y }: Speaker, floats: Float32Array, words: Uint32Array, count: number): boolean => {
+  const isAloneAt = ({ agent, x, y }: Speaker, floats: Float32Array, words: Uint32Array, count: number): boolean => {
     for (let other = 0; other < count; other++) {
       const outdoors = (words[other * 3 + 2] & watch.indoors) === 0;
       if (outdoors && other !== agent && Math.hypot(floats[other * 3] - x, floats[other * 3 + 1] - y) < watch.apart) return false;
     }
     return true;
   };
-  const onPlaza = ({ x, y }: Speaker): boolean => x >= left && x < right && y >= top && y < bottom;
-  const pairOnPlaza = (floats: Float32Array, words: Uint32Array, count: number): [Speaker, Speaker] | null => {
+  const isOnPlaza = ({ x, y }: Speaker): boolean => x >= left && x < right && y >= top && y < bottom;
+  const findPairOnPlaza = (floats: Float32Array, words: Uint32Array, count: number): [Speaker, Speaker] | null => {
     const speakers = speakersIn(floats, words, count);
-    for (const first of speakers.filter(onPlaza)) {
+    for (const first of speakers.filter(isOnPlaza)) {
       const partner = speakers.find((other) => other !== first && Math.hypot(other.x - first.x, other.y - first.y) <= watch.reach);
-      if (partner && aloneAt(first, floats, words, count) && aloneAt(partner, floats, words, count)) return [first, partner];
+      if (partner && isAloneAt(first, floats, words, count) && isAloneAt(partner, floats, words, count)) return [first, partner];
     }
     return null;
   };
@@ -107,7 +107,7 @@ function watchForPlazaChat(watch: Watch): void {
       this.addEventListener('message', ({ data }: MessageEvent<{ type: string; tick: number; count: number; buffer: ArrayBuffer }>) => {
         if (state.over || data.type !== 'snapshot') return;
         const { floats, words } = read(data.buffer, data.count);
-        const pair = pairOnPlaza(floats, words, data.count);
+        const pair = findPairOnPlaza(floats, words, data.count);
         if (pair) state.found = { tick: data.tick, pair };
         if (pair || data.tick >= watch.deadline) stop();
       });
@@ -147,7 +147,7 @@ async function playToPlazaChat(page: Page): Promise<Chat> {
 }
 
 // The client pixel a blob is drawn at, from the camera the page holds.
-function clientPoint(page: Page, { x, y }: Speaker): Promise<[number, number]> {
+function toClientPoint(page: Page, { x, y }: Speaker): Promise<[number, number]> {
   return page.evaluate(
     ([worldX, worldY]): [number, number] => {
       const view = document.querySelector('#view')?.getBoundingClientRect();
@@ -161,7 +161,7 @@ function clientPoint(page: Page, { x, y }: Speaker): Promise<[number, number]> {
 }
 
 // A card's value for a label, found by the label.
-function rowValue(card: Locator, label: string): Locator {
+function locateRowValue(card: Locator, label: string): Locator {
   return card.locator('dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
 }
 
@@ -175,7 +175,7 @@ async function expectNeedBars(card: Locator): Promise<void> {
 }
 
 async function openCardOn(page: Page, speaker: Speaker): Promise<Locator> {
-  const [clientX, clientY] = await clientPoint(page, speaker);
+  const [clientX, clientY] = await toClientPoint(page, speaker);
   await page.mouse.click(clientX, clientY);
   const card = page.getByRole('dialog');
   await expect(card).toBeVisible();
@@ -193,18 +193,18 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   // Each of the pair names the other: the card of the first says who it chats with, and the card of that blob says the first.
   const [first, second] = chat.pair;
   const card = await openCardOn(page, first);
-  await expect(rowValue(card, 'Doing')).toHaveText(/^Chatting with .+$/);
+  await expect(locateRowValue(card, 'Doing')).toHaveText(/^Chatting with .+$/);
   const firstName = (await card.locator('h2').textContent()) ?? '';
-  const partner = ((await rowValue(card, 'Doing').textContent()) ?? '').replace('Chatting with ', '');
+  const partner = ((await locateRowValue(card, 'Doing').textContent()) ?? '').replace('Chatting with ', '');
   expect(partner).not.toBe(firstName);
-  await expect(rowValue(card, 'Feeling')).toHaveText(/^(Hungry|Tired|Bored|Lonely|Content)$/);
-  await expect(rowValue(card, 'Needs')).toHaveText(/^Hunger \d+%\s*Rest \d+%\s*Fun \d+%\s*Company \d+%$/);
-  await expect(rowValue(card, 'Personality')).toHaveText(/^[A-Z]/);
+  await expect(locateRowValue(card, 'Feeling')).toHaveText(/^(Hungry|Tired|Bored|Lonely|Content)$/);
+  await expect(locateRowValue(card, 'Needs')).toHaveText(/^Hunger \d+%\s*Rest \d+%\s*Fun \d+%\s*Company \d+%$/);
+  await expect(locateRowValue(card, 'Personality')).toHaveText(/^[A-Z]/);
   await expectNeedBars(card);
 
   await openCardOn(page, second);
   await expect(card.locator('h2')).toHaveText(partner);
-  await expect(rowValue(card, 'Doing')).toHaveText(`Chatting with ${firstName}`);
+  await expect(locateRowValue(card, 'Doing')).toHaveText(`Chatting with ${firstName}`);
   // On a desktop the card is 300 px wide and 60% of the view's height at most.
   const desktop = await card.boundingBox();
   const view = await page.locator('#view').boundingBox();
@@ -222,11 +222,11 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   expect(box.y + box.height).toBeCloseTo(PHONE.height, 0);
   expect(box.height).toBeLessThanOrEqual(PHONE.height * 0.6 + 1);
   expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-  for (const shown of [card.locator('canvas'), card.locator('h2'), rowValue(card, 'Doing'), rowValue(card, 'Feeling')]) {
+  for (const shown of [card.locator('canvas'), card.locator('h2'), locateRowValue(card, 'Doing'), locateRowValue(card, 'Feeling')]) {
     await expect(shown).toBeInViewport({ ratio: 1 });
   }
   await card.locator('summary').click();
-  await expect(rowValue(card, 'Look')).toBeInViewport({ ratio: 1 });
+  await expect(locateRowValue(card, 'Look')).toBeInViewport({ ratio: 1 });
   expect(await findBlockingViolations(page)).toEqual([]);
 
   expect(errors).toEqual([]);

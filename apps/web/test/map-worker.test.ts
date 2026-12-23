@@ -7,7 +7,7 @@ import { answerGenerate, answerPlace, answerTown } from '../src/map/generate.ts'
 
 const TOWN_MAP = new URL('../../../assets/maps/town.nmap', import.meta.url);
 
-function bytes(map: ArrayBuffer | null): Uint8Array | null {
+function toBytes(map: ArrayBuffer | null): Uint8Array | null {
   return map ? new Uint8Array(map) : null;
 }
 
@@ -54,17 +54,17 @@ describe('the map worker', { timeout: 60_000 }, () => {
       [settlements, 30],
     ]) {
       const answer = await answerPlace({ type: 'place', place }, world.contexts, () => (now += 7));
-      const reply = built(answer.reply);
+      const reply = requireBuiltPlace(answer.reply);
       const transfer = answer.transfer;
       const fresh = buildPlace(world.contexts[place]);
       expect(reply).toMatchObject({ type: 'place', place, ms: 7 });
       expect(reply.layout.width).toBe(width);
       expect(reply.layout).toEqual(fresh.layout);
-      expect(bytes(reply.map)).toEqual(bytes(fresh.map && writeMap(fresh.map)));
+      expect(toBytes(reply.map)).toEqual(toBytes(fresh.map && writeMap(fresh.map)));
       expect(transfer).toEqual(listPlaceBuffers(reply.layout, reply.map));
       expect(new Set(transfer).size).toBe(transfer.length);
       // A settlement's ground is the sim's: place 0 is Highcourt's town.nmap, byte for byte. A wonder has none.
-      expect(bytes(reply.map)).toEqual(place === 0 ? new Uint8Array(readFileSync(TOWN_MAP)) : null);
+      expect(toBytes(reply.map)).toEqual(place === 0 ? new Uint8Array(readFileSync(TOWN_MAP)) : null);
       const moved = structuredClone(reply, { transfer });
       expect(reply.layout.tiles.byteLength).toBe(0);
       expect(moved.layout.frames).toEqual(fresh.layout.frames);
@@ -75,7 +75,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
   // builder's chunk does for the code they share (a probe in Playwright's WebKit 27.2). The second run must leave the
   // first run's handler, and its world, in place.
   it('answers place for the last world after its module runs a second time', async () => {
-    const { scope, posted } = workerScope();
+    const { scope, posted } = createWorkerScope();
     vi.stubGlobal('self', scope);
     try {
       vi.resetModules();
@@ -131,7 +131,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
   });
 
   it('posts the town to a request before any world', async () => {
-    const { scope, posted } = workerScope();
+    const { scope, posted } = createWorkerScope();
     vi.stubGlobal('self', scope);
     try {
       vi.resetModules();
@@ -146,7 +146,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
   });
 
   it('posts a place-error for a request before any world', async () => {
-    const { scope, posted } = workerScope();
+    const { scope, posted } = createWorkerScope();
     vi.stubGlobal('self', scope);
     try {
       vi.resetModules();
@@ -161,13 +161,13 @@ describe('the map worker', { timeout: 60_000 }, () => {
   });
 });
 
-function built(reply: PlaceReply | PlaceError): PlaceReply {
+function requireBuiltPlace(reply: PlaceReply | PlaceError): PlaceReply {
   if (reply.type === 'place-error') throw new Error(`expected a place, got a place-error: ${reply.message}`);
   return reply;
 }
 
 // A stand-in for the worker's global scope, which records what the worker posts.
-function workerScope(): {
+function createWorkerScope(): {
   scope: { onmessage: ((event: { data: unknown }) => void) | null; postMessage: (message: never) => void };
   posted: { type: string; place?: number }[];
 } {

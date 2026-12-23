@@ -12,7 +12,7 @@ const MAX_TABS = 30;
 const MIN_EDGE_SHARE = 0.9;
 
 // Node has no PNG reader, so the page decodes the screenshot.
-async function ringShares(page: Page, png: Buffer): Promise<Record<'top' | 'right' | 'bottom' | 'left', number>> {
+async function measureRingShares(page: Page, png: Buffer): Promise<Record<'top' | 'right' | 'bottom' | 'left', number>> {
   return page.evaluate(
     async ({ base64, ring }) => {
       const image = new Image();
@@ -26,7 +26,7 @@ async function ringShares(page: Page, png: Buffer): Promise<Record<'top' | 'righ
       if (!context) throw new Error('no 2D context to read the screenshot with');
       context.drawImage(image, 0, 0);
       const { data } = context.getImageData(0, 0, width, height);
-      const share = (left: number, top: number, w: number, h: number): number => {
+      const measureShare = (left: number, top: number, w: number, h: number): number => {
         let hits = 0;
         for (let y = top; y < top + h; y++) {
           for (let x = left; x < left + w; x++) {
@@ -37,10 +37,10 @@ async function ringShares(page: Page, png: Buffer): Promise<Record<'top' | 'righ
         return hits / (w * h);
       };
       return {
-        top: share(0, 0, width, ring.width),
-        right: share(width - ring.width, 0, ring.width, height),
-        bottom: share(0, height - ring.width, width, ring.width),
-        left: share(0, 0, ring.width, height),
+        top: measureShare(0, 0, width, ring.width),
+        right: measureShare(width - ring.width, 0, ring.width, height),
+        bottom: measureShare(0, height - ring.width, width, ring.width),
+        left: measureShare(0, 0, ring.width, height),
       };
     },
     { base64: png.toString('base64'), ring: RING },
@@ -98,7 +98,7 @@ test('shows the focus ring on every edge of the view', async ({ page }) => {
     if ((await page.evaluate(() => document.activeElement?.id)) === 'view') break;
   }
   await expect(view).toBeFocused();
-  const shares = await ringShares(page, await view.screenshot());
+  const shares = await measureRingShares(page, await view.screenshot());
   const bare = Object.entries(shares)
     .filter(([, share]) => share < MIN_EDGE_SHARE)
     .map(([edge]) => edge);

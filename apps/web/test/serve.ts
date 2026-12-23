@@ -38,12 +38,12 @@ const TYPES: Record<string, string> = {
 
 const WORKER_CHUNK = /^\/assets\/worker-[^/]+\.js$/;
 
-function compressible(type: string): boolean {
+function isCompressible(type: string): boolean {
   return type.startsWith('text/') || type.startsWith('application/json') || type === MAP_CONTENT_TYPE;
 }
 
 // The worker module reads the global when it creates its loop, after this line has run.
-function slowedWorker(body: Buffer<ArrayBuffer>, workerSlowdown: number): Buffer<ArrayBuffer> {
+function buildSlowedWorker(body: Buffer<ArrayBuffer>, workerSlowdown: number): Buffer<ArrayBuffer> {
   return Buffer.concat([Buffer.from(`globalThis.__nomosCpuSlowdown=${workerSlowdown};`), body]);
 }
 
@@ -59,8 +59,8 @@ function loadFiles(root: string, workerSlowdown: number): Map<string, File> {
       ...headersFor(path, rules),
     };
     let body = readFileSync(join(entry.parentPath, entry.name));
-    if (workerSlowdown !== 1 && WORKER_CHUNK.test(path)) body = slowedWorker(body, workerSlowdown);
-    if (compressible(headers['Content-Type'])) {
+    if (workerSlowdown !== 1 && WORKER_CHUNK.test(path)) body = buildSlowedWorker(body, workerSlowdown);
+    if (isCompressible(headers['Content-Type'])) {
       body = brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } });
       headers['Content-Encoding'] = 'br';
     }

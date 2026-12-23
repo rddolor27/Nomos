@@ -35,7 +35,7 @@ function framesOf(map: WorldMap, view: MapView): string[] {
   return names;
 }
 
-function apart(x: Float64Array, y: Float64Array, i: number, j: number): boolean {
+function isApart(x: Float64Array, y: Float64Array, i: number, j: number): boolean {
   return x[i] >= x[j] + 60 || x[j] >= x[i] + 60 || y[i] >= y[j] + 14 || y[j] >= y[i] + 14;
 }
 
@@ -55,7 +55,7 @@ function checkLabels(map: WorldMap, where: string): void {
       else expect(settlement < 0 || map.settlements.tier[settlement] <= 1, `${where}: label ${i}`).toBe(true);
       for (let j = 0; j < i; j++) {
         if (Number.isNaN(x[j])) continue;
-        expect(apart(x, y, i, j), `${where}: labels ${j} and ${i} overlap`).toBe(true);
+        expect(isApart(x, y, i, j), `${where}: labels ${j} and ${i} overlap`).toBe(true);
       }
     }
   }

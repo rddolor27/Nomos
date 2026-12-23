@@ -26,11 +26,11 @@ while (!hasEconomyDayEnded(twin)) step(twin);
 writeEconomyFeed(twin, day0);
 
 // Intl here, so the panel's own digit grouping is checked against an independent formatter.
-function figure(value: number): string {
+function formatFigure(value: number): string {
   return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function whole(value: number): string {
+function formatWhole(value: number): string {
   return value.toLocaleString('en-US');
 }
 
@@ -42,34 +42,34 @@ const CHARTS = [
   {
     title: 'Food a day',
     headings: ['Day', 'Eaten', 'Spoiled', 'Unmet'],
-    row: ['0', whole(day0.eaten[0]), whole(day0.spoiled[0]), whole(day0.unmet[0])],
+    row: ['0', formatWhole(day0.eaten[0]), formatWhole(day0.spoiled[0]), formatWhole(day0.unmet[0])],
     latest: '',
   },
   {
     title: 'Sales by good',
     headings: ['Day', ...GOODS],
-    row: ['0', ...day0.soldUnits.map((sold) => whole(sold[0]))],
+    row: ['0', ...day0.soldUnits.map((sold) => formatWhole(sold[0]))],
     latest: '',
   },
   {
     title: 'Mean wage a month',
     headings: ['Day', 'Mean wage a month'],
-    row: ['0', figure(day0.meanWageCents[0] / 100)],
-    latest: figure(day0.meanWageCents[0] / 100),
+    row: ['0', formatFigure(day0.meanWageCents[0] / 100)],
+    latest: formatFigure(day0.meanWageCents[0] / 100),
   },
   {
     title: 'Unemployment (%)',
     headings: ['Day', 'Unemployment (%)'],
-    row: ['0', figure(day0.unemploymentPpm[0] / 10_000)],
-    latest: figure(day0.unemploymentPpm[0] / 10_000),
+    row: ['0', formatFigure(day0.unemploymentPpm[0] / 10_000)],
+    latest: formatFigure(day0.unemploymentPpm[0] / 10_000),
   },
 ];
 
 const GOODS_ROWS = GOODS.map((name, g) => [
   name,
-  whole(day0.soldUnits[g][0]),
-  whole(day0.stockUnits[g][0]),
-  figure(day0.paidCents[g][0] / 100),
+  formatWhole(day0.soldUnits[g][0]),
+  formatWhole(day0.stockUnits[g][0]),
+  formatFigure(day0.paidCents[g][0] / 100),
 ]);
 
 // The feed holds the trades oldest first and the list shows the newest first. Shops count from 1.
@@ -77,7 +77,7 @@ const TRADES = Array.from({ length: day0.trades }, (_, row) => {
   const trade = day0.trades - 1 - row;
   const good = day0.tradeGood[trade] - 1;
   const shop = `${SHOPS[good]} ${day0.tradeShop[trade] + 1}`;
-  return `${day0.tradeUnits[trade]} ${GOODS[good].toLowerCase()} at ${shop}, ${figure(day0.tradeCents[trade] / 100)}`;
+  return `${day0.tradeUnits[trade]} ${GOODS[good].toLowerCase()} at ${shop}, ${formatFigure(day0.tradeCents[trade] / 100)}`;
 });
 
 // Pauses again once the figures show, to spare the CPU of the draw the rest of the spec does not need.

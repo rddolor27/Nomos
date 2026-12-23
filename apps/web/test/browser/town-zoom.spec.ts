@@ -19,7 +19,7 @@ async function openPaused(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Fit' })).toBeVisible();
 }
 
-function canvasWidth(page: Page): Promise<number> {
+function readCanvasWidth(page: Page): Promise<number> {
   return page.evaluate(() => window.__app?.renderer.canvas.width ?? NaN);
 }
 
@@ -56,10 +56,10 @@ test('fits the town from the Fit button and the Home key, and zooms in whole ste
 
 test('fits to the view as it is now, as a page opened at that size does', async ({ page, context }) => {
   await openPaused(page);
-  const wide = await canvasWidth(page);
+  const wide = await readCanvasWidth(page);
   await page.setViewportSize({ width: 390, height: 844 });
   // The view measures its new size on the next frame, and only then can Fit use it.
-  await expect.poll(() => canvasWidth(page)).not.toBe(wide);
+  await expect.poll(() => readCanvasWidth(page)).not.toBe(wide);
   await page.getByRole('button', { name: 'Fit' }).click();
 
   const phone = await context.newPage();

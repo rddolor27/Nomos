@@ -183,12 +183,12 @@ describe('the blob card in a town with streets', () => {
   it('words a visit by its host: about to go, on the way, indoors with the friend and at the door of an empty house', () => {
     const host = 21;
     const name = buildPersonName(host);
-    const visiting = (phase: number): Partial<Inspected> => ({ activity: ACTIVITY_VISIT, phase, host, hostKey: host });
+    const buildVisit = (phase: number): Partial<Inspected> => ({ activity: ACTIVITY_VISIT, phase, host, hostKey: host });
     const words: [string, Partial<Inspected>][] = [
-      [`About to go to ${name}'s`, visiting(PHASE_LEAVING)],
-      [`Walking to ${name}'s`, visiting(PHASE_GOING)],
-      [`Visiting ${name}`, visiting(PHASE_ASLEEP)],
-      [`At ${name}'s door: nobody home`, visiting(PHASE_STAYING)],
+      [`About to go to ${name}'s`, buildVisit(PHASE_LEAVING)],
+      [`Walking to ${name}'s`, buildVisit(PHASE_GOING)],
+      [`Visiting ${name}`, buildVisit(PHASE_ASLEEP)],
+      [`At ${name}'s door: nobody home`, buildVisit(PHASE_STAYING)],
       // The worker holds no host once the visitor starts home, so the card has no name to give.
       ['Walking home from a visit', { activity: ACTIVITY_VISIT, phase: PHASE_COMING, host: -1, hostKey: 0 }],
     ];

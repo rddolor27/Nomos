@@ -25,7 +25,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-function drawnSkin(page: Page): Promise<string | undefined> {
+function readDrawnSkin(page: Page): Promise<string | undefined> {
   return page.evaluate(() => window.__app?.renderer.drawnSkin);
 }
 
@@ -39,7 +39,7 @@ async function zoomBy(page: Page, steps: number): Promise<void> {
 }
 
 // The view as the eye sees it, with the HUD and charts out of the way.
-async function viewPicture(page: Page): Promise<Buffer> {
+async function captureView(page: Page): Promise<Buffer> {
   await page.addStyleTag({ content: '#hud, #charts, .lil-gui { visibility: hidden; }' });
   return page.locator('#view').screenshot();
 }
@@ -69,7 +69,7 @@ test.describe('on a 2560 x 1440 screen', () => {
   test('shows the town under Auto from town zoom inward, and the dots zoomed out', async ({ page }) => {
     await page.goto('/?seed=42&tier=phone-plus');
     await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
-    expect(await drawnSkin(page)).toBe('dots');
+    expect(await readDrawnSkin(page)).toBe('dots');
     await zoomBy(page, 1);
     await waitForSkin(page, 'town');
     await zoomBy(page, -1);
@@ -82,13 +82,13 @@ test.describe('on a 2560 x 1440 screen', () => {
 test('keeps the dots under Dots once the town is in, and draws the town again under Town', async ({ page }) => {
   await page.goto(`${TOWN}&skin=town`);
   await waitForSkin(page, 'town');
-  const radio = (name: string) => page.getByRole('radio', { name, exact: true });
+  const findRadio = (name: string) => page.getByRole('radio', { name, exact: true });
 
-  await radio('Dots').check();
+  await findRadio('Dots').check();
   await waitForSkin(page, 'dots');
   await zoomBy(page, 4);
-  expect(await drawnSkin(page)).toBe('dots');
-  await radio('Town').check();
+  expect(await readDrawnSkin(page)).toBe('dots');
+  await findRadio('Town').check();
   await waitForSkin(page, 'town');
 });
 
@@ -100,15 +100,15 @@ test.describe('paused at tick 0', () => {
     await page.goto(`${TOWN}&skin=town`);
     await waitForSkin(page, 'town');
     expect(await page.evaluate(() => window.__app?.renderer.backend)).toBe('webgl2');
-    const webgl = await viewPicture(page);
+    const webgl = await captureView(page);
     await page.goto(`${TOWN}&skin=town&canvas`);
     await waitForSkin(page, 'town');
     expect(await page.evaluate(() => window.__app?.renderer.backend)).toBe('canvas2d');
-    const canvas2d = await viewPicture(page);
+    const canvas2d = await captureView(page);
     // So the pictures compared hold the town, never the same blank.
     await page.goto(`${TOWN}&skin=dots`);
     await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
-    const dots = await viewPicture(page);
+    const dots = await captureView(page);
 
     expect(canvas2d.equals(webgl)).toBe(true);
     expect(dots.equals(webgl)).toBe(false);
@@ -121,6 +121,6 @@ test('keeps the dots, and says why in the console, when the town art does not lo
   await page.goto(`${TOWN}&skin=town`);
   await failed;
 
-  expect(await drawnSkin(page)).toBe('dots');
+  expect(await readDrawnSkin(page)).toBe('dots');
   errors = errors.filter((error) => !error.startsWith(TOWN_FAILED) && !error.includes('404'));
 });

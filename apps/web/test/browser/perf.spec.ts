@@ -106,7 +106,7 @@ async function zoomOnCapital(page: Page): Promise<void> {
 }
 
 // Read after the timing: a canvas the Canvas2D fallback took over gives no WebGL2 context.
-function drawnWith(): Drawn | null {
+function readDrawnWith(): Drawn | null {
   const canvas = document.querySelector<HTMLCanvasElement>('#map canvas');
   const gl = canvas?.getContext('webgl2');
   if (!canvas || !gl) return null;
@@ -124,7 +124,7 @@ function summarise(times: readonly number[]): Summary {
   return { median: percentile(sorted, 0.5), p95: percentile(sorted, 0.95), largest: sorted[sorted.length - 1] };
 }
 
-function inMs({ median, p95, largest }: Summary): string {
+function formatSummaryMs({ median, p95, largest }: Summary): string {
   return `median ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms, largest ${largest.toFixed(2)} ms over ${FRAMES} frames`;
 }
 
@@ -146,12 +146,12 @@ test('pans the Country and Region views within 2 ms a frame', async ({ page, bro
   const country = summarise(await timePan(page));
   await zoomOnCapital(page);
   const region = summarise(await timePan(page));
-  const drawn = await page.evaluate(drawnWith);
+  const drawn = await page.evaluate(readDrawnWith);
   if (!drawn) throw new Error('the map drew in Canvas2D, not WebGL2');
 
   const notes = [
-    { type: 'Country view', description: inMs(country) },
-    { type: 'Region view', description: inMs(region) },
+    { type: 'Country view', description: formatSummaryMs(country) },
+    { type: 'Region view', description: formatSummaryMs(region) },
     { type: 'canvas', description: `${drawn.width} x ${drawn.height} device px at DPR 1; desktop CPU, unthrottled` },
     { type: 'browser', description: `Chromium ${browser.version()} on ${drawn.renderer}` },
     {
@@ -182,8 +182,8 @@ test("pans a wonder's town view within 2 ms a frame, in WebGL2 and in Canvas2D",
   expect([shown.backend, fallback]).toEqual(['webgl2', 'canvas2d']);
 
   const notes = [
-    { type: 'Town view, WebGL2', description: inMs(webgl) },
-    { type: 'Town view, Canvas2D', description: inMs(canvas) },
+    { type: 'Town view, WebGL2', description: formatSummaryMs(webgl) },
+    { type: 'Town view, Canvas2D', description: formatSummaryMs(canvas) },
     {
       type: 'canvas',
       description: `${shown.size} device px at DPR 1, at ${shown.scale} device px per art px; desktop CPU, unthrottled`,

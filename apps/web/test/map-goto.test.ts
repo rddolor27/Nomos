@@ -14,7 +14,7 @@ const PLACES = [
 
 const TREE = 4 * 10 + 9;
 
-function twoCountries(): ReturnType<typeof createTinyWorld> {
+function buildTwoCountries(): ReturnType<typeof createTinyWorld> {
   const country = new Uint8Array(100).fill(1);
   country[TREE] = 2;
   return createTinyWorld(10, 10, {
@@ -35,7 +35,7 @@ function twoCountries(): ReturnType<typeof createTinyWorld> {
 const NAMES = ['country-1', 'country-2', 'capital-0', 'capital-1', 'town-2', 'village-3', 'hamlet-4'];
 
 describe('going to a settlement', () => {
-  const map = twoCountries();
+  const map = buildTwoCountries();
 
   it("lists each country's capital first, then its other settlements by id", () => {
     expect(goToGroups(map, NAMES)).toEqual([
@@ -82,7 +82,7 @@ describe('going to a settlement', () => {
 });
 
 describe('entering a place', () => {
-  const map = twoCountries();
+  const map = buildTwoCountries();
 
   it('finds a wonder too, numbered after the settlements', () => {
     expect(placeUnder(map, { x: 0, y: 0, cellPx: 16 }, 9.2 * 16, 4.9 * 16, 1)).toBe(5);

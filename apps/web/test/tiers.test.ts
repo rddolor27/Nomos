@@ -25,11 +25,11 @@ const MAC =
 const WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
-function samples(count: number, ms: number): number[] {
+function buildSamples(count: number, ms: number): number[] {
   return new Array<number>(count).fill(ms);
 }
 
-function memoryStorage(): Storage {
+function createMemoryStorage(): Storage {
   const items = new Map<string, string>();
   return {
     get length() {
@@ -47,7 +47,7 @@ function memoryStorage(): Storage {
   };
 }
 
-function throwingStorage(): Storage {
+function createThrowingStorage(): Storage {
   const fail = (): never => {
     throw new DOMException('Storage is disabled', 'SecurityError');
   };
@@ -102,24 +102,24 @@ test('chooses tiers', () => {
 });
 
 test('judges the start-up check', () => {
-  expect(judgeTier(samples(119, 1))).toBeNull();
-  expect(judgeTier(samples(120, 5.3))).toBe('phone-plus');
-  expect(judgeTier(samples(120, 5.4))).toBe('phone');
-  expect(judgeTier([...samples(113, 1), ...samples(7, 6)])).toBe('phone');
-  expect(judgeTier([...samples(114, 1), ...samples(6, 6)])).toBe('phone-plus');
+  expect(judgeTier(buildSamples(119, 1))).toBeNull();
+  expect(judgeTier(buildSamples(120, 5.3))).toBe('phone-plus');
+  expect(judgeTier(buildSamples(120, 5.4))).toBe('phone');
+  expect(judgeTier([...buildSamples(113, 1), ...buildSamples(7, 6)])).toBe('phone');
+  expect(judgeTier([...buildSamples(114, 1), ...buildSamples(6, 6)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by the nearest rank', () => {
   // 125 samples: the 119th smallest, the ceiling of 0.95 x 125, decides.
-  expect(judgeTier([...samples(118, 1), ...samples(7, 6)])).toBe('phone');
-  expect(judgeTier([...samples(119, 1), ...samples(6, 6)])).toBe('phone-plus');
+  expect(judgeTier([...buildSamples(118, 1), ...buildSamples(7, 6)])).toBe('phone');
+  expect(judgeTier([...buildSamples(119, 1), ...buildSamples(6, 6)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by the agents it ran', () => {
   // 5,000 agents in 2.6 ms put phone-plus's 25,000 at 13.0 ms, inside its 13.3.
-  expect(judgeTier(samples(120, 2.6), 5_000)).toBe('phone-plus');
-  expect(judgeTier(samples(120, 2.7), 5_000)).toBe('phone');
-  expect(judgeTier(samples(120, 5.3), 10_000)).toBe('phone-plus');
+  expect(judgeTier(buildSamples(120, 2.6), 5_000)).toBe('phone-plus');
+  expect(judgeTier(buildSamples(120, 2.7), 5_000)).toBe('phone');
+  expect(judgeTier(buildSamples(120, 5.3), 10_000)).toBe('phone-plus');
 });
 
 test("asks for a tier's whole count only when the URL names the tier", () => {
@@ -131,17 +131,17 @@ test("asks for a tier's whole count only when the URL names the tier", () => {
 });
 
 test('judges the start-up check whatever order the samples came in', () => {
-  expect(judgeTier([...samples(7, 6), ...samples(113, 1)])).toBe('phone');
-  expect(judgeTier([...samples(6, 6), ...samples(114, 1)])).toBe('phone-plus');
+  expect(judgeTier([...buildSamples(7, 6), ...buildSamples(113, 1)])).toBe('phone');
+  expect(judgeTier([...buildSamples(6, 6), ...buildSamples(114, 1)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by number, not by digits', () => {
-  expect(judgeTier([...samples(113, 2), ...samples(7, 10)])).toBe('phone');
-  expect(judgeTier([...samples(7, 10), ...samples(113, 2)])).toBe('phone');
+  expect(judgeTier([...buildSamples(113, 2), ...buildSamples(7, 10)])).toBe('phone');
+  expect(judgeTier([...buildSamples(7, 10), ...buildSamples(113, 2)])).toBe('phone');
 });
 
 test('stores the build and tier as JSON', () => {
-  const storage = memoryStorage();
+  const storage = createMemoryStorage();
   saveVerdict(storage, 'worker-a1.js', 'phone');
 
   expect(VERDICT_KEY).toBe('nomos.tier-check.v1');
@@ -150,7 +150,7 @@ test('stores the build and tier as JSON', () => {
 });
 
 test("forgets another build's verdict", () => {
-  const storage = memoryStorage();
+  const storage = createMemoryStorage();
   saveVerdict(storage, 'a', 'phone-plus');
 
   expect(loadVerdict(storage, 'a')).toBe('phone-plus');
@@ -158,7 +158,7 @@ test("forgets another build's verdict", () => {
 });
 
 test('ignores a damaged verdict', () => {
-  const storage = memoryStorage();
+  const storage = createMemoryStorage();
   const damaged = ['not json', '5', 'null', '{}', '{"build":"a"}', '{"build":"a","tier":"huge"}', '{"build":"a","tier":"constructor"}'];
 
   for (const saved of damaged) {
@@ -168,7 +168,7 @@ test('ignores a damaged verdict', () => {
 });
 
 test('survives storage that throws', () => {
-  const storage = throwingStorage();
+  const storage = createThrowingStorage();
 
   expect(loadVerdict(storage, 'a')).toBeNull();
   expect(() => saveVerdict(storage, 'a', 'phone-plus')).not.toThrow();

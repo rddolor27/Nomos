@@ -13,7 +13,7 @@ function valuesFor(measure: Measure): Float64Array[] {
 
 // Days 19 to 21 of a town whose first month has just ended: the wage steps up and unemployment falls. Bread and fish sell,
 // and the other goods sell nothing.
-function threeDays() {
+function buildThreeDayFeed() {
   const feed = createEconomyFeed();
   feed.day = 21;
   feed.days = 3;
@@ -31,7 +31,7 @@ function threeDays() {
 
 describe('the economy panel', () => {
   it('gives each series in the unit on screen, newest day first', () => {
-    const feed = threeDays();
+    const feed = buildThreeDayFeed();
     const rows = MEASURES.map((measure) => fillSeries(feed, measure, valuesFor(measure)));
 
     expect(rows[0]).toEqual([
@@ -51,11 +51,11 @@ describe('the economy panel', () => {
 
   it('fills the chart oldest first, and only the days held', () => {
     const values = valuesFor(WAGE);
-    fillSeries(threeDays(), WAGE, values);
+    fillSeries(buildThreeDayFeed(), WAGE, values);
     expect([...values[0].subarray(0, 4)]).toEqual([1338.87, 1338.87, 133_931.6893939394 / 100, 0]);
 
     const food = valuesFor(FOOD);
-    fillSeries(threeDays(), FOOD, food);
+    fillSeries(buildThreeDayFeed(), FOOD, food);
     expect(food.map((series) => [...series.subarray(0, 4)])).toEqual([
       [29_000, 29_400, 29_700, 0],
       [310, 0, 85, 0],
@@ -65,13 +65,13 @@ describe('the economy panel', () => {
   });
 
   it("tables the day's goods: sold, in stock and the price paid, and a good nobody bought at its posted price", () => {
-    const rows = buildGoodsRows(threeDays());
+    const rows = buildGoodsRows(buildThreeDayFeed());
 
     expect(rows).toHaveLength(7);
     expect(rows[0]).toEqual(['Bread', '9,300', '3,900', '5.57']);
     expect(rows.map((row) => row[0])).toEqual(['Bread', 'Vegetables', 'Fish', 'Milk', 'Cloth', 'Tools', 'Fuel']);
 
-    const quiet = threeDays();
+    const quiet = buildThreeDayFeed();
     quiet.soldUnits[FISH_SERIES][2] = 0;
     quiet.stockUnits[FISH_SERIES][2] = 120;
     quiet.paidCents[FISH_SERIES][2] = 1_234;
@@ -100,7 +100,7 @@ describe('the economy panel', () => {
     expect(buildGoodsRows(fresh)).toEqual([]);
     expect(tradeLines(fresh)).toEqual([]);
 
-    const quiet = threeDays();
+    const quiet = buildThreeDayFeed();
     expect(quiet.trades).toBe(0);
     expect(tradeLines(quiet)).toEqual([]);
   });

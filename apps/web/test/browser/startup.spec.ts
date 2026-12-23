@@ -33,12 +33,12 @@ function median(values: number[]): number {
   return [...values].sort((a, b) => a - b)[values.length >> 1];
 }
 
-function summary(values: number[]): { median: number; min: number; max: number } {
+function summariseValues(values: number[]): { median: number; min: number; max: number } {
   return { median: median(values), min: Math.min(...values), max: Math.max(...values) };
 }
 
 // Body bytes, as compressed on the wire, of every response finished before the first frame.
-async function coldLoad(browser: Browser, url: string): Promise<Load> {
+async function loadCold(browser: Browser, url: string): Promise<Load> {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -84,7 +84,7 @@ test('meets the first-frame and byte budgets on cold Fast 4G', async ({ browser 
   const server = await startServer({ root: DIST, workerSlowdown: CPU_RATE });
   const loads: Load[] = [];
   try {
-    for (let load = 0; load < LOADS; load++) loads.push(await coldLoad(browser, server.url));
+    for (let load = 0; load < LOADS; load++) loads.push(await loadCold(browser, server.url));
   } finally {
     await server.close();
   }
@@ -92,10 +92,10 @@ test('meets the first-frame and byte budgets on cold Fast 4G', async ({ browser 
     loads: LOADS,
     cpuRate: CPU_RATE,
     benchmarkIndex: BENCHMARK_INDEX,
-    firstFrameMs: summary(loads.map((load) => load.firstFrameMs)),
-    interactiveMs: summary(loads.map((load) => load.interactiveMs)),
-    bytes: summary(loads.map((load) => load.bytes)),
-    jsBytes: summary(loads.map((load) => load.jsBytes)),
+    firstFrameMs: summariseValues(loads.map((load) => load.firstFrameMs)),
+    interactiveMs: summariseValues(loads.map((load) => load.interactiveMs)),
+    bytes: summariseValues(loads.map((load) => load.bytes)),
+    jsBytes: summariseValues(loads.map((load) => load.jsBytes)),
     // The sim's own cost, as its stats report it: the slowed worker's waits fall outside the timed systems.
     systemMsSum: median(loads.flatMap((load) => load.systemMsSums)),
     chromium: browser.version(),

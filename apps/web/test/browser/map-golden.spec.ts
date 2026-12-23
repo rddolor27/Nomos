@@ -17,7 +17,7 @@ const SEED = 42;
 const TABLE = JSON.parse(
   readFileSync(new URL('../../../../packages/render-gl/src/map/map-colours.json', import.meta.url), 'utf8'),
 ) as { countries: string[]; border: string };
-const COUNTRY_COLOURS = TABLE.countries.map(colourValue);
+const COUNTRY_COLOURS = TABLE.countries.map(toColourValue);
 // The map covers the page's first column, beside the charts' 22rem of 15 px, so the canvas is 1,280 × 800 CSS px.
 const VIEWPORT = { width: 1280 + 22 * 15, height: 800 };
 // At 2x, Fit centres the whole large world at 8 device px a cell, where each pixel of the Country view's 8-px art takes
@@ -27,7 +27,7 @@ const DEVICE = [1280 * DPR, 800 * DPR];
 const CELL_PX = 8;
 // A border's line is the last pixel column or row of its west or north cell, with a band of each side's colour beside
 // it (overlay.ts, drawBorders).
-const LINE = Array<number>(CELL_PX).fill(colourValue(TABLE.border));
+const LINE = Array<number>(CELL_PX).fill(toColourValue(TABLE.border));
 
 interface Golden {
   width: number;
@@ -46,15 +46,15 @@ interface Edge {
   east: boolean;
 }
 
-function colourValue(hex: string): number {
+function toColourValue(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
 
-function hex(colour: number): string {
+function toHexColour(colour: number): string {
   return `#${colour.toString(16).padStart(6, '0')}`;
 }
 
-function rgb(colour: number): string {
+function toRgbCss(colour: number): string {
   return `rgb(${colour >> 16}, ${(colour >> 8) & 255}, ${colour & 255})`;
 }
 
@@ -62,7 +62,7 @@ function colourOf(map: WorldMap, cell: number): number {
   return COUNTRY_COLOURS[map.countries.colour[map.country[cell] - 1]];
 }
 
-function borderEdges(map: WorldMap): Edge[] {
+function findBorderEdges(map: WorldMap): Edge[] {
   const { width, height, country } = map;
   const edges: Edge[] = [];
   for (let cell = 0; cell < country.length; cell++) {
@@ -78,30 +78,30 @@ function borderEdges(map: WorldMap): Edge[] {
 }
 
 // An edge's ten pixels, x then y on the world: its line's eight, then the band pixel halfway along on each side.
-function edgePixels(map: WorldMap, edge: Edge): [number, number][] {
+function listEdgePixels(map: WorldMap, edge: Edge): [number, number][] {
   const x = (edge.cell % map.width) * CELL_PX;
   const y = Math.floor(edge.cell / map.width) * CELL_PX;
   const half = CELL_PX >> 1;
-  const along = (k: number): [number, number] => (edge.east ? [x + CELL_PX - 1, y + k] : [x + k, y + CELL_PX - 1]);
-  const across = (k: number): [number, number] => (edge.east ? [x + k, y + half] : [x + half, y + k]);
-  return [...Array.from({ length: CELL_PX }, (_, k) => along(k)), across(CELL_PX - 2), across(CELL_PX)];
+  const toPointAlongEdge = (k: number): [number, number] => (edge.east ? [x + CELL_PX - 1, y + k] : [x + k, y + CELL_PX - 1]);
+  const toPointAcrossEdge = (k: number): [number, number] => (edge.east ? [x + k, y + half] : [x + half, y + k]);
+  return [...Array.from({ length: CELL_PX }, (_, k) => toPointAlongEdge(k)), toPointAcrossEdge(CELL_PX - 2), toPointAcrossEdge(CELL_PX)];
 }
 
 // Each edge's pixels on the canvas, with the world centred in it.
-function devicePoints(map: WorldMap, edges: readonly Edge[]): number[] {
+function listDevicePoints(map: WorldMap, edges: readonly Edge[]): number[] {
   const left = (DEVICE[0] - map.width * CELL_PX) / 2;
   const top = (DEVICE[1] - map.height * CELL_PX) / 2;
-  return edges.flatMap((edge) => edgePixels(map, edge).flatMap(([x, y]) => [left + x, top + y]));
+  return edges.flatMap((edge) => listEdgePixels(map, edge).flatMap(([x, y]) => [left + x, top + y]));
 }
 
-function brokenBorders(map: WorldMap, edges: readonly Edge[], colours: readonly number[]): string[] {
+function findBrokenBorders(map: WorldMap, edges: readonly Edge[], colours: readonly number[]): string[] {
   const broken: string[] = [];
   edges.forEach((edge, e) => {
     const want = [...LINE, colourOf(map, edge.cell), colourOf(map, edge.other)];
     const got = colours.slice(want.length * e, want.length * (e + 1));
     if (got.some((colour, k) => colour !== want[k])) {
       const at = `${edge.cell % map.width},${Math.floor(edge.cell / map.width)}`;
-      broken.push(`${edge.east ? 'east' : 'south'} of cell ${at}: ${got.map(hex).join(' ')}`);
+      broken.push(`${edge.east ? 'east' : 'south'} of cell ${at}: ${got.map(toHexColour).join(' ')}`);
     }
   });
   return broken;
@@ -133,7 +133,7 @@ async function expectLegend(page: Page, map: WorldMap): Promise<void> {
   for (let k = 0; k < count; k++) {
     const capital = names[count + map.countries.capital[k]];
     await expect(items.nth(k)).toContainText(`${names[k]}: capital ${capital},`);
-    await expect(items.nth(k).locator('.map-swatch')).toHaveCSS('background-color', rgb(COUNTRY_COLOURS[map.countries.colour[k]]));
+    await expect(items.nth(k).locator('.map-swatch')).toHaveCSS('background-color', toRgbCss(COUNTRY_COLOURS[map.countries.colour[k]]));
   }
 }
 
@@ -179,13 +179,13 @@ test("matches seed 42's flat Countries view, with every border drawn and every c
 }) => {
   test.setTimeout(60_000);
   const map = generateWorld(SEED, 'large');
-  const edges = borderEdges(map);
+  const edges = findBorderEdges(map);
   const page = await openAtScale(DPR);
   await openFlatMap(page);
   await expectLegend(page, map);
-  const { colours, ...frame } = await readFrame(page, devicePoints(map, edges));
+  const { colours, ...frame } = await readFrame(page, listDevicePoints(map, edges));
   expect([frame.width, frame.height], 'the canvas in device px').toEqual(DEVICE);
-  expect(brokenBorders(map, edges, colours), `of ${edges.length} borders`).toEqual([]);
+  expect(findBrokenBorders(map, edges, colours), `of ${edges.length} borders`).toEqual([]);
   if (UPDATE) writeGolden(frame);
   const golden = readGolden();
   if (!golden) throw new Error('no golden: run this spec once with UPDATE_GOLDEN=1');

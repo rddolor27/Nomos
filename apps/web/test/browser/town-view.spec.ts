@@ -80,7 +80,7 @@ function mapCamera(page: Page): Promise<string> {
 }
 
 // Node has no PNG reader, so the page decodes the screenshot.
-async function coloursIn(page: Page, png: Buffer): Promise<number> {
+async function countColoursIn(page: Page, png: Buffer): Promise<number> {
   return page.evaluate(async (base64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${base64}`;
@@ -125,7 +125,7 @@ test("enters a wonder's vista from the map, draws it, and returns to the map as 
     new RegExp(`^${name}, a wonder in .+: [\\d,]+ (person is|people are) out\\.$`),
   );
   await expect(page.getByRole('img', { name: new RegExp(`^${name}: .*[\\d,]+ (person|people)$`) })).toBeVisible();
-  expect(await coloursIn(page, await page.locator('#place canvas').screenshot())).toBeGreaterThan(MANY_COLOURS);
+  expect(await countColoursIn(page, await page.locator('#place canvas').screenshot())).toBeGreaterThan(MANY_COLOURS);
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#place')).toBeHidden();
@@ -248,14 +248,14 @@ test.describe('in one engine', () => {
 
   test('tries the art again after it failed to load, on the next entry and on Try again, keeping focus in the view', async ({ page }) => {
     // As vite preview answers a missing file: with its index page, and 200.
-    const missing = (route: Route): Promise<void> =>
+    const serveMissingPage = (route: Route): Promise<void> =>
       route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Nomos</title>' });
     await openTown(page);
     let asked = 0;
     page.on('request', (request) => {
       if (request.url().endsWith('/atlas/atlas.json')) asked++;
     });
-    await page.route('**/atlas/atlas.json', missing);
+    await page.route('**/atlas/atlas.json', serveMissingPage);
     await showMap(page);
     const name = await goToWonder(page);
     const enter = page.getByRole('button', { name: `Enter ${name}` });
@@ -270,7 +270,7 @@ test.describe('in one engine', () => {
     await expect.poll(() => asked, { message: 'atlas.json, asked for again on the second entry' }).toBe(2);
     await expect(status).toHaveText(`${name} could not be drawn, as its art did not load.`);
 
-    await page.unroute('**/atlas/atlas.json', missing);
+    await page.unroute('**/atlas/atlas.json', serveMissingPage);
     await again.focus();
     await page.keyboard.press('Enter');
     await placeShown(page);

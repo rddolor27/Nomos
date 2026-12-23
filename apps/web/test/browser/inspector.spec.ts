@@ -93,18 +93,18 @@ async function viewOf(page: Page): Promise<View> {
 }
 
 // Intl here, so the page's own digit grouping is checked against an independent formatter.
-function money(cents: number): string {
+function formatMoney(cents: number): string {
   return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function lookText(look: number): string {
+function describeLook(look: number): string {
   const hue = HUES[look % 6];
   const eyes = EYES[Math.floor(look / 6) % 4];
   return `${hue[0].toUpperCase()}${hue.slice(1)} body, ${eyes} eyes, ${PATTERNS[Math.floor(look / 24)]} pattern`;
 }
 
 // The names of the others in the blob's household, in household order.
-function housemates(agent: number): string[] {
+function listHousemates(agent: number): string[] {
   const { agents, households } = world;
   const household = householdOf(households, agent);
   const first = firstMemberOf(households, household);
@@ -120,20 +120,20 @@ function cardOf(agent: number): Card {
   const { agents, blob, firms, goods, households } = world;
   blob.at(agent);
   const employer = blob.employer;
-  const others = housemates(agent);
+  const others = listHousemates(agent);
   return {
     name: buildPersonName(blob.nameKey),
     look: agents.look[agent],
     rows: [
       ['Doing', agents.action[agent] === ACTION_WALK ? 'Walking' : 'Idle'],
       ['Job', employer < 0 ? 'Out of work' : `Works at ${SHOPS[goods.good[employer]]} ${employer + 1}`],
-      ['Pay', employer < 0 ? 'None' : `${money(firms.wage[employer])} a month`],
-      ['Wallet', money(blob.cash)],
+      ['Pay', employer < 0 ? 'None' : `${formatMoney(firms.wage[employer])} a month`],
+      ['Wallet', formatMoney(blob.cash)],
       ['Home', `House ${households.home[householdOf(households, agent)] + 1}`],
       ['Lives with', others.length === 0 ? 'No one' : others.join(', ')],
       // The page is held at tick 0, before the first economy day has sold anything.
       ['Bought today', 'Nothing yet'],
-      ['Look', lookText(agents.look[agent])],
+      ['Look', describeLook(agents.look[agent])],
     ],
   };
 }
@@ -151,14 +151,14 @@ function answerAt(view: View, deviceX: number, deviceY: number): Card | null {
   return agent < 0 ? null : cardOf(agent);
 }
 
-function inView(view: View, clientX: number, clientY: number): boolean {
+function isInView(view: View, clientX: number, clientY: number): boolean {
   const xInside = clientX >= MARGIN_CSS_PX && clientX <= view.width - MARGIN_CSS_PX;
   return xInside && clientY >= view.hudBottom + MARGIN_CSS_PX && clientY <= view.height - MARGIN_CSS_PX;
 }
 
 // The first client pixel, on a grid a tile apart, clear of the HUD and the view's edges with no blob within the click radius of it.
 // Highcourt fills the view, so such a spot lies over a house or water, not off the town.
-function emptyPoint(view: View): [number, number] {
+function findEmptyPoint(view: View): [number, number] {
   for (let clientY = Math.ceil(view.hudBottom) + MARGIN_CSS_PX; clientY <= view.height - MARGIN_CSS_PX; clientY += TILE_PX) {
     for (let clientX = MARGIN_CSS_PX; clientX <= view.width - MARGIN_CSS_PX; clientX += TILE_PX) {
       if (answerAt(view, clientX * view.dpr, clientY * view.dpr) === null) return [clientX, clientY];
@@ -169,23 +169,23 @@ function emptyPoint(view: View): [number, number] {
 
 // The whole client pixel nearest the first blob drawn clear of the HUD and the view's edges, and past the first `skip` such
 // blobs. With the card open, `corner` keeps to the view's top-left quarter, which the card never covers.
-function blobPoint(view: View, skip = 0, corner = false): [number, number] {
+function findBlobPoint(view: View, skip = 0, corner = false): [number, number] {
   const { x, y, count } = world.agents;
   let seen = 0;
   for (let i = 0; i < count[0]; i++) {
     const clientX = Math.round(((x[i] / SUBPIXELS - view.camera.x) * view.camera.zoom) / view.dpr);
     const clientY = Math.round(((y[i] / SUBPIXELS - view.camera.y) * view.camera.zoom) / view.dpr);
     const inCorner = clientX < view.width / 2 && clientY < view.height / 2;
-    if (inView(view, clientX, clientY) && (inCorner || !corner) && seen++ === skip) return [clientX, clientY];
+    if (isInView(view, clientX, clientY) && (inCorner || !corner) && seen++ === skip) return [clientX, clientY];
   }
   throw new Error('no blob is drawn clear of the HUD');
 }
 
 // Two blobs in the view's top-left quarter, which show different cards, with the client pixels that find them.
-function twoBlobs(view: View): [[number, number, Card], [number, number, Card]] {
+function findTwoBlobs(view: View): [[number, number, Card], [number, number, Card]] {
   const found: [number, number, Card][] = [];
   for (let skip = 0; found.length < 2; skip++) {
-    const [clientX, clientY] = blobPoint(view, skip, true);
+    const [clientX, clientY] = findBlobPoint(view, skip, true);
     const card = answerAt(view, clientX * view.dpr, clientY * view.dpr);
     if (card && (found.length === 0 || card.name !== found[0][2].name)) found.push([clientX, clientY, card]);
   }
@@ -198,7 +198,7 @@ function dialogOf(page: Page, name: string): Locator {
 }
 
 // A card's value for a label, found by the label.
-function rowValue(dialog: Locator, label: string): Locator {
+function locateRowValue(dialog: Locator, label: string): Locator {
   return dialog.locator('dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
 }
 
@@ -207,13 +207,13 @@ function rowValue(dialog: Locator, label: string): Locator {
 async function expectCard(page: Page, card: Card): Promise<Locator> {
   const dialog = dialogOf(page, card.name);
   await expect(dialog).toBeVisible();
-  for (const [label, value] of card.rows) await expect(rowValue(dialog, label)).toHaveText(value);
+  for (const [label, value] of card.rows) await expect(locateRowValue(dialog, label)).toHaveText(value);
   await expect(dialog.locator('dt:visible')).toHaveText(SHOWN_LABELS);
   return dialog;
 }
 
 // The atlas frames of a standing blob of this look, as looks.py names them: body, pattern unless plain, and face.
-function layerNames(look: number): string[] {
+function listLayerNames(look: number): string[] {
   const hue = HUES[look % 6];
   const eyes = EYES[Math.floor(look / 6) % 4];
   const pattern = PATTERNS[Math.floor(look / 24)];
@@ -256,9 +256,9 @@ async function readPortrait(page: Page, look: number): Promise<PortraitReading> 
       const { x, y, w, h } = atlas.frames[name];
       drawing.drawImage(image, x, y, w, h, 0, 0, w * scale, h * scale);
     }
-    const bytes = (canvas: HTMLCanvasElement): Uint8ClampedArray =>
+    const readPixelBytes = (canvas: HTMLCanvasElement): Uint8ClampedArray =>
       canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
-    const [drawn, expected] = [bytes(portrait), bytes(reference)];
+    const [drawn, expected] = [readPixelBytes(portrait), readPixelBytes(reference)];
     const style = getComputedStyle(portrait);
     // Every fourth byte is a pixel's alpha.
     const painted = drawn.some((byte, i) => i % 4 === 3 && byte > 0);
@@ -268,7 +268,7 @@ async function readPortrait(page: Page, look: number): Promise<PortraitReading> 
       cssWidth: Number.parseFloat(style.width),
       pixelated: style.imageRendering,
     };
-  }, layerNames(look));
+  }, listLayerNames(look));
 }
 
 // A blob found opens its card, and no blob says so in the short line.
@@ -294,7 +294,7 @@ async function pressOver(page: Page, clientX: number, clientY: number): Promise<
 // Opens the card of the first blob in view, and returns what it shows.
 async function openCard(page: Page): Promise<Card> {
   const view = await viewOf(page);
-  const [clientX, clientY] = blobPoint(view);
+  const [clientX, clientY] = findBlobPoint(view);
   const card = answerAt(view, clientX * view.dpr, clientY * view.dpr);
   if (!card) throw new Error('the first blob in view is not found under its own point');
   await page.mouse.click(clientX, clientY);
@@ -320,9 +320,9 @@ test('opens a card with the name, work, wallet, home, doing and look of the blob
 });
 
 // The first blob in the view's top-left quarter whose look the test accepts, with the client pixel that finds it.
-function blobLooking(view: View, accepts: (look: number) => boolean): [number, number, Card] {
+function findBlobLooking(view: View, accepts: (look: number) => boolean): [number, number, Card] {
   for (let skip = 0; ; skip++) {
-    const [clientX, clientY] = blobPoint(view, skip, true);
+    const [clientX, clientY] = findBlobPoint(view, skip, true);
     const card = answerAt(view, clientX * view.dpr, clientY * view.dpr);
     if (card && accepts(card.look)) return [clientX, clientY, card];
   }
@@ -332,8 +332,8 @@ test('draws a plain look with round eyes and a patterned look with other eyes as
   await openPaused(page, TOWN);
   const view = await viewOf(page);
   // Look 0 to 5 is a plain blob with round eyes, whose picture has no pattern layer; the rest wear a pattern or other eyes.
-  const plain = blobLooking(view, (look) => look < 6);
-  const patterned = blobLooking(view, (look) => look >= 24 && Math.floor(look / 6) % 4 !== 0);
+  const plain = findBlobLooking(view, (look) => look < 6);
+  const patterned = findBlobLooking(view, (look) => look >= 24 && Math.floor(look / 6) % 4 !== 0);
   for (const [clientX, clientY, card] of [plain, patterned]) {
     await page.mouse.click(clientX, clientY);
     await expectCard(page, card);
@@ -368,15 +368,15 @@ test('keeps Bought today, Look and the looks note behind More, within 300 px and
   };
 
   await expect(more).toHaveText('More');
-  for (const label of MORE_LABELS) await expect(rowValue(dialog, label)).toBeHidden();
+  for (const label of MORE_LABELS) await expect(locateRowValue(dialog, label)).toBeHidden();
   await expect(note).toBeHidden();
   await expectCompact();
 
   await more.click();
   await expect(note).toBeVisible();
   for (const [label, value] of card.rows.filter(([label]) => MORE_LABELS.includes(label))) {
-    await expect(rowValue(dialog, label)).toBeVisible();
-    await expect(rowValue(dialog, label)).toHaveText(value);
+    await expect(locateRowValue(dialog, label)).toBeVisible();
+    await expect(locateRowValue(dialog, label)).toHaveText(value);
   }
   await expectCompact();
   // The open card asks for its blob again about every second, and fills itself again without closing More.
@@ -407,7 +407,7 @@ test('closes on Escape from the view too, and while a HUD button has the focus',
   const card = await openCard(page);
 
   // A click on the town takes the focus to the view, and Escape there closes the card as well.
-  const [emptyX, emptyY] = emptyPoint(await viewOf(page));
+  const [emptyX, emptyY] = findEmptyPoint(await viewOf(page));
   await page.mouse.click(emptyX, emptyY);
   await expect(page.locator('#view')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -424,7 +424,7 @@ test('closes on Escape from the view too, and while a HUD button has the focus',
 
 test('fills the card again for another blob, in the one dialog', async ({ page }) => {
   await openPaused(page, TOWN);
-  const [[firstX, firstY, first], [secondX, secondY, second]] = twoBlobs(await viewOf(page));
+  const [[firstX, firstY, first], [secondX, secondY, second]] = findTwoBlobs(await viewOf(page));
   await page.mouse.click(firstX, firstY);
   await expectCard(page, first);
   await page.mouse.click(secondX, secondY);
@@ -434,7 +434,7 @@ test('fills the card again for another blob, in the one dialog', async ({ page }
 
 test('says so when no blob is within the click radius, and leaves an open card as it was', async ({ page }) => {
   await openPaused(page, TOWN);
-  const [emptyX, emptyY] = emptyPoint(await viewOf(page));
+  const [emptyX, emptyY] = findEmptyPoint(await viewOf(page));
   await page.mouse.click(emptyX, emptyY);
   await expect(page.locator('#inspector')).toHaveText(NO_BLOB);
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -448,14 +448,14 @@ test('says so when no blob is within the click radius, and leaves an open card a
 
 test('ignores a right-button click', async ({ page }) => {
   await openPaused(page, TOWN);
-  const [clientX, clientY] = blobPoint(await viewOf(page));
+  const [clientX, clientY] = findBlobPoint(await viewOf(page));
   await page.mouse.click(clientX, clientY, { button: 'right' });
   await expectNoInspector(page);
 });
 
 test('inspects where a press that moved 3 px is released', async ({ page }) => {
   await openPaused(page, TOWN);
-  const [clientX, clientY] = blobPoint(await viewOf(page));
+  const [clientX, clientY] = findBlobPoint(await viewOf(page));
   await pressOver(page, clientX, clientY);
   await page.mouse.move(clientX + 3, clientY);
   await page.mouse.up();
@@ -468,7 +468,7 @@ test('inspects where a press that moved 3 px is released', async ({ page }) => {
 
 test('never inspects after a 6 px drag', async ({ page }) => {
   await openPaused(page, TOWN);
-  const [clientX, clientY] = blobPoint(await viewOf(page));
+  const [clientX, clientY] = findBlobPoint(await viewOf(page));
   await pressOver(page, clientX, clientY);
   await page.mouse.move(clientX + 6, clientY);
   await page.mouse.up();
@@ -478,7 +478,7 @@ test('never inspects after a 6 px drag', async ({ page }) => {
 for (const [order, first, second] of CHORDS) {
   test(`never inspects a press chorded with the right button, ${order}`, async ({ page }) => {
     await openPaused(page, TOWN);
-    const [clientX, clientY] = blobPoint(await viewOf(page));
+    const [clientX, clientY] = findBlobPoint(await viewOf(page));
     await pressOver(page, clientX, clientY);
     await page.mouse.down({ button: 'right' });
     await page.mouse.up({ button: first });
@@ -499,7 +499,7 @@ test('shows the blob at the centre on Enter', async ({ page }) => {
 const RUN_TICKS = 400;
 const BUSY_CHANGES = 3;
 
-function actionChanges(): Int32Array {
+function countActionChanges(): Int32Array {
   const run = createStandInTown(42, 'phone', parseMap(town.buffer), TIER_AGENTS.phone);
   const { action, count } = run.agents;
   const changes = new Int32Array(count[0]);
@@ -516,9 +516,9 @@ function actionChanges(): Int32Array {
 }
 
 // The first blob in the view's top-left quarter that changes what it is doing often, with the point that finds it.
-function busyBlob(view: View, changes: Int32Array): [number, number, Card] {
+function findBusyBlob(view: View, changes: Int32Array): [number, number, Card] {
   for (let skip = 0; ; skip++) {
-    const [clientX, clientY] = blobPoint(view, skip, true);
+    const [clientX, clientY] = findBlobPoint(view, skip, true);
     const agent = agentAt(view, clientX * view.dpr, clientY * view.dpr);
     if (agent >= 0 && changes[agent] >= BUSY_CHANGES) return [clientX, clientY, cardOf(agent)];
   }
@@ -527,12 +527,12 @@ function busyBlob(view: View, changes: Int32Array): [number, number, Card] {
 const DOING_ROW = 0;
 
 test('refreshes the open card about once a second, so what the blob is doing changes as the town runs', async ({ page }) => {
-  const changes = actionChanges();
+  const changes = countActionChanges();
   await openPaused(page, TOWN);
-  const [clientX, clientY, card] = busyBlob(await viewOf(page), changes);
+  const [clientX, clientY, card] = findBusyBlob(await viewOf(page), changes);
   await page.mouse.click(clientX, clientY);
   const dialog = await expectCard(page, card);
-  const doing = rowValue(dialog, 'Doing');
+  const doing = locateRowValue(dialog, 'Doing');
   await expect(doing).toHaveText(card.rows[DOING_ROW][1]);
 
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '16×', exact: true }).click();
@@ -546,7 +546,7 @@ test('refreshes the open card about once a second, so what the blob is doing cha
 test('keeps the card on a refresh answered for another blob, and closes it on one for a blob that is gone', async ({ page }) => {
   await openPaused(page, TOWN);
   const view = await viewOf(page);
-  const [clientX, clientY] = blobPoint(view);
+  const [clientX, clientY] = findBlobPoint(view);
   const agent = agentAt(view, clientX * view.dpr, clientY * view.dpr);
   await page.mouse.click(clientX, clientY);
   const card = cardOf(agent);
@@ -607,7 +607,7 @@ test.describe('on a 2x screen', () => {
     await page.locator('#view').press('+');
     await expect.poll(async () => (await viewOf(page)).camera.zoom).toBe(fitted.camera.zoom + 1);
     const view = await viewOf(page);
-    const [clientX, clientY] = blobPoint(view);
+    const [clientX, clientY] = findBlobPoint(view);
     await page.mouse.click(clientX, clientY);
     await expectAnswer(page, answerAt(view, clientX * view.dpr, clientY * view.dpr));
   });
@@ -628,7 +628,7 @@ test.describe('with a touch screen', () => {
 
   test('never inspects when a second pointer joins the press', async ({ page }) => {
     await openPaused(page, TOWN);
-    const [clientX, clientY] = blobPoint(await viewOf(page));
+    const [clientX, clientY] = findBlobPoint(await viewOf(page));
     await pressOver(page, clientX, clientY);
     await page.touchscreen.tap(clientX, clientY);
     await page.mouse.up();
@@ -658,7 +658,7 @@ test.describe('on a phone', () => {
     const dialog = dialogOf(page, card.name);
     await expect(dialog.locator('canvas')).toBeInViewport({ ratio: 1 });
     await expect(dialog.locator('h2')).toBeInViewport({ ratio: 1 });
-    await expect(rowValue(dialog, 'Doing')).toBeInViewport({ ratio: 1 });
+    await expect(locateRowValue(dialog, 'Doing')).toBeInViewport({ ratio: 1 });
     expect(await findBlockingViolations(page)).toEqual([]);
   });
 });

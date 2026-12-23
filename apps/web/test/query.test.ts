@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { backendFrom, devFrom, seedFrom } from '../src/app/query.ts';
 
-const random = () => 777;
+const drawFixedSeed = () => 777;
 
 test('reads the seed', () => {
-  expect(seedFrom('?seed=42', random)).toBe(42);
-  expect(['?seed=0', '?seed=4294967295', 'seed=7', '?x=1&seed=9&y=2'].map((search) => seedFrom(search, random))).toEqual([
+  expect(seedFrom('?seed=42', drawFixedSeed)).toBe(42);
+  expect(['?seed=0', '?seed=4294967295', 'seed=7', '?x=1&seed=9&y=2'].map((search) => seedFrom(search, drawFixedSeed))).toEqual([
     0, 4_294_967_295, 7, 9,
   ]);
 });
@@ -25,7 +25,7 @@ test('draws a random seed when the parameter is missing or not a uint32', () => 
     '?seed=%2042',
   ];
 
-  expect(searches.map((search) => seedFrom(search, random))).toEqual(searches.map(() => 777));
+  expect(searches.map((search) => seedFrom(search, drawFixedSeed))).toEqual(searches.map(() => 777));
 });
 
 test('reads the backend', () => {

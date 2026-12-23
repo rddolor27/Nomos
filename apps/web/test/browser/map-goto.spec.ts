@@ -21,12 +21,12 @@ async function openMap(page: Page): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__map?.frameMs ?? 0)).toBeGreaterThan(0);
 }
 
-function view(page: Page): Promise<string | undefined> {
+function readView(page: Page): Promise<string | undefined> {
   return page.evaluate(() => window.__map?.view);
 }
 
 // Where a settlement's label sits, in CSS px from the view's centre.
-async function offCentre(page: Page, name: string): Promise<{ x: number; y: number }> {
+async function measureOffCentre(page: Page, name: string): Promise<{ x: number; y: number }> {
   const map = await page.locator('#map').boundingBox();
   const label = await page.locator('#map .map-label').filter({ hasText: new RegExp(`^${name}$`) }).boundingBox();
   if (!map || !label) throw new Error(`no label shows ${name}`);
@@ -35,10 +35,10 @@ async function offCentre(page: Page, name: string): Promise<{ x: number; y: numb
 
 // A jump within the Region view lands on the next frame, so the label's place is polled.
 async function expectCentred(page: Page, name: string): Promise<void> {
-  await expect.poll(() => view(page)).toBe('region');
+  await expect.poll(() => readView(page)).toBe('region');
   await expect
     .poll(async () => {
-      const { x, y } = await offCentre(page, name);
+      const { x, y } = await measureOffCentre(page, name);
       return Math.abs(x) <= 1 && Math.abs(y - HALF_CELL_CSS) <= 1;
     }, { message: `${name}, centred at the close step` })
     .toBe(true);
@@ -46,7 +46,7 @@ async function expectCentred(page: Page, name: string): Promise<void> {
 
 // The first settlement labelled in view, besides the one named, whose cell centre, half a cell above its label, lies on
 // open map rather than under the bar or the legend, which keep their pointers. Hit testing skips the labels.
-async function settlementOnOpenMap(page: Page, besides: string): Promise<{ name: string; x: number; y: number }> {
+async function findSettlementOnOpenMap(page: Page, besides: string): Promise<{ name: string; x: number; y: number }> {
   return page.evaluate(
     ([named, half]) => {
       for (const span of document.querySelectorAll<HTMLElement>('#map .map-label:not(.map-country)')) {
@@ -81,7 +81,7 @@ test('lists each country with its capital first, and jumps to the settlement cho
   await expectPlaceholder(page);
 
   // A later click on another settlement jumps on, and the list still names no place.
-  const other = await settlementOnOpenMap(page, capital);
+  const other = await findSettlementOnOpenMap(page, capital);
   await page.mouse.click(other.x, other.y);
   await expectCentred(page, other.name);
   await expectPlaceholder(page);
@@ -114,9 +114,9 @@ test("zooms with the bar's buttons into the Region view and back out", async ({ 
   const zoomOut = page.getByRole('button', { name: 'Zoom out' });
   await zoomIn.click();
   await zoomIn.click();
-  await expect.poll(() => view(page)).toBe('region');
+  await expect.poll(() => readView(page)).toBe('region');
   // Back at 16 px a cell the Region view holds, by its 15% hysteresis, so the Country view takes a second step.
   await zoomOut.click();
   await zoomOut.click();
-  await expect.poll(() => view(page)).toBe('country');
+  await expect.poll(() => readView(page)).toBe('country');
 });

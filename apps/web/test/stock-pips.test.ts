@@ -10,7 +10,7 @@ const BREAD_SERIES = 0;
 const FISH_SERIES = 2;
 const CLOTH_SERIES = 4;
 
-function building(kind: MapEntity['kind'], frame: number, x: number, y: number, w: number, h: number): MapEntity {
+function createBuilding(kind: MapEntity['kind'], frame: number, x: number, y: number, w: number, h: number): MapEntity {
   return { kind, x, y, w, h, doorX: x + (w >> 1), doorY: y + h, frame, capacity: 0, opens: 0, closes: 0 };
 }
 
@@ -49,9 +49,9 @@ describe('the stock level', () => {
 describe('stock pips', () => {
   const frames = ['buildings/shop_bakery', 'buildings/shop_market-stall_fish', 'houses/house_a_1', 'buildings/shop_market-stall'];
   const map = mapOf(frames, [
-    building(ENTITY_SHOP, 0, 10, 20, 5, 3),
-    building(ENTITY_HOME, 2, 4, 4, 2, 2),
-    building(ENTITY_SHOP, 1, 20, 12, 3, 2),
+    createBuilding(ENTITY_SHOP, 0, 10, 20, 5, 3),
+    createBuilding(ENTITY_HOME, 2, 4, 4, 2, 2),
+    createBuilding(ENTITY_SHOP, 1, 20, 12, 3, 2),
   ]);
 
   it("puts a premises' sprite at the bottom middle of its footprint, and marks its stalls", () => {
@@ -73,7 +73,7 @@ describe('stock pips', () => {
   });
 
   it('adds up the goods of a premises that sells them all, so a general stall closes only when none is in stock', () => {
-    const village = new StockPips(mapOf(frames, [building(ENTITY_SHOP, 3, 12, 8, 3, 2)]));
+    const village = new StockPips(mapOf(frames, [createBuilding(ENTITY_SHOP, 3, 12, 8, 3, 2)]));
 
     expect([...village.read(feedOf({ [BREAD_SERIES]: [0, 800], [CLOTH_SERIES]: [3_000, 20] }))]).toEqual([3]);
     expect([...village.read(feedOf({ [BREAD_SERIES]: [10, 800], [CLOTH_SERIES]: [30, 20] }))]).toEqual([1]);
@@ -81,7 +81,7 @@ describe('stock pips', () => {
   });
 
   it('has no sites and no levels for a town with no premises', () => {
-    const hamlet = new StockPips(mapOf(frames, [building(ENTITY_HOME, 2, 4, 4, 2, 2)]));
+    const hamlet = new StockPips(mapOf(frames, [createBuilding(ENTITY_HOME, 2, 4, 4, 2, 2)]));
 
     expect(hamlet.sites).toEqual([]);
     expect(hamlet.read(feedOf({ [BREAD_SERIES]: [0, 0] }))).toHaveLength(0);

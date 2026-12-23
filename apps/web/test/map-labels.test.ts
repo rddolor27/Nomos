@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
 import { labelSet, placeLabels } from '../src/map/labels.ts';
 
-function twoCountries(): ReturnType<typeof createTinyWorld> {
+function buildTwoCountries(): ReturnType<typeof createTinyWorld> {
   const country = new Uint8Array(100).map((_, cell) => (cell % 10 < 5 ? 1 : 2));
   return createTinyWorld(10, 10, {
     country,
@@ -19,7 +19,7 @@ function twoCountries(): ReturnType<typeof createTinyWorld> {
 }
 
 describe('label placement', () => {
-  const set = labelSet(twoCountries());
+  const set = labelSet(buildTwoCountries());
   set.width.fill(40);
   set.height.fill(12);
   const x = new Float64Array(set.count);
