@@ -15,7 +15,6 @@ export interface MapRenderer {
   readonly backend: MapBackend;
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
-  // The view the last draw showed.
   readonly view: MapView;
   init(): MapBackend;
   // Fixes the canvas's CSS size at device / dpr, so callers observe its container, never the canvas.
@@ -83,7 +82,6 @@ function createGlPainter(canvas: HTMLCanvasElement): MapPainter | null {
   };
 }
 
-// A new painter starts from what the map kept.
 function adopt(state: MapState, painter: MapPainter): void {
   if (state.world) painter.setWorld(state.world);
   if (state.page) painter.setAtlas(state.page);

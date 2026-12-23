@@ -39,9 +39,9 @@ const STRIDE_SHIFT = 3;
 // The eating loop moves on every 3 ticks, through 4 steps.
 const EAT_TICKS = 3;
 const EAT_STEP_MASK = 3;
-// A walker keeps to one of three lanes across the way it faces (owner request, 12 October 2026): the sim walks every blob of a run
-// down the centre line of its tiles, so a stream of them would stack in one column. A lane is 8 px off that line (13 October 2026; it
-// was 5, which still read as a thick column beside an 18 px body), so the outer two stand on the edges of the road's 16 px tile.
+// A walker keeps to one of three lanes across the way it faces (owner request, 12 October 2026): the sim walks every blob
+// of a run down its tiles' centre line, so a stream would stack in one column. At 8 px off it, the outer lanes stand on
+// the edges of the road's 16 px tile.
 const LANE_PX = 8;
 const LANES = Int8Array.of(-LANE_PX, 0, LANE_PX);
 const LANE_COUNT = 3;
@@ -169,12 +169,9 @@ function writePerson(
   writeStreet(people, i, word, eatStep);
 }
 
-// The sim's agents as a place's people, one person per agent, rewritten every draw from the two latest snapshots
-// (owner request, 10 October 2026). A snapshot's world px are art px, and an agent's point is its person's anchor, the
-// ground under its feet. Expression is neutral, with no job yet, and the street's bits of the word, the bubble over a blob (a
-// buyer's coin, a chat's speech, an outing's sign), the good carried, eating and indoors, go to the emote and street columns
-// (M2.7). A sitter sits and a chatter stands, each facing as the word says (M3.2). A walker is drawn in its lane, up to 8 px
-// across its heading from where the sim has it, and no one else is moved.
+// The sim's agents as a place's people, rewritten every draw from the two latest snapshots (owner request, 10 October 2026).
+// A snapshot's world px are art px, and an agent's point is its person's anchor, the ground under its feet. Expression
+// stays neutral, with no job yet.
 export class TownPeople {
   // Made again only when the agent count changes, so a draw allocates nothing.
   columns: Required<PlacePeople>;

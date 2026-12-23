@@ -29,7 +29,6 @@ export const EYES = LOOK_EYES.length;
 export const FACINGS = PLACE_FACINGS.length;
 // stemOf's index runs over every pose, facing and walk step.
 export const STEMS = PLACE_POSES.length * FACINGS * 2;
-// The mouths of the eating loop.
 export const CHEWS = 2;
 
 // The carried item's top-left on a frame: its hold point, then its eating steps. A frame with a hold and no steps, such as a
@@ -40,7 +39,6 @@ function itemPoints(frame: AtlasFrame): number[] {
   return [...frame.hold, ...steps.flat()];
 }
 
-// The records of the named frames, in order; a name the atlas lacks throws.
 export function frameRecords(names: readonly string[], frames: Frames): Int16Array {
   const out = new Int16Array(RECORD_SHORTS * names.length);
   names.forEach((name, i) => {

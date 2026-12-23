@@ -129,7 +129,6 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
     state.timer = setTimeout(fallBack, options.restoreTimeoutMs ?? RESTORE_TIMEOUT_MS);
   }
 
-  // The same build as init, from the retained map and snapshots.
   function onRestored(): void {
     clearTimeout(state.timer);
     state.painter = createGlPainter(state.canvas, state.retained);

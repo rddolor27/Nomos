@@ -102,7 +102,6 @@ function writeRgb(colour: number, out: Float32Array, at: number): void {
   out[at + 2] = (colour & 255) / 255;
 }
 
-// Overlay index to colour: the line colours, the border, then one band per country colour.
 function palette(): Float32Array {
   const out = new Float32Array(3 * PALETTE_SIZE);
   const lines = [

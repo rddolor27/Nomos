@@ -60,25 +60,21 @@ export class TownSkin implements TownPainter {
     return this.place.canvas;
   }
 
-  // Swaps the town drawn: its ground, buildings and size, from the next draw. The sim's agents stay its people, rewritten
-  // by that draw, and the layout's own people are never drawn. The sprite list is made here, so a frame the atlas cannot
-  // draw throws here, never in a draw. The new town's pips stay hidden until setPips.
+  // Swaps the town drawn, from the next draw; the sim's agents stay its people. Sprites are made here, so a frame the atlas
+  // lacks throws here, never in a draw. The new town's pips stay hidden until setPips.
   setLayout(layout: PlaceLayout, sites: readonly PipSite[] = NO_SITES): void {
     const pips = new TownPips(layout, sites, this.frames);
     this.setPlace(pips);
     this.pips = pips;
   }
 
-  // Lights the pip over each of the town's sites to its level, 0 to 3, and closes each stall at 0, from the next draw. A level
-  // past 3 hides the pip. Nothing is made, so the page may call it on every economy day.
+  // Shows each site's stock level, 0 to 3, and closes a stall at 0; a level past 3 hides the pip. Allocates nothing.
   setPips(levels: ArrayLike<number>): void {
     this.pips.setLevels(levels);
   }
 
-  // Puts the selection ring under the blob of snapshot row `row`, from the next draw, or takes it away with -1. It is a mark of the
-  // page's, held while the blob's card is open, never one of the blob's (content rule 4). A blob indoors has none, and setLayout
-  // leaves the row as it is, so the page clears it when a town closes the card. Nothing is made, so the page may call it as the card
-  // opens and closes.
+  // Rings the blob of that snapshot row, or none for -1, while its card is open: a mark of the page, never of the blob
+  // (content rule 4). setLayout keeps the row, so the page clears it.
   setSelected(row: number): void {
     this.place.setMarked(row);
   }
@@ -115,10 +111,8 @@ export class TownSkin implements TownPainter {
     this.place.draw(this.placeCamera);
   }
 
-  // The dots' canvas's device size and dpr, taken on the draw that first sees them, which then draws at once, so a
-  // resize never shows a cleared canvas. WebKit shows black for a WebGL frame drawn just after its canvas resized, until
-  // the next draw, and a paused town makes none, so the town draws once more on the next frame. Playwright's WebKit
-  // does so on Windows, for the dots too (10 October 2026).
+  // Takes the dots' canvas's size and dpr, then draws once more on the next frame: WebKit shows black for a WebGL frame
+  // drawn just after a resize, and a paused town makes no other draw (10 October 2026).
   private matchCanvasSize(view: TownView): void {
     const { width, height } = view.canvas;
     if (width === this.width && height === this.height && view.dpr === this.dpr) return;

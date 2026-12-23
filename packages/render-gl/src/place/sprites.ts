@@ -38,7 +38,6 @@ const FRONT_KEY = BUBBLE_TOP + RING_REACH;
 // The sort key of a ring that is not drawn, past every row, so its item stays last.
 const NO_KEY = 0x7fffffff;
 
-// The sprite's top-left art pixel at (left, top).
 function putCorner(data: Int16Array, at: number, records: Int16Array, record: number, left: number, top: number): number {
   const r = RECORD_SHORTS * record;
   data[at] = left;
@@ -50,7 +49,6 @@ function putCorner(data: Int16Array, at: number, records: Int16Array, record: nu
   return at + INSTANCE_SHORTS;
 }
 
-// The sprite's anchor at (x, y).
 function putAnchored(data: Int16Array, at: number, records: Int16Array, record: number, x: number, y: number): number {
   const r = RECORD_SHORTS * record;
   return putCorner(data, at, records, record, x - records[r + 4], y - records[r + 5]);
@@ -150,7 +148,6 @@ function putItem(
   return putCorner(data, at, records, worn(frames.carry, good, 'a carried good'), left, top);
 }
 
-// The face, job item, carried item and emote, placed from the body frame's face offset and hold point.
 function putOverlays(
   data: Int16Array,
   at: number,

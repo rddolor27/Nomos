@@ -33,8 +33,6 @@ export function fitPlaceCamera(width: number, height: number, deviceWidth: numbe
   return centred(width, height, deviceWidth, deviceHeight, scale);
 }
 
-// The fitted view, but never under 2 CSS px per art px: a place too big for the view at that scale overflows it,
-// centred, and is panned.
 // A place opens covering the whole view, never as a small box inside it (owner, 10 October 2026): the smallest step at
 // which it covers the view, and never under OPEN_CSS_PX CSS px an art px. Fit still shows it whole.
 export function openPlaceCamera(width: number, height: number, deviceWidth: number, deviceHeight: number, dpr: number): PlaceCamera {

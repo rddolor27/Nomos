@@ -24,7 +24,6 @@ export interface WorldRenderer {
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
   readonly drawnAgents: number;
-  // The skin the last draw showed.
   readonly drawnSkin: Skin;
   init(): Backend;
   // Fixes the canvas's CSS size at device / dpr, so callers observe the size of its container, never the canvas.

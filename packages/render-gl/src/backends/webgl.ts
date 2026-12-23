@@ -204,7 +204,6 @@ function openMapPass(gl: WebGL2RenderingContext): MapPass {
   };
 }
 
-// Every fill dotFill gives across the camera's zooms.
 function maskFills(): number[] {
   const fills: number[] = [];
   for (let zoom = MIN_ZOOM; zoom <= MAX_ZOOM; zoom++) {
@@ -358,7 +357,6 @@ function drawDots(g: Gl, camX: number, camY: number, zoom: number, alpha: number
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 }
 
-// Returns the agents drawn: the map pass covers the frame, then one instanced draw puts every agent on it.
 function drawGl(g: Gl, camera: Camera, alpha: number, slot: number, count: number): number {
   const gl = g.gl;
   const camX = Math.round(camera.x * camera.zoom);

@@ -116,7 +116,6 @@ function flatRoads(map: WorldMap): Map<number, boolean> {
   return flat;
 }
 
-// A deck laid along its road, with a rail round its edge.
 function drawBridges(pen: Pen): void {
   const flat = flatRoads(pen.map);
   const { along, across } = pen.marks;
