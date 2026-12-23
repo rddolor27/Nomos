@@ -27,6 +27,7 @@ import {
   type MapView,
 } from '../src/map.ts';
 import { tinyWorld } from '../test/tiny-world.ts';
+import { ContextLoss } from './context-loss.ts';
 
 // A world as plain arrays, so a spec can hand it through evaluate. Cells left out take tinyWorld's grassland of
 // country 1, and colour lists each country's colour index. Roads are minor unless roadClass says otherwise. Landmarks
@@ -105,7 +106,7 @@ let names: string[] = [];
 let solid = new Set<string>();
 let frame = new Uint8Array(0);
 let frameWidth = 0;
-let loser: WEBGL_lose_context | null = null;
+const contextLoss = new ContextLoss();
 
 function hex(colour: number): string {
   return `#${colour.toString(16).padStart(6, '0')}`;
@@ -346,10 +347,6 @@ function shownFrame(camera: MapCamera, flat: boolean): RenderedFrame {
   return { backend: drawn.backend, view: drawn.view, swapped: drawn.canvas !== bootCanvas, wrong };
 }
 
-function webglOf(canvas: HTMLCanvasElement | undefined): WebGL2RenderingContext | null {
-  return canvas?.getContext('webgl2') ?? null;
-}
-
 window.mapHarness = {
   boot(width, height) {
     const canvas = document.createElement('canvas');
@@ -416,26 +413,8 @@ window.mapHarness = {
     return shownFrame(camera, flat);
   },
   shown: shownFrame,
-  // Chromium and WebKit mark a context restorable only after the lost event's listeners return, so wait a task.
-  async loseContext() {
-    const canvas = renderer?.canvas;
-    loser = webglOf(canvas)?.getExtension('WEBGL_lose_context') ?? null;
-    if (!canvas || !loser) return false;
-    const lost = new Promise((resolve) => {
-      canvas.addEventListener('webglcontextlost', () => setTimeout(resolve, 0), { once: true });
-    });
-    loser.loseContext();
-    await lost;
-    return true;
-  },
-  // A lost context hands out no extensions, so the restore takes the one the loss used.
-  async restoreContext() {
-    const canvas = renderer?.canvas;
-    if (!canvas || !loser) return;
-    const restored = new Promise((resolve) => canvas.addEventListener('webglcontextrestored', resolve, { once: true }));
-    loser.restoreContext();
-    await restored;
-  },
+  loseContext: () => contextLoss.lose(renderer?.canvas),
+  restoreContext: () => contextLoss.restore(renderer?.canvas),
   pixel(x, y) {
     const at = 4 * (y * frameWidth + x);
     return hex((frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2]);

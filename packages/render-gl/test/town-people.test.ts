@@ -25,7 +25,7 @@ import { SOLID_DARK, SOLID_LIGHT, SOLID_X } from '../src/place/solid.ts';
 import { INSTANCE_SHORTS, PlaceSprites } from '../src/place/sprites.ts';
 import type { Retained } from '../src/renderer/types.ts';
 import { TownPeople } from '../src/town/people.ts';
-import { manifestFrames } from './manifest-frames.ts';
+import { buildManifestFrames } from './manifest-frames.ts';
 
 // An agent in one snapshot: its world px, and its visual word.
 type Agent = [x: number, y: number, word: number];
@@ -90,7 +90,7 @@ function written(prev: Agent[], cur: Agent[], alpha = 1, tick = 0): TownPeople {
   return people;
 }
 
-const FRAMES = manifestFrames();
+const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const PEOPLE = personFrames(FRAMES);
 

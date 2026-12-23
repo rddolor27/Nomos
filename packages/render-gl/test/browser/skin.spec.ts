@@ -1,4 +1,4 @@
-import { expect, test, type Page } from 'playwright/test';
+import { expect, test, type Locator, type Page } from 'playwright/test';
 
 const CITIZEN = '#f7c948';
 
@@ -28,35 +28,38 @@ function drawFrame(page: Page): Promise<{ skin: string | undefined; dots: boolea
   }, CITIZEN);
 }
 
+function findRadio(page: Page, name: string): Locator {
+  return page.getByRole('radio', { name, exact: true });
+}
+
 test('follows the parameter and the toggle', async ({ page }) => {
   await page.goto('/?skin=town');
   await page.evaluate(() => window.harness.boot({ agents: 1_000 }));
-  const radio = (name: string) => page.getByRole('radio', { name, exact: true });
   const output = page.locator('fieldset output');
   const dotsDrawn = { skin: 'dots', dots: true };
 
-  await expect(radio('Town')).toBeChecked();
+  await expect(findRadio(page, 'Town')).toBeChecked();
   await expect(output).toBeEmpty();
   // The harness lends no town, so the town draws as dots.
   expect(await drawFrame(page)).toEqual(dotsDrawn);
 
-  await radio('Dots').check();
+  await findRadio(page, 'Dots').check();
   await expect(output).toBeEmpty();
   expect(await drawFrame(page)).toEqual(dotsDrawn);
 
-  await radio('Auto').check();
+  await findRadio(page, 'Auto').check();
   await expect(output).toBeEmpty();
   expect(await drawFrame(page)).toEqual(dotsDrawn);
 
-  await radio('Auto').focus();
+  await findRadio(page, 'Auto').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(radio('Dots')).toBeChecked();
-  await expect(radio('Dots')).toBeFocused();
+  await expect(findRadio(page, 'Dots')).toBeChecked();
+  await expect(findRadio(page, 'Dots')).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(radio('Blobs')).toBeChecked();
+  await expect(findRadio(page, 'Blobs')).toBeChecked();
   await expect(output).toHaveText('Blobs is not built yet: showing dots');
   await page.keyboard.press('ArrowLeft');
-  await expect(radio('Dots')).toBeChecked();
+  await expect(findRadio(page, 'Dots')).toBeChecked();
   await expect(output).toBeEmpty();
   expect(await drawFrame(page)).toEqual(dotsDrawn);
 });
@@ -65,7 +68,6 @@ test('follows the parameter and the toggle', async ({ page }) => {
 test('draws a lent town for the town skin alone', async ({ page }) => {
   await page.goto('/?skin=town');
   await page.evaluate(() => window.harness.boot({ agents: 1_000 }));
-  const radio = (name: string) => page.getByRole('radio', { name, exact: true });
   await page.evaluate(() => {
     window.harness.renderer?.setTown({ draw: (_camera, _alpha, view) => (view.drawnSkin === 'town' ? 7 : undefined) });
   });
@@ -77,9 +79,9 @@ test('draws a lent town for the town skin alone', async ({ page }) => {
     });
 
   expect(await drawn()).toEqual(['town', 7]);
-  await radio('Dots').check();
+  await findRadio(page, 'Dots').check();
   expect(await drawn()).toEqual(['dots', 1_000]);
   expect(await drawFrame(page)).toEqual({ skin: 'dots', dots: true });
-  await radio('Town').check();
+  await findRadio(page, 'Town').check();
   expect(await drawn()).toEqual(['town', 7]);
 });

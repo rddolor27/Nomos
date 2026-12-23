@@ -20,6 +20,7 @@ import {
   type WorldRenderer,
 } from '../src/index.ts';
 import { fillReplayFrame } from '../test/replay.ts';
+import { readGl } from './read-frame.ts';
 
 export interface FrameStats {
   backend: Backend;
@@ -133,18 +134,10 @@ function hex(r: number, g: number, b: number): string {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }
 
-// readPixels returns rows from the bottom; frames are kept from the top, as Canvas2D gives them.
-function readGl(target: HTMLCanvasElement): void {
+function readGlFrame(target: HTMLCanvasElement): void {
   const gl = target.getContext('webgl2');
   if (!gl) throw new Error('no WebGL2 frame to read');
-  const width = gl.drawingBufferWidth;
-  const height = gl.drawingBufferHeight;
-  const bottomUp = new Uint8Array(width * height * 4);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bottomUp);
-  const rgba = new Uint8Array(bottomUp.length);
-  const row = width * 4;
-  for (let y = 0; y < height; y++) rgba.set(bottomUp.subarray((height - 1 - y) * row, (height - y) * row), y * row);
-  frame = { width, height, rgba };
+  frame = { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, rgba: readGl(gl) };
 }
 
 function read2d(target: HTMLCanvasElement): void {
@@ -157,7 +150,7 @@ function read2d(target: HTMLCanvasElement): void {
 // With preserveDrawingBuffer false a WebGL2 frame is gone once this task ends, so draw reads it back at once.
 function readFrame(drawn: WorldRenderer): void {
   if (drawn.backend === 'canvas2d') read2d(drawn.canvas);
-  else readGl(drawn.canvas);
+  else readGlFrame(drawn.canvas);
 }
 
 function countColours(): Record<string, number> {

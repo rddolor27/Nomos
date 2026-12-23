@@ -1,4 +1,3 @@
-import { readFileSync, readdirSync } from 'node:fs';
 import {
   ITEM_GOODS,
   LOOK_EYES,
@@ -14,34 +13,14 @@ import {
   type PlaceLayout,
 } from '@nomos/sim-protocol/place';
 import { describe, expect, it } from 'vitest';
-import type { AtlasFrame } from '../src/map/frames.ts';
 import { NO_FRAME, NO_POINT, frameRecords, personFrames } from '../src/place/people.ts';
 import { INSTANCE_SHORTS, PlaceSprites } from '../src/place/sprites.ts';
+import { buildManifestFrames } from './manifest-frames.ts';
 import { PLACE_NAMES, placeLayout } from './place-fixtures.ts';
-
-const SPRITES = new URL('../../../assets/sprites/', import.meta.url);
 
 type Point = [number, number];
 
-interface Manifest {
-  frames: Record<string, Omit<AtlasFrame, 'x' | 'y'>>;
-}
-
-// Every manifest frame on a one-row test page, frame i at x = i, so an instance's atlas x names its frame.
-function testFrames(): Record<string, AtlasFrame> {
-  const frames: Record<string, AtlasFrame> = {};
-  let x = 0;
-  for (const file of readdirSync(SPRITES).filter((name) => name.endsWith('.json') && name !== 'season_map.json').sort()) {
-    const manifest = JSON.parse(readFileSync(new URL(file, SPRITES), 'utf8')) as Manifest;
-    for (const [name, f] of Object.entries(manifest.frames)) {
-      const { w, h, anchor, face, hold, eat } = f;
-      frames[`${file.slice(0, -5)}/${name}`] = { x: x++, y: 0, w, h, anchor, ...(face && { face }), ...(hold && { hold }), ...(eat && { eat }) };
-    }
-  }
-  return frames;
-}
-
-const FRAMES = testFrames();
+const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const PEOPLE = personFrames(FRAMES);
 

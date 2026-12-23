@@ -8,6 +8,8 @@ import {
   type PlaceRendererOptions,
 } from '../src/place.ts';
 import { placeLayout } from '../test/place-fixtures.ts';
+import { ContextLoss } from './context-loss.ts';
+import { readFrame, hashSha256 } from './read-frame.ts';
 
 export interface ShownPlace {
   backend: PlaceBackend;
@@ -61,7 +63,7 @@ let layout: PlaceLayout | null = null;
 let start: PlaceLayout['people'] | null = null;
 let frame = 0;
 let walking = 0;
-let loser: WEBGL_lose_context | null = null;
+const contextLoss = new ContextLoss();
 
 function booted(): PlaceRenderer {
   if (!renderer) throw new Error('boot the place harness first');
@@ -85,25 +87,6 @@ function pace(): void {
   frame++;
 }
 
-// readPixels gives rows from the bottom; keep them from the top, as the fixture's bytes run.
-function readGl(gl: WebGL2RenderingContext): Uint8Array<ArrayBuffer> {
-  const width = gl.drawingBufferWidth;
-  const height = gl.drawingBufferHeight;
-  const bottomUp = new Uint8Array(4 * width * height);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bottomUp);
-  const rows = new Uint8Array(bottomUp.length);
-  for (let y = 0; y < height; y++) rows.set(bottomUp.subarray((height - 1 - y) * 4 * width, (height - y) * 4 * width), 4 * y * width);
-  return rows;
-}
-
-function readFrame(drawn: PlaceRenderer): Uint8Array<ArrayBuffer> {
-  const { canvas } = drawn;
-  const gl = drawn.backend === 'webgl2' ? canvas.getContext('webgl2') : null;
-  if (gl) return readGl(gl);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('no frame to read');
-  return new Uint8Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
-}
 
 // Each pixel repeated k times across and down, as PIL's Image.NEAREST resize does by a whole factor.
 function nearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, k: number): Uint8Array<ArrayBuffer> {
@@ -115,19 +98,14 @@ function nearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, 
   return new Uint8Array(to.buffer);
 }
 
-async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 // The bytes are read before the first await, in the task that called.
 function shownFrame(upscale = 1): Promise<ShownPlace> {
   const drawn = booted();
   const { backend, canvas } = drawn;
-  const read = readFrame(drawn);
+  const read = readFrame(canvas);
   const bytes = upscale > 1 ? nearest(read, canvas.width, canvas.height, upscale) : read;
   const [width, height] = [canvas.width * upscale, canvas.height * upscale];
-  return sha256(bytes).then((hash) => ({ backend, swapped: canvas !== bootCanvas, width, height, sha256: hash }));
+  return hashSha256(bytes).then((hash) => ({ backend, swapped: canvas !== bootCanvas, width, height, sha256: hash }));
 }
 
 function copyPeople(people: PlaceLayout['people']): PlaceLayout['people'] {
@@ -190,24 +168,6 @@ window.placeHarness = {
       requestAnimationFrame(tick);
     });
   },
-  // Chromium and WebKit mark a context restorable only after the lost event's listeners return, so wait a task.
-  async loseContext() {
-    const canvas = renderer?.canvas;
-    loser = canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context') ?? null;
-    if (!canvas || !loser) return false;
-    const lost = new Promise((resolve) => {
-      canvas.addEventListener('webglcontextlost', () => setTimeout(resolve, 0), { once: true });
-    });
-    loser.loseContext();
-    await lost;
-    return true;
-  },
-  // A lost context hands out no extensions, so the restore takes the one the loss used.
-  async restoreContext() {
-    const canvas = renderer?.canvas;
-    if (!canvas || !loser) return;
-    const restored = new Promise((resolve) => canvas.addEventListener('webglcontextrestored', resolve, { once: true }));
-    loser.restoreContext();
-    await restored;
-  },
+  loseContext: () => contextLoss.lose(renderer?.canvas),
+  restoreContext: () => contextLoss.restore(renderer?.canvas),
 };

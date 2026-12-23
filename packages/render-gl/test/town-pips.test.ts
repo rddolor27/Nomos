@@ -1,31 +1,14 @@
-import { readFileSync, readdirSync } from 'node:fs';
 import { PLACE_TILE_PX, type PlaceLayout } from '@nomos/sim-protocol/place';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame, AtlasPage } from '../src/map/frames.ts';
 import type { Camera, Retained } from '../src/renderer/types.ts';
 import { NO_LEVEL, TownPips, withPipFrames, type PipSite } from '../src/town/pips.ts';
 import { TownSkin } from '../src/town/town-skin.ts';
+import { buildManifestFrames } from './manifest-frames.ts';
 import { placeLayout } from './place-fixtures.ts';
 import { townAgents } from './town-agents.ts';
 
-const SPRITES = new URL('../../../assets/sprites/', import.meta.url);
-
-interface Manifest {
-  frames: Record<string, { w: number; h: number; anchor: [number, number] }>;
-}
-
-// Every manifest frame on a one-row test page, frame i at x = i, so a drawn sprite's atlas x names its frame.
-function testFrames(): Record<string, AtlasFrame> {
-  const frames: Record<string, AtlasFrame> = {};
-  let x = 0;
-  for (const file of readdirSync(SPRITES).filter((name) => name.endsWith('.json') && name !== 'season_map.json').sort()) {
-    const manifest = JSON.parse(readFileSync(new URL(file, SPRITES), 'utf8')) as Manifest;
-    for (const [name, f] of Object.entries(manifest.frames)) frames[`${file.slice(0, -5)}/${name}`] = { x: x++, y: 0, w: f.w, h: f.h, anchor: f.anchor };
-  }
-  return frames;
-}
-
-const FRAMES = testFrames();
+const FRAMES = buildManifestFrames();
 const ALIASED = withPipFrames(FRAMES);
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const IMAGE = {} as ImageBitmap;

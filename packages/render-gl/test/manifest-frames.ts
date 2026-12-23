@@ -8,7 +8,7 @@ interface Manifest {
 }
 
 // Every manifest frame on a one-row test page, frame i at x = i, so a drawn sprite's atlas x names its frame.
-export function manifestFrames(): Record<string, AtlasFrame> {
+export function buildManifestFrames(): Record<string, AtlasFrame> {
   const frames: Record<string, AtlasFrame> = {};
   let x = 0;
   for (const file of readdirSync(SPRITES).filter((name) => name.endsWith('.json') && name !== 'season_map.json').sort()) {

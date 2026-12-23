@@ -5,6 +5,7 @@ import type { Camera, Retained } from '../src/renderer/types.ts';
 import { TownSkin } from '../src/town.ts';
 import { placeLayout } from '../test/place-fixtures.ts';
 import { streetAgents, townAgents, type StreetAgent } from '../test/town-agents.ts';
+import { readFrame, hashSha256 } from './read-frame.ts';
 
 export interface ShownTown {
   backend: PlaceBackend;
@@ -70,29 +71,6 @@ function backendOf(canvas: HTMLCanvasElement): PlaceBackend {
   return canvas.getContext('webgl2') ? 'webgl2' : 'canvas2d';
 }
 
-// readPixels gives rows from the bottom; keep them from the top, as Canvas2D gives them, so the backends' bytes compare.
-function readGl(gl: WebGL2RenderingContext): Uint8Array<ArrayBuffer> {
-  const width = gl.drawingBufferWidth;
-  const height = gl.drawingBufferHeight;
-  const bottomUp = new Uint8Array(4 * width * height);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bottomUp);
-  const rows = new Uint8Array(bottomUp.length);
-  for (let y = 0; y < height; y++) rows.set(bottomUp.subarray((height - 1 - y) * 4 * width, (height - y) * 4 * width), 4 * y * width);
-  return rows;
-}
-
-function readFrame(canvas: HTMLCanvasElement): Uint8Array<ArrayBuffer> {
-  const gl = canvas.getContext('webgl2');
-  if (gl) return readGl(gl);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('no frame to read');
-  return new Uint8Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer);
-}
-
-async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
 
 // One frame of these agents, drawn and read back before anything awaits, with the ring under the agent of row `selected`.
 function drawFrame(
@@ -108,7 +86,7 @@ function drawFrame(
 
 function shown(agents: Retained, selected = NO_ROW): Promise<ShownTown> {
   const { backend, drawn, bytes } = drawFrame(agents, selected);
-  return sha256(bytes).then((hash) => ({ backend, drawn, sha256: hash }));
+  return hashSha256(bytes).then((hash) => ({ backend, drawn, sha256: hash }));
 }
 
 function differing(before: Uint8Array<ArrayBuffer>, after: Uint8Array<ArrayBuffer>, width: number): Differing | null {
