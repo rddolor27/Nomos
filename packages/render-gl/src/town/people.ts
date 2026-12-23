@@ -22,7 +22,7 @@ import {
   lookOf,
 } from '@nomos/sim-protocol';
 import { NO_CODE, PLACE_EMOTES, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlacePeople } from '@nomos/sim-protocol/place';
-import { JUMP_PX, easedPosition } from '../dots/dots.ts';
+import { JUMP_PX, easePosition } from '../dots/dots.ts';
 import type { Retained } from '../renderer/types.ts';
 
 const FLOATS_PER_AGENT = SNAPSHOT_BYTES / Float32Array.BYTES_PER_ELEMENT;
@@ -155,8 +155,8 @@ function writePerson(
   const dx = cur[at] - prev[at];
   const dy = cur[at + 1] - prev[at + 1];
   const jump = Math.abs(dx) > JUMP_PX || Math.abs(dy) > JUMP_PX;
-  const x = Math.round(easedPosition(prev[at], cur[at], alpha, jump));
-  const y = Math.round(easedPosition(prev[at + 1], cur[at + 1], alpha, jump));
+  const x = Math.round(easePosition(prev[at], cur[at], alpha, jump));
+  const y = Math.round(easePosition(prev[at + 1], cur[at + 1], alpha, jump));
   const action = actionOf(word);
   const facing = facingFor(dx, dy, jump, action, word);
   people.x[i] = x;

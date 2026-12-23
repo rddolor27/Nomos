@@ -25,7 +25,7 @@ export function roleOfJob(job: number): Role {
 }
 
 // GLSL's mix(prev, cur, alpha), or cur after a jump; exact at alpha 0 and 1, where the frames are compared.
-export function easedPosition(prev: number, cur: number, alpha: number, jump: boolean): number {
+export function easePosition(prev: number, cur: number, alpha: number, jump: boolean): number {
   return jump ? cur : prev * (1 - alpha) + cur * alpha;
 }
 
