@@ -23,13 +23,12 @@ import { bindMapInput, zoomAtCentre, type MapInputTarget } from './map-input.ts'
 import type { PlaceHost } from './place-view.ts';
 import { OverflowMenu, addToolbarStyles, buildGroup, buildIconButton, zoomGroup } from '../panels/toolbar.ts';
 
-// What the map's browser tests read, as window.__app exposes the town.
+// window.__map, for browser tests.
 interface MapHook {
   open: boolean;
   view: MapView;
-  // The last frame's main-thread time: renderer.draw and labels.update.
+  // renderer.draw and labels.update.
   frameMs: number;
-  // The last frame's camera, and the world, so a test can find a place on screen.
   camera: MapCamera | null;
   map: WorldMap | null;
 }
@@ -55,11 +54,9 @@ interface Parts {
   canvas: HTMLCanvasElement;
   labels: HTMLElement;
   legend: HTMLElement;
-  // The legend, the status and Enter, at the bottom of the map.
   info: HTMLElement;
 }
 
-// A place asked of the map worker, which answers it or fails it in time.
 interface PendingPlace {
   place: number;
   onReply: (reply: PlaceReply) => void;
@@ -67,14 +64,12 @@ interface PendingPlace {
   timer: ReturnType<typeof setTimeout>;
 }
 
-// Made on the first opening and kept for the page: the world, its labels and the camera outlive a closing, and the
-// renderer lives only while the map shows (Rulings 1 and 9).
+// The world, labels and camera outlive a closing; the renderer lives only while the map shows (Rulings 1 and 9).
 interface MapPanel {
   readonly app: App;
   readonly parts: Parts;
-  // The town's view and HUD, inert under the map (Ruling 8).
+  // Inert under the map (Ruling 8).
   readonly town: readonly HTMLElement[];
-  // The town the sim runs, which a settlement entered from the map replaces (M2.2c).
   readonly live: LiveTown;
   readonly hook: MapHook;
   readonly onFrame: FrameRequestCallback;
@@ -85,7 +80,6 @@ interface MapPanel {
   world: MapWorkerMessage | null;
   making: boolean;
   failure: string;
-  // What entering a settlement last said: that it is opening, or why it could not.
   notice: string;
   page: AtlasPage | null;
   pageFailed: boolean;
@@ -97,29 +91,27 @@ interface MapPanel {
   deviceHeight: number;
   dpr: number;
   frameAsked: boolean;
-  // Kept after the world arrives, to build its places on request.
+  // Kept to build places on request.
   worker: Worker | null;
   pending: PendingPlace | null;
-  // The place at the view's centre in the Region view, which Enter, or a tap on it, opens; -1 for none. It is found
-  // again whenever the camera or the view changes.
+  // The place Enter opens, or -1.
   focus: number;
   focusCamera: MapCamera | null;
   focusView: MapView | null;
-  // While the town view covers the map, the map draws nothing.
+  // The town view covers the map, so the map draws nothing.
   placeOpen: boolean;
-  // Counted up by every entry and every close, so a town view whose map closed while it loaded never opens.
+  // Bumped by every entry and close, so a view whose map closed while loading never opens.
   entries: number;
   host: PlaceHost | null;
 }
 
-// An arrow press moves four cells, so a large world takes about 50 presses to cross.
+// Cells, so a large world takes about 50 presses to cross.
 const PAN_CELLS = 4;
-// A place takes tens of ms to build, so a reply this late means the worker is lost.
+// A place takes tens of ms, so this long means the worker is lost.
 const PLACE_TIMEOUT_MS = 15_000;
 
 const WATER = `#${LINE_COLOURS.water.toString(16).padStart(6, '0')}`;
-// The bar, the focus ring and the buttons come from the toolbar and index.html. Labels carry a dark outline to read on any
-// tile, and swatches a light edge for the darker country colours.
+// Label outlines and swatch edges keep text and dark country colours legible.
 const CSS = `
 #map { z-index: 2; background: ${WATER}; }
 #map canvas { position: absolute; top: 0; left: 0; }
@@ -132,13 +124,11 @@ const CSS = `
   vertical-align: -.05em; }
 `;
 
-// Read when the map takes focus; the keys are map-input.ts's.
 const KEYS =
   'Arrow keys pan the map, the plus and minus keys or buttons zoom it, Home fits it to the view, and Escape closes it.';
 
 let mapPanel: MapPanel | null = null;
 
-// The Map control's one call. The first builds the panel; every call shows it and focuses it.
 export function openMap(app: App, returnFocus: HTMLElement): void {
   mapPanel ??= createPanel(app, returnFocus);
   show(mapPanel, returnFocus);
@@ -200,7 +190,7 @@ function buildParts(doc: Document): Parts {
   return parts;
 }
 
-// mapButton is the Map control, the one caller, which the town's way back to Highcourt sits beside.
+// mapButton is where the town's way back to Highcourt goes beside.
 function createPanel(app: App, mapButton: HTMLElement): MapPanel {
   const parts = buildParts(document);
   const town = [requireElementById(document, 'view'), requireElementById(document, 'hud')];
@@ -269,14 +259,13 @@ function bindPanel(panel: MapPanel): void {
   parts.flat.addEventListener('click', () => toggleFlat(panel));
   parts.enter.addEventListener('click', () => enter(panel, panel.focus, parts.enter));
   bindGoTo(panel, parts.goTo);
-  // A drag captures the pointer on the section, which would take a bar button's click, and a press on the bar or the
-  // info box is no tap on the map, so both keep their pointers.
+  // The section's drag captures the pointer, which would take a button's click or tap the map.
   for (const part of [parts.bar, parts.info]) part.addEventListener('pointerdown', (event) => event.stopPropagation());
   bindMapInput(parts.section, target);
   observeDeviceSize(parts.section, (width, height, dpr) => onSize(panel, width, height, dpr));
 }
 
-// The list's keys stay its own; only Escape reaches the map, to close it.
+// The list keeps its keys; only Escape reaches the map.
 function bindGoTo(panel: MapPanel, list: HTMLSelectElement): void {
   list.addEventListener('change', () => goTo(panel, Number(list.value)));
   list.addEventListener('keydown', (event) => {
@@ -318,7 +307,7 @@ function setTownInert(panel: MapPanel, inert: boolean): void {
   for (const part of panel.town) part.inert = inert;
 }
 
-// A new renderer starts from what the panel kept. The map follows the town's backend, so ?canvas draws both in Canvas2D.
+// The map follows the town's backend, so ?canvas draws both in Canvas2D.
 function openRenderer(panel: MapPanel): MapRenderer {
   const backend = panel.app.renderer.backend === 'canvas2d' ? 'canvas2d' : 'auto';
   const renderer = createMapRenderer(panel.canvas, { backend });
@@ -330,7 +319,7 @@ function openRenderer(panel: MapPanel): MapRenderer {
   return renderer;
 }
 
-// dispose loses the map's context for good, so the next opening draws on a fresh canvas (Ruling 1).
+// dispose loses the context for good, so the next opening needs a fresh canvas (Ruling 1).
 function closeRenderer(panel: MapPanel): void {
   const renderer = panel.renderer;
   if (!renderer) return;
@@ -340,7 +329,6 @@ function closeRenderer(panel: MapPanel): void {
   renderer.canvas.replaceWith(panel.canvas);
 }
 
-// The worker stays for the page once the world is made, to build its places on request.
 function makeWorld(panel: MapPanel): void {
   const worker = new Worker(new URL('./map-worker.ts', import.meta.url), { type: 'module', name: 'map' });
   panel.worker = worker;
@@ -349,8 +337,7 @@ function makeWorld(panel: MapPanel): void {
   worker.addEventListener('message', ({ data }: MessageEvent<MapWorkerMessage | PlaceReply | PlaceError>) => {
     onWorkerMessage(panel, data);
   });
-  // The worker answers each place itself, with a place-error when it cannot build one, so only an error while the world
-  // is made is the map's; a later one stays in the console.
+  // The worker answers places with place-error itself, so only an error while the world is made is shown.
   worker.addEventListener('error', (event) => {
     if (!panel.making) return;
     event.preventDefault();
@@ -364,7 +351,7 @@ function makeWorld(panel: MapPanel): void {
   worker.postMessage(generate);
 }
 
-// A message of a kind the map does not know is no world, so it is left alone.
+// An unknown message is left alone.
 function onWorkerMessage(panel: MapPanel, data: MapWorkerMessage | PlaceReply | PlaceError): void {
   if (data.type === 'place') placeAnswered(panel, data);
   else if (data.type === 'place-error') placeFailed(panel, data.place, data.message);
@@ -382,7 +369,6 @@ function placeAnswered(panel: MapPanel, reply: PlaceReply): void {
   pending.onReply(reply);
 }
 
-// Fails the pending request for that place only; an answer for any other place lands nowhere.
 function placeFailed(panel: MapPanel, place: number, why: string): void {
   const pending = panel.pending;
   if (!pending || pending.place !== place) return;
@@ -391,8 +377,7 @@ function placeFailed(panel: MapPanel, place: number, why: string): void {
   pending.onFail(why);
 }
 
-// One place at a time: a new request drops any earlier one's callbacks, so a late reply for a place left behind lands
-// nowhere.
+// A new request drops the earlier callbacks, so a late reply lands nowhere.
 function requestPlace(panel: MapPanel, place: number, onReply: PendingPlace['onReply'], onFail: PendingPlace['onFail']): void {
   if (panel.pending) clearTimeout(panel.pending.timer);
   panel.pending = null;
@@ -419,7 +404,6 @@ function placeHost(panel: MapPanel): PlaceHost {
   return panel.host;
 }
 
-// A settlement opens live in the main view and a wonder as a still vista over the map.
 function enter(panel: MapPanel, place: number, returnFocus: HTMLElement): void {
   if (!panel.world || panel.placeOpen || place < 0) return;
   const info = placeInfo(panel.world.map, panel.world.names, place);
@@ -427,7 +411,7 @@ function enter(panel: MapPanel, place: number, returnFocus: HTMLElement): void {
   else enterTown(panel, info);
 }
 
-// The town view, the place pass and the town atlas load on the first entry only, in a chunk of their own.
+// The town view, place pass and atlas are a chunk loaded on first entry.
 function enterWonder(panel: MapPanel, info: PlaceInfo, returnFocus: HTMLElement): void {
   panel.placeOpen = true;
   const entry = ++panel.entries;
@@ -442,8 +426,8 @@ function enterWonder(panel: MapPanel, info: PlaceInfo, returnFocus: HTMLElement)
     });
 }
 
-// The map worker lays the settlement out and writes its ground, and the sim worker runs it from there (M2.2c). The town
-// already live needs no switch, so entering it only closes the map. A map closed while the place is built opens nothing.
+// The sim worker runs the ground the map worker writes (M2.2c). The live town needs no switch, and a map closed while the
+// place is built opens nothing.
 function enterTown(panel: MapPanel, info: PlaceInfo): void {
   const { live } = panel;
   if (info.place === live.place) {
@@ -471,19 +455,19 @@ function enterTown(panel: MapPanel, info: PlaceInfo): void {
   );
 }
 
-// The Back to Highcourt control, which works with the map closed.
+// Works with the map closed.
 function enterHome(panel: MapPanel): void {
   if (panel.world) enterTown(panel, placeInfo(panel.world.map, panel.world.names, HOME_PLACE));
 }
 
-// The map's status line says why while the map shows, and the HUD's alert for after it closes, or if it was closed already.
+// The HUD's alert covers a closed map.
 function failOpening(panel: MapPanel, why: string): void {
   panel.notice = why;
   showStatus(panel);
   panel.live.writeStatus(why);
 }
 
-// A world that arrives after a closing waits for the next opening, where show mounts it.
+// After a closing, the next show mounts it.
 function adoptWorld(panel: MapPanel, world: MapWorkerMessage): void {
   panel.world = world;
   panel.hook.map = world.map;
@@ -494,7 +478,7 @@ function adoptWorld(panel: MapPanel, world: MapWorkerMessage): void {
   requestDraw(panel);
 }
 
-// Labels are measured as they mount, so they mount only while the map shows.
+// Labels are measured as they mount, so only while the map shows.
 function mountWorld(panel: MapPanel, world: MapWorkerMessage): void {
   panel.labels = mountLabels(panel.parts.labels, world.map, world.names);
   mountLegend(panel.parts.legend, buildLegendRows(world.map, world.names));
@@ -502,8 +486,6 @@ function mountWorld(panel: MapPanel, world: MapWorkerMessage): void {
   fitMapToView(panel);
 }
 
-// A tap near a settlement or wonder jumps there, and a tap on the place in focus opens it; a tap on empty map changes
-// nothing.
 function tapAt(panel: MapPanel, deviceX: number, deviceY: number): void {
   if (!panel.world) return;
   const place = placeUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr);
@@ -511,8 +493,7 @@ function tapAt(panel: MapPanel, deviceX: number, deviceY: number): void {
   else if (place >= 0) goTo(panel, place);
 }
 
-// The jump is instant: the view centres on the place at the close step. The Go to list shows its
-// placeholder again after every jump, so it never names a place the view has left.
+// The Go to list resets, so it never names a place the view has left.
 function goTo(panel: MapPanel, place: number): void {
   panel.parts.goTo.value = '';
   if (!panel.world || panel.deviceWidth === 0 || panel.deviceHeight === 0) return;
@@ -525,7 +506,7 @@ function setCamera(panel: MapPanel, camera: MapCamera): void {
   requestDraw(panel);
 }
 
-// Zooming in again at the closest step opens the settlement or wonder nearest the zoom point, if one lies within reach.
+// Zooming past the closest step opens the place in reach.
 function zoom(panel: MapPanel, steps: number, deviceX: number, deviceY: number): void {
   if (steps <= 0 || panel.camera.cellPx < MAP_CELL_PX[MAP_CELL_PX.length - 1]) {
     setCamera(panel, zoomMapAt(panel.camera, steps, deviceX, deviceY));
@@ -535,7 +516,7 @@ function zoom(panel: MapPanel, steps: number, deviceX: number, deviceY: number):
   enter(panel, placeUnder(panel.world.map, panel.camera, deviceX, deviceY, panel.dpr), panel.parts.section);
 }
 
-// Until the page arrives, or if it never does, the renderer draws the flat Countries view (Ruling 4).
+// Until the page atlas arrives, or if it never does, the flat Countries view draws (Ruling 4).
 function loadPage(panel: MapPanel): void {
   const base = document.baseURI;
   loadAtlasPage(new URL('atlas/map.json', base).href, new URL('atlas/map.webp', base).href).then(
@@ -565,7 +546,6 @@ function showStatus(panel: MapPanel): void {
   if (panel.parts.status.textContent !== text) panel.parts.status.textContent = text;
 }
 
-// A view too small to measure, or a world not yet here, keeps the camera where it is.
 function fitMapToView(panel: MapPanel): void {
   if (!panel.world || panel.deviceWidth === 0 || panel.deviceHeight === 0) return;
   panel.camera = fitMapCamera(panel.world.map.width, panel.world.map.height, panel.deviceWidth, panel.deviceHeight);
@@ -579,7 +559,7 @@ function toggleFlat(panel: MapPanel): void {
   requestDraw(panel);
 }
 
-// Drawn at once, inside the observer, so a resized canvas never shows a blank frame before the next one.
+// Drawn inside the observer, so a resize never shows a blank frame.
 function onSize(panel: MapPanel, width: number, height: number, dpr: number): void {
   panel.deviceWidth = width;
   panel.deviceHeight = height;
@@ -590,14 +570,13 @@ function onSize(panel: MapPanel, width: number, height: number, dpr: number): vo
   drawNow(panel);
 }
 
-// The map draws on demand: a camera change, a resize, a toggle or an arrival asks for one frame.
+// Draws on demand.
 function requestDraw(panel: MapPanel): void {
   if (panel.frameAsked) return;
   panel.frameAsked = true;
   requestAnimationFrame(panel.onFrame);
 }
 
-// The Enter button names the place in focus, found only when the camera or the view has changed since.
 function updateFocus(panel: MapPanel, world: MapWorkerMessage, view: MapView): void {
   if (panel.camera === panel.focusCamera && view === panel.focusView) return;
   panel.focusCamera = panel.camera;
@@ -606,7 +585,7 @@ function updateFocus(panel: MapPanel, world: MapWorkerMessage, view: MapView): v
   if (focus === panel.focus) return;
   panel.focus = focus;
   const { enter, section } = panel.parts;
-  // Hiding the button while it has focus, as arrow keys pressed on it pan the map, would drop focus to the page.
+  // Hiding the focused button, as arrow keys on it pan the map, would drop focus to the page.
   if (focus < 0 && document.activeElement === enter) section.focus();
   enter.hidden = focus < 0;
   if (focus >= 0) enter.textContent = `Enter ${placeInfo(world.map, world.names, focus).name}`;

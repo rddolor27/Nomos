@@ -1,14 +1,13 @@
 import { MAP_CELL_PX, type MapCamera } from '@nomos/render-gl/map';
 import { TIER_NAMES, WONDER_NAMES, type WorldMap } from '@nomos/sim-protocol/world-map';
 
-// What the town view tells of a place. A place is settlement p, or wonder p minus the settlement count, as the map
-// worker numbers them.
+// A place is settlement p, or wonder p minus the settlement count.
 export interface PlaceInfo {
   place: number;
   name: string;
-  // A tier name, or 'wonder'.
+  // Or 'wonder'.
   kind: string;
-  // The country's name, or '' where no country holds the cell.
+  // '' outside any country.
   country: string;
 }
 
@@ -17,15 +16,13 @@ export interface GoToGroup {
   places: { id: number; name: string }[];
 }
 
-// A settlement opens at the ladder step nearest 64 CSS px a cell, close enough to follow its streets (owner, 9 October
-// 2026).
+// CSS px a cell, close enough to follow streets (owner, 9 October 2026).
 const CLOSE_CSS_PX = 64;
-// A tap reaches about 1.5 cells, or 12 CSS px where cells are smaller than 8 CSS px.
+// At least 12 CSS px where cells are under 8.
 const TAP_CELLS = 1.5;
 const TAP_CSS_PX = 12;
 
-// names is listPlaceNames' list: the countries, then the settlements in id order. Each country lists its capital first,
-// then its other settlements by id, which is by size.
+// names is the countries, then settlements by id. Countries list the capital first, then by size.
 export function goToGroups(map: WorldMap, names: readonly string[]): GoToGroup[] {
   const countries = map.countries.capital.length;
   const groups: GoToGroup[] = [];
@@ -56,7 +53,7 @@ export function mountGoTo(select: HTMLSelectElement, groups: readonly GoToGroup[
   select.disabled = false;
 }
 
-// A tie goes to the lower step, which shows more of the land around.
+// A tie goes to the lower step, showing more land.
 function closeStep(dpr: number): number {
   const want = CLOSE_CSS_PX * dpr;
   let best = MAP_CELL_PX[0];
@@ -83,8 +80,7 @@ export function buildCameraOn(map: WorldMap, place: number, deviceWidth: number,
   return { x, y, cellPx };
 }
 
-// The place whose cell centre lies nearest the device point, within the tap's reach, or -1. A tie goes to the lower
-// place, a settlement before a wonder and the larger settlement first.
+// -1 when out of reach; a tie goes to the lower place.
 export function placeUnder(map: WorldMap, camera: MapCamera, deviceX: number, deviceY: number, dpr: number): number {
   const reach = Math.max(TAP_CELLS, (TAP_CSS_PX * dpr) / camera.cellPx);
   const x = camera.x + deviceX / camera.cellPx;
@@ -103,7 +99,6 @@ export function placeUnder(map: WorldMap, camera: MapCamera, deviceX: number, de
   return best;
 }
 
-// The place at the view's centre, which a tap on it or the Enter button opens.
 export function placeInFocus(map: WorldMap, camera: MapCamera, deviceWidth: number, deviceHeight: number, dpr: number): number {
   return placeUnder(map, camera, deviceWidth / 2, deviceHeight / 2, dpr);
 }
@@ -112,7 +107,7 @@ function getCountryName(names: readonly string[], country: number): string {
   return country > 0 ? names[country - 1] : '';
 }
 
-// A wonder goes by its kind, such as "Giant tree"; names holds listPlaceNames' countries, then settlements.
+// names holds the countries, then settlements.
 export function placeInfo(map: WorldMap, names: readonly string[], place: number): PlaceInfo {
   const { settlements, wonders } = map;
   if (place < settlements.cell.length) {

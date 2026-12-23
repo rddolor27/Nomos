@@ -8,7 +8,7 @@ export interface LegendRow {
   settlements: number;
 }
 
-// names is listPlaceNames' list: the countries, then the settlements in id order.
+// names is the countries, then settlements by id.
 export function buildLegendRows(map: WorldMap, names: readonly string[]): LegendRow[] {
   const countries = map.countries.capital.length;
   const held = new Int32Array(countries + 1);
@@ -25,7 +25,7 @@ export function buildLegendRows(map: WorldMap, names: readonly string[]): Legend
   return rows;
 }
 
-// The map's text alternative too: a screen reader hears each country with its capital and count.
+// Also the map's text alternative for screen readers.
 export function mountLegend(root: HTMLElement, rows: readonly LegendRow[]): void {
   const doc = root.ownerDocument;
   const list = doc.createElement('ul');

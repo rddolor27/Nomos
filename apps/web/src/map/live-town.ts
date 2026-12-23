@@ -2,11 +2,11 @@ import { parseMap, type AppMessage, type MapV1, type WorkerMessage } from '@nomo
 import type { PlaceLayout } from '@nomos/sim-protocol/place';
 import type { App } from '../app/app.ts';
 
-// Highcourt is place 0 of every map, and the town the page starts in (M2.2c Ruling 1).
+// The page starts in it (M2.2c Ruling 1).
 export const HOME_PLACE = 0;
 const HOME_NAME = 'Highcourt';
 
-// A town to open: what the map worker laid out and wrote for it. The ground is its .nmap bytes, which go to the sim worker.
+// ground is .nmap bytes, which go to the sim worker.
 export interface TownEntry {
   place: number;
   name: string;
@@ -14,27 +14,22 @@ export interface TownEntry {
   ground: ArrayBuffer;
 }
 
-// The page's own elements the live town writes to and moves the focus to.
 export interface TownParts {
-  // The HUD's Map control, which the way back to Highcourt sits beside.
   mapButton: HTMLElement;
-  // The HUD's alert line.
   status: HTMLElement;
-  // The town's view.
   view: HTMLElement;
 }
 
 type OpenedMessage = Extract<WorkerMessage, { type: 'opened' }>;
 
-// A town asked for, its ground parsed for the renderer before the bytes leave, and the worker's answer once it is in.
+// The ground is parsed before the bytes are transferred away.
 interface Asked {
   readonly entry: TownEntry;
   readonly map: MapV1;
   opened: OpenedMessage | null;
 }
 
-// The HUD's way back to Highcourt and the name of the town away from it, made when the first town other than Highcourt
-// opens, right after the Map button, so a phone's scrolling row shows it without a scroll.
+// Placed right after the Map button, so a phone's scrolling row shows it unscrolled.
 class TownBar {
   private readonly view: HTMLElement;
   private readonly name: HTMLElement;
@@ -54,19 +49,17 @@ class TownBar {
     parts.mapButton.after(this.home, this.name);
   }
 
-  // Highcourt needs neither, so the row is as the first screen has it.
   show(name: string, away: boolean): void {
     this.name.textContent = name;
-    // Hiding the button while it has focus would drop the focus to the page.
+    // Hiding a focused button drops focus to the page.
     if (!away && this.home.ownerDocument.activeElement === this.home) this.view.focus();
     this.home.hidden = !away;
     this.name.hidden = !away;
   }
 }
 
-// The town drawn and run now, and the way to change it (M2.2c): entering a settlement sends the sim worker an open message
-// and, once it answers and the new town's first snapshot is in, hands the app the new ground and layout to show, so no
-// frame draws one town's blobs on another's ground. Highcourt until a switch.
+// Switching sends the sim worker open, then shows the new ground and layout only once the new town's first snapshot is
+// in, so no frame draws one town's blobs on another's ground (M2.2c).
 export class LiveTown {
   private readonly app: App;
   private readonly parts: TownParts;
@@ -74,10 +67,10 @@ export class LiveTown {
   private bar: TownBar | null;
   private current: number;
   private asked: Asked | null;
-  // The last text written, so a line that something else wrote stays.
+  // So a line something else wrote stays.
   private written: string;
 
-  // goHome asks the map for Highcourt, since only it holds the places.
+  // Only the map holds the places, so goHome asks it.
   constructor(app: App, parts: TownParts, goHome: () => void) {
     this.app = app;
     this.parts = parts;
@@ -89,17 +82,15 @@ export class LiveTown {
     app.worker.addEventListener('message', this.onMessage.bind(this));
   }
 
-  // The settlement now live, as the map numbers them.
   get place(): number {
     return this.current;
   }
 
-  // A switch is under way, so another waits for it.
   get busy(): boolean {
     return this.asked !== null;
   }
 
-  // The status line is the HUD's alert, which also tells of a stopped simulation, so it writes only over its own words.
+  // The HUD's alert also reports a stopped simulation, so only its own words are overwritten.
   writeStatus(text: string): void {
     const { status } = this.parts;
     const shown = status.textContent;
@@ -128,12 +119,12 @@ export class LiveTown {
       this.handleOpened(asked, data);
       return;
     }
-    // The town's first snapshot follows opened, and every snapshot before it is of the town left.
+    // Every snapshot before opened is of the town left.
     const { opened } = asked;
     if (data.type === 'snapshot' && opened !== null && data.tick >= opened.tick) this.arrive(asked, opened);
   }
 
-  // A different place than the one asked for means the sim refused it and the town stays.
+  // Another place than asked means the sim refused it.
   private handleOpened(asked: Asked, opened: OpenedMessage): void {
     if (opened.place === asked.entry.place) {
       asked.opened = opened;

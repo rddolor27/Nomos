@@ -16,15 +16,15 @@ import type { PlaceInfo } from './goto.ts';
 import { bindMapInput, zoomAtCentre, type MapInputTarget } from './map-input.ts';
 import { addToolbarStyles, buildGroup, buildIconButton, zoomGroup } from '../panels/toolbar.ts';
 
-// What the town view's browser tests read, as window.__map exposes the map.
+// window.__place, for browser tests.
 interface PlaceHook {
   open: boolean;
   place: number;
-  // True once a frame has drawn the place's sprites.
+  // A frame has drawn the sprites.
   ready: boolean;
   backend: string;
   scale: number;
-  // The last frame's main-thread time: renderer.draw.
+  // renderer.draw.
   frameMs: number;
 }
 
@@ -34,14 +34,13 @@ declare global {
   }
 }
 
-// What the map view lends the town view.
 export interface PlaceHost {
-  // The map's section, which the town view covers, inert, while it shows.
+  // Inert while the town view covers it.
   readonly map: HTMLElement;
   readonly backend: 'auto' | 'canvas2d';
-  // Asks the map worker for a place; one of the two callbacks runs, in time.
+  // One of the callbacks always runs.
   request(place: number, onReply: (reply: PlaceReply) => void, onFail: (why: string) => void): void;
-  // Runs once the town view has hidden, before focus goes back.
+  // Runs before focus goes back.
   left(): void;
 }
 
@@ -57,15 +56,13 @@ interface Parts {
   title: HTMLElement;
   about: HTMLElement;
   status: HTMLElement;
-  // The image the place shows as, named for it. The canvas inside is swapped on every exit and by the Canvas2D fallback,
-  // so the name stays on this wrapper and the canvas is hidden from assistive tech.
+  // The canvas is swapped on exit and by the Canvas2D fallback, so the accessible name stays on this wrapper.
   picture: HTMLElement;
   canvas: HTMLCanvasElement;
-  // The status and Try again, at the bottom of the view.
   info: HTMLElement;
 }
 
-// Made on the first entry and kept for the page, with the atlas; the renderer lives only while a place shows.
+// The renderer lives only while a place shows.
 interface PlaceView {
   readonly host: PlaceHost;
   readonly parts: Parts;
@@ -73,7 +70,7 @@ interface PlaceView {
   readonly onFrame: FrameRequestCallback;
   canvas: HTMLCanvasElement;
   renderer: PlaceRenderer | null;
-  // The town atlas, loaded on the first entry; a failed load is tried again on the next entry or on Try again.
+  // A failed load is retried.
   page: AtlasPage | null;
   pageLoading: boolean;
   pageFailed: boolean;
@@ -89,7 +86,6 @@ interface PlaceView {
   returnFocus: HTMLElement | null;
 }
 
-// The town view covers the map, with the map's bar, over the ground the pass fills a place with.
 const GROUND = `#${OUTLINE.toString(16).padStart(6, '0')}`;
 const CSS = `
 #place { z-index: 3; background: ${GROUND}; }
@@ -100,9 +96,8 @@ const CSS = `
 const KEYS =
   'Arrow keys pan the place, the plus and minus keys or buttons zoom it, Home fits it to the view, and Escape goes back ' +
   'to the map.';
-// An arrow press moves two tiles.
+// Tiles.
 const ARROW_TILES = 2;
-// What a place holds, by its standing sprites' frames, as the picture's name tells it.
 const HOLDINGS: [part: string, one: string, many: string][] = [
   ['houses/', 'home', 'homes'],
   ['buildings/civic_', 'civic building', 'civic buildings'],
@@ -115,7 +110,7 @@ const HOLDINGS: [part: string, one: string, many: string][] = [
 
 let placeView: PlaceView | null = null;
 
-// The map view's one call, made when a wonder is entered; a settlement opens live in the main view instead (M2.2c).
+// Wonders only; a settlement opens live in the main view (M2.2c).
 export function openPlace(host: PlaceHost, info: PlaceInfo, returnFocus: HTMLElement): void {
   placeView ??= createView(host);
   show(placeView, info, returnFocus);
@@ -211,7 +206,7 @@ function bindView(view: PlaceView): void {
   parts.fit.addEventListener('click', () => fitPlaceToView(view));
   parts.zoomIn.addEventListener('click', () => zoomAtCentre(parts.section, target, 1));
   parts.zoomOut.addEventListener('click', () => zoomAtCentre(parts.section, target, -1));
-  // A drag captures the pointer on the section, which would take a button's click.
+  // The section's drag captures the pointer, which would take a button's click.
   for (const part of [parts.bar, parts.info]) part.addEventListener('pointerdown', (event) => event.stopPropagation());
   bindMapInput(parts.section, target);
   observeDeviceSize(parts.section, (width, height, dpr) => onSize(view, width, height, dpr));
@@ -238,7 +233,6 @@ function requestLayout(view: PlaceView, info: PlaceInfo): void {
   view.host.request(info.place, (reply) => adopt(view, info, reply), (why) => fail(view, info, why));
 }
 
-// Asks again for whatever failed: the town atlas, the place, or both.
 function retry(view: PlaceView): void {
   const { info } = view;
   if (!info) return;
@@ -261,7 +255,7 @@ function leave(view: PlaceView): void {
   view.returnFocus?.focus();
 }
 
-// The map follows the town's backend, and the town view the map's.
+// Follows the map's backend.
 function openRenderer(view: PlaceView): PlaceRenderer {
   const renderer = createPlaceRenderer(view.canvas, { backend: view.host.backend });
   renderer.init();
@@ -270,7 +264,7 @@ function openRenderer(view: PlaceView): PlaceRenderer {
   return renderer;
 }
 
-// dispose loses the context for good, so the next entry draws on a fresh canvas.
+// dispose loses the context for good, so the next entry needs a fresh canvas.
 function closeRenderer(view: PlaceView): void {
   const renderer = view.renderer;
   if (!renderer) return;
@@ -298,8 +292,7 @@ function fail(view: PlaceView, info: PlaceInfo, why: string): void {
   showStatus(view);
 }
 
-// The town atlas loads on the first entry and stays for the page. A failed load is not kept: the next entry, or Try
-// again, loads it anew, as a server can answer a missing file with its index page.
+// A failed load is not kept, as a server can answer a missing file with its index page.
 function loadPage(view: PlaceView): void {
   if (view.page || view.pageLoading) return;
   view.pageLoading = true;
@@ -321,7 +314,6 @@ function loadPage(view: PlaceView): void {
   );
 }
 
-// Such as "a wonder in Velantia".
 function describeKind(info: PlaceInfo): string {
   return info.country ? `a wonder in ${info.country}` : 'a wonder';
 }
@@ -361,13 +353,13 @@ function describeStatus(view: PlaceView): string {
   return `${info.name}, ${describeKind(info)}: ${out} out.`;
 }
 
-// Rewriting the same text would make some screen readers announce it again. Try again shows only after a failure.
+// Rewriting the same text would make some screen readers announce it again.
 function showStatus(view: PlaceView): void {
   const text = describeStatus(view);
   if (view.parts.status.textContent !== text) view.parts.status.textContent = text;
   const { retry, back } = view.parts;
   const hide = !view.failure && !view.pageFailed;
-  // Hiding Try again while it has focus, as after it succeeds, would drop focus to the page, and Escape with it.
+  // Hiding the focused Try again would drop focus to the page, and Escape with it.
   if (hide && document.activeElement === retry) back.focus();
   retry.hidden = hide;
 }
@@ -387,7 +379,7 @@ function moveCamera(view: PlaceView, camera: PlaceCamera): void {
   requestDraw(view);
 }
 
-// Zooming out past the smallest scale goes back to the map.
+// Zooming out past the smallest scale goes back.
 function zoom(view: PlaceView, steps: number, deviceX: number, deviceY: number): void {
   if (steps < 0 && view.camera.scale <= PLACE_SCALES[0]) leave(view);
   else moveCamera(view, zoomPlaceAt(view.camera, steps, deviceX, deviceY));
@@ -399,7 +391,7 @@ function fitPlaceToView(view: PlaceView): void {
   requestDraw(view);
 }
 
-// Drawn at once, inside the observer, so a resized canvas never shows a blank frame before the next one.
+// Drawn inside the observer, so a resize never shows a blank frame.
 function onSize(view: PlaceView, width: number, height: number, dpr: number): void {
   Object.assign(view, { deviceWidth: width, deviceHeight: height, dpr });
   if (!view.renderer || width === 0 || height === 0) return;
@@ -415,7 +407,7 @@ function requestDraw(view: PlaceView): void {
   requestAnimationFrame(view.onFrame);
 }
 
-// The backend too, which a lost context can turn to Canvas2D.
+// A lost context can turn the backend to Canvas2D.
 function readHook(view: PlaceView, renderer: PlaceRenderer): void {
   const { hook } = view;
   hook.ready = view.page !== null;

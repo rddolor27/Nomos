@@ -5,7 +5,7 @@ import { generateWorld, listPlaceContexts, listPlaceNames, TOWN, type PlaceConte
 export interface MapAnswer {
   reply: MapWorkerMessage;
   transfer: ArrayBuffer[];
-  // What the worker keeps to build the world's places, since every column of the map is transferred away.
+  // Kept because the map's columns are transferred away.
   contexts: PlaceContext[];
 }
 
@@ -19,11 +19,10 @@ export interface TownAnswer {
   transfer: ArrayBuffer[];
 }
 
-// Settlement 0 is each world's capital, and the first screen's town stands in its place (M2.2c Ruling 1): Highcourt's pinned
-// context and name, so every map holds the town the sim starts in.
+// Settlement 0, each world's capital, is replaced by Highcourt, where the sim starts (M2.2c Ruling 1).
 const HOME = 0;
 
-// The map worker's first job: a world and its names, every buffer listed, so the page never copies a column.
+// Every buffer is transferred, so the page never copies a column.
 export function answerGenerate(msg: MapAppMessage, now: () => number): MapAnswer {
   const stageMs: Record<string, number> = {};
   let last = now();
@@ -43,8 +42,7 @@ export function answerGenerate(msg: MapAppMessage, now: () => number): MapAnswer
   return { reply: { type: 'world', map, names, stageMs }, transfer, contexts };
 }
 
-// Its second: place p of the world the request was made in, or a place-error for p, never a throw, so the page can match
-// a failure to its request. The builder loads on the first request only.
+// A place-error, never a throw, so the page can match a failure to its request.
 export async function answerPlace(
   msg: PlaceRequest,
   contexts: readonly PlaceContext[],
@@ -60,7 +58,6 @@ export async function answerPlace(
   }
 }
 
-// Its third: Highcourt for the first screen's Town skin, through the same lazy builder, or a town-error, never a throw.
 export async function answerTown(now: () => number): Promise<TownAnswer> {
   try {
     const { buildTownAnswer } = await import('./place-builder.ts');

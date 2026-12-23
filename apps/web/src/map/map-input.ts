@@ -1,25 +1,23 @@
-// The map's view and the town view both take these gestures, and each moves its own camera.
+// Shared by the map view and the town view.
 export interface MapInputTarget {
-  // Zooms steps about a device point in the view; each view decides what a step past its last does.
+  // Each view decides what a step past its last does.
   zoom(steps: number, deviceX: number, deviceY: number): void;
-  // Moves the view right or down for a positive delta, in device px.
+  // A positive delta moves the view right or down, in device px.
   pan(dxDevice: number, dyDevice: number): void;
-  // How far one arrow press pans, in device px.
+  // Device px.
   arrowPx(): number;
   fit(): void;
   close(): void;
-  // A press that lifted without a drag, at its device point in the view.
   tap(deviceX: number, deviceY: number): void;
 }
 
-// A press that moves less than this, in CSS px, is a tap, and the map holds still until a drag passes it.
+// CSS px; below it a press is a tap and nothing pans.
 const TAP_SLOP_PX = 5;
-// As the town's input: a mouse notch is 100 px in Chromium and 3 lines in Firefox, and a trackpad sends many small
-// deltas, so the wheel steps once per 40 px gathered in one gesture, a gesture being deltas under 250 ms apart.
+// A mouse notch is 100 px in Chromium and 3 lines in Firefox, and trackpads send small deltas: one step per 40 px in a
+// gesture, deltas under 250 ms apart.
 const WHEEL_STEP_PX = 40;
 const WHEEL_GESTURE_MS = 250;
 const WHEEL_UNIT_PX = [1, 16, 400];
-// Two pointers step the zoom whenever they spread or close by a quarter.
 const PINCH_STEP = 1.25;
 const PAN_KEYS = new Map<string, [number, number]>([
   ['ArrowLeft', [-1, 0]],
@@ -38,19 +36,18 @@ function toDevicePoint(view: HTMLElement, clientX: number, clientY: number): [nu
   return [(clientX - box.left) * devicePixelRatio, (clientY - box.top) * devicePixelRatio];
 }
 
-// The two pointers' distance, and their midpoint in client px.
+// Midpoint in client px.
 function measureSpread(pointers: Map<number, [number, number]>): [number, number, number] {
   const [a, b] = [...pointers.values()];
   return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
-// The zoom keys and the zoom buttons both zoom about the view's centre.
 export function zoomAtCentre(view: HTMLElement, target: MapInputTarget, steps: number): void {
   target.zoom(steps, (view.clientWidth * devicePixelRatio) / 2, (view.clientHeight * devicePixelRatio) / 2);
 }
 
 function onKey(view: HTMLElement, target: MapInputTarget, event: KeyboardEvent): void {
-  // Ctrl or Cmd with plus and minus zooms the browser, which stays the browser's.
+  // Ctrl or Cmd with plus and minus is the browser's zoom.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const pan = PAN_KEYS.get(event.key);
   const zoom = ZOOM_KEYS.get(event.key);
@@ -62,7 +59,6 @@ function onKey(view: HTMLElement, target: MapInputTarget, event: KeyboardEvent):
   event.preventDefault();
 }
 
-// Drag, tap, wheel, pinch and keys, bound once when the map view is first made.
 export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
   const pointers = new Map<number, [number, number]>();
   let pinchAt = 0;
@@ -70,7 +66,6 @@ export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
   let wheelAtMs = 0;
   let pressX = 0;
   let pressY = 0;
-  // A drag past the slop, or a second pointer, makes the press no tap.
   let dragged = false;
 
   const onWheel = (event: WheelEvent): void => {
@@ -105,8 +100,7 @@ export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
     pressY = event.clientY;
     dragged = false;
   };
-  // One pointer drags the map once it passes the slop, so the camera moves the other way; two pointers pinch instead.
-  // Under the slop the pointer's last place stays at the press, so the drag's first step covers the whole way.
+  // Under the slop the last place stays at the press, so the first drag step covers the whole way.
   const onMove = (event: PointerEvent): void => {
     const last = pointers.get(event.pointerId);
     if (!last) return;

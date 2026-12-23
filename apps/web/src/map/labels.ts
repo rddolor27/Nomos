@@ -3,20 +3,19 @@ import { TIER_NAMES, type WorldMap } from '@nomos/sim-protocol/world-map';
 
 const CITY = TIER_NAMES.indexOf('city');
 
-// Every candidate label in R4's priority order: the countries, then settlements by tier and then id. name indexes
-// listPlaceNames' list; anchors are in cells; width and height are CSS px, measured once by mountLabels.
+// In R4's priority order: countries, then settlements by tier and id. Anchors in cells, sizes in CSS px.
 export interface LabelSet {
   readonly count: number;
   readonly name: Int32Array;
   readonly anchorX: Float64Array;
   readonly anchorY: Float64Array;
-  // 1 for a country's name, centred on its land; 0 for a settlement's, hung below its cell.
+  // 1 centres a country's name; 0 hangs a settlement's below its cell.
   readonly centred: Uint8Array;
   readonly inCountry: Uint8Array;
   readonly inRegion: Uint8Array;
   readonly width: Float64Array;
   readonly height: Float64Array;
-  // The boxes a pass has placed, four numbers each, so a pass allocates nothing.
+  // Four numbers a box, so a pass allocates nothing.
   readonly placed: Float64Array;
 }
 
@@ -39,7 +38,6 @@ function createEmptyLabelSet(count: number): LabelSet {
   };
 }
 
-// A country's name sits at the mean of its land cells' centres.
 function addCountries(set: LabelSet, map: WorldMap): void {
   const countries = map.countries.capital.length;
   const sumX = new Float64Array(countries + 1);
@@ -90,8 +88,7 @@ function isOverlappingAny(boxes: Float64Array, count: number, left: number, top:
   return false;
 }
 
-// Writes each label's top-left in whole CSS px into x and y, or NaN when it hides, and returns how many show. Labels go
-// in priority order, and one is dropped when it would overlap a label already placed.
+// Whole CSS px, NaN when hidden; a label overlapping an earlier one is dropped. Returns how many show.
 export function placeLabels(
   set: LabelSet,
   view: MapView,
@@ -139,7 +136,7 @@ function moveLabel(span: HTMLSpanElement, i: number, x: number, y: number, shown
   shown[2 * i + 1] = y;
 }
 
-// One span per candidate, measured once while the map shows; a span's style is written only when its place changes.
+// Spans are measured once, and a style is written only when its place changes.
 export function mountLabels(layer: HTMLElement, map: WorldMap, names: readonly string[]): Labels {
   const set = labelSet(map);
   const spans: HTMLSpanElement[] = [];
