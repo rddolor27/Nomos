@@ -174,6 +174,12 @@ function computeMeanLevel(world: World, need: number): number {
   return levels.reduce((sum, level) => sum + level, 0) / levels.length;
 }
 
+function isNearPlazaDoor(cell: number): boolean {
+  const x = cell % town.width;
+  const y = Math.floor(cell / town.width);
+  return Math.abs(x - plaza.doorX) <= CLUSTER_X && Math.abs(y - plaza.doorY) <= CLUSTER_Y;
+}
+
 describe("Highcourt's free time", { timeout: 60_000 }, () => {
   it('has blobs free from the morning stand at keyed spots of the plaza and a green by 14:00', () => {
     const { atPlaza, atGreen } = collectStanders(buildLifeTown(), TWO_PM);
@@ -183,9 +189,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     expect(atPlaza.size).toBeGreaterThanOrEqual(5);
     expect(Array.from(plazaTiles).every((cell) => isCovering(plaza, cell))).toBe(true);
     // Keyed spots on the plaza's ground near its door, in front of the fountain, and not its door tile alone.
-    const isNearDoor = (cell: number): boolean =>
-      Math.abs((cell % town.width) - plaza.doorX) <= CLUSTER_X && Math.abs(Math.floor(cell / town.width) - plaza.doorY) <= CLUSTER_Y;
-    expect(Array.from(plazaTiles).every(isNearDoor)).toBe(true);
+    expect(Array.from(plazaTiles).every(isNearPlazaDoor)).toBe(true);
     expect(plazaTiles.size).toBeGreaterThanOrEqual(4);
     expect(atGreen.size).toBeGreaterThanOrEqual(1);
     expect(Array.from(atGreen.values()).every((cell) => greens.some((green) => isCovering(green, cell)))).toBe(true);
@@ -194,13 +198,11 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
   it("stands no blob in the rows a stall's awning hides, though the plaza's cluster has some", () => {
     const hidden = listHiddenCells();
     const world = buildLifeTown();
-    const isInCluster = (cell: number): boolean =>
-      Math.abs((cell % town.width) - plaza.doorX) <= CLUSTER_X && Math.abs(Math.floor(cell / town.width) - plaza.doorY) <= CLUSTER_Y;
 
     // Six stalls of three columns, marked when the streets open, and some of them within reach of the plaza's spots.
     expect(hidden.size).toBe(18);
     expect(world.life.holds.filter((held) => held === CELL_HIDDEN)).toHaveLength(hidden.size);
-    expect(Array.from(hidden).filter(isInCluster).length).toBeGreaterThan(0);
+    expect(Array.from(hidden).filter(isNearPlazaDoor).length).toBeGreaterThan(0);
 
     const tiles = collectSiteTiles(world, TEN_PM);
     console.info(`Highcourt on day 0: blobs stood on ${tiles.size} tiles of the plaza and the greens, ${Array.from(tiles).filter((cell) => hidden.has(cell)).length} of them hidden`);
