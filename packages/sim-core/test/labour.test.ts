@@ -23,6 +23,7 @@ import { LABOUR_DRAW } from '../src/random/streams.ts';
 import { payWages } from '../src/wages/payroll.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
+import { chiSquaredIndependence } from './chi-squared.ts';
 
 const NO_FIRM = -1;
 
@@ -63,23 +64,6 @@ function expectCounted(world: World, label: string): void {
 
 function reservationWagesOf(world: World, households: number): number[] {
   return Array.from(world.agents.reservationWage.subarray(0, households));
-}
-
-// Pearson's test of independence on a rows x cols table, with expected counts from its margins.
-function chiSquaredIndependence(table: Uint32Array, rows: number, cols: number, total: number): number {
-  const rowSums = new Float64Array(rows);
-  const colSums = new Float64Array(cols);
-  for (let i = 0; i < table.length; i++) {
-    rowSums[Math.floor(i / cols)] += table[i];
-    colSums[i % cols] += table[i];
-  }
-  let sum = 0;
-  for (let i = 0; i < table.length; i++) {
-    const expected = (rowSums[Math.floor(i / cols)] * colSums[i % cols]) / total;
-    const diff = table[i] - expected;
-    sum += (diff * diff) / expected;
-  }
-  return sum;
 }
 
 describe('updateReservationWages', () => {

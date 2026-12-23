@@ -23,13 +23,11 @@ import {
   openingPriceOf,
   outputPerWorkerDay,
   splitByGood,
-  splitJobs,
-} from '../src/goods/goods.ts';
+  splitJobs } from '../src/goods/goods.ts';
 import { FOOD_RING, assignGoods, createGoodsStore, ringSlot } from '../src/goods/store.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
-import { foldToLedger } from '../src/spawn/fold.ts';
 import { createStandInHomes } from '../src/spawn/homes.ts';
 import {
   LEDGER_EMPLOYED,
@@ -39,14 +37,14 @@ import {
   LEDGER_HOUSEHOLD_CASH,
   LEDGER_PRICE,
   populationOf,
-  scaleRecord,
-} from '../src/spawn/record.ts';
+  scaleRecord } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { checkpoint, restoreWorld, stateHash, stateHashExcept } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { DAY_LAYOFFS, GOODS, createWorld, layoutWorld, type World } from '../src/world/world.ts';
 import { randomRecord } from './engines/records.ts';
+import { createFoldedRecord } from '../src/spawn/fold.ts';
 
 // Goods 1 to 7 of a split.
 function splitOf(total: number, least: number): number[] {
@@ -342,12 +340,6 @@ function spawnedGoods(record: Float64Array, seed: number, day: number): World {
   return world;
 }
 
-function folded(world: World): number[] {
-  const record = new Float64Array(LEDGER_FIELDS);
-  foldToLedger(world, record);
-  return Array.from(record);
-}
-
 // 20 one-person households, 14 of them at work, in the 7 firms the fewest a record may hold.
 function sevenFirms(): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
@@ -374,7 +366,7 @@ describe('a goods world spawned from a record', () => {
     for (let index = 0; index < 100; index++) {
       const record = recordAt(index);
       const world = spawnedGoods(record, index + 1, index);
-      expect(folded(world), `record ${index}`).toEqual(Array.from(record));
+      expect(Array.from(createFoldedRecord(world)), `record ${index}`).toEqual(Array.from(record));
       expect(checkCash(world.cash), `record ${index}`).toBe(OK);
       expect(world.cash.balance[MINT], `record ${index}`).toBe(-(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]));
     }
@@ -429,7 +421,7 @@ describe('a goods world spawned from a record', () => {
     record.set([30, 0, 0, 0, 0, 0, 28, 2, 7, 1_000_000, 70_000, 3_200, 142_800, 90]);
     const world = spawnedGoods(record, 1, 0);
     expect(foodMadeADay(world)).toBe(30 * PORTIONS_PER_DAY);
-    expect(folded(world)).toEqual(Array.from(record));
+    expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
   });
 
   it("feeds the towns CITY's record scales to, whatever the record's employment", () => {
@@ -444,7 +436,7 @@ describe('a goods world spawned from a record', () => {
     const world = spawnedGoods(record, 1, 0);
     expect(foodMadeADay(world)).toBe(3 * FOOD_PER_WORKER);
     expect(Array.from(world.firms.employees.subarray(4, 7))).toEqual([0, 0, 0]);
-    expect(folded(world)).toEqual(Array.from(record));
+    expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
   });
 
   it('holds one firm of each good in the fewest firms a record may have, and folds back exactly', () => {
@@ -452,7 +444,7 @@ describe('a goods world spawned from a record', () => {
     const world = spawnedGoods(record, 1, 0);
     expect(Array.from(world.goods.good.subarray(0, 7))).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(blobsWithWrongLinks(world)).toEqual([]);
-    expect(folded(world)).toEqual(Array.from(record));
+    expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
     // The 3 goods firms hold the record's 90 units.
     expect(Array.from(world.firms.stock.subarray(4, 7)).reduce((total, units) => total + units, 0)).toBe(90);
   });

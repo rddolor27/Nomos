@@ -5,7 +5,6 @@ import { CITY_RECORD } from '../src/economy/city-record.ts';
 import { OK, checkInvariants } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
 import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
-import { foldToLedger } from '../src/spawn/fold.ts';
 import { createHomes, createStandInTownHomes, type Homes } from '../src/spawn/homes.ts';
 import {
   LEDGER_EMPLOYED,
@@ -16,25 +15,19 @@ import {
   LEDGER_HOUSEHOLD_CASH,
   populationOf,
   scaleRecord,
-  townRecord,
-} from '../src/spawn/record.ts';
+  townRecord } from '../src/spawn/record.ts';
 import { createStandInTown, createTown, spawnTown } from '../src/spawn/town.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
 import { TICK, TOWN, createWorld, layoutWorld, type World } from '../src/world/world.ts';
+import { createFoldedRecord } from '../src/spawn/fold.ts';
 
 // Highcourt's phone crowd before M2.2c. A stand-in town of this size keeps the walking start's counts pinned below; the
 // town's own homes are in sim-protocol's town-homes test.
 const PEOPLE = 3_965;
 // The households of sizes 1 to 6 are the first six fields of a record.
 const SIZES = 6;
-
-function folded(world: World): Float64Array {
-  const record = new Float64Array(LEDGER_FIELDS);
-  foldToLedger(world, record);
-  return record;
-}
 
 function recordFor(beds: number, largestHome: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
@@ -69,7 +62,7 @@ describe('createStandInTown', () => {
   it('spawns 3,965 people that fold back exactly into the town record, in people and cents', () => {
     const world = createStandInTown(42, 'phone', standInGround(), PEOPLE);
     const want = recordFor(PEOPLE, 6);
-    const got = folded(world);
+    const got = createFoldedRecord(world);
 
     expect(Array.from(got)).toEqual(Array.from(want));
     expect([world.agents.count[0], populationOf(got)]).toEqual([PEOPLE, PEOPLE]);
@@ -150,7 +143,7 @@ describe('one blob to a bed', () => {
     const world = createTown(1, 'phone', standInGround(), homes);
 
     expect(world.agents.count[0]).toBe(1_200);
-    expect(householdsOf(folded(world))).toEqual([408, 121, 86, 73, 0, 0]);
+    expect(householdsOf(createFoldedRecord(world))).toEqual([408, 121, 86, 73, 0, 0]);
     expect(peopleAt(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
@@ -162,7 +155,7 @@ describe('one blob to a bed', () => {
 
     expect(householdsOf(recordFor(134, 6))).toEqual([22, 13, 9, 8, 3, 2]);
     expect(world.agents.count[0]).toBe(134);
-    expect(householdsOf(folded(world))).toEqual([32, 13, 9, 8, 1, 2]);
+    expect(householdsOf(createFoldedRecord(world))).toEqual([32, 13, 9, 8, 1, 2]);
     expect(peopleAt(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
@@ -180,7 +173,7 @@ describe('one blob to a bed', () => {
     const world = layoutWorld(1, 'phone', 1_024, 1 << 20);
     spawnTown(world, evenHomes(300, 4));
 
-    expect([world.agents.count[0], populationOf(folded(world))]).toEqual([1_024, 1_024]);
+    expect([world.agents.count[0], populationOf(createFoldedRecord(world))]).toEqual([1_024, 1_024]);
   });
 });
 
@@ -188,7 +181,7 @@ describe('spawnTown', () => {
   it('keeps 7 firms for 69 people, in a smaller layout than the tier', () => {
     const world = layoutWorld(1, 'phone', 1_024, 1 << 20);
     spawnTown(world, createStandInTownHomes(world.ground, 69));
-    const got = folded(world);
+    const got = createFoldedRecord(world);
 
     expect([got[LEDGER_FIRMS], world.firms.count[0], populationOf(got)]).toEqual([7, 7, 69]);
     expect(Array.from(got)).toEqual(Array.from(recordFor(69, 6)));

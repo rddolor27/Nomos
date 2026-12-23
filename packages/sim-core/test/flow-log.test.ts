@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { CITY } from '../src/economy/city.ts';
 import { economyDay } from '../src/economy/economy.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
-import { startEconomy } from '../src/economy/start.ts';
 import {
   STAT_LONG_SPELLS,
   STAT_NAMES,
@@ -11,10 +10,10 @@ import {
   STAT_STAYER_CUTS,
   clearFlows,
   recordMonth,
-  recordYear,
-} from '../src/economy/stats.ts';
+  recordYear } from '../src/economy/stats.ts';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, dayOfMonth, dayOfYear } from '../src/time/calendar.ts';
 import { createWorld, type World } from '../src/world/world.ts';
+import { createStartedWorld } from './start.ts';
 
 type Row = Record<string, number>;
 
@@ -24,12 +23,6 @@ const SHOCKS: Readonly<Record<number, number>> = { 1_000: 50, 1_050: 30 };
 const LAST_DAY_OF_MONTH = DAYS_PER_MONTH - 1;
 const LAST_DAY_OF_YEAR = DAYS_PER_YEAR - 1;
 const NO_FIRM = -1;
-
-function startedWorld(seed: number, params: EconomyParams): World {
-  const world = createWorld(seed, 'phone', undefined, params.households);
-  startEconomy(world, params);
-  return world;
-}
 
 // The day's stats row, each column by its name in the flow log.
 function rowOf(world: World): Row {
@@ -74,7 +67,7 @@ function expectHeadcounts(world: World, label: string): void {
 // Runs the days, with the layoffs a scenario asks for on its days, and checks every day from day 1 against the day before.
 // Returns the rows, so a test can tell its identities were not met by zeros.
 function runBalanced(params: EconomyParams, seed: number, days: number, shocks: Readonly<Record<number, number>> = {}): Row[] {
-  const world = startedWorld(seed, params);
+  const world = createStartedWorld(seed, params);
   const rows: Row[] = [];
   for (let day = 0; day < days; day++) {
     economyDay(world, params, day, shocks[day] ?? 0);
@@ -129,7 +122,7 @@ describe('the flow log', () => {
   });
 
   it('sets the spell and year columns on the days that close a month and a year, and on no others', () => {
-    const world = startedWorld(5, LENGNICK);
+    const world = createStartedWorld(5, LENGNICK);
     const stats = world.economyScratch.stats;
     for (let day = 0; day < 2 * DAYS_PER_YEAR; day++) {
       economyDay(world, LENGNICK, day);
@@ -143,7 +136,7 @@ describe('the flow log', () => {
   });
 
   it("counts a year's stayers and their pay cuts from the employers and wages the last year end left", () => {
-    const world = startedWorld(6, LENGNICK);
+    const world = createStartedWorld(6, LENGNICK);
     const { agents, firms, economyScratch } = world;
     const stats = economyScratch.stats;
     let employers = new Int32Array(agents.count[0]).fill(NO_FIRM);

@@ -33,6 +33,8 @@ import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts'
 import { standInGround, type Ground } from '../src/world/ground.ts';
 import { MAX_TOWNS, NO_PLACE, TICK, createWorld, currentTick, layoutWorld, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
+import { createFoldedRecord } from '../src/spawn/fold.ts';
+import { sumRecordCashCents } from './books.ts';
 
 const SEED = 42;
 // Place 0 is live at tick 0 with 1,000 beds on the stand-in ground. Place 1 has 600 on a smaller ground, and any other place
@@ -58,12 +60,6 @@ function townWorld(): World {
 
 function request(world: World, place: number, homes: Homes = homesFor(place)): void {
   expect(requestTown(world, place, groundFor(place), homes), `a request for place ${place}`).toBe(true);
-}
-
-function folded(world: World): number[] {
-  const record = new Float64Array(LEDGER_FIELDS);
-  foldToLedger(world, record);
-  return Array.from(record);
 }
 
 function rowOf(world: World, town: number): number[] {
@@ -147,10 +143,6 @@ function firstDifference(got: Uint8Array, want: Uint8Array): number {
   return got.length === want.length ? -1 : Math.min(got.length, want.length);
 }
 
-function cashOf(record: readonly number[]): number {
-  return record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH];
-}
-
 // A record without how its cash splits between households and firms, which a spawn off a month's first day moves.
 function withoutCashSplit(record: readonly number[]): number[] {
   return record.map((value, field) => (field === LEDGER_HOUSEHOLD_CASH || field === LEDGER_FIRM_CASH ? 0 : value));
@@ -158,14 +150,14 @@ function withoutCashSplit(record: readonly number[]): number[] {
 
 // MINT holds minus the live town's cash, and nothing else lost a cent.
 function expectOnlyTheLiveTownsMoney(world: World): void {
-  expect(world.cash.balance[MINT]).toBe(-cashOf(folded(world)));
+  expect(world.cash.balance[MINT]).toBe(-sumRecordCashCents(Array.from(createFoldedRecord(world))));
   expect(checkInvariants(world.cash, world.claims)).toBe(OK);
 }
 
 describe('switchTown', () => {
   it("folds the live town into its row on the day's tick 0 and re-enters it within the month with every count and cent exact", () => {
     const world = run(townWorld(), 2 * TICKS_PER_DAY);
-    const left = folded(world);
+    const left = Array.from(createFoldedRecord(world));
     request(world, 1);
 
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
@@ -185,10 +177,10 @@ describe('switchTown', () => {
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
     expect(world.ground).toBe(GROUND);
     // Day 4's firms hold the cash a live town has by then, which the fold on day 2 did not yet: only the split moves.
-    expect(withoutCashSplit(folded(world))).toEqual(withoutCashSplit(left));
-    expect(cashOf(folded(world))).toBe(cashOf(left));
-    expect(folded(world)[LEDGER_FIRM_CASH]).toBeGreaterThan(left[LEDGER_FIRM_CASH]);
-    expect(world.cash.balance[MINT]).toBe(-cashOf(left));
+    expect(withoutCashSplit(Array.from(createFoldedRecord(world)))).toEqual(withoutCashSplit(left));
+    expect(sumRecordCashCents(Array.from(createFoldedRecord(world)))).toBe(sumRecordCashCents(left));
+    expect(Array.from(createFoldedRecord(world))[LEDGER_FIRM_CASH]).toBeGreaterThan(left[LEDGER_FIRM_CASH]);
+    expect(world.cash.balance[MINT]).toBe(-sumRecordCashCents(left));
     expectOnlyTheLiveTownsMoney(world);
   });
 
@@ -205,8 +197,8 @@ describe('switchTown', () => {
     expect(rowOf(world, 1)).toEqual(firstRecord(PEOPLE[1]));
 
     enter(world, 0, 22);
-    expect(withoutCashSplit(folded(world))).toEqual(withoutCashSplit(stepped));
-    expect(cashOf(folded(world))).toBe(cashOf(stepped));
+    expect(withoutCashSplit(Array.from(createFoldedRecord(world)))).toEqual(withoutCashSplit(stepped));
+    expect(sumRecordCashCents(Array.from(createFoldedRecord(world)))).toBe(sumRecordCashCents(stepped));
     expectOnlyTheLiveTownsMoney(world);
   });
 
@@ -216,7 +208,7 @@ describe('switchTown', () => {
     // Months 1 (day 21) and 2 (day 42) began before day 50.
     expect(rowOf(world, 2)).toEqual(lived(firstRecord(OTHER_PEOPLE), 2, [1, 2]));
 
-    const left = folded(world);
+    const left = Array.from(createFoldedRecord(world));
     enter(world, 3, 63);
     // Month 3 begins on day 63, so place 3 meets it as the live town, and place 2, just folded, takes its step at once.
     expect(rowOf(world, 3)).toEqual(lived(firstRecord(OTHER_PEOPLE), 3, [1, 2]));
@@ -226,7 +218,7 @@ describe('switchTown', () => {
 
   it('steps no town on day 0, which begins month 0', () => {
     const world = townWorld();
-    const left = folded(world);
+    const left = Array.from(createFoldedRecord(world));
     enter(world, 1, 0);
 
     expect(rowOf(world, 0)).toEqual(left);
@@ -256,7 +248,7 @@ describe('switchTown', () => {
     const first = firstRecord(PEOPLE[1]);
     const moved = Math.floor((first[LEDGER_EMPLOYED] * first[LEDGER_WAGE] * 15) / 21);
     enter(world, 1, 15);
-    const got = folded(world);
+    const got = Array.from(createFoldedRecord(world));
 
     expect(moved).toBeGreaterThan(0);
     expect(got[LEDGER_FIRM_CASH]).toBe(first[LEDGER_FIRM_CASH] + moved);
@@ -273,7 +265,7 @@ describe('switchTown', () => {
     const world = townWorld();
     world.townRecords.set(poor, 2 * LEDGER_FIELDS);
     world.townRecords.set(flush, 3 * LEDGER_FIELDS);
-    const cashes = (): number[] => [folded(world)[LEDGER_HOUSEHOLD_CASH], folded(world)[LEDGER_FIRM_CASH]];
+    const cashes = (): number[] => [Array.from(createFoldedRecord(world))[LEDGER_HOUSEHOLD_CASH], Array.from(createFoldedRecord(world))[LEDGER_FIRM_CASH]];
 
     enter(world, 2, 15);
     expect(cashes()).toEqual([0, 6_000]);
@@ -321,7 +313,7 @@ describe('switchTown', () => {
     world.townRecords.set(row, LEDGER_FIELDS);
     enter(world, 1, day, village);
 
-    const got = folded(world);
+    const got = Array.from(createFoldedRecord(world));
     expect(populationOf(Float64Array.from(got))).toBe(26);
     expect(withoutCashSplit(got)).toEqual(withoutCashSplit(Array.from(trimmed)));
   });

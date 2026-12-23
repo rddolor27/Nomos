@@ -9,6 +9,7 @@ import { WAGE_DRAW } from '../src/random/streams.ts';
 import { payWages } from '../src/wages/payroll.ts';
 import { stepWages } from '../src/wages/wage-step.ts';
 import { createWorld, OPENING_CENTS, type World } from '../src/world/world.ts';
+import { readWalletCents } from './books.ts';
 
 const FIRMS = 400;
 const WAGE_CENTS = 142_800;
@@ -148,10 +149,6 @@ function payrollWorld(households: number, shops: Shop[]): World {
   return world;
 }
 
-function walletOf(world: World, household: number): number {
-  return world.cash.balance[walletAccount(world.cash, household)];
-}
-
 function firmCashOf(world: World, firm: number): number {
   return world.cash.balance[firmAccount(world.cash, firm)];
 }
@@ -170,12 +167,12 @@ describe('payWages', () => {
 
     payWages(world);
 
-    expect([0, 1, 2].map((h) => walletOf(world, h))).toEqual([OPENING_CENTS + 1_000, OPENING_CENTS + 1_000, OPENING_CENTS + 1_000]);
+    expect([0, 1, 2].map((h) => readWalletCents(world, h))).toEqual([OPENING_CENTS + 1_000, OPENING_CENTS + 1_000, OPENING_CENTS + 1_000]);
     // 1,000 cents over 3 workers is 333 each, and the firm keeps the 1 cent over.
-    expect([3, 4, 5].map((h) => walletOf(world, h))).toEqual([OPENING_CENTS + 333, OPENING_CENTS + 333, OPENING_CENTS + 333]);
+    expect([3, 4, 5].map((h) => readWalletCents(world, h))).toEqual([OPENING_CENTS + 333, OPENING_CENTS + 333, OPENING_CENTS + 333]);
     // Exactly enough cash still pays the wage in full.
-    expect(walletOf(world, 6)).toBe(OPENING_CENTS + 700);
-    expect(walletOf(world, 7)).toBe(OPENING_CENTS);
+    expect(readWalletCents(world, 6)).toBe(OPENING_CENTS + 700);
+    expect(readWalletCents(world, 7)).toBe(OPENING_CENTS);
     expect([0, 1, 2, 3].map((f) => firmCashOf(world, f))).toEqual([2_000, 1, 0, 50]);
     expect(Array.from(world.economyScratch.pay.subarray(0, 3))).toEqual([1_000, 333, 700]);
     expect(world.economyScratch.stats[STAT_WAGE_BILL]).toBe(3_000 + 999 + 700);
@@ -189,14 +186,14 @@ describe('payWages', () => {
     // Firm 0 holds 2,000 for a 3,000 payroll now, so it pays 666 each; firms 1 and 2 are down to 1 and 0 cents.
     payWages(world);
     expect(world.economyScratch.stats[STAT_WAGE_BILL]).toBe(4_699 + 1_998);
-    expect([0, 3, 6].map((h) => walletOf(world, h))).toEqual([OPENING_CENTS + 1_666, OPENING_CENTS + 333, OPENING_CENTS + 700]);
+    expect([0, 3, 6].map((h) => readWalletCents(world, h))).toEqual([OPENING_CENTS + 1_666, OPENING_CENTS + 333, OPENING_CENTS + 700]);
     expect(checkCash(world.cash)).toBe(OK);
   });
 
   it('pays nothing from a firm with no cash', () => {
     const world = payrollWorld(2, [{ wage: 500, cash: 0, workers: [0, 1] }]);
     payWages(world);
-    expect([walletOf(world, 0), walletOf(world, 1)]).toEqual([OPENING_CENTS, OPENING_CENTS]);
+    expect([readWalletCents(world, 0), readWalletCents(world, 1)]).toEqual([OPENING_CENTS, OPENING_CENTS]);
     expect(world.economyScratch.pay[0]).toBe(0);
     expect(Object.is(world.economyScratch.pay[0], 0)).toBe(true);
     expect(world.economyScratch.stats[STAT_WAGE_BILL]).toBe(0);
@@ -241,7 +238,7 @@ function scatterPayroll(world: World, trial: number): void {
 
 function holdings(world: World): { wallets: number[]; firmCash: number[] } {
   return {
-    wallets: Array.from({ length: TRIAL_HOUSEHOLDS }, (_, h) => walletOf(world, h)),
+    wallets: Array.from({ length: TRIAL_HOUSEHOLDS }, (_, h) => readWalletCents(world, h)),
     firmCash: Array.from({ length: TRIAL_FIRMS }, (_, f) => firmCashOf(world, f)),
   };
 }
@@ -269,6 +266,6 @@ function expectWorkersPaid(world: World, walletsBefore: number[], trial: number)
   for (let h = 0; h < TRIAL_HOUSEHOLDS; h++) {
     const employer = world.agents.employer[h];
     const received = employer >= 0 ? world.economyScratch.pay[employer] : 0;
-    expect(walletOf(world, h), `trial ${trial} household ${h}`).toBe(walletsBefore[h] + received);
+    expect(readWalletCents(world, h), `trial ${trial} household ${h}`).toBe(walletsBefore[h] + received);
   }
 }

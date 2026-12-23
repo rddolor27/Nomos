@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { economyDay } from '../src/economy/economy.ts';
 import { LENGNICK } from '../src/economy/params.ts';
-import { startEconomy } from '../src/economy/start.ts';
 import { firmAccount, transfer, walletAccount } from '../src/money/ledger.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
 import {
@@ -16,33 +15,17 @@ import {
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
   checkRecord,
-  populationOf,
-} from '../src/spawn/record.ts';
+  populationOf } from '../src/spawn/record.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
-import { OPENING_CENTS, createWorld, type World } from '../src/world/world.ts';
+import { OPENING_CENTS, createWorld } from '../src/world/world.ts';
+import { createFoldedRecord } from '../src/spawn/fold.ts';
+import { copyWithFields } from './records.ts';
+import { createStartedWorld } from './start.ts';
 
 const HOUSEHOLD_CASH = LENGNICK.households * LENGNICK.openingCash;
 // Households of 1 to 6, employed, unemployed, firms, the two cash fields, price, wage and stock.
 const LENGNICK_RECORD = [1_000, 0, 0, 0, 0, 0, 1_000, 0, 100, 310_000_000, 0, 2_500, 142_800, 3_000];
-
-function startedWorld(seed: number): World {
-  const world = createWorld(seed, 'phone', undefined, LENGNICK.households);
-  startEconomy(world, LENGNICK);
-  return world;
-}
-
-function folded(world: World): Float64Array {
-  const record = new Float64Array(LEDGER_FIELDS);
-  foldToLedger(world, record);
-  return record;
-}
-
-function withFields(base: Float64Array, edits: Record<number, number>): Float64Array {
-  const record = Float64Array.from(base);
-  for (const [field, value] of Object.entries(edits)) record[Number(field)] = value;
-  return record;
-}
 
 describe('the ledger record', () => {
   it('has 14 fields, the six household sizes first', () => {
@@ -70,12 +53,12 @@ describe('the ledger record', () => {
 
 describe('foldToLedger', () => {
   it('folds the LENGNICK start into its exact record', () => {
-    expect(Array.from(folded(startedWorld(1)))).toEqual(LENGNICK_RECORD);
-    expect(Array.from(folded(startedWorld(2)))).toEqual(LENGNICK_RECORD);
+    expect(Array.from(createFoldedRecord(createStartedWorld(1)))).toEqual(LENGNICK_RECORD);
+    expect(Array.from(createFoldedRecord(createStartedWorld(2)))).toEqual(LENGNICK_RECORD);
   });
 
   it('reads sizes, employers, wallets, firm accounts, prices, wages and stock', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const { households, agents, firms, cash } = world;
     households.size.set([2, 6, 3, 2]);
     agents.employer[5] = -1;
@@ -85,7 +68,7 @@ describe('foldToLedger', () => {
     firms.wage[0] += 99;
     firms.stock[0] += 5;
 
-    const record = folded(world);
+    const record = createFoldedRecord(world);
 
     expect(Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual([996, 2, 1, 0, 0, 1]);
     expect([record[LEDGER_EMPLOYED], record[LEDGER_UNEMPLOYED]]).toEqual([998, 2]);
@@ -96,11 +79,11 @@ describe('foldToLedger', () => {
 
   it('writes price and wage as 0 with no firms, and counts blobs with no household rows', () => {
     const world = createWorld(1, 'phone', undefined, 10);
-    expect(Array.from(folded(world))).toEqual([0, 0, 0, 0, 0, 0, 0, 10, 0, 10 * OPENING_CENTS, 0, 0, 0, 0]);
+    expect(Array.from(createFoldedRecord(world))).toEqual([0, 0, 0, 0, 0, 0, 0, 10, 0, 10 * OPENING_CENTS, 0, 0, 0, 0]);
   });
 
   it('overwrites every field of a used record, and only reads the world', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const hash = stateHash(world);
     const record = new Float64Array(LEDGER_FIELDS).fill(7);
     foldToLedger(world, record);
@@ -111,9 +94,9 @@ describe('foldToLedger', () => {
   });
 
   it('keeps the money and the people exact over 63 days of closed money', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     for (let day = 0; day < 3 * DAYS_PER_MONTH; day++) economyDay(world, LENGNICK, day);
-    const record = folded(world);
+    const record = createFoldedRecord(world);
     expect(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]).toBe(HOUSEHOLD_CASH);
     expect(record[LEDGER_EMPLOYED] + record[LEDGER_UNEMPLOYED]).toBe(LENGNICK.households);
     expect(() => checkRecord(record, world)).not.toThrow();
@@ -121,17 +104,17 @@ describe('foldToLedger', () => {
 });
 
 describe('checkRecord', () => {
-  const world = startedWorld(1);
-  const base = folded(world);
+  const world = createStartedWorld(1);
+  const base = createFoldedRecord(world);
 
   function refuses(edits: Record<number, number>, message: RegExp): void {
-    const record = withFields(base, edits);
+    const record = copyWithFields(base, edits);
     expect(() => checkRecord(record, world), JSON.stringify(edits)).toThrow(RangeError);
     expect(() => checkRecord(record, world), JSON.stringify(edits)).toThrow(message);
   }
 
   function accepts(edits: Record<number, number>): void {
-    expect(() => checkRecord(withFields(base, edits), world), JSON.stringify(edits)).not.toThrow();
+    expect(() => checkRecord(copyWithFields(base, edits), world), JSON.stringify(edits)).not.toThrow();
   }
 
   it('passes the fold of the LENGNICK start', () => {
@@ -202,8 +185,8 @@ describe('checkRecord', () => {
   });
 
   it('refuses a record folded from a household row of the wrong size', () => {
-    const corrupt = startedWorld(1);
+    const corrupt = createStartedWorld(1);
     corrupt.households.size[0] = 7;
-    expect(() => checkRecord(folded(corrupt), corrupt)).toThrow(/^employed \+ unemployed must equal the population 999/);
+    expect(() => checkRecord(createFoldedRecord(corrupt), corrupt)).toThrow(/^employed \+ unemployed must equal the population 999/);
   });
 });

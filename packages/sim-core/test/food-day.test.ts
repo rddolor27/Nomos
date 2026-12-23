@@ -6,7 +6,6 @@ import { searchShops } from '../src/consumption/search.ts';
 import { CITY } from '../src/economy/city.ts';
 import { economyDay } from '../src/economy/economy.ts';
 import type { EconomyParams } from '../src/economy/params.ts';
-import { startEconomy } from '../src/economy/start.ts';
 import {
   STAT_EATEN,
   STAT_GOOD_STOCK,
@@ -14,14 +13,14 @@ import {
   STAT_SOLD,
   STAT_SOLD_CENTS,
   STAT_SPOILED,
-  STAT_UNMET,
-} from '../src/economy/stats.ts';
+  STAT_UNMET } from '../src/economy/stats.ts';
 import { BREAD, MILK, PORTIONS_PER_DAY } from '../src/goods/goods.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { issue, retire, walletAccount } from '../src/money/ledger.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
-import { GOODS, createWorld, type World } from '../src/world/world.ts';
+import { GOODS, type World } from '../src/world/world.ts';
+import { createStartedWorld } from './start.ts';
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
 // A town of one firm for each good and one worker each, where every household's links are the town's seven firms.
@@ -30,12 +29,6 @@ const DAYS = 3 * DAYS_PER_MONTH;
 const FOODS = [BREAD, BREAD + 1, BREAD + 2, MILK];
 // A food firm posts a sixth of the preset's 3,200 at the start, floored.
 const OPENING_PORTION_CENTS = 533;
-
-function started(seed: number, params: EconomyParams): World {
-  const world = createWorld(seed, 'phone', undefined, params.households);
-  startEconomy(world, params);
-  return world;
-}
 
 function foodStock(world: World): number[] {
   const stock: number[] = [];
@@ -56,7 +49,7 @@ function setWallet(world: World, household: number, cents: number): void {
 
 describe('eating', () => {
   it('keeps every food exact for 63 days: made = sold + spoiled + the change in stock, and eaten = sold', () => {
-    const world = started(42, GOODS_CITY);
+    const world = createStartedWorld(42, GOODS_CITY);
     const stats = world.economyScratch.stats;
     const stock = foodStock(world);
     const totals = { eaten: 0, spoiled: 0, unmet: 0, cents: 0 };
@@ -86,7 +79,7 @@ describe('eating', () => {
   });
 
   it('logs the 3 portions of an empty wallet as unmet, and the rest of a short one', () => {
-    const world = started(42, SEVEN);
+    const world = createStartedWorld(42, SEVEN);
     const stats = world.economyScratch.stats;
     setWallet(world, 3, 0);
     // Cash for one portion and 532 cents over, which buys no second at any shop.
@@ -99,20 +92,20 @@ describe('eating', () => {
 
   it('replays to one hash, and does nothing in a world with goods off', () => {
     function hashAfter(params: EconomyParams): number {
-      const world = started(7, params);
+      const world = createStartedWorld(7, params);
       for (let day = 0; day < DAYS_PER_MONTH; day++) economyDay(world, params, day);
       return stateHash(world);
     }
     expect(hashAfter(GOODS_CITY)).toBe(hashAfter(GOODS_CITY));
     expect(hashAfter(GOODS_CITY)).not.toBe(hashAfter({ ...CITY, goods: 0 }));
 
-    const off = started(7, { ...CITY, goods: 0 });
+    const off = createStartedWorld(7, { ...CITY, goods: 0 });
     buyFood(off, 0);
     expect([off.economyScratch.stats[STAT_EATEN], off.economyScratch.stats[STAT_UNMET]]).toEqual([0, 0]);
   });
 
   it('eats only while the goods flag is exactly 1, as every other goods gate reads it', () => {
-    const world = started(42, SEVEN);
+    const world = createStartedWorld(42, SEVEN);
     const stats = world.economyScratch.stats;
     world.globals[GOODS] = 2;
     buyFood(world, 0);
@@ -128,7 +121,7 @@ describe('planning and searching with goods', () => {
   const GOODS_PRICE_CENTS = 3_200;
 
   it('sets aside a month of food at the food links before it plans a unit, to the cent', () => {
-    const world = started(42, SEVEN);
+    const world = createStartedWorld(42, SEVEN);
     function planned(cents: number): number {
       setWallet(world, 0, cents);
       planConsumption(world, SEVEN);
@@ -143,7 +136,7 @@ describe('planning and searching with goods', () => {
   });
 
   it('replaces a link only with a firm of its own good, and moves links all the same', () => {
-    const world = started(42, GOODS_CITY);
+    const world = createStartedWorld(42, GOODS_CITY);
     const { agents, goods } = world;
     const links = GOODS_CITY.households * SUPPLIERS;
     const before = agents.suppliers.slice(0, links);

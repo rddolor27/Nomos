@@ -27,6 +27,9 @@ import { stateHash } from '../src/world/checkpoint.ts';
 import { standInGround, tileOf } from '../src/world/ground.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
 import { randomRecord } from './engines/records.ts';
+import { createFoldedRecord } from '../src/spawn/fold.ts';
+import { linksOf } from './books.ts';
+import { copyWithFields } from './records.ts';
 
 const SEED = 2026;
 const RECORDS = 1_000;
@@ -66,21 +69,9 @@ function spawnedSmall(record: Float64Array, seed: number, settlement: number, da
   return world;
 }
 
-function folded(world: World): Float64Array {
-  const record = new Float64Array(LEDGER_FIELDS);
-  foldToLedger(world, record);
-  return record;
-}
-
-function withFields(base: Float64Array, edits: Record<number, number>): Float64Array {
-  const record = Float64Array.from(base);
-  for (const [field, value] of Object.entries(edits)) record[Number(field)] = value;
-  return record;
-}
-
 // people households of 1, all at work in the 7 firms, at the lowest price and wage a record may hold.
 function singles(people: number): Float64Array {
-  return withFields(new Float64Array(LEDGER_FIELDS), {
+  return copyWithFields(new Float64Array(LEDGER_FIELDS), {
     [LEDGER_HOUSEHOLDS]: people,
     [LEDGER_EMPLOYED]: people,
     [LEDGER_FIRMS]: SUPPLIERS,
@@ -116,10 +107,6 @@ function overfull(world: World, homes: Homes): number[] {
   const used = new Int32Array(homes.count);
   for (let h = 0; h < world.households.count[0]; h++) used[world.households.home[h]] += world.households.size[h];
   return Array.from(used.keys()).filter((i) => used[i] > homes.capacity[i]);
-}
-
-function linksOf(world: World, p: number): number[] {
-  return Array.from(world.agents.suppliers.subarray(p * SUPPLIERS, (p + 1) * SUPPLIERS));
 }
 
 // Each blob whose links repeat a firm or name no firm.
@@ -164,7 +151,7 @@ describe('spawnFromLedger', () => {
   it('folds back the largest record checkRecord allows, on edge seeds, settlements and days', () => {
     const base = recordAt(1);
     const mostPerFirm = Math.floor(Number.MAX_SAFE_INTEGER / base[LEDGER_FIRMS]);
-    const largest = withFields(base, {
+    const largest = copyWithFields(base, {
       [LEDGER_HOUSEHOLD_CASH]: Number.MAX_SAFE_INTEGER - 2 ** 50,
       [LEDGER_FIRM_CASH]: 2 ** 50,
       [LEDGER_PRICE]: mostPerFirm,
@@ -178,7 +165,7 @@ describe('spawnFromLedger', () => {
     ];
     for (const [seed, settlement, day] of edges) {
       const world = spawnedSmall(largest, seed, settlement, day);
-      expect(Array.from(folded(world)), `seed ${seed}`).toEqual(Array.from(largest));
+      expect(Array.from(createFoldedRecord(world)), `seed ${seed}`).toEqual(Array.from(largest));
       expect(checkCash(world.cash), `seed ${seed}`).toBe(OK);
     }
   });
@@ -290,20 +277,20 @@ describe('spawn guards', () => {
 
   it('refuses each bad record before writing anything', () => {
     const bad = [
-      withFields(record, { [LEDGER_HOUSEHOLDS + 1]: 0.5 }),
-      withFields(record, { [LEDGER_STOCK]: -1 }),
-      withFields(record, { [LEDGER_UNEMPLOYED]: record[LEDGER_UNEMPLOYED] + 1 }),
+      copyWithFields(record, { [LEDGER_HOUSEHOLDS + 1]: 0.5 }),
+      copyWithFields(record, { [LEDGER_STOCK]: -1 }),
+      copyWithFields(record, { [LEDGER_UNEMPLOYED]: record[LEDGER_UNEMPLOYED] + 1 }),
       singles(0),
       singles(SMALL_AGENTS + 1),
-      withFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS - 1 }),
-      withFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS + 1 }),
-      withFields(record, { [LEDGER_PRICE]: 99 }),
-      withFields(record, { [LEDGER_WAGE]: 99 }),
-      withFields(record, { [LEDGER_STOCK]: 2 ** 31 }),
-      withFields(record, { [LEDGER_HOUSEHOLD_CASH]: Number.MAX_SAFE_INTEGER + 1 }),
+      copyWithFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS - 1 }),
+      copyWithFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS + 1 }),
+      copyWithFields(record, { [LEDGER_PRICE]: 99 }),
+      copyWithFields(record, { [LEDGER_WAGE]: 99 }),
+      copyWithFields(record, { [LEDGER_STOCK]: 2 ** 31 }),
+      copyWithFields(record, { [LEDGER_HOUSEHOLD_CASH]: Number.MAX_SAFE_INTEGER + 1 }),
       // Each field is exact, but MINT would hold minus their sum.
-      withFields(record, { [LEDGER_HOUSEHOLD_CASH]: 2 ** 52, [LEDGER_FIRM_CASH]: 2 ** 52 }),
-      withFields(record, { [LEDGER_PRICE]: Math.floor(Number.MAX_SAFE_INTEGER / record[LEDGER_FIRMS]) + 1 }),
+      copyWithFields(record, { [LEDGER_HOUSEHOLD_CASH]: 2 ** 52, [LEDGER_FIRM_CASH]: 2 ** 52 }),
+      copyWithFields(record, { [LEDGER_PRICE]: Math.floor(Number.MAX_SAFE_INTEGER / record[LEDGER_FIRMS]) + 1 }),
     ];
     for (const fields of bad) {
       const world = smallWorld(1);
@@ -315,7 +302,7 @@ describe('spawn guards', () => {
   });
 
   it('throws a RangeError naming the size when the homes run out of room', () => {
-    const fours = withFields(singles(0), { [LEDGER_HOUSEHOLDS + 3]: 2, [LEDGER_EMPLOYED]: 8 });
+    const fours = copyWithFields(singles(0), { [LEDGER_HOUSEHOLDS + 3]: 2, [LEDGER_EMPLOYED]: 8 });
     const oneHome = createStandInHomes(standInGround(), 1);
 
     expect(() => spawnFromLedger(smallWorld(1), fours, oneHome, LENGNICK, 0, 0)).toThrow(RangeError);
@@ -332,7 +319,7 @@ describe('a spawned city', () => {
     // economyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
     for (let day = 0; day < RUN_DAYS; day++) economyDay(world, LENGNICK, day);
 
-    const record = folded(world);
+    const record = createFoldedRecord(world);
     expect(world.cash.balance[MINT]).toBe(-CITY_CASH);
     expect(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]).toBe(CITY_CASH);
     expect(record[LEDGER_EMPLOYED] + record[LEDGER_UNEMPLOYED]).toBe(populationOf(CITY));

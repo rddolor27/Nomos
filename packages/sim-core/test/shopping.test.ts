@@ -20,6 +20,7 @@ import { draw2 } from '../src/random/draw.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
+import { linksOf, readWalletCents } from './books.ts';
 
 const SEED = 42;
 const TEST_STREAM = 0x7a;
@@ -53,18 +54,10 @@ function setCash(world: World, household: number, cents: number): void {
   transfer(world.cash, MINT, wallet, cents - world.cash.balance[wallet]);
 }
 
-function cashOf(world: World, household: number): number {
-  return world.cash.balance[walletAccount(world.cash, household)];
-}
-
 function linkTo(world: World, household: number, firms: readonly number[]): void {
   firms.forEach((firm, k) => {
     world.agents.suppliers[household * SUPPLIERS + k] = firm;
   });
-}
-
-function linksOf(world: World, household: number): number[] {
-  return Array.from(world.agents.suppliers.subarray(household * SUPPLIERS, (household + 1) * SUPPLIERS));
 }
 
 function holders(world: World, households: number, firm: number): number {
@@ -408,7 +401,7 @@ function limitOutcome(world: World, c: number, stock: number): Omit<LimitCase, '
     units += stock - world.firms.stock[row];
     demand += world.firms.demand[row];
   }
-  return { units, cents: LIMIT_CASES[c].cash - cashOf(world, c), demand, shorts: bitCount(world.agents.stockedOut[c]) };
+  return { units, cents: LIMIT_CASES[c].cash - readWalletCents(world, c), demand, shorts: bitCount(world.agents.stockedOut[c]) };
 }
 
 describe('shopDay', () => {
@@ -427,10 +420,10 @@ describe('shopDay', () => {
     const bought = plans.map(() => 0);
     const wrong: string[] = [];
     for (let j = 0; j < DAYS_PER_MONTH; j++) {
-      const before = plans.map((_, i) => cashOf(world, i));
+      const before = plans.map((_, i) => readWalletCents(world, i));
       shopDay(world, LENGNICK, 3 * DAYS_PER_MONTH + j);
       plans.forEach((plan, i) => {
-        const units = (before[i] - cashOf(world, i)) / PRICE;
+        const units = (before[i] - readWalletCents(world, i)) / PRICE;
         if (units !== Math.floor(((j + 1) * plan) / DAYS_PER_MONTH) - Math.floor((j * plan) / DAYS_PER_MONTH)) {
           wrong.push(`household ${i} on day ${j} bought ${units} of a plan of ${plan}`);
         }
@@ -462,7 +455,7 @@ describe('shopDay', () => {
         expect((world.agents.stockedOut[c] >> k) & 1).toBe(world.firms.demand[row] > supplied ? 1 : 0);
       }
     });
-    expect(LIMIT_CASES.every((_, c) => cashOf(world, c) >= 0)).toBe(true);
+    expect(LIMIT_CASES.every((_, c) => readWalletCents(world, c) >= 0)).toBe(true);
     expect(checkCash(world.cash)).toBe(OK);
     const { stats } = world.economyScratch;
     const units = LIMIT_CASES.reduce((sum, row) => sum + row.units, 0);
@@ -482,7 +475,7 @@ describe('shopDay', () => {
       setCash(world, 0, 10_000);
       setCash(world, 1, 10_000);
       shopDay(world, LENGNICK, day);
-      const buyers = [0, 1].filter((i) => cashOf(world, i) < 10_000);
+      const buyers = [0, 1].filter((i) => readWalletCents(world, i) < 10_000);
       expect(buyers, `day ${day}`).toHaveLength(1);
       if (buyers[0] === 0) lowerWins++;
     }
@@ -520,7 +513,7 @@ describe('shopDay', () => {
         world.firms.stock[k] = 5;
         setCash(world, 0, 1_000);
         shopDay(world, LENGNICK, day);
-        expect(cashOf(world, 0), `link ${k}, day ${day}`).toBe(900);
+        expect(readWalletCents(world, 0), `link ${k}, day ${day}`).toBe(900);
       }
     }
   });

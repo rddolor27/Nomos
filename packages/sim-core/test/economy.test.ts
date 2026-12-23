@@ -31,6 +31,8 @@ import { mulPpm, mulPpmUp } from '../src/money/ppm.ts';
 import { DAYS_PER_MONTH, dayOfMonth } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
+import { linksOf } from './books.ts';
+import { createStartedWorld } from './start.ts';
 
 const SEEDS = [1, 2, 3, 4, 5];
 const LONG_SEEDS = Array.from({ length: 50 }, (_, i) => i + 1);
@@ -42,12 +44,6 @@ interface Books {
   readonly mint: number;
   households: number;
   firms: number;
-}
-
-function startedWorld(seed: number, params: EconomyParams = LENGNICK): World {
-  const world = createWorld(seed, 'phone', undefined, params.households);
-  startEconomy(world, params);
-  return world;
 }
 
 function runDays(world: World, params: EconomyParams, from: number, to: number): void {
@@ -76,10 +72,6 @@ function workers(world: World): number {
   let total = 0;
   for (let f = 0; f < world.firms.count[0]; f++) total += world.firms.employees[f];
   return total;
-}
-
-function linksOf(world: World, household: number): number[] {
-  return Array.from(world.agents.suppliers.subarray(household * SUPPLIERS, (household + 1) * SUPPLIERS));
 }
 
 // Every Float64Array column and balance in the books, named, that holds a NaN or an infinity.
@@ -119,7 +111,7 @@ function monthIncome(world: World): number {
 // economyDay checks the invariants every day while world.checks is on, and throws on the first that fails. Returns
 // household saving over household income from the first month end after the burn-in, or NaN for a run inside it.
 function runCleanly(seed: number, days: number): number {
-  const world = startedWorld(seed);
+  const world = createStartedWorld(seed);
   expect(world.checks).toBe(true);
   const books = openBooks(world);
   let savedFrom = Number.NaN;
@@ -137,7 +129,7 @@ function runCleanly(seed: number, days: number): number {
 
 describe('startEconomy', () => {
   it('starts every firm inside the price band', () => {
-    const { firms } = startedWorld(1);
+    const { firms } = createStartedWorld(1);
     const unitsPerMonth = DAYS_PER_MONTH * LENGNICK.unitsPerWorkerDay;
     expect(firms.count[0]).toBe(FIRMS);
     for (let f = 0; f < FIRMS; f++) {
@@ -149,7 +141,7 @@ describe('startEconomy', () => {
   });
 
   it('employs every household, ten to a firm in a keyed order, at a reservation wage of the wage', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const { agents, firms } = world;
     expect(Array.from(firms.employees.subarray(0, FIRMS))).toEqual(new Array(FIRMS).fill(10));
     expect(employedHouseholds(world)).toBe(HOUSEHOLDS);
@@ -157,11 +149,11 @@ describe('startEconomy', () => {
     const inIndexOrder = Array.from({ length: HOUSEHOLDS }, (_, h) => h % FIRMS);
     const employers = Array.from(agents.employer.subarray(0, HOUSEHOLDS));
     expect(employers).not.toEqual(inIndexOrder);
-    expect(Array.from(startedWorld(2).agents.employer.subarray(0, HOUSEHOLDS))).not.toEqual(employers);
+    expect(Array.from(createStartedWorld(2).agents.employer.subarray(0, HOUSEHOLDS))).not.toEqual(employers);
   });
 
   it('links each household to seven distinct firms, spread evenly', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const holders = new Array<number>(FIRMS).fill(0);
     for (let h = 0; h < HOUSEHOLDS; h++) {
       const links = linksOf(world, h);
@@ -177,7 +169,7 @@ describe('startEconomy', () => {
   });
 
   it('stocks a day of output, expects a month of demand, and leaves all the money with households', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const { firms, cash } = world;
     for (let f = 0; f < FIRMS; f++) {
       const row = [firms.stock[f], firms.lastDemand[f], firms.demand[f], cash.balance[firmAccount(cash, f)]];
@@ -199,14 +191,14 @@ describe('startEconomy', () => {
   });
 
   it('replays from the seed alone', () => {
-    expect(stateHash(startedWorld(7))).toBe(stateHash(startedWorld(7)));
-    expect(stateHash(startedWorld(7))).not.toBe(stateHash(startedWorld(8)));
+    expect(stateHash(createStartedWorld(7))).toBe(stateHash(createStartedWorld(7)));
+    expect(stateHash(createStartedWorld(7))).not.toBe(stateHash(createStartedWorld(8)));
   });
 });
 
 describe('economyDay', () => {
   it("keeps the day's sales to the day", () => {
-    const world = startedWorld(3);
+    const world = createStartedWorld(3);
     runDays(world, LENGNICK, 0, 5);
     const { firms, economyScratch } = world;
     const stocks = Array.from(firms.stock.subarray(0, FIRMS));
@@ -222,7 +214,7 @@ describe('economyDay', () => {
   });
 
   it('clears every flow each morning, and leaves the levels', () => {
-    const world = startedWorld(3);
+    const world = createStartedWorld(3);
     const stats = world.economyScratch.stats;
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
     expect(stats[STAT_WAGE_BILL]).toBeGreaterThan(0);
@@ -243,7 +235,7 @@ describe('economyDay', () => {
   });
 
   it('lays off the number of people it is given at the start of the day, as firings, and only that day', () => {
-    const world = startedWorld(7);
+    const world = createStartedWorld(7);
     const stats = world.economyScratch.stats;
     runDays(world, LENGNICK, 0, 10);
     const employed = employedHouseholds(world);
@@ -258,7 +250,7 @@ describe('economyDay', () => {
   });
 
   it("lays off before a month's first search, so a month's day 0 can rehire, and keeps the jobs counted", () => {
-    const world = startedWorld(8);
+    const world = createStartedWorld(8);
     const stats = world.economyScratch.stats;
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
     // No stock opens a vacancy at every firm on the month's first day.
@@ -272,7 +264,7 @@ describe('economyDay', () => {
   });
 
   it("records the day's end from the state", () => {
-    const world = startedWorld(4);
+    const world = createStartedWorld(4);
     runDays(world, LENGNICK, 0, 50);
     const { agents, firms, economyScratch } = world;
     let vacancies = 0;
@@ -304,10 +296,10 @@ describe('economyDay', () => {
   });
 
   it('fails a day whose books do not balance, unless checks are off', () => {
-    const world = startedWorld(5);
+    const world = createStartedWorld(5);
     world.cash.balance[walletAccount(world.cash, 0)] += 1;
     expect(() => economyDay(world, LENGNICK, 0)).toThrow('a money invariant failed');
-    const unchecked = startedWorld(5);
+    const unchecked = createStartedWorld(5);
     unchecked.checks = false;
     unchecked.cash.balance[walletAccount(unchecked.cash, 0)] += 1;
     expect(() => economyDay(unchecked, LENGNICK, 0)).not.toThrow();
@@ -319,7 +311,7 @@ describe('economyDay', () => {
 
   it('replays', () => {
     const run = (seed: number): number => {
-      const world = startedWorld(seed);
+      const world = createStartedWorld(seed);
       runDays(world, LENGNICK, 0, 20 * DAYS_PER_MONTH);
       return stateHash(world);
     };
@@ -329,7 +321,7 @@ describe('economyDay', () => {
 
   it('issues fiat money exactly', () => {
     const fiat = { ...LENGNICK, fiatIssuePpm: 5_000 };
-    const world = startedWorld(6, fiat);
+    const world = createStartedWorld(6, fiat);
     const opening = world.cash.balance[MINT];
     let issued = 0;
     for (let day = 0; day < 20 * DAYS_PER_MONTH; day++) {
@@ -345,7 +337,7 @@ describe('economyDay', () => {
 
 describe("the month's order", () => {
   it("steps wages on last month's vacancies before firms reset them", () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const { firms } = world;
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
     // An unfilled vacancy, and stock far above the band, where decideFirms clears the vacancy and gives notice.
@@ -358,7 +350,7 @@ describe("the month's order", () => {
   });
 
   it('pays the month before it resets reservation wages or lays anyone off', () => {
-    const world = startedWorld(1);
+    const world = createStartedWorld(1);
     const { agents, firms, cash } = world;
     runDays(world, LENGNICK, 0, LAST_DAY);
     firms.notice[0] = 1;

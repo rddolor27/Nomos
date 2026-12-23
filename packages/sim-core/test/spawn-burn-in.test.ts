@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { economyDay } from '../src/economy/economy.ts';
 import { mser5 } from '../src/economy/mser5.ts';
 import { LENGNICK } from '../src/economy/params.ts';
-import { startEconomy } from '../src/economy/start.ts';
 import { STAT_PRICE_MEAN, STAT_UNEMPLOYED } from '../src/economy/stats.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES } from '../src/memory/tiers.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
@@ -11,7 +10,8 @@ import { LEDGER_FIELDS } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { standInGround } from '../src/world/ground.ts';
-import { createWorld, layoutWorld, type World } from '../src/world/world.ts';
+import { layoutWorld, type World } from '../src/world/world.ts';
+import { createStartedWorld } from './start.ts';
 
 const LONG = process.env.ECONOMY_LONG === '1';
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -38,12 +38,6 @@ interface Arm {
   readonly burnInDays: readonly number[];
 }
 
-function handBuiltWorld(seed: number): World {
-  const world = createWorld(seed, 'phone', undefined, LENGNICK.households);
-  startEconomy(world, LENGNICK);
-  return world;
-}
-
 // Laid out as createWorld lays out a phone world, then spawned in place of populate and startEconomy.
 function spawnedWorld(seed: number, record: Float64Array, homes: Homes): World {
   const world = layoutWorld(seed, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
@@ -52,7 +46,7 @@ function spawnedWorld(seed: number, record: Float64Array, homes: Homes): World {
 }
 
 function sourceRecord(): Float64Array {
-  const world = handBuiltWorld(SOURCE_SEED);
+  const world = createStartedWorld(SOURCE_SEED);
   for (let day = 0; day < SOURCE_DAYS; day++) economyDay(world, LENGNICK, day);
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
@@ -149,7 +143,7 @@ describe.runIf(LONG)('the spawn burn-in comparison (ECONOMY_LONG=1)', () => {
   it('burns a spawned city in no slower than the hand-built start', { timeout: 1_800_000 }, () => {
     const source = sourceRecord();
     const homes = createStandInHomes(standInGround(), HOME_COUNT);
-    const hand = measureArm(handBuiltWorld);
+    const hand = measureArm(createStartedWorld);
     const spawn = measureArm((seed) => spawnedWorld(seed, source, homes));
 
     console.log(report(source, hand, spawn));

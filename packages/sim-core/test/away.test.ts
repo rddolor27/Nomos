@@ -25,6 +25,7 @@ import {
 } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { layoutWorld } from '../src/world/world.ts';
+import { sumRecordCashCents } from './books.ts';
 
 const SEED = 42;
 const HIGHCOURT_BEDS = 2_688;
@@ -55,10 +56,6 @@ function rowAt(table: Float64Array, town: number): number[] {
 
 function scratch(): Float64Array {
   return new Float64Array(LEDGER_FIELDS);
-}
-
-function cashOf(row: ArrayLike<number>): number {
-  return row[LEDGER_HOUSEHOLD_CASH] + row[LEDGER_FIRM_CASH];
 }
 
 // The level an away town of 1,000 people drifts to: the live town's mean, the first record's field times its fitted level.
@@ -106,7 +103,7 @@ describe('stepAwayTown', () => {
       stepAwayTown(table, 0, SEED, month, anchor);
       employed.add(table[LEDGER_EMPLOYED]);
       for (const field of unmoved) if (table[field] !== first[field]) wrong.push(`month ${month} field ${field}`);
-      if (cashOf(table) !== cashOf(first)) wrong.push(`month ${month} cash`);
+      if (sumRecordCashCents(table) !== sumRecordCashCents(first)) wrong.push(`month ${month} cash`);
       if (table[LEDGER_EMPLOYED] + table[LEDGER_UNEMPLOYED] !== HIGHCOURT_BEDS) wrong.push(`month ${month} people`);
       if (hasNegativeZero(table)) wrong.push(`month ${month} negative zero`);
       expect(() => checkRecord(table, room), `month ${month}`).not.toThrow();
@@ -239,7 +236,7 @@ describe('stepAwayTown', () => {
       expect(() => checkRecord(table, room), `month ${month}`).not.toThrow();
     }
 
-    expect([table[LEDGER_FIRMS], populationOf(table), cashOf(table)]).toEqual([7, 7, cashOf(first)]);
+    expect([table[LEDGER_FIRMS], populationOf(table), sumRecordCashCents(table)]).toEqual([7, 7, sumRecordCashCents(first)]);
     expect(negative).toEqual([]);
     // Noise this wide for 7 people meets the cap of everyone employed.
     expect([employed.size > 2, employed.has(7)]).toEqual([true, true]);

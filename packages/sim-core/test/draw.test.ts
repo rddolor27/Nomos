@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { below, draw, draw1, draw2, draw3, draw4, drawBelow2, drawBelow3, drawBelow4, mix } from '../src/index.ts';
+import { chiSquared } from './chi-squared.ts';
 
 interface DrawCase {
   seed: number;
@@ -35,16 +36,6 @@ function fixedArityDraw({ seed, stream, keys }: DrawCase): number {
     default:
       return draw4(seed, stream, keys[0], keys[1], keys[2], keys[3]);
   }
-}
-
-function chiSquared(counts: Uint32Array, total: number): number {
-  const expected = total / counts.length;
-  let sum = 0;
-  for (const count of counts) {
-    const diff = count - expected;
-    sum += (diff * diff) / expected;
-  }
-  return sum;
 }
 
 describe('the keyed draw', () => {
