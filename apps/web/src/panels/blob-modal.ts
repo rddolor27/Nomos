@@ -92,7 +92,7 @@ class NeedBar {
     this.root.append(this.name, ' ', track, this.percent);
   }
 
-  set({ name, percent }: Need): void {
+  fill({ name, percent }: Need): void {
     const text = `${percent}%`;
     write(this.name, name);
     write(this.percent, text);
@@ -125,7 +125,7 @@ class Life {
       this.needs.append(bar.root);
     }
     while (this.bars.length > needs.length) this.bars.pop()?.root.remove();
-    needs.forEach((need, at) => this.bars[at].set(need));
+    needs.forEach((need, at) => this.bars[at].fill(need));
     write(this.personality, personality);
   }
 }

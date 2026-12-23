@@ -74,8 +74,8 @@ export class LiveTown {
   private bar: TownBar | null;
   private current: number;
   private asked: Asked | null;
-  // The last text said, so a line that something else wrote stays.
-  private said: string;
+  // The last text written, so a line that something else wrote stays.
+  private written: string;
 
   // goHome asks the map for Highcourt, since only it holds the places.
   constructor(app: App, parts: TownParts, goHome: () => void) {
@@ -85,7 +85,7 @@ export class LiveTown {
     this.bar = null;
     this.current = HOME_PLACE;
     this.asked = null;
-    this.said = '';
+    this.written = '';
     app.worker.addEventListener('message', this.onMessage.bind(this));
   }
 
@@ -100,19 +100,19 @@ export class LiveTown {
   }
 
   // The status line is the HUD's alert, which also tells of a stopped simulation, so it writes only over its own words.
-  say(text: string): void {
+  writeStatus(text: string): void {
     const { status } = this.parts;
     const shown = status.textContent;
-    if (shown === text || (shown !== '' && shown !== this.said)) return;
+    if (shown === text || (shown !== '' && shown !== this.written)) return;
     status.textContent = text;
-    this.said = text;
+    this.written = text;
   }
 
   open(entry: TownEntry): void {
     const { app } = this;
     this.asked = { entry, map: parseMap(entry.ground), opened: null };
     app.opening = true;
-    this.say(`Opening ${entry.name}…`);
+    this.writeStatus(`Opening ${entry.name}…`);
     const message: AppMessage = { type: 'open', place: entry.place, map: entry.ground };
     app.worker.postMessage(message, [entry.ground]);
   }
@@ -141,7 +141,7 @@ export class LiveTown {
     }
     this.asked = null;
     this.app.opening = false;
-    this.say(`${asked.entry.name} could not be opened.`);
+    this.writeStatus(`${asked.entry.name} could not be opened.`);
   }
 
   private arrive(asked: Asked, opened: OpenedMessage): void {
@@ -151,7 +151,7 @@ export class LiveTown {
     this.current = entry.place;
     app.opening = false;
     app.agents = opened.agents;
-    this.say('');
+    this.writeStatus('');
     this.bar ??= new TownBar(this.parts, this.home.bind(this));
     this.bar.show(entry.name, entry.place !== HOME_PLACE);
     app.showTown(asked.map, entry.layout, entry.name);

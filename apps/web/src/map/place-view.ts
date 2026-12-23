@@ -202,13 +202,13 @@ function bindView(view: PlaceView): void {
     zoom: (steps, deviceX, deviceY) => zoom(view, steps, deviceX, deviceY),
     pan: (dxDevice, dyDevice) => moveCamera(view, panPlaceBy(view.camera, dxDevice, dyDevice)),
     arrowPx: () => ARROW_TILES * PLACE_TILE_PX * view.camera.scale,
-    fit: () => fit(view),
+    fit: () => fitPlaceToView(view),
     close: () => leave(view),
     tap: () => undefined,
   };
   parts.back.addEventListener('click', () => leave(view));
   parts.retry.addEventListener('click', () => retry(view));
-  parts.fit.addEventListener('click', () => fit(view));
+  parts.fit.addEventListener('click', () => fitPlaceToView(view));
   parts.zoomIn.addEventListener('click', () => zoomAtCentre(parts.section, target, 1));
   parts.zoomOut.addEventListener('click', () => zoomAtCentre(parts.section, target, -1));
   // A drag captures the pointer on the section, which would take a button's click.
@@ -228,13 +228,13 @@ function show(view: PlaceView, info: PlaceInfo, returnFocus: HTMLElement): void 
   parts.section.hidden = false;
   view.renderer = openRenderer(view);
   loadPage(view);
-  ask(view, info);
+  requestLayout(view, info);
   showStatus(view);
   parts.back.focus();
   requestDraw(view);
 }
 
-function ask(view: PlaceView, info: PlaceInfo): void {
+function requestLayout(view: PlaceView, info: PlaceInfo): void {
   view.host.request(info.place, (reply) => adopt(view, info, reply), (why) => fail(view, info, why));
 }
 
@@ -245,7 +245,7 @@ function retry(view: PlaceView): void {
   if (view.pageFailed) loadPage(view);
   if (view.failure) {
     view.failure = '';
-    ask(view, info);
+    requestLayout(view, info);
   }
   showStatus(view);
 }
@@ -393,7 +393,7 @@ function zoom(view: PlaceView, steps: number, deviceX: number, deviceY: number):
   else moveCamera(view, zoomPlaceAt(view.camera, steps, deviceX, deviceY));
 }
 
-function fit(view: PlaceView): void {
+function fitPlaceToView(view: PlaceView): void {
   if (!view.layout || view.deviceWidth === 0 || view.deviceHeight === 0) return;
   view.camera = fitPlaceCamera(...placeSize(view.layout), view.deviceWidth, view.deviceHeight);
   requestDraw(view);

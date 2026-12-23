@@ -37,7 +37,7 @@ function readout(root: HTMLElement, id: string, label = ''): Write {
   return textWriter(text);
 }
 
-function row(list: HTMLElement, name: string, before: Element | null): Write {
+function insertTermRow(list: HTMLElement, name: string, before: Element | null): Write {
   const doc = list.ownerDocument;
   const term = doc.createElement('dt');
   term.textContent = name;
@@ -139,7 +139,7 @@ class SystemRows {
     this.list = root.ownerDocument.createElement('dl');
     this.list.id = 'hud-systems';
     root.append(this.list);
-    this.frame = row(this.list, 'frame', null);
+    this.frame = insertTermRow(this.list, 'frame', null);
     this.frameRow = this.list.lastElementChild;
     app.onStats((_tick, systemMs) => {
       this.latest = systemMs;
@@ -150,7 +150,7 @@ class SystemRows {
     for (const [name, ms] of Object.entries(this.latest)) {
       let write = this.rows.get(name);
       if (!write) {
-        write = row(this.list, name, this.frameRow);
+        write = insertTermRow(this.list, name, this.frameRow);
         this.rows.set(name, write);
       }
       write(formatMs(ms));

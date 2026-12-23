@@ -251,7 +251,7 @@ function createPanel(app: App, mapButton: HTMLElement): MapPanel {
 function bindPanel(panel: MapPanel): void {
   const { parts } = panel;
   const refit = (): void => {
-    fit(panel);
+    fitMapToView(panel);
     requestDraw(panel);
   };
   const target: MapInputTarget = {
@@ -480,7 +480,7 @@ function enterHome(panel: MapPanel): void {
 function failOpening(panel: MapPanel, why: string): void {
   panel.notice = why;
   showStatus(panel);
-  panel.live.say(why);
+  panel.live.writeStatus(why);
 }
 
 // A world that arrives after a closing waits for the next opening, where show mounts it.
@@ -499,7 +499,7 @@ function mountWorld(panel: MapPanel, world: MapWorkerMessage): void {
   panel.labels = mountLabels(panel.parts.labels, world.map, world.names);
   mountLegend(panel.parts.legend, legendRows(world.map, world.names));
   mountGoTo(panel.parts.goTo, goToGroups(world.map, world.names));
-  fit(panel);
+  fitMapToView(panel);
 }
 
 // A tap near a settlement or wonder jumps there, and a tap on the place in focus opens it; a tap on empty map changes
@@ -566,7 +566,7 @@ function showStatus(panel: MapPanel): void {
 }
 
 // A view too small to measure, or a world not yet here, keeps the camera where it is.
-function fit(panel: MapPanel): void {
+function fitMapToView(panel: MapPanel): void {
   if (!panel.world || panel.deviceWidth === 0 || panel.deviceHeight === 0) return;
   panel.camera = fitMapCamera(panel.world.map.width, panel.world.map.height, panel.deviceWidth, panel.deviceHeight);
   panel.fitted = true;
@@ -586,7 +586,7 @@ function onSize(panel: MapPanel, width: number, height: number, dpr: number): vo
   panel.dpr = dpr;
   if (!panel.renderer || width === 0 || height === 0) return;
   panel.renderer.resize(width, height, dpr);
-  if (!panel.fitted) fit(panel);
+  if (!panel.fitted) fitMapToView(panel);
   drawNow(panel);
 }
 

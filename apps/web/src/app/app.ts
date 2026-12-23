@@ -124,7 +124,7 @@ async function loadMap(boot: Boot, status: HTMLElement): Promise<{ bytes: ArrayB
 }
 
 // A hidden view measures 0 × 0, so the camera fits on the view's first real size.
-function fit(app: App, scene: Scene): void {
+function fitTownToView(app: App, scene: Scene): void {
   const { map, size } = scene;
   if (scene.fitted || !size) return;
   app.camera = fitCamera(map.width, map.height, size[0], size[1]);
@@ -247,7 +247,7 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     },
     fit() {
       scene.fitted = false;
-      fit(app, scene);
+      fitTownToView(app, scene);
     },
     get map() {
       return scene.map;
@@ -307,7 +307,7 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     renderer.resize(width, height, dpr);
     scene.size = width > 0 && height > 0 ? [width, height] : null;
     scene.dirty = true;
-    fit(app, scene);
+    fitTownToView(app, scene);
     drawFrame(app, scene, performance.now());
   });
   const onAnimationFrame = (nowMs: number): void => {
