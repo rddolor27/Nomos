@@ -153,8 +153,9 @@ Beyond the checkpoint's Open list:
 
 ## Log
 
-- 24 Dec: **the clean-code sweep** (owner; ef211ea..4de4fa1), after Lauren Tan's pstack. It changes no behaviour, and no golden or pinned hash moved.
-  - **Names:** 1,384 functions renamed, with every caller, `interfaces.md` and M3.2's plan. Older plans and this log keep the old names.
+- 24 Dec: **the clean-code sweep** (owner; ef211ea..25af167), after Lauren Tan's pstack. It changes no behaviour, and no golden or pinned hash moved.
+  - **Names:** 1,452 functions renamed, with every caller, `interfaces.md` and M3.2's plan. Older plans and this log keep the old names. The last 68, such as `stateHash`, now `hashState`, came after checkpoint 0052.
+  - **Lint:** two rules in `eslint.config.js` list functions by name, `COLD` and `CULTURE_NAMES`, and both were updated.
   - **Copies:** about 55 sets of identical functions are down to 13. Those left cross a package or a chunk, or check product code on purpose. Three copies of the sprites' `Canvas` are now one, in `spritekit.py`.
   - **Comments:** 3,028 lines in `src/` are down to about 2,150.
   - **Bytes:** "Initial JS, M0 stand-in" is 38.88 of 39.86 kB.
