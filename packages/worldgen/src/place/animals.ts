@@ -22,7 +22,7 @@ export function herd(site: Site): void {
   );
   homes.slice(0, 3).forEach((home, i) => chickens(site, home.x, home.y, i));
   ducks(site);
-  if (site.ctx.tier && site.doors.length > 0) pet(site);
+  if (site.ctx.tier && site.doors.length > 0) placePet(site);
 }
 
 function graze(site: Site, [tx, ty, fw, fh]: readonly number[], i: number): void {
@@ -76,7 +76,7 @@ function pondTile(site: Site, x: number, y: number): boolean {
 }
 
 // One dog or cat, beside the first door a keyed draw picks that has room.
-function pet(site: Site): void {
+function placePet(site: Site): void {
   const kind = site.pick(PETS, HERD, 30);
   for (let k = 0; k < site.doors.length; k++) {
     const { x, y } = site.doors[site.below(site.doors.length, HERD, 31, k)];

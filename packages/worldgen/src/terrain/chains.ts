@@ -12,7 +12,7 @@ interface ChainRange {
 
 // A bent polyline in 1/16 cells, walked both ways from an inland centre: the x and y of its 2 * JOINTS + 1 points, the
 // far end of the second half first and the far end of the first half last.
-export function chain(seed: number, j: number, cx: number, cy: number): Int32Array {
+export function chainPoints(seed: number, j: number, cx: number, cy: number): Int32Array {
   const bearing = below(16, seed, RIDGES, BEARING, j);
   const step = floorDiv((16 + below(26, seed, RIDGES, LENGTH, j)) * 16, 2 * JOINTS);
   const centreX = cx * 16 + 8;
@@ -130,7 +130,7 @@ function chainRanges(seed: number, width: number, height: number, rise: Int32Arr
     centres.push(centre);
     const reach = (3 + below(4, seed, RIDGES, WIDTH, j)) * 16;
     const lift = floorDiv((85 + below(51, seed, RIDGES, LIFT, j)) * ONE, 100);
-    ranges.push({ points: chain(seed, j, xOf(centre, width), yOf(centre, width)), reach, lift });
+    ranges.push({ points: chainPoints(seed, j, xOf(centre, width), yOf(centre, width)), reach, lift });
   }
   return ranges;
 }

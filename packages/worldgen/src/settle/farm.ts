@@ -6,7 +6,7 @@ import { FIELD, FIELDS, type Settlement } from './settle.ts';
 
 // One settlement's fields. It tests the old biome, as Python does: a cell another settlement already turned to farmland
 // stays farmland whichever biome is read.
-function sow(
+function sowFields(
   out: Uint8Array,
   seed: number,
   width: number,
@@ -37,6 +37,6 @@ export function farm(seed: number, width: number, biome: Uint8Array, settlements
   const homes = new Uint8Array(biome.length);
   for (const s of settlements) homes[s.y * width + s.x] = 1;
   const height = floorDiv(biome.length, width);
-  for (const s of settlements) sow(out, seed, width, height, biome, homes, s);
+  for (const s of settlements) sowFields(out, seed, width, height, biome, homes, s);
   return out;
 }

@@ -1,13 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkStages, type Goldens } from './engines/checks.ts';
+import { checkStages } from './engines/checks.ts';
+import { readGoldens } from './read-goldens.ts';
 
-function readFixture(name: string): Goldens {
-  return JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
-}
-
-const goldens = readFixture('goldens-v1.json');
-const frozen = readFixture('frozen-v1.json');
+const goldens = readGoldens('goldens-v1.json');
+const frozen = readGoldens('frozen-v1.json');
 
 describe('the port against the Python goldens and the frozen TypeScript stages', { timeout: 120_000 }, () => {
   it('matches every stage ported so far on the first 10 standard and 2 large worlds', () => {

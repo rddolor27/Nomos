@@ -1,5 +1,6 @@
 // Free of Node imports, so the same file runs in Node and, bundled, in the browser.
 import type { WorldSize } from '@nomos/sim-protocol/world-map';
+import { toHex8 } from './fold.ts';
 import { stagePrints } from './stages.ts';
 
 export interface GoldenWorld {
@@ -24,10 +25,6 @@ export type WorldCounts = Record<WorldSize, number>;
 
 const EVERY: WorldCounts = { standard: 100, large: 100 };
 
-function hex(value: number): string {
-  return (value >>> 0).toString(16).padStart(8, '0');
-}
-
 function wanted(file: Goldens | null, world: GoldenWorld, stage: string): string | undefined {
   const index = file ? file.stages.indexOf(stage) : -1;
   if (!file || index < 0) return undefined;
@@ -37,7 +34,7 @@ function wanted(file: Goldens | null, world: GoldenWorld, stage: string): string
 // Python's stages come in goldens-v1's order with none skipped; frozen stages may sit between them. A world stops at
 // its first mismatch, since every later stage reads it.
 function checkWorld(report: EngineReport, goldens: Goldens, frozen: Goldens | null, world: GoldenWorld): void {
-  const name = `${world.size} ${hex(world.seed)}`;
+  const name = `${world.size} ${toHex8(world.seed)}`;
   let next = 0;
   for (const [stage, print] of stagePrints(world.seed, world.size)) {
     report.cases++;
@@ -48,8 +45,8 @@ function checkWorld(report: EngineReport, goldens: Goldens, frozen: Goldens | nu
     }
     if (index >= 0) next++;
     const want = wanted(goldens, world, stage) ?? wanted(frozen, world, stage);
-    if (want === hex(print)) continue;
-    report.failures.push(`${name} ${stage}: got ${hex(print)}, want ${want ?? 'no golden'}`);
+    if (want === toHex8(print)) continue;
+    report.failures.push(`${name} ${stage}: got ${toHex8(print)}, want ${want ?? 'no golden'}`);
     return;
   }
 }

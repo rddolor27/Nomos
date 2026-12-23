@@ -156,12 +156,6 @@ export function isTerrace(house: House): boolean {
   return TERRACE_FORMS.includes(house.form);
 }
 
-export function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-}
-
 export function insideCount(survey: Survey): number {
   return survey.houses.filter((house) => house.inside).length;
 }

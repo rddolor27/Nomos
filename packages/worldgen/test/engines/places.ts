@@ -17,7 +17,7 @@ import type { Person, Site, Sprite } from '../../src/place/site.ts';
 import { layGround } from '../../src/place/terrain.ts';
 import { buildVista } from '../../src/place/vista.ts';
 import { generateWorld } from '../../src/world/generate.ts';
-import { fold } from './fold.ts';
+import { fold, toHex8 } from './fold.ts';
 
 export interface PlaceGoldens {
   version: number;
@@ -55,10 +55,6 @@ const CONTEXT_FIELDS = [
 ] as const;
 function text(s: string): number[] {
   return Array.from(s, (c) => c.charCodeAt(0));
-}
-
-function hex(value: number): string {
-  return (value >>> 0).toString(16).padStart(8, '0');
 }
 
 // json.dumps of the context with compact separators, as Python writes it.
@@ -148,7 +144,7 @@ export function placePrints(ctx: PlaceContext, kinds: readonly string[]): number
 
 function checkPlace(report: PlaceReport, goldens: PlaceGoldens, label: string, ctx: PlaceContext, want: string): void {
   const stages = ctx.wonder ? goldens.stages.vista : goldens.stages.settlement;
-  const got = placePrints(ctx, goldens.kinds).map(hex);
+  const got = placePrints(ctx, goldens.kinds).map(toHex8);
   const wanted = want.split(' ');
   const stage = got.findIndex((print, k) => print !== wanted[k]);
   if (stage >= 0) report.failures.push(`${label} ${stages[stage]}: got ${got[stage]}, want ${wanted[stage]}`);
@@ -163,11 +159,11 @@ export function checkPlaces(goldens: PlaceGoldens, worlds: number): PlaceReport 
   goldens.worlds.slice(0, worlds).forEach((world, w) => {
     const contexts = placeContexts(generateWorld(world.seed, 'standard'));
     if (contexts.length !== world.places.length) {
-      report.failures.push(`${hex(world.seed)}: ${contexts.length} places, want ${world.places.length}`);
+      report.failures.push(`${toHex8(world.seed)}: ${contexts.length} places, want ${world.places.length}`);
       return;
     }
     contexts.forEach((ctx, i) => {
-      checkBuilt(report, goldens, `${hex(world.seed)} place ${i} (${ctx.name})`, ctx, world.places[i], w === 0);
+      checkBuilt(report, goldens, `${toHex8(world.seed)} place ${i} (${ctx.name})`, ctx, world.places[i], w === 0);
     });
   });
   return report;
@@ -184,7 +180,7 @@ function checkBuilt(
   report.places++;
   checkPlace(report, goldens, label, ctx, want);
   const layoutPrint = want.split(' ').at(-1);
-  if (againstBuild && hex(foldLayout(buildPlace(ctx).layout)) !== layoutPrint) {
+  if (againstBuild && toHex8(foldLayout(buildPlace(ctx).layout)) !== layoutPrint) {
     report.failures.push(`${label}: the folding run drifts from buildPlace`);
   }
 }

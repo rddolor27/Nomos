@@ -68,7 +68,7 @@ export function survey(world: FeatureWorld): Land {
   };
 }
 
-export function at(world: FeatureWorld, x: number, y: number): number {
+export function cellOnMap(world: FeatureWorld, x: number, y: number): number {
   return x >= 0 && x < world.width && y >= 0 && y < world.height ? y * world.width + x : -1;
 }
 

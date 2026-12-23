@@ -6,7 +6,7 @@ import { chance, shuffled } from '../random/keyed.ts';
 import { LANDMARK } from '../random/streams.ts';
 import { CAPITAL, CITY, type Settlement, TOWN } from '../settle/settle.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
-import { at, countAround, framed, type Land } from './survey.ts';
+import { cellOnMap, countAround, framed, type Land } from './survey.ts';
 import { beats, crowded } from './wonders.ts';
 
 // features.py's sub-purposes of the LANDMARK stream, by value.
@@ -68,7 +68,7 @@ function lighthouseSpot(world: FeatureWorld, land: Land, s: Settlement, used: Ui
   let bestTie = 0;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      const i = at(world, s.x + dx, s.y + dy);
+      const i = cellOnMap(world, s.x + dx, s.y + dy);
       if (!canLight(world, land, i, used)) continue;
       const sea = countAround(world, land, i, [OCEAN]) + (dy >= 0 ? 2 : 0);
       const tie = draw3(world.seed, LANDMARK, SPOTS, s.uid, i);

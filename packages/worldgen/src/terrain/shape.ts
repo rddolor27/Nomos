@@ -36,7 +36,7 @@ export function reliefOf(seed: number, width: number, height: number): Int32Arra
 }
 
 // sorted(values)[n - n * landPermille // 1000]: the cut that leaves about landPermille thousandths of the cells above it.
-export function cut(values: ArrayLike<number>, landPermille: number): number {
+export function levelLeaving(values: ArrayLike<number>, landPermille: number): number {
   const n = values.length;
   const sorted = Array.from(values).sort((a, b) => a - b);
   return sorted[n - floorDiv(n * landPermille, 1000)];
@@ -50,7 +50,7 @@ export function riseOf(
 ): { coastCut: number; rise: Int32Array } {
   const lifted = new Int32Array(falloff.length);
   for (let i = 0; i < lifted.length; i++) lifted[i] = falloff[i] + relief[i];
-  const coastCut = cut(lifted, landPermille);
+  const coastCut = levelLeaving(lifted, landPermille);
   const rise = new Int32Array(falloff.length);
   for (let i = 0; i < rise.length; i++) rise[i] = falloff[i] - coastCut;
   return { coastCut, rise };
@@ -175,7 +175,7 @@ export function shape(seed: number, width: number, height: number): Shape {
   const relief = reliefOf(seed, width, height);
   const { rise } = riseOf(falloff, relief, landPermille);
   const raw = rawOf(seed, rise, relief, chains(seed, width, height, rise));
-  const sea = cut(raw, landPermille);
+  const sea = levelLeaving(raw, landPermille);
   const land = landOf(raw, sea, width, height);
   return { template, elevation: elevationOf(raw, sea, land), ocean: oceanOf(land, width, height) };
 }

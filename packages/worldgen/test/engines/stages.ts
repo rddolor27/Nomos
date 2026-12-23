@@ -5,7 +5,7 @@ import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { fold, paths, rows, type Part } from './fold.ts';
 import { falloffOf, landPermilleOf, templateOf } from '../../src/terrain/templates.ts';
 import { chains } from '../../src/terrain/chains.ts';
-import { cut, landOf, rawOf, reliefOf, riseOf, shape } from '../../src/terrain/shape.ts';
+import { landOf, levelLeaving, rawOf, reliefOf, riseOf, shape } from '../../src/terrain/shape.ts';
 import { rain } from '../../src/climate/rain.ts';
 import { EROSION_PASSES, accumulate, erode, flood } from '../../src/drainage/flood.ts';
 import { lakes } from '../../src/drainage/lakes.ts';
@@ -45,7 +45,7 @@ export function stagePrints(seed: number, size: WorldSize): Map<string, number> 
   prints.set('chains', fold(coastCut, ridges));
 
   const raw = rawOf(seed, rise, relief, ridges);
-  const sea = cut(raw, landPermille);
+  const sea = levelLeaving(raw, landPermille);
   prints.set('raw', fold(sea, raw));
   prints.set('land', fold(landOf(raw, sea, width, height)));
   const shaped = shape(seed, width, height);

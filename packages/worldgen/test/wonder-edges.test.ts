@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { at, heated, survey, type Land } from '../src/features/survey.ts';
+import { cellOnMap, heated, survey, type Land } from '../src/features/survey.ts';
 import {
   calderaLake,
   canyonView,
@@ -282,7 +282,7 @@ describe('the survey helpers at their limits', () => {
 
   it('maps a cell to its index, and anything off the map to -1', () => {
     const world = scene(Array.from({ length: 5 }, () => '......'));
-    expect([at(world, 0, 0), at(world, 3, 2), at(world, 5, 4)]).toEqual([0, 15, 29]);
-    expect([at(world, -1, 0), at(world, 6, 0), at(world, 0, -1), at(world, 0, 5)]).toEqual([-1, -1, -1, -1]);
+    expect([cellOnMap(world, 0, 0), cellOnMap(world, 3, 2), cellOnMap(world, 5, 4)]).toEqual([0, 15, 29]);
+    expect([cellOnMap(world, -1, 0), cellOnMap(world, 6, 0), cellOnMap(world, 0, -1), cellOnMap(world, 0, 5)]).toEqual([-1, -1, -1, -1]);
   });
 });

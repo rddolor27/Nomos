@@ -14,6 +14,7 @@ import {
 import { premisesOf, sellersOf, TRADES } from '@nomos/sim-protocol/premises';
 import { describe, expect, it } from 'vitest';
 import { buildPlace, generateWorld, placeContexts, TOWN } from '../src/index.ts';
+import { firstDifferingByte } from './bytes.ts';
 
 const TOWN_FILE = new URL('../../../assets/maps/town.nmap', import.meta.url);
 const WORLDS = 2;
@@ -48,14 +49,6 @@ const STEPS: readonly (readonly [number, number])[] = [
   [0, 1],
   [-1, 0],
 ];
-
-function firstDifference(got: Uint8Array, want: Uint8Array): number {
-  const shared = Math.min(got.length, want.length);
-  for (let i = 0; i < shared; i++) {
-    if (got[i] !== want[i]) return i;
-  }
-  return got.length === want.length ? -1 : shared;
-}
 
 // A door opens onto a street: some tile beside it is open ground or a road, not only the doors of its neighbours.
 function touchesStreet(map: MapV1, x: number, y: number): boolean {
@@ -143,7 +136,7 @@ describe('the ground of a place', { timeout: 300_000 }, () => {
     const { map } = buildPlace(TOWN);
     if (map === null) throw new Error('Highcourt has no ground');
 
-    expect(firstDifference(new Uint8Array(writeMap(map)), new Uint8Array(readFileSync(TOWN_FILE)))).toBe(-1);
+    expect(firstDifferingByte(new Uint8Array(writeMap(map)), new Uint8Array(readFileSync(TOWN_FILE)))).toBe(-1);
   });
 
   it("has Highcourt's premises to each trade, each door in the tile of its sprite's door", () => {

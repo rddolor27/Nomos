@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { PlaceContext } from '../src/place/context.ts';
 import { placeContexts } from '../src/place/contexts.ts';
 import { generateWorld } from '../src/world/generate.ts';
+import { toHex8 } from '../test/engines/fold.ts';
 import { placePrints, type PlaceGoldens } from '../test/engines/places.ts';
 
 const FILE = new URL('../test/fixtures/place-goldens-v1.json', import.meta.url);
@@ -14,7 +15,7 @@ const NAME = 'packages/worldgen/test/fixtures/place-goldens-v1.json';
 
 function printsOf(ctx: PlaceContext, kinds: readonly string[]): string {
   return placePrints(ctx, kinds)
-    .map((print) => (print >>> 0).toString(16).padStart(8, '0'))
+    .map(toHex8)
     .join(' ');
 }
 
@@ -27,7 +28,7 @@ function worldPrints(seed: number, places: readonly string[], kinds: readonly st
   return contexts.map((ctx) => printsOf(ctx, kinds));
 }
 
-function build(goldens: PlaceGoldens): PlaceGoldens {
+function rebuilt(goldens: PlaceGoldens): PlaceGoldens {
   const { kinds } = goldens;
   const pinned = goldens.pinned.map((pin) => ({ ...pin, prints: printsOf(pin.context, kinds) }));
   const worlds = goldens.worlds.map((world) => ({ ...world, places: worldPrints(world.seed, world.places, kinds) }));
@@ -35,7 +36,7 @@ function build(goldens: PlaceGoldens): PlaceGoldens {
 }
 
 const goldens: PlaceGoldens = JSON.parse(readFileSync(FILE, 'utf8'));
-const text = `${JSON.stringify(build(goldens), null, 1)}\n`;
+const text = `${JSON.stringify(rebuilt(goldens), null, 1)}\n`;
 const places = goldens.pinned.length + goldens.worlds.reduce((total, world) => total + world.places.length, 0);
 if (!process.argv.includes('--check')) {
   writeFileSync(FILE, text);

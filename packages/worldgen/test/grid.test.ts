@@ -2,16 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { adjacency, anyAround, distances, neighbours, parts, unionCells, type Adjacency } from '../src/grid/grid.ts';
 import { MinHeap } from '../src/grid/heap.ts';
 import { chance, shuffled } from '../src/random/keyed.ts';
-import { fold } from './engines/fold.ts';
+import { fold, toHex8 } from './engines/fold.ts';
 
 function lists(nbrs: Adjacency): number[][] {
   const out: number[][] = [];
   for (let c = 0; c + 1 < nbrs.start.length; c++) out.push([...nbrs.cells.subarray(nbrs.start[c], nbrs.start[c + 1])]);
   return out;
-}
-
-function hex(value: number): string {
-  return (value >>> 0).toString(16).padStart(8, '0');
 }
 
 describe('the grid helpers, as grid.py and rng.py', () => {
@@ -64,7 +60,7 @@ describe('the grid helpers, as grid.py and rng.py', () => {
       fold([1], [2, 3, -1]),
       fold(new Uint8Array([255, 0, 7]), [2 ** 31, -(2 ** 31), 4_294_967_295, 250_000_000_000]),
     ];
-    expect(prints.map(hex)).toEqual(['626ee42e', '8328c333', 'b074ca0d', 'ec093763', 'e01fa097', 'd2f755a2']);
+    expect(prints.map(toHex8)).toEqual(['626ee42e', '8328c333', 'b074ca0d', 'ec093763', 'e01fa097', 'd2f755a2']);
   });
 });
 

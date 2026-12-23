@@ -25,7 +25,7 @@ export class MinHeap {
       this.move(up, at);
       at = up;
     }
-    this.put(at, a, b, c);
+    this.setKeys(at, a, b, c);
   }
 
   pop(): void {
@@ -46,7 +46,7 @@ export class MinHeap {
       this.move(child, at);
       at = child;
     }
-    this.put(at, a, b, c);
+    this.setKeys(at, a, b, c);
   }
 
   private keyBefore(a: number, b: number, c: number, slot: number): boolean {
@@ -60,10 +60,10 @@ export class MinHeap {
   }
 
   private move(from: number, to: number): void {
-    this.put(to, this.keyA[from], this.keyB[from], this.keyC[from]);
+    this.setKeys(to, this.keyA[from], this.keyB[from], this.keyC[from]);
   }
 
-  private put(slot: number, a: number, b: number, c: number): void {
+  private setKeys(slot: number, a: number, b: number, c: number): void {
     this.keyA[slot] = a;
     this.keyB[slot] = b;
     this.keyC[slot] = c;

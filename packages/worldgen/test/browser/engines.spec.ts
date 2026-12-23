@@ -2,20 +2,17 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { expect, test } from 'playwright/test';
-import type { Goldens, WorldCounts } from '../engines/checks.ts';
+import type { WorldCounts } from '../engines/checks.ts';
 import type { PlaceGoldens } from '../engines/places.ts';
+import { readGoldens } from '../read-goldens.ts';
 
 declare const nomosWorldgen: typeof import('../engines/checks.ts');
 declare const nomosPlaces: typeof import('../engines/places.ts');
 
 const CHECKS = fileURLToPath(new URL('../engines/checks.ts', import.meta.url));
 const PLACES = fileURLToPath(new URL('../engines/places.ts', import.meta.url));
-function readFixture(name: string): Goldens {
-  return JSON.parse(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), 'utf8'));
-}
-
-const goldens = readFixture('goldens-v1.json');
-const frozen = readFixture('frozen-v1.json');
+const goldens = readGoldens('goldens-v1.json');
+const frozen = readGoldens('frozen-v1.json');
 const SIZES: [string, WorldCounts][] = [
   ['standard', { standard: 100, large: 0 }],
   ['large', { standard: 0, large: 100 }],

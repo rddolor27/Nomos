@@ -55,7 +55,7 @@ function portPairs(ports: readonly Settlement[], label: Int32Array): Pair[] {
 }
 
 // Python's root dict, without path compression: a landmass not yet joined into another is its own root.
-function find(joined: ReadonlyMap<number, number>, landmass: number): number {
+function rootOf(joined: ReadonlyMap<number, number>, landmass: number): number {
   let at = landmass;
   for (let into = joined.get(at); into !== undefined; into = joined.get(at)) at = into;
   return at;
@@ -75,8 +75,8 @@ export function lanes(
   const joined = new Map<number, number>();
   const out: number[][] = [];
   for (const [, a, b] of portPairs(portsOf(biome, nbrs, settlements), label)) {
-    const ra = find(joined, label[a]);
-    const rb = find(joined, label[b]);
+    const ra = rootOf(joined, label[a]);
+    const rb = rootOf(joined, label[b]);
     if (ra === rb) continue;
     const path = sail(a, b, nbrs, biome);
     if (path.length > 0) {

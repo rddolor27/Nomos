@@ -337,13 +337,13 @@ export function centreSpot(site: Site, cw: number, ch: number, above: number, un
 function allDry(site: Site, x0: number, y0: number, x1: number, y1: number): boolean {
   for (let cy = y0; cy < y1; cy++) {
     for (let cx = x0; cx < x1; cx++) {
-      if (!dry(site, cx, cy)) return false;
+      if (!isDryLand(site, cx, cy)) return false;
     }
   }
   return true;
 }
 
-function dry(site: Site, x: number, y: number): boolean {
+function isDryLand(site: Site, x: number, y: number): boolean {
   if (!site.inside(x, y)) return false;
   const kind = site.kind[site.at(x, y)];
   return OPEN.includes(kind) && !site.bank(x, y) && (kind !== 'sand' || site.desert());

@@ -1,13 +1,9 @@
 import { below, floorDiv } from '@nomos/sim-core/kernels';
-import { ORTHO, xOf, yOf } from '../grid/grid.ts';
+import { inside, ORTHO, xOf, yOf } from '../grid/grid.ts';
 import { MOISTURE } from '../random/streams.ts';
 
 export const WIND = 0x100;
 export const WET = 0x101;
-
-function onMap(x: number, y: number, width: number, height: number): boolean {
-  return x >= 0 && x < width && y >= 0 && y < height;
-}
 
 // Cells from the windward edge in: the highest projection on the step towards the keyed side first, then the highest
 // cell. A cell reads only cells of a higher projection, so the order among equal projections never shows.
@@ -34,8 +30,8 @@ function upwindHumidity(
 ): number {
   const up = py * width + px;
   const mid = carry[up];
-  const sideA = onMap(px + lx, py + ly, width, height) ? carry[up + ly * width + lx] : mid;
-  const sideB = onMap(px - lx, py - ly, width, height) ? carry[up - ly * width - lx] : mid;
+  const sideA = inside(px + lx, py + ly, width, height) ? carry[up + ly * width + lx] : mid;
+  const sideB = inside(px - lx, py - ly, width, height) ? carry[up - ly * width - lx] : mid;
   return floorDiv(sideA + 2 * mid + sideB, 4);
 }
 
@@ -62,7 +58,7 @@ export function rain(
     const py = yOf(i, width) + uy;
     let humid = incoming;
     let rise = 0;
-    if (onMap(px, py, width, height)) {
+    if (inside(px, py, width, height)) {
       humid = upwindHumidity(carry, width, height, px, py, lx, ly);
       rise = Math.max(0, elevation[i] - Math.max(0, elevation[py * width + px]));
     }

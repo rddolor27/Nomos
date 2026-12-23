@@ -65,7 +65,7 @@ function placeWorker(crowd: Crowd, job: string, tiles: readonly Cell[], i: numbe
   for (let k = 0; k < tiles.length; k++) {
     const [x, y] = tiles[crowdBelow(site, tiles.length, JOB, i, k)];
     if (crowd.taken.has(site.at(x, y))) continue;
-    add(crowd, x, y, job, 'stand', facingFor(crowd, x, y, i, 'stand'), i);
+    addPerson(crowd, x, y, job, 'stand', facingFor(crowd, x, y, i, 'stand'), i);
     return true;
   }
   return false;
@@ -90,9 +90,9 @@ function placeFromPool(crowd: Crowd, pool: Cell[], benches: Cell[], i: number): 
   const lonely = crowdBelow(site, 3, SPOT, i, 1) > 0;
   if (benches.length > 0 && crowdBelow(site, 100, POSE, i, 1) < 18) {
     const [bx, by] = benches.splice(crowdBelow(site, benches.length, POSE, i, 5), 1)[0];
-    add(crowd, bx, by, null, 'sit', 'down', i);
+    addPerson(crowd, bx, by, null, 'sit', 'down', i);
   } else if (!(lonely && nextToTaken(crowd, x, y))) {
-    add(crowd, x, y, null, kind, facingFor(crowd, x, y, i, kind), i);
+    addPerson(crowd, x, y, null, kind, facingFor(crowd, x, y, i, kind), i);
   }
 }
 
@@ -101,7 +101,7 @@ function nextToTaken(crowd: Crowd, x: number, y: number): boolean {
   return DIRS.some(([dx, dy]) => site.inside(x + dx, y + dy) && crowd.taken.has(site.at(x + dx, y + dy)));
 }
 
-function add(crowd: Crowd, x: number, y: number, job: string | null, pose: string, facing: string, i: number): void {
+function addPerson(crowd: Crowd, x: number, y: number, job: string | null, pose: string, facing: string, i: number): void {
   const site = crowd.site;
   const expression = EXPRESSIONS[crowdBelow(site, 10, FACE, i)];
   const step = pose === 'walk' ? crowdBelow(site, 2, POSE, i, 2) : 0;
@@ -166,12 +166,12 @@ function crowdSpot(site: Site, x: number, y: number): boolean {
 function jobsOf(site: Site): Job[] {
   const tier = site.ctx.tier ?? '';
   const jobs: Job[] = [];
-  const police = around(site, 'civic_police-station', 2);
+  const police = tilesByDoors(site, 'civic_police-station', 2);
   if (police.length > 0) jobs.push(...repeated(['police', police], tier === 'city' || tier === 'capital' ? 2 : 1));
-  const clinic = around(site, 'civic_clinic', 1);
+  const clinic = tilesByDoors(site, 'civic_clinic', 1);
   if (clinic.length > 0) jobs.push(['clinic', clinic]);
   jobs.push(...stallKeepers(site));
-  const shop = around(site, 'shop_general', 1);
+  const shop = tilesByDoors(site, 'shop_general', 1);
   if (shop.length > 0 && !site.places.has('shop_market-stall')) jobs.push(['merchant', shop]);
   const crops = cropTiles(site);
   if (crops.length > 0) jobs.push(...repeated(['farmer', crops], site.fields.length > 2 ? 2 : 1));
@@ -184,13 +184,13 @@ function repeated(job: Job, times: number): Job[] {
 }
 
 function builders(site: Site): Job[] {
-  const works = around(site, 'work_workshop', 2);
+  const works = tilesByDoors(site, 'work_workshop', 2);
   return works.length > 0 ? [['builder', works]] : [];
 }
 
 // Standable tiles in front of each door of a building, reach either side, on the door's row and the one below. A large
 // civic building's name extends its small one's, so the clinic's nurse stands at either.
-function around(site: Site, name: string, reach: number): Cell[] {
+function tilesByDoors(site: Site, name: string, reach: number): Cell[] {
   const tiles: Cell[] = [];
   for (const door of site.doors) {
     if (!door.name.startsWith(name)) continue;

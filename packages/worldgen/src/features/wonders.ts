@@ -5,7 +5,7 @@ import { dist2, ORTHO, sum, xOf, yOf } from '../grid/grid.ts';
 import { shuffled } from '../random/keyed.ts';
 import { WONDER } from '../random/streams.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
-import { at, CAVE, COUNT, countAround, framed, heated, type Land, ORDER, TIE } from './survey.ts';
+import { CAVE, cellOnMap, COUNT, countAround, framed, heated, type Land, ORDER, TIE } from './survey.ts';
 
 // Wonders keep 8 cells apart; this is the squared distance.
 export const WONDER_GAP2 = 8 * 8;
@@ -28,7 +28,7 @@ export function waterfall(world: FeatureWorld, _land: Land, cell: number): numbe
 function bankHeight(world: FeatureWorld, x: number, y: number, dx: number, dy: number): number {
   let top = NO_BANK;
   for (let k = 1; k <= 2; k++) {
-    const c = at(world, x + k * dx, y + k * dy);
+    const c = cellOnMap(world, x + k * dx, y + k * dy);
     if (c >= 0) top = Math.max(top, world.elevation[c]);
   }
   return top === NO_BANK ? 0 : top;
@@ -53,7 +53,7 @@ export function giantTree(world: FeatureWorld, land: Land, cell: number): number
 
 function seaAhead(world: FeatureWorld, x: number, y: number, dx: number, dy: number): boolean {
   for (let k = 1; k <= 3; k++) {
-    const c = at(world, x + k * dx, y + k * dy);
+    const c = cellOnMap(world, x + k * dx, y + k * dy);
     if (c < 0 || world.biome[c] !== OCEAN) return false;
   }
   return true;

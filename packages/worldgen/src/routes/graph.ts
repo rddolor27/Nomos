@@ -34,7 +34,7 @@ function pairsOnOneLandmass(settlements: readonly Settlement[], mass: readonly n
 }
 
 // Path halving: each step points a settlement at its grandparent, as Python's find does.
-function find(root: Int32Array, a: number): number {
+function rootOf(root: Int32Array, a: number): number {
   let at = a;
   while (root[at] !== at) {
     root[at] = root[root[at]];
@@ -63,8 +63,8 @@ function spanningTree(
   const rest: Pair[] = [];
   for (const pair of pairs) {
     const [d2, a, b] = pair;
-    const ra = find(root, a);
-    const rb = find(root, b);
+    const ra = rootOf(root, a);
+    const rb = rootOf(root, b);
     if (ra !== rb) {
       root[ra] = rb;
       join(edges, links, a, b, tenthsOf(d2));
@@ -77,7 +77,7 @@ function spanningTree(
 
 // The cheapest way from start to goal along the links, or limit + 1 when it costs more than limit. A settlement not yet
 // reached costs limit + 1 (Python's best.get(m, limit + 1)), so nothing dearer than limit is ever queued.
-export function around(
+export function wayRoundCost(
   links: readonly (readonly [number, number])[][],
   start: number,
   goal: number,
@@ -109,7 +109,7 @@ export function around(
 function addSpanners(rest: readonly Pair[], edges: [number, number][], links: Link[][]): void {
   for (const [d2, a, b] of rest) {
     const direct = tenthsOf(d2);
-    if (around(links, a, b, floorDiv(direct * 3, 2)) * 2 > direct * 3) join(edges, links, a, b, direct);
+    if (wayRoundCost(links, a, b, floorDiv(direct * 3, 2)) * 2 > direct * 3) join(edges, links, a, b, direct);
   }
 }
 

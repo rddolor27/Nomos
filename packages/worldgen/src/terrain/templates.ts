@@ -82,7 +82,7 @@ function sideDistance(side: number, x: number, y: number, width: number, height:
 
 // _continent's `around`, which reads cx, cy, rx and ry from the enclosing function: a blob `size` percent of the body,
 // pushed `reach` sixteenths of the body's radius out along bearing j.
-function around(
+function lobeBlob(
   seed: number,
   width: number,
   height: number,
@@ -115,12 +115,12 @@ export function continent(seed: number, width: number, height: number): Int32Arr
   for (let j = 0; j < 2; j++) {
     const reach = 55 + below(30, seed, SHAPE, LOBE, j, 0);
     const size = 40 + below(25, seed, SHAPE, LOBE, j, 1);
-    const lobe = around(seed, width, height, cx, cy, rx, ry, j, reach, size);
+    const lobe = lobeBlob(seed, width, height, cx, cy, rx, ry, j, reach, size);
     for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i], lobe[i]);
   }
   const bayReach = 95 + below(20, seed, SHAPE, LOBE, 2, 0);
   const baySize = 22 + below(18, seed, SHAPE, LOBE, 2, 1);
-  const bay = around(seed, width, height, cx, cy, rx, ry, 2, bayReach, baySize);
+  const bay = lobeBlob(seed, width, height, cx, cy, rx, ry, 2, bayReach, baySize);
   for (let i = 0; i < out.length; i++) out[i] -= 2 * Math.max(0, bay[i]);
   return out;
 }

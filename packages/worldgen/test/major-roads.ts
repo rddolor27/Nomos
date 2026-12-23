@@ -13,7 +13,7 @@ export function unclassedRoads(map: WorldMap): string[] {
   return classes === roads && valid ? [] : [`${classes} classes for ${roads} roads, all valid: ${valid}`];
 }
 
-function find(root: Int32Array, cell: number): number {
+function rootOf(root: Int32Array, cell: number): number {
   let at = cell;
   while (root[at] !== at) {
     root[at] = root[root[at]];
@@ -28,7 +28,7 @@ function majorRoots(map: WorldMap): Int32Array {
   const { offsets, cells } = map.roads;
   for (let p = 0; p < map.roadClass.length; p++) {
     if (map.roadClass[p] !== MAJOR) continue;
-    for (let k = offsets[p] + 1; k < offsets[p + 1]; k++) root[find(root, cells[k - 1])] = find(root, cells[k]);
+    for (let k = offsets[p] + 1; k < offsets[p + 1]; k++) root[rootOf(root, cells[k - 1])] = rootOf(root, cells[k]);
   }
   return root;
 }
@@ -44,7 +44,7 @@ export function cutOffHubs(map: WorldMap): string[] {
     if (tier[s] > TOWN) continue;
     const hub = firstHub.get(mass[cell[s]]) ?? s;
     firstHub.set(mass[cell[s]], hub);
-    if (find(root, cell[s]) !== find(root, cell[hub])) {
+    if (rootOf(root, cell[s]) !== rootOf(root, cell[hub])) {
       out.push(`${TIER_NAMES[tier[s]]}-${s} has no major road to ${TIER_NAMES[tier[hub]]}-${hub}`);
     }
   }

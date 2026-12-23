@@ -4,7 +4,8 @@ import { buildSite } from '../src/place/build.ts';
 import { MATERIALS, ROOFS } from '../src/place/houses.ts';
 import { STYLES } from '../src/place/plan.ts';
 import { zone } from '../src/place/zone.ts';
-import { insideCount, isTerrace, median, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
+import { insideCount, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
+import { median } from './median.ts';
 
 // M3.1's Part 3, Task 13, built as Part 4's Task 27: a walled town is packed round its plaza and thins out toward and past
 // its wall. The places are the walled ones of the first two standard worlds, each surveyed once.

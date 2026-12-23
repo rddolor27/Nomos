@@ -6,6 +6,7 @@
 import { parseArgs } from 'node:util';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { buildPlace, generateWorld, placeContexts, type PlaceContext } from '../src/index.ts';
+import { median } from '../test/median.ts';
 
 const FIRST_SEED = 0x5eed0001;
 const WORLDS = 6;
@@ -35,12 +36,6 @@ function timedBuild(ctx: PlaceContext): number {
   const start = performance.now();
   buildPlace(ctx);
   return performance.now() - start;
-}
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length >> 1;
-  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 function lineOf(tier: string, ms: readonly number[]): string {
