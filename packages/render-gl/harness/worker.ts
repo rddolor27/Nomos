@@ -23,7 +23,7 @@ export interface Spawn {
 
 export interface WorkerHarness {
   spawn(seed: number): Promise<Spawn>;
-  mapContentType(): Promise<{ got: string | null; want: string }>;
+  fetchMapContentType(): Promise<{ got: string | null; want: string }>;
   failOn(text: string): Promise<string>;
 }
 
@@ -79,7 +79,7 @@ async function spawn(seed: number): Promise<Spawn> {
   }
 }
 
-async function mapContentType(): Promise<{ got: string | null; want: string }> {
+async function fetchMapContentType(): Promise<{ got: string | null; want: string }> {
   const response = await fetch(TOWN);
   return { got: response.headers.get('content-type'), want: MAP_CONTENT_TYPE };
 }
@@ -103,4 +103,4 @@ async function failOn(text: string): Promise<string> {
   }
 }
 
-window.workerHarness = { spawn, mapContentType, failOn };
+window.workerHarness = { spawn, fetchMapContentType, failOn };

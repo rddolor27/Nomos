@@ -44,7 +44,7 @@ export function computeCssPxPerTile(zoom: number, dpr: number): number {
 }
 
 // The map is sized in tiles.
-export function mapShareInView(
+export function computeMapShareInView(
   camera: Camera,
   deviceWidth: number,
   deviceHeight: number,

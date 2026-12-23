@@ -53,7 +53,7 @@ function landmarksOf(map: WorldMap, id: number): number[] {
   return kinds;
 }
 
-function freeLand(map: WorldMap, taken: Set<number>, x: number, y: number): boolean {
+function isLandFree(map: WorldMap, taken: Set<number>, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= map.width || y >= map.height || taken.has(y * map.width + x)) return false;
   const biome = map.biome[y * map.width + x];
   return biome !== OCEAN && biome !== LAKE;
@@ -75,7 +75,7 @@ function listBesideIcons(map: WorldMap, page: AtlasPage, placed: readonly Placed
       [x - reach, y],
       [x + reach, y + 1],
       [x - reach, y + 1],
-    ].filter(([sx, sy]) => freeLand(map, taken, sx, sy));
+    ].filter(([sx, sy]) => isLandFree(map, taken, sx, sy));
     for (let k = 0; k < Math.min(kinds.length, spots.length); k++) {
       const [sx, sy] = spots[k];
       taken.add(sy * map.width + sx);

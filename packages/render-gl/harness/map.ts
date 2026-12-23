@@ -191,7 +191,7 @@ function paintFrame(data: Uint8ClampedArray, rowWidth: number, index: number, pl
   }
 }
 
-function testFrames(): Record<string, AtlasFrame> {
+function buildTestFrames(): Record<string, AtlasFrame> {
   const frames: Record<string, AtlasFrame> = {};
   let x = 0;
   for (const [sheet, manifest] of SHEETS) {
@@ -369,7 +369,7 @@ window.mapHarness = {
   },
   async atlas() {
     solid = listTileNames();
-    const frames = testFrames();
+    const frames = buildTestFrames();
     names = Object.keys(frames);
     namesAt = new Map(names.map((name) => [frames[name].x, name]));
     const canvas = document.createElement('canvas');

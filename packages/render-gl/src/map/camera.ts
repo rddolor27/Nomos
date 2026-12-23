@@ -15,7 +15,7 @@ export const MAP_CELL_PX: readonly number[] = [8, 16, 32, 48, 64, 96, 128];
 const REGION_ENTER_CSS_PX = 18.4;
 const REGION_STAY_CSS_PX = 13.6;
 
-export function mapViewFor(current: MapView, cellPx: number, dpr: number): MapView {
+export function pickMapView(current: MapView, cellPx: number, dpr: number): MapView {
   if (cellPx < 16) return 'country';
   const limit = current === 'region' ? REGION_STAY_CSS_PX : REGION_ENTER_CSS_PX;
   return cellPx / dpr >= limit ? 'region' : 'country';

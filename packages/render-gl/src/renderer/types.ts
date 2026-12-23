@@ -70,8 +70,8 @@ export interface Retained {
 
 // draw returns the agents it drew.
 export interface Painter {
-  mapChanged(): void;
-  snapshotPushed(): void;
+  refreshMap(): void;
+  refreshSnapshot(): void;
   draw(camera: Camera, alpha: number): number;
   dispose(): void;
 }

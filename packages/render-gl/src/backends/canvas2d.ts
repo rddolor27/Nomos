@@ -93,11 +93,11 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
   // Baked once per fill, so never on a frame at a settled zoom.
   const dots: HTMLCanvasElement[][] = [];
   const painter: Painter = {
-    mapChanged() {
+    refreshMap() {
       const map = retained.map;
       minimap = map && retained.minimap ? buildOpaqueMinimap(map.width, map.height, retained.minimap) : null;
     },
-    snapshotPushed() {},
+    refreshSnapshot() {},
     draw(camera, alpha) {
       const zoom = camera.zoom;
       // Resizing a canvas resets its context, smoothing included.
@@ -116,6 +116,6 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
     },
     dispose() {},
   };
-  painter.mapChanged();
+  painter.refreshMap();
   return painter;
 }

@@ -1,6 +1,6 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import { createBasePass } from './base-pass.ts';
-import { mapViewFor, type MapCamera, type MapView } from './camera.ts';
+import { pickMapView, type MapCamera, type MapView } from './camera.ts';
 import { createCanvas2dPainter } from './canvas2d.ts';
 import type { AtlasPage } from './frames.ts';
 import { createIconsPass } from './icons.ts';
@@ -100,7 +100,7 @@ export function createMapRenderer(canvas: HTMLCanvasElement, options: MapRendere
     const { painter, canvas } = life;
     const { camera } = state;
     if (!painter || !camera || canvas.width === 0 || canvas.height === 0) return;
-    state.view = mapViewFor(state.view, camera.cellPx, state.dpr);
+    state.view = pickMapView(state.view, camera.cellPx, state.dpr);
     painter.draw(camera, state.view, state.flat);
   }
 

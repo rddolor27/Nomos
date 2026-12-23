@@ -1,5 +1,5 @@
 import { SNAPSHOT_BYTES } from '@nomos/sim-protocol';
-import { computeCssPxPerTile, mapShareInView } from '../camera/camera.ts';
+import { computeCssPxPerTile, computeMapShareInView } from '../camera/camera.ts';
 import { createCanvas2dPainter } from '../backends/canvas2d.ts';
 import { buildMinimapPixels } from '../dots/minimap.ts';
 import { pickAutoSkin, toBuiltSkin, type Skin } from '../skins/skin.ts';
@@ -64,7 +64,7 @@ function openCanvas2d(canvas: HTMLCanvasElement, retained: Retained): Painter {
 function countAgentsInView(state: RendererState, camera: Camera): number {
   const { map, count } = state.retained;
   if (!map) return count;
-  return count * mapShareInView(camera, state.canvas.width, state.canvas.height, map.width, map.height);
+  return count * computeMapShareInView(camera, state.canvas.width, state.canvas.height, map.width, map.height);
 }
 
 function pickSkinToDraw(state: RendererState, camera: Camera): Skin {
@@ -184,12 +184,12 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
     setMap(map) {
       state.retained.map = map;
       state.retained.minimap = buildMinimapPixels(map);
-      if (!state.lost) state.painter?.mapChanged();
+      if (!state.lost) state.painter?.refreshMap();
     },
     // A hidden tab draws nothing, so the buffer goes back now, not on draw, or the worker's pool runs dry.
     pushSnapshot(frame) {
       retain(state.retained, frame);
-      if (!state.lost) state.painter?.snapshotPushed();
+      if (!state.lost) state.painter?.refreshSnapshot();
       options.release(frame.buffer);
     },
     draw(camera, alpha) {

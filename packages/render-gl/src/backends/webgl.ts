@@ -379,10 +379,10 @@ export function createGlPainter(canvas: HTMLCanvasElement, retained: Retained): 
   const g = openGl(canvas);
   if (!g) return null;
   const painter: Painter = {
-    mapChanged() {
+    refreshMap() {
       if (retained.map && retained.minimap) uploadMinimap(g, retained.map.width, retained.map.height, retained.minimap);
     },
-    snapshotPushed() {
+    refreshSnapshot() {
       const { copies, slot, count } = retained;
       uploadSnapshot(g, slot, copies[slot], copies[slot ^ 1], count);
     },
@@ -393,7 +393,7 @@ export function createGlPainter(canvas: HTMLCanvasElement, retained: Retained): 
       closeGl(g);
     },
   };
-  painter.mapChanged();
-  painter.snapshotPushed();
+  painter.refreshMap();
+  painter.refreshSnapshot();
   return painter;
 }

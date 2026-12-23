@@ -38,7 +38,7 @@ function getPipCorner(site: PipSite): [number, number] {
 }
 
 // The standing sprites a layout holds, from the first one past `from`, as the frame's name and its anchor.
-function standingFrom(layout: PlaceLayout, from: number): [string, number, number][] {
+function listStandingFrom(layout: PlaceLayout, from: number): [string, number, number][] {
   const found: [string, number, number][] = [];
   for (let at = 3 * from; at < layout.standing.length; at += 3) {
     found.push([layout.frames[layout.standing[at]], layout.standing[at + 1], layout.standing[at + 2]]);
@@ -47,7 +47,7 @@ function standingFrom(layout: PlaceLayout, from: number): [string, number, numbe
 }
 
 function frameAt(layout: PlaceLayout, x: number, y: number): string[] {
-  return standingFrom(layout, 0)
+  return listStandingFrom(layout, 0)
     .filter(([, sx, sy]) => sx === x && sy === y)
     .map(([name]) => name);
 }
@@ -62,7 +62,7 @@ describe('stock pips', () => {
 
     expect(pips.layout.standing.length).toBe(3 * (own + SITES.length));
     // A pip sorts at its premises' own anchor, and its frame is anchored to draw above the sprite's top.
-    expect(standingFrom(pips.layout, own)).toEqual([
+    expect(listStandingFrom(pips.layout, own)).toEqual([
       [`icons/pip_stock_3@${getAnchorY(STALL)}`, 1224, 943],
       [`icons/pip_stock_0@${getAnchorY(STALL)}`, 1560, 943],
       [`icons/pip_stock_1@${getAnchorY(SHOP)}`, 1408, 1103],
@@ -80,7 +80,7 @@ describe('stock pips', () => {
     expect(frameAt(pips.layout, 1560, 943)).not.toContain(CLOSED);
     // A shop at 0 shows the empty beads and nothing closes: only a stall has a closed look.
     expect(frameAt(pips.layout, 1408, 1103)).toContain(SHOP);
-    expect(standingFrom(pips.layout, own)[2][0]).toBe(`icons/pip_stock_0@${getAnchorY(SHOP)}`);
+    expect(listStandingFrom(pips.layout, own)[2][0]).toBe(`icons/pip_stock_0@${getAnchorY(SHOP)}`);
   });
 
   it('gives a town with no premises its own layout, and needs no pip frame from the atlas', () => {

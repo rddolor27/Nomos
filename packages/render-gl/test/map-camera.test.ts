@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_CELL_PX, toDeviceCamera, fitMapCamera, mapViewFor, panMapBy, zoomMapAt } from '../src/map.ts';
+import { MAP_CELL_PX, toDeviceCamera, fitMapCamera, pickMapView, panMapBy, zoomMapAt } from '../src/map.ts';
 
 describe('the map camera', () => {
   it('fits the largest step that shows every cell, centred', () => {
@@ -20,21 +20,21 @@ describe('the map camera', () => {
   });
 
   it('gives way to the Region view at 16 CSS px a cell, with 15% hysteresis', () => {
-    expect(mapViewFor('country', 16, 1)).toBe('country');
-    expect(mapViewFor('region', 16, 1)).toBe('region');
-    expect(mapViewFor('country', 32, 1)).toBe('region');
-    expect(mapViewFor('region', 8, 1)).toBe('country');
-    expect(mapViewFor('country', 32, 2)).toBe('country');
-    expect(mapViewFor('region', 32, 2)).toBe('region');
-    expect(mapViewFor('region', 16, 2)).toBe('country');
-    expect(mapViewFor('country', 48, 2)).toBe('region');
+    expect(pickMapView('country', 16, 1)).toBe('country');
+    expect(pickMapView('region', 16, 1)).toBe('region');
+    expect(pickMapView('country', 32, 1)).toBe('region');
+    expect(pickMapView('region', 8, 1)).toBe('country');
+    expect(pickMapView('country', 32, 2)).toBe('country');
+    expect(pickMapView('region', 32, 2)).toBe('region');
+    expect(pickMapView('region', 16, 2)).toBe('country');
+    expect(pickMapView('country', 48, 2)).toBe('region');
   });
 
   it('draws either view at a whole scale on every step', () => {
     for (const cellPx of MAP_CELL_PX) {
       for (const current of ['country', 'region'] as const) {
         for (const dpr of [1, 1.5, 2, 3]) {
-          const art = mapViewFor(current, cellPx, dpr) === 'region' ? 16 : 8;
+          const art = pickMapView(current, cellPx, dpr) === 'region' ? 16 : 8;
           expect(cellPx % art, `${cellPx} px at dpr ${dpr} from ${current}`).toBe(0);
         }
       }

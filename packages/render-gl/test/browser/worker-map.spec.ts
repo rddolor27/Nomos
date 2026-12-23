@@ -22,7 +22,7 @@ test('opens the town at 07:00 with every agent on a walkable tile', async ({ pag
 });
 
 test('serves the map with its content type', async ({ page }) => {
-  const { got, want } = await page.evaluate(() => window.workerHarness.mapContentType());
+  const { got, want } = await page.evaluate(() => window.workerHarness.fetchMapContentType());
   expect(got).toBe(want);
   expect(errors).toEqual([]);
 });
