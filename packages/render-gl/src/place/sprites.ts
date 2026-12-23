@@ -51,7 +51,7 @@ function putCorner(data: Int16Array, at: number, records: Int16Array, record: nu
 }
 
 // The sprite's anchor at (x, y).
-function put(data: Int16Array, at: number, records: Int16Array, record: number, x: number, y: number): number {
+function putAnchored(data: Int16Array, at: number, records: Int16Array, record: number, x: number, y: number): number {
   const r = RECORD_SHORTS * record;
   return putCorner(data, at, records, record, x - records[r + 4], y - records[r + 5]);
 }
@@ -92,7 +92,7 @@ function putTiles(data: Int16Array, layout: PlaceLayout, records: Int16Array): n
   for (let tile = 0; tile < layout.tiles.length; tile++) {
     const x = (tile % layout.width) * PLACE_TILE_PX + PLACE_TILE_PX / 2;
     const y = Math.floor(tile / layout.width) * PLACE_TILE_PX + PLACE_TILE_PX - 1;
-    at = put(data, at, records, layout.tiles[tile], x, y);
+    at = putAnchored(data, at, records, layout.tiles[tile], x, y);
   }
   return at;
 }
@@ -101,7 +101,7 @@ function putTiles(data: Int16Array, layout: PlaceLayout, records: Int16Array): n
 function putGround(data: Int16Array, at: number, ground: Int32Array, records: Int16Array): void {
   const rows = Array.from({ length: ground.length / 3 }, (_, i) => i);
   rows.sort((a, b) => ground[3 * a + 2] - ground[3 * b + 2] || a - b);
-  for (const i of rows) at = put(data, at, records, ground[3 * i], ground[3 * i + 1], ground[3 * i + 2]);
+  for (const i of rows) at = putAnchored(data, at, records, ground[3 * i], ground[3 * i + 1], ground[3 * i + 2]);
 }
 
 // The resting face, or the chewing one while the person eats, at (x, y), the body's anchor moved by its face offset. Facing
@@ -123,7 +123,7 @@ function putFace(
     eat === 0
       ? worn(frames.face, (people.expression[j] * EYES + eyes) * FACINGS + facing)
       : worn(frames.chew, ((eat - 1) & 1) * FACINGS + facing);
-  return put(data, at, frames.records, face, x, y);
+  return putAnchored(data, at, frames.records, face, x, y);
 }
 
 // The good a person carries, never mirrored: its top-left is the body frame's hold point, or one of its eating steps while
@@ -167,9 +167,9 @@ function putOverlays(
   const faceX = records[RECORD_SHORTS * body + FACE_AT];
   const faceY = records[RECORD_SHORTS * body + FACE_AT + 1];
   at = putFace(data, at, frames, people, j, eyes, x + faceX, y + faceY);
-  if (people.job[j] !== NO_CODE) at = put(data, at, records, worn(frames.job, people.job[j] * STEMS + stem), x, y);
+  if (people.job[j] !== NO_CODE) at = putAnchored(data, at, records, worn(frames.job, people.job[j] * STEMS + stem), x, y);
   at = putItem(data, at, frames, people, j, body, x, y);
-  if (people.emote[j] !== NO_CODE) at = put(data, at, records, worn(frames.emote, people.emote[j]), x + EMOTE_X, y + faceY + EMOTE_Y);
+  if (people.emote[j] !== NO_CODE) at = putAnchored(data, at, records, worn(frames.emote, people.emote[j]), x + EMOTE_X, y + faceY + EMOTE_Y);
   return at;
 }
 
@@ -184,8 +184,8 @@ export function putPerson(data: Int16Array, at: number, frames: PersonFrames, pe
   const x = people.x[j];
   const y = people.y[j] - people.lift[j];
   const body = worn(frames.body, hue * STEMS + stem);
-  at = put(data, at, frames.records, body, x, y);
-  if (pattern !== 0) at = put(data, at, frames.records, worn(frames.pattern, (pattern * HUES + hue) * STEMS + stem), x, y);
+  at = putAnchored(data, at, frames.records, body, x, y);
+  if (pattern !== 0) at = putAnchored(data, at, frames.records, worn(frames.pattern, (pattern * HUES + hue) * STEMS + stem), x, y);
   return putOverlays(data, at, frames, people, j, body, Math.floor(look / HUES) % EYES, stem, x, y);
 }
 
@@ -272,7 +272,7 @@ export class PlaceSprites {
     for (let i = 0; i < order.length; i++) {
       const item = order[i];
       if (item < firstPerson) {
-        at = put(this.data, at, this.records, standing[3 * item], standing[3 * item + 1], standing[3 * item + 2]);
+        at = putAnchored(this.data, at, this.records, standing[3 * item], standing[3 * item + 1], standing[3 * item + 2]);
       } else if (item < ringItem) {
         const j = item - firstPerson;
         if (j === ring) at = putRing(this.data, at, RING_BACK, people.x[j], people.y[j]);

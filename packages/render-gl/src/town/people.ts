@@ -22,7 +22,7 @@ import {
   lookOf,
 } from '@nomos/sim-protocol';
 import { NO_CODE, PLACE_EMOTES, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlacePeople } from '@nomos/sim-protocol/place';
-import { JUMP_PX } from '../dots/dots.ts';
+import { JUMP_PX, easedPosition } from '../dots/dots.ts';
 import type { Retained } from '../renderer/types.ts';
 
 const FLOATS_PER_AGENT = SNAPSHOT_BYTES / Float32Array.BYTES_PER_ELEMENT;
@@ -97,10 +97,6 @@ function peopleFor(count: number): Required<PlacePeople> {
   };
 }
 
-// The dots' easing, GLSL's mix(prev, cur, alpha), or cur after a jump, so a blob stands where its dot would.
-function eased(prev: number, cur: number, alpha: number, jump: boolean): number {
-  return jump ? cur : prev * (1 - alpha) + cur * alpha;
-}
 
 // The sim halts a sitter or a chatter with a facing of its own choosing, a keyed way on its seat or the way to its partner, so
 // neither turns to the way it last walked, as a blob that only stopped does.
@@ -159,8 +155,8 @@ function writePerson(
   const dx = cur[at] - prev[at];
   const dy = cur[at + 1] - prev[at + 1];
   const jump = Math.abs(dx) > JUMP_PX || Math.abs(dy) > JUMP_PX;
-  const x = Math.round(eased(prev[at], cur[at], alpha, jump));
-  const y = Math.round(eased(prev[at + 1], cur[at + 1], alpha, jump));
+  const x = Math.round(easedPosition(prev[at], cur[at], alpha, jump));
+  const y = Math.round(easedPosition(prev[at + 1], cur[at + 1], alpha, jump));
   const action = actionOf(word);
   const facing = facingFor(dx, dy, jump, action, word);
   people.x[i] = x;
@@ -188,13 +184,13 @@ export class TownPeople {
   }
 
   // True when the columns were made again, for a new count, so the place must take them.
-  fit(count: number): boolean {
+  resizeTo(count: number): boolean {
     if (this.columns.x.length === count) return false;
     this.columns = peopleFor(count);
     return true;
   }
 
-  // The agents of the retained snapshots, eased by alpha as the dots are. Call fit with their count first.
+  // The agents of the retained snapshots, eased by alpha as the dots are. Call resizeTo with their count first.
   write(retained: Retained, alpha: number): void {
     const { slot, count } = retained;
     const cur = retained.floats[slot];

@@ -2,7 +2,7 @@ import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
 import { COUNTRY_COLOURS, LINE_COLOURS } from './colours.ts';
 import { flatFills } from './fills.ts';
-import { tileFrame, type AtlasPage } from './frames.ts';
+import { tileFrame, tilePxOf, type AtlasPage } from './frames.ts';
 import { link, nearestTexture } from './gl.ts';
 import { BAND, BORDER, DECK, HIGHWAY, LANE, RAIL, RIVER, ROAD, buildOverlay } from './overlay.ts';
 
@@ -96,7 +96,7 @@ interface PassState {
   page: AtlasPage | null;
 }
 
-function rgb(colour: number, out: Float32Array, at: number): void {
+function writeRgb(colour: number, out: Float32Array, at: number): void {
   out[at] = ((colour >> 16) & 255) / 255;
   out[at + 1] = ((colour >> 8) & 255) / 255;
   out[at + 2] = (colour & 255) / 255;
@@ -114,8 +114,8 @@ function palette(): Float32Array {
     [RAIL, LINE_COLOURS.rail],
     [BORDER, LINE_COLOURS.border],
   ];
-  for (const [index, colour] of lines) rgb(colour, out, 3 * index);
-  COUNTRY_COLOURS.forEach((colour, c) => rgb(colour, out, 3 * (BAND + c)));
+  for (const [index, colour] of lines) writeRgb(colour, out, 3 * index);
+  COUNTRY_COLOURS.forEach((colour, c) => writeRgb(colour, out, 3 * (BAND + c)));
   return out;
 }
 
@@ -127,7 +127,7 @@ function setConstants(gl: WebGL2RenderingContext, program: WebGLProgram): void {
   gl.uniform1i(gl.getUniformLocation(program, 'u_overlay'), OVERLAY_UNIT);
   gl.uniform3fv(gl.getUniformLocation(program, 'u_palette'), palette());
   const water = new Float32Array(3);
-  rgb(LINE_COLOURS.water, water, 0);
+  writeRgb(LINE_COLOURS.water, water, 0);
   gl.uniform3fv(gl.getUniformLocation(program, 'u_water'), water);
 }
 
@@ -203,7 +203,7 @@ function bindTextures(state: PassState, overlay: WebGLTexture): void {
 function drawPass(state: PassState, world: WorldMap, camera: MapCamera, view: MapView, flat: boolean): void {
   const { gl, uniforms } = state;
   const overlay = overlayFor(state, world, view);
-  const tilePx = view === 'region' ? 16 : 8;
+  const tilePx = tilePxOf(view);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.useProgram(state.program);
   gl.bindVertexArray(state.noAttributes);

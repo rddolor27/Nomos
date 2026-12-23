@@ -119,7 +119,7 @@ export class TownPips {
   }
 
   // Lights each site's pip to its level and closes the stalls at 0, in place and with nothing made, so the next draw shows it.
-  set(levels: ArrayLike<number>): void {
+  setLevels(levels: ArrayLike<number>): void {
     const { standing, beads } = this;
     for (let i = 0; i < this.pipAt.length; i++) {
       const level = levels[i];

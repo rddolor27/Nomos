@@ -85,7 +85,7 @@ function retained(prev: Agent[], cur: Agent[], tick = 0): Retained {
 function written(prev: Agent[], cur: Agent[], alpha = 1, tick = 0): TownPeople {
   const people = new TownPeople();
   const snapshots = retained(prev, cur, tick);
-  people.fit(snapshots.count);
+  people.resizeTo(snapshots.count);
   people.write(snapshots, alpha);
   return people;
 }
@@ -428,13 +428,13 @@ describe('the Town skin\'s people', () => {
     const people = new TownPeople();
     const before = people.columns;
 
-    expect([people.fit(0), people.columns]).toEqual([false, before]);
-    expect(people.fit(3)).toBe(true);
+    expect([people.resizeTo(0), people.columns]).toEqual([false, before]);
+    expect(people.resizeTo(3)).toBe(true);
     const three = people.columns;
     const agents: Agent[] = [[1, 1, walker(1)], [2, 2, walker(2)], [3, 3, walker(3)]];
     people.write(retained(agents, agents), 1);
-    expect([people.fit(3), people.columns === three, three.x.length]).toEqual([false, true, 3]);
-    expect(people.fit(5)).toBe(true);
+    expect([people.resizeTo(3), people.columns === three, three.x.length]).toEqual([false, true, 3]);
+    expect(people.resizeTo(5)).toBe(true);
     expect([people.columns.look.length, people.columns.item.length, people.columns.eat.length, people.columns.indoors.length]).toEqual([5, 5, 5, 5]);
   });
 });

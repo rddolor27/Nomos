@@ -24,6 +24,11 @@ export function roleOfJob(job: number): Role {
   return 'citizen';
 }
 
+// GLSL's mix(prev, cur, alpha), or cur after a jump; exact at alpha 0 and 1, where the frames are compared.
+export function easedPosition(prev: number, cur: number, alpha: number, jump: boolean): number {
+  return jump ? cur : prev * (1 - alpha) + cur * alpha;
+}
+
 // Round 3 asks for dots at least 5 device pixels across, which zoom 1 gives; the plan caps them at 11.
 export function dotFill(zoom: number): number {
   return Math.min(11, 3 + 2 * zoom);

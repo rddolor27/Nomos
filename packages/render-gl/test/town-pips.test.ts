@@ -75,7 +75,7 @@ describe('stock pips', () => {
 
   it('stands a pip at each premises, in the frame that hangs over its sprite, and closes a stall at 0', () => {
     const pips = new TownPips(layout, SITES, ALIASED);
-    pips.set([3, 0, 1]);
+    pips.setLevels([3, 0, 1]);
 
     expect(pips.layout.standing.length).toBe(3 * (own + SITES.length));
     // A pip sorts at its premises' own anchor, and its frame is anchored to draw above the sprite's top.
@@ -92,7 +92,7 @@ describe('stock pips', () => {
     // The town's own sprites are all still there.
     expect(pips.layout.frames.slice(0, layout.frames.length)).toEqual(layout.frames);
 
-    pips.set([1, 2, 0]);
+    pips.setLevels([1, 2, 0]);
     expect(frameAt(pips.layout, 1560, 943)).toContain(STALL);
     expect(frameAt(pips.layout, 1560, 943)).not.toContain(CLOSED);
     // A shop at 0 shows the empty beads and nothing closes: only a stall has a closed look.
@@ -105,7 +105,7 @@ describe('stock pips', () => {
     for (const name of Object.keys(bare)) if (name.startsWith('icons/pip_')) delete bare[name];
     const frames = withPipFrames(bare);
     const pips = new TownPips(layout, [], frames);
-    pips.set([]);
+    pips.setLevels([]);
 
     expect(frames).toEqual(bare);
     expect(pips.layout).toBe(layout);

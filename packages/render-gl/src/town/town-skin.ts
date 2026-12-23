@@ -72,7 +72,7 @@ export class TownSkin implements TownPainter {
   // Lights the pip over each of the town's sites to its level, 0 to 3, and closes each stall at 0, from the next draw. A level
   // past 3 hides the pip. Nothing is made, so the page may call it on every economy day.
   setPips(levels: ArrayLike<number>): void {
-    this.pips.set(levels);
+    this.pips.setLevels(levels);
   }
 
   // Puts the selection ring under the blob of snapshot row `row`, from the next draw, or takes it away with -1. It is a mark of the
@@ -90,8 +90,8 @@ export class TownSkin implements TownPainter {
     }
     this.show(true, view.canvas);
     const { retained } = view;
-    this.fit(view);
-    if (this.people.fit(retained.count)) this.setPlace(this.pips);
+    this.matchCanvasSize(view);
+    if (this.people.resizeTo(retained.count)) this.setPlace(this.pips);
     this.people.write(retained, alpha);
     if (camera !== this.camera) {
       this.camera = camera;
@@ -119,7 +119,7 @@ export class TownSkin implements TownPainter {
   // resize never shows a cleared canvas. WebKit shows black for a WebGL frame drawn just after its canvas resized, until
   // the next draw, and a paused town makes none, so the town draws once more on the next frame. Playwright's WebKit
   // does so on Windows, for the dots too (10 October 2026).
-  private fit(view: TownView): void {
+  private matchCanvasSize(view: TownView): void {
     const { width, height } = view.canvas;
     if (width === this.width && height === this.height && view.dpr === this.dpr) return;
     this.width = width;

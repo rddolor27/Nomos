@@ -1,3 +1,4 @@
+import { rgbOf } from '../dots/colour.ts';
 import table from './map-colours.json';
 
 // One table with tools/worldgen/mapdraw.py's previews. The country colours are the owner's five (9 October 2026), and
@@ -18,7 +19,3 @@ export const LINE_COLOURS = {
   rail: rgbOf(table.rail),
   border: rgbOf(table.border),
 };
-
-function rgbOf(hex: string): number {
-  return Number.parseInt(hex.slice(1), 16);
-}

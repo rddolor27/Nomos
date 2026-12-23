@@ -1,6 +1,6 @@
 import { BIOME_NAMES, LANDMARK_NAMES, LANDMARK_SLOTS, NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
-import { landmarkFrame, peakFrame, settlementFrame, wonderFrame, type AtlasPage } from './frames.ts';
+import { landmarkFrame, peakFrame, settlementFrame, tilePxOf, wonderFrame, type AtlasPage } from './frames.ts';
 import { link, nearestTexture } from './gl.ts';
 
 // mapdraw.py's layers: on one row, peaks draw first, then wonders and landmarks, then settlements.
@@ -21,9 +21,6 @@ interface Placed {
   name: string;
 }
 
-function artPx(view: MapView): number {
-  return view === 'region' ? 16 : 8;
-}
 
 // mapdraw.py's _overlays, over the whole map.
 function overlays(map: WorldMap, view: MapView): Placed[] {
@@ -101,7 +98,7 @@ export function iconSprites(map: WorldMap, page: AtlasPage, view: MapView): Int1
   const placed = overlays(map, view);
   if (view === 'region') placed.push(...beside(map, page, placed));
   placed.sort((a, b) => a.gy - b.gy || a.layer - b.layer || a.gx - b.gx || byCodePoint(a.name, b.name));
-  const tilePx = artPx(view);
+  const tilePx = tilePxOf(view);
   const out = new Int16Array(SPRITE_SHORTS * placed.length);
   placed.forEach((p, i) => {
     const frame = page.frames[p.name];
@@ -239,7 +236,7 @@ function drawSprites(state: IconsState, sprites: Sprites, camera: MapCamera, vie
   gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, state.atlas);
   gl.uniform2i(locations.camDev, Math.round(camera.x * camera.cellPx), Math.round(camera.y * camera.cellPx));
-  gl.uniform1i(locations.scale, camera.cellPx / artPx(view));
+  gl.uniform1i(locations.scale, camera.cellPx / tilePxOf(view));
   gl.uniform2i(locations.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.uniform1i(locations.rows, gl.drawingBufferHeight);
   gl.uniform1i(locations.hidePeaks, flat ? 1 : 0);
