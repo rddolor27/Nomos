@@ -19,8 +19,7 @@ function runInWorker(cell: Cell, context: RunContext, live: Set<Worker>): Promis
   });
 }
 
-// Runs the cells in the order given on up to `threads` workers, each lane taking the next cell when its worker is done. A
-// failure ends the other workers and rejects, so the caller exits with a code of 1.
+// A failure ends the other workers and rejects, so the caller exits with code 1.
 export async function runPool(
   cells: readonly Cell[],
   context: RunContext,

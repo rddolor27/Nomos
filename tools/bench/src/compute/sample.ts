@@ -49,8 +49,8 @@ function benchWorldOf(world: World): BenchWorld {
   return { world, view };
 }
 
-// One value per day for each budget row: the day's mean tick, or its worst tick for a max row, so a row's fastest
-// sample is its best day. The economy gets its worst tick too, with no budget to judge it by.
+// The day's mean tick, or its worst for a max row, so a row's fastest sample is its best day. The economy gets its
+// worst tick too, with no budget.
 export function sampleTier(tier: Tier, days: number, now: () => number): Record<string, Float64Array> {
   const { world, view } = createBenchWorld(tier);
   const totalMs = new Float64Array(SLOTS.length);

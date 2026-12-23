@@ -2,7 +2,7 @@ import { DAYS_PER_MONTH, PORTIONS_PER_UNIT } from '@nomos/sim-core';
 import { mean, sampleSd } from './judge.ts';
 import type { TargetId } from './targets.ts';
 
-// The flow-log columns (schema 2) that the targets read.
+// Flow-log schema 2.
 export const SUMMARY_COLUMNS = [
   'unemployed', 'vacancies', 'price_mean', 'wage_mean', 'stock', 'size_squares', 'size_cubes', 'sales_units',
   'sales_cents', 'price_changes', 'price_change_ppm', 'hires', 'switches', 'firings', 'wage_bill', 'exits', 'produced',
@@ -36,7 +36,6 @@ interface Window {
   readonly last: number;
 }
 
-// Every whole month that starts on or after warmUpDays and ends before days.
 function windowOf(meta: SummaryMeta): Window {
   const first = Math.max(Math.ceil(meta.warmUpDays / DAYS_PER_MONTH), 1);
   return { first, last: Math.max(first, Math.floor(meta.days / DAYS_PER_MONTH)) };

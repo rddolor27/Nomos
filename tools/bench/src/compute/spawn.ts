@@ -25,7 +25,7 @@ const SPAWN_SEED = 1;
 // Beds for twice the people, which always seat a mix of sizes (homes.test.ts).
 const HOMES = 33_334;
 
-// A desktop city of 100,000 people in households of 1 to 6, one firm to ten of them and 96,000 at work.
+// Households of 1 to 6, one firm to ten of them, 96,000 at work.
 export function benchRecord(): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set([12_000, 12_000, 6_000, 6_000, 2_000, 2_000], LEDGER_HOUSEHOLDS);
