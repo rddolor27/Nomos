@@ -33,14 +33,12 @@ export function chooseTier(device: 'phone' | 'desktop', verdict: Tier | null, ov
   return isPhoneTier(verdict) ? verdict : 'phone';
 }
 
-// Only a page that names its tier with ?tier= asks for the tier's whole count in stand-in homes, which the perf specs
-// measure; every other start sends none, and the worker seats one blob to a bed of the map's homes.
+// Only ?tier= asks for stand-in homes, which the perf specs measure.
 export function startAgents(tier: Tier, tierNamed: boolean): number | undefined {
   return tierNamed ? TIER_AGENTS[tier] : undefined;
 }
 
-// The check runs at the phone tier with the agents the town gave it, so its 95th-percentile tick is scaled to
-// phone-plus's whole count (M0.5 plan, Task 7).
+// The check runs at the phone tier, so its p95 tick is scaled to phone-plus's count (M0.5 plan, Task 7).
 export function judgeTier(tickMs: number[], agents: number = TIER_AGENTS.phone): 'phone' | 'phone-plus' | null {
   if (tickMs.length < VERDICT_SAMPLES) return null;
   const sorted = [...tickMs].sort((a, b) => a - b);
@@ -53,7 +51,7 @@ export function loadVerdict(storage: Storage | null, build: string): Tier | null
     const saved = JSON.parse(storage?.getItem(VERDICT_KEY) ?? 'null') as { build?: unknown; tier?: unknown } | null;
     return saved?.build === build && isTier(saved.tier) ? saved.tier : null;
   } catch {
-    // A store that throws, as in Safari's private mode, or a damaged entry means no verdict.
+    // Safari private mode throws here.
     return null;
   }
 }
@@ -62,6 +60,5 @@ export function saveVerdict(storage: Storage | null, build: string, verdict: Tie
   try {
     storage?.setItem(VERDICT_KEY, JSON.stringify({ build, tier: verdict }));
   } catch {
-    // The next start just runs the check again.
   }
 }

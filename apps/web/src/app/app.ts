@@ -13,7 +13,6 @@ import type { PlaceLayout } from '@nomos/sim-protocol/place';
 import type { Boot } from './boot.ts';
 import { startAgents } from './tiers.ts';
 
-// The HUD's frame row is the median of this many frames.
 const FRAME_SAMPLES = 60;
 
 export type StatsListener = (tick: number, systemMs: Record<string, number>) => void;
@@ -21,16 +20,15 @@ export type EconomyListener = (message: EconomyMessage) => void;
 export type TownListener = (layout: PlaceLayout, name: string) => void;
 export type SelectListener = (row: number) => void;
 
-// The selected row while no blob's card is open.
 const NO_ROW = -1;
 
 export interface Start {
   seed: number;
   tier: Tier;
-  // The URL named the tier, so it runs its whole count in stand-in homes instead of the map's own homes.
+  // ?tier= named it: the tier's whole count in stand-in homes.
   tierNamed: boolean;
   backend: 'auto' | 'canvas2d';
-  // Starts as if the user had paused: no tick runs until Play, and the first frame shows the tick-0 snapshot.
+  // No tick runs until Play, and the first frame shows tick 0.
   paused: boolean;
 }
 
@@ -42,37 +40,30 @@ export interface App {
   agents: number;
   tick: number;
   camera: Camera;
-  // The user's choice, or the reduced-motion start. A hidden tab pauses the worker without changing it.
+  // The user's choice or the reduced-motion start; a hidden tab does not change it.
   paused: boolean;
-  // The ticks the worker runs for each tick of wall time. A run starts at 1×, and a pause keeps the setting.
+  // Ticks per tick of wall time.
   speed: Speed;
-  // Push-and-draw milliseconds of the last FRAME_SAMPLES frames, in no order.
+  // Milliseconds, unordered.
   frameMs: number[];
-  // Resolves as frame:first is marked, so whatever loads after the first frame knows when to start.
+  // Resolves as frame:first is marked.
   firstFrame: Promise<void>;
   setPaused(paused: boolean): void;
   setSpeed(speed: Speed): void;
   onStats(listener: StatsListener): void;
-  // The listener gets the latest economy message at once, if one has come, so a panel that mounts late draws what it
-  // missed, and every message after it.
+  // Called at once with the latest message, if any, so a late panel catches up.
   onEconomy(listener: EconomyListener): void;
-  // Asks for a draw on the next frame, for a change the camera does not show, such as the skin.
   redraw(): void;
-  // Fits the whole town in the view, centred, as the camera is at the first frame. A view too small to measure fits on its
-  // first real size.
+  // A view too small to measure fits on its first real size.
   fit(): void;
-  // The ground the view fits and the renderer draws: the page's own map first, then each town shown.
   readonly map: MapV1;
-  // True from the page's open message to the worker's opened: the worker runs a day out first, and a query sent meanwhile
-  // is answered for the new town.
+  // From open to opened; a query sent meanwhile is answered for the new town.
   opening: boolean;
-  // Swaps the town the view fits and the renderer draws, fits the camera to it with a camera of its own, and tells the
-  // listeners its layout and name. The new town's blobs come in its first snapshot.
+  // The new town's blobs come in its first snapshot.
   showTown(map: MapV1, layout: PlaceLayout, name: string): void;
-  // The listener gets the town last shown at once, if one has been, so a Town skin that loads late draws it.
+  // Called at once with the last town shown, if any.
   onTown(listener: TownListener): void;
-  // The snapshot row of the blob whose card is open, or -1: the Town skin rings that blob while its card shows, and a skin that
-  // loads late reads it.
+  // Snapshot row, or -1; a skin that loads late reads it.
   selected: number;
   select(row: number): void;
   onSelect(listener: SelectListener): void;
@@ -86,12 +77,11 @@ declare global {
 
 type SnapshotMessage = Extract<WorkerMessage, { type: 'snapshot' }>;
 
-// What the frame loop knows beyond the App: what has arrived, and what the last draw showed.
 interface Scene {
   map: MapV1;
   size: [number, number] | null;
   fitted: boolean;
-  // 0 until the first snapshot arrives.
+  // 0 until the first snapshot.
   snapshotAtMs: number;
   pushMs: number;
   dirty: boolean;
@@ -122,7 +112,7 @@ async function loadMap(boot: Boot, status: HTMLElement): Promise<{ bytes: ArrayB
   }
 }
 
-// A hidden view measures 0 × 0, so the camera fits on the view's first real size.
+// A hidden view measures 0 × 0.
 function fitTownToView(app: App, scene: Scene): void {
   const { map, size } = scene;
   if (scene.fitted || !size) return;
@@ -144,8 +134,7 @@ function markFirstFrame(scene: Scene): void {
   scene.firstFrameDrawn = null;
 }
 
-// Draws only on a change: a snapshot still easing in, a new camera or a resize. A paused run that has reached its
-// snapshot draws nothing, and the canvas keeps its last frame, which spares phones' batteries.
+// Draws only on a change, which spares phones' batteries.
 function drawFrame(app: App, scene: Scene, nowMs: number): void {
   if (!scene.size) return;
   const alpha = Math.max(0, Math.min(1, (nowMs - scene.snapshotAtMs) / TICK_MS));
@@ -188,9 +177,8 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
   const status = requireElement<HTMLElement>(doc, '#status');
   const { worker } = boot;
   const post = (msg: AppMessage, transfer: Transferable[] = []): void => worker.postMessage(msg, transfer);
-  // The worker builds the world while this thread sets up WebGL, so it gets the map first. parseMap copies what it
-  // keeps, so the bytes can go to the worker. Nothing may await between the post and the listeners below, or a fast
-  // worker's ready and spawn would arrive to find none.
+  // The worker gets the map before WebGL setup, so both run at once. Nothing may await between the post and the listeners
+  // below, or a fast worker's ready and spawn would find none.
   const { bytes, map } = await loadMap(boot, status);
   const agents = startAgents(start.tier, start.tierNamed);
   post({ type: 'init', seed: start.seed, tier: start.tier, map: bytes, checks: import.meta.env.DEV, agents }, [bytes]);
@@ -273,7 +261,7 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     },
   };
 
-  // A hidden tab stays paused; the page lifecycle resumes it once it shows.
+  // The page lifecycle resumes a hidden tab once it shows.
   const onReady = (agents: number): void => {
     app.agents = agents;
     performance.mark('sim:ready');
@@ -283,7 +271,7 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     economy = message;
     economyListeners.forEach((listener) => listener(message));
   };
-  // A checkpoint, the answer to pagehide's request, waits for M6's saves.
+  // checkpoint, the answer to pagehide, waits for M6's saves.
   worker.addEventListener('message', ({ data }: MessageEvent<WorkerMessage>) => {
     if (data.type === 'snapshot') pushSnapshot(app, scene, data);
     else if (data.type === 'stats') listeners.forEach((listener) => listener(data.tick, data.systemMs));
@@ -297,11 +285,10 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     event.preventDefault();
     reportWorkerStopped(event.message);
   });
-  // The boot script keeps an error that fired before this listener existed, as one can while the entry chunk or the
-  // map loads.
+  // An error can fire before this listener exists, while the entry chunk or map loads; boot keeps it.
   if (boot.failed) reportWorkerStopped();
 
-  // Drawn at once, inside the observer, so a resized canvas never shows a blank frame before the next one.
+  // Drawn inside the observer, so a resize never shows a blank frame.
   observeDeviceSize(requireElement<HTMLElement>(doc, '#view'), (width, height, dpr) => {
     renderer.resize(width, height, dpr);
     scene.size = width > 0 && height > 0 ? [width, height] : null;

@@ -4,7 +4,7 @@ import townMapUrl from '../../../../assets/maps/town.nmap?url';
 export interface Boot {
   worker: Worker;
   map: Promise<ArrayBuffer>;
-  // Set by a worker error that fired before the app listened for one.
+  // A worker error fired before the app listened.
   failed?: boolean;
 }
 
@@ -14,7 +14,7 @@ declare global {
   }
 }
 
-// The worker's URL, hashed in production, so it names the sim build: a stored tier verdict lapses when it changes.
+// Hashed in production, so a stored tier verdict lapses when the sim build changes.
 export const SIM_BUILD = workerUrl;
 
 async function fetchMap(url: string): Promise<ArrayBuffer> {
@@ -23,8 +23,8 @@ async function fetchMap(url: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-// A build's inline <head> script has already started both downloads. Under vite dev nothing has, so they start here;
-// these two imports are also what puts the worker and the map in the build.
+// The build's inline <head> script started both downloads; vite dev has none. These imports also put the worker and map
+// in the build.
 export function takeBoot(): Boot {
   if (window.__boot) return window.__boot;
   const boot: Boot = { worker: new Worker(workerUrl, { type: 'module', name: 'sim' }), map: fetchMap(townMapUrl) };
