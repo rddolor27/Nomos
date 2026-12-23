@@ -1,6 +1,6 @@
 import { below, floorDiv, isqrt } from '@nomos/sim-core/kernels';
 import { LAKE, OCEAN } from '../climate/biomes.ts';
-import { dist2 } from '../grid/grid.ts';
+import { computeSquaredDistance } from '../grid/grid.ts';
 import { shuffle } from '../random/keyed.ts';
 import { COUNTRY } from '../random/streams.ts';
 import { CAPITAL, CITY, TOWN, type Settlement } from '../settle/settle.ts';
@@ -33,7 +33,7 @@ export function count(seed: number): number {
 
 function isSpacedApart(chosen: readonly Settlement[], s: Settlement, spacing: number): boolean {
   for (let i = 0; i < chosen.length; i++) {
-    if (dist2(s.x, s.y, chosen[i].x, chosen[i].y) < spacing * spacing) return false;
+    if (computeSquaredDistance(s.x, s.y, chosen[i].x, chosen[i].y) < spacing * spacing) return false;
   }
   return true;
 }

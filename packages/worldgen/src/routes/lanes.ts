@@ -1,5 +1,5 @@
 import { OCEAN } from '../climate/biomes.ts';
-import { type Adjacency, hasFlaggedNeighbour, dist2, listNeighbours } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, computeSquaredDistance, listNeighbours } from '../grid/grid.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { labelLandmasses } from './graph.ts';
 
@@ -48,7 +48,7 @@ function listPortPairs(ports: readonly Settlement[], label: Int32Array): Pair[] 
   const pairs: Pair[] = [];
   for (const a of ports) {
     for (const b of ports) {
-      if (a.uid < b.uid && label[a.uid] !== label[b.uid]) pairs.push([dist2(a.x, a.y, b.x, b.y), a.uid, b.uid]);
+      if (a.uid < b.uid && label[a.uid] !== label[b.uid]) pairs.push([computeSquaredDistance(a.x, a.y, b.x, b.y), a.uid, b.uid]);
     }
   }
   return pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);

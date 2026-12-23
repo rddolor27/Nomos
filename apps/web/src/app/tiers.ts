@@ -22,7 +22,7 @@ export function detectDeviceClass(
   return mobile ? 'phone' : 'desktop';
 }
 
-export function tierFromQuery(search: string): Tier | null {
+export function readTierFromQuery(search: string): Tier | null {
   const value = new URLSearchParams(search).get('tier');
   return isTier(value) ? value : null;
 }

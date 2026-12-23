@@ -11,7 +11,7 @@ const SIDE_ORDER = 'nesw';
 const OPPOSITE: Readonly<Record<string, string>> = { n: 's', s: 'n', e: 'w', w: 'e' };
 const RIVER_WIDTH = 2;
 
-export function edgeCell(site: Site, side: string, t: number, depth: number): Cell {
+export function findEdgeCell(site: Site, side: string, t: number, depth: number): Cell {
   if (side === 'n') return [t, depth];
   if (side === 's') return [t, site.h - 1 - depth];
   if (side === 'w') return [depth, t];
@@ -48,7 +48,7 @@ function floodSeaSide(site: Site, side: string, i: number, depth: number, straig
   for (let t = 0; t < span; t++) {
     const d = straight ? depth : depth + floorDiv(sampleValueNoise(seed, PLACE, t * TILE, 0, 7 * TILE) * 5, 65536) - 2;
     for (let k = 0; k < Math.max(1, d); k++) {
-      const c = site.cellAt(...edgeCell(site, side, t, k));
+      const c = site.cellAt(...findEdgeCell(site, side, t, k));
       site.kind[c] = 'water';
       site.sea[c] = 1;
     }
@@ -134,7 +134,7 @@ export function pickRiverPoints(site: Site, sides: readonly string[]): River[] {
   const point = (side: string, high: boolean, salt: number): Cell => {
     const span = 'ns'.includes(side) ? w : h;
     const t = floorDiv(span * (high ? 3 : 1), 4) + site.drawBelow(3, RIVER, salt, side.charCodeAt(0)) - 1;
-    return edgeCell(site, side, t, 0);
+    return findEdgeCell(site, side, t, 0);
   };
   let ends = sides;
   if (ends.length === 1) {

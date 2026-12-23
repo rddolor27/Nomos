@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { JOB_ITEMS, jobId } from '../src/index.ts';
+import { JOB_ITEMS, findJobId } from '../src/index.ts';
 
 const spritesDir = new URL('../../../assets/sprites/', import.meta.url);
 const MANIFEST_WITHOUT_FRAMES = 'season_map.json';
@@ -39,6 +39,6 @@ describe('the job items', () => {
   });
 
   it('gives each item its id', () => {
-    expect([jobId('builder'), jobId('merchant'), jobId('police'), jobId('soldier')]).toEqual([1, 4, 5, 6]);
+    expect([findJobId('builder'), findJobId('merchant'), findJobId('police'), findJobId('soldier')]).toEqual([1, 4, 5, 6]);
   });
 });

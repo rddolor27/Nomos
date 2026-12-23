@@ -1,4 +1,4 @@
-import { CANVAS2D_AGENT_CAP, mountSkinToggle, skinFromQuery, type SkinRenderer } from '@nomos/render-gl';
+import { CANVAS2D_AGENT_CAP, mountSkinToggle, readSkinFromQuery, type SkinRenderer } from '@nomos/render-gl';
 import type { Tier } from '@nomos/sim-protocol';
 import { requireElement, type App } from '../app/app.ts';
 import { SpeedBar, speedForKey } from './speed-bar.ts';
@@ -168,7 +168,7 @@ export function mountHud(root: HTMLElement, app: App, dev: boolean): void {
   const agents = createReadout(root, 'hud-agents');
   const tier = createReadout(root, 'hud-tier');
   const zoom = createReadout(root, 'hud-zoom');
-  mountSkinToggle(root, createSkinRenderer(app), skinFromQuery(doc.location.search) ?? 'auto');
+  mountSkinToggle(root, createSkinRenderer(app), readSkinFromQuery(doc.location.search) ?? 'auto');
   const systems = dev ? new SystemRows(root, app) : null;
   // The status line stays last.
   root.append(requireElement(doc, '#status'));

@@ -1,6 +1,6 @@
 const BATCH = 5;
 
-function batchMean(series: Float64Array, batch: number): number {
+function computeBatchMean(series: Float64Array, batch: number): number {
   const first = batch * BATCH;
   let sum = 0;
   for (let i = 0; i < BATCH; i++) sum += series[first + i];
@@ -18,7 +18,7 @@ export function mser5(series: Float64Array, length: number): number {
   let mean = 0;
   let spread = 0;
   for (let k = batches - 1; k >= 0; k--) {
-    const y = batchMean(series, k);
+    const y = computeBatchMean(series, k);
     count++;
     const step = y - mean;
     mean += step / count;

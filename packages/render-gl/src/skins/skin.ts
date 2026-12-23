@@ -8,7 +8,7 @@ function isSkin(value: string | null): value is Skin {
   return SKINS.some((skin) => skin === value);
 }
 
-export function skinFromQuery(search: string): Skin | null {
+export function readSkinFromQuery(search: string): Skin | null {
   const value = new URLSearchParams(search).get('skin');
   return isSkin(value) ? value : null;
 }

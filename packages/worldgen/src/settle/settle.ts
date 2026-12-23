@@ -1,6 +1,6 @@
 import { below, draw2, floorDiv } from '@nomos/sim-core/kernels';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
-import { dist2, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
 import { SETTLEMENT } from '../random/streams.ts';
 
 type TierName = (typeof TIER_NAMES)[number];
@@ -57,7 +57,7 @@ function rankCells(seed: number, score: Int32Array): number[] {
 
 function clearOf(taken: readonly (readonly [number, number])[], x: number, y: number, need: number): boolean {
   for (let k = 0; k < taken.length; k++) {
-    if (dist2(x, y, taken[k][0], taken[k][1]) < need) return false;
+    if (computeSquaredDistance(x, y, taken[k][0], taken[k][1]) < need) return false;
   }
   return true;
 }

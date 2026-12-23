@@ -41,7 +41,7 @@ export function transferHolding(reg: Registry, holding: number, owner: number): 
   reg.owner[holding] = owner;
 }
 
-export function holdingValue(reg: Registry, holding: number): number {
+export function computeHoldingValue(reg: Registry, holding: number): number {
   return reg.units[holding] * reg.price[reg.group[holding]];
 }
 

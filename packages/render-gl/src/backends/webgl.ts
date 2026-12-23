@@ -1,4 +1,4 @@
-import { SNAPSHOT_BYTES, TILE_PX, jobId } from '@nomos/sim-protocol';
+import { SNAPSHOT_BYTES, TILE_PX, findJobId } from '@nomos/sim-protocol';
 import { MAX_ZOOM, MIN_ZOOM } from '../camera/camera.ts';
 import { BACKGROUND, OUTLINE, RIM, rgbOf } from '../dots/colour.ts';
 import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, getDotFill, buildDotMask } from '../dots/dots.ts';
@@ -260,8 +260,8 @@ function setConstants(gl: WebGL2RenderingContext, program: WebGLProgram): void {
   gl.useProgram(program);
   gl.uniform1i(gl.getUniformLocation(program, 'u_minimap'), MINIMAP_UNIT);
   gl.uniform1i(gl.getUniformLocation(program, 'u_masks'), MASKS_UNIT);
-  gl.uniform1i(gl.getUniformLocation(program, 'u_merchantJob'), jobId('merchant'));
-  gl.uniform1i(gl.getUniformLocation(program, 'u_policeJob'), jobId('police'));
+  gl.uniform1i(gl.getUniformLocation(program, 'u_merchantJob'), findJobId('merchant'));
+  gl.uniform1i(gl.getUniformLocation(program, 'u_policeJob'), findJobId('police'));
   ROLES.forEach((role, i) => setColour(gl, gl.getUniformLocation(program, `u_fills[${i}]`), rgbOf(skinA[role].rgb)));
   setColour(gl, gl.getUniformLocation(program, 'u_outline'), OUTLINE);
   setColour(gl, gl.getUniformLocation(program, 'u_rim'), RIM);

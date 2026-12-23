@@ -11,7 +11,7 @@ import {
   type WorldSize,
 } from '@nomos/sim-protocol/world-map';
 import { surveyLand } from '../src/features/survey.ts';
-import { dist2, xOf, yOf } from '../src/grid/grid.ts';
+import { computeSquaredDistance, xOf, yOf } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
 import { listPlaceNames } from '../src/names/place-names.ts';
 import { PLACE_WORDS } from '../src/names/words.ts';
@@ -55,7 +55,7 @@ function formatCell(map: WorldMap, cell: number): string {
 }
 
 function measureSquaredDistance(map: WorldMap, a: number, b: number): number {
-  return dist2(xOf(a, map.width), yOf(a, map.width), xOf(b, map.width), yOf(b, map.width));
+  return computeSquaredDistance(xOf(a, map.width), yOf(a, map.width), xOf(b, map.width), yOf(b, map.width));
 }
 
 function findWrongCells(map: WorldMap, what: string, wrong: (cell: number) => boolean): string[] {

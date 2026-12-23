@@ -1,7 +1,7 @@
 import { below, draw2, draw3, floorDiv } from '@nomos/sim-core/kernels';
 import { WONDER_NAMES } from '@nomos/sim-protocol/world-map';
 import { CLIFFS, HILLS, HILLS_AT, LAKE, MOUNTAIN, OCEAN, PEAK, SAND } from '../climate/biomes.ts';
-import { dist2, ORTHO, sum, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, ORTHO, sum, xOf, yOf } from '../grid/grid.ts';
 import { shuffle } from '../random/keyed.ts';
 import { WONDER } from '../random/streams.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
@@ -152,7 +152,7 @@ function isEligible(world: FeatureWorld, land: Land, cell: number): boolean {
 
 export function isNearPlacedWonder(x: number, y: number, placed: readonly Spot[]): boolean {
   for (let k = 0; k < placed.length; k++) {
-    if (dist2(x, y, placed[k].x, placed[k].y) < WONDER_GAP2) return true;
+    if (computeSquaredDistance(x, y, placed[k].x, placed[k].y) < WONDER_GAP2) return true;
   }
   return false;
 }

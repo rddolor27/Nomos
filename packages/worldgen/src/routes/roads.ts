@@ -1,6 +1,6 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { findWetCells } from '../climate/biomes.ts';
-import { type Adjacency, dist2, listNeighbours, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, computeSquaredDistance, listNeighbours, xOf, yOf } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { BRIDGE, COVER, DIAGONAL, STRAIGHT } from './costs.ts';
@@ -158,7 +158,7 @@ function computeRoadEntryCosts(biome: Uint8Array, elevation: Int32Array, river: 
 // so floorDiv stays exact.
 function sortByPull(settlements: readonly Settlement[], edges: readonly (readonly [number, number])[]): number[][] {
   const pulled = edges.map(([a, b]) => {
-    const d2 = dist2(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y);
+    const d2 = computeSquaredDistance(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y);
     return [-floorDiv(settlements[a].population * settlements[b].population, d2), a, b];
   });
   return pulled.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);

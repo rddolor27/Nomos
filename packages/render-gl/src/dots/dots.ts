@@ -1,4 +1,4 @@
-import { jobId } from '@nomos/sim-protocol';
+import { findJobId } from '@nomos/sim-protocol';
 
 export type Role = 'citizen' | 'merchant' | 'police';
 export type Shape = 'circle' | 'square' | 'diamond';
@@ -15,8 +15,8 @@ export const MASK_EDGE = 2;
 // The word has no teleport bit, so a dot that moves further than this between snapshots shows at once at its new place.
 export const JUMP_PX = 16;
 
-const MERCHANT_JOB = jobId('merchant');
-const POLICE_JOB = jobId('police');
+const MERCHANT_JOB = findJobId('merchant');
+const POLICE_JOB = findJobId('police');
 
 export function roleOfJob(job: number): Role {
   if (job === MERCHANT_JOB) return 'merchant';

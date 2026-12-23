@@ -7,7 +7,7 @@ import {
   loadVerdict,
   saveVerdict,
   startAgents,
-  tierFromQuery,
+  readTierFromQuery,
   judgeTier,
 } from '../src/app/tiers.ts';
 
@@ -72,14 +72,14 @@ test('classifies devices', () => {
 });
 
 test('reads the tier parameter', () => {
-  expect(['?tier=phone', '?tier=phone-plus', '?tier=desktop', '?x=1&tier=phone'].map(tierFromQuery)).toEqual([
+  expect(['?tier=phone', '?tier=phone-plus', '?tier=desktop', '?x=1&tier=phone'].map(readTierFromQuery)).toEqual([
     'phone',
     'phone-plus',
     'desktop',
     'phone',
   ]);
   const bad = ['', '?x=1', '?tier=', '?tier=laptop', '?tier=Phone', '?tier=constructor', '?tier=__proto__', '?tier=toString'];
-  expect(bad.map(tierFromQuery)).toEqual(bad.map(() => null));
+  expect(bad.map(readTierFromQuery)).toEqual(bad.map(() => null));
 });
 
 test('chooses tiers', () => {

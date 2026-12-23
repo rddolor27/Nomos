@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { BUILT_SKINS, SKINS, pickAutoSkin, toBuiltSkin, skinFromQuery, type Skin } from '../src/skins/skin.ts';
+import { BUILT_SKINS, SKINS, pickAutoSkin, toBuiltSkin, readSkinFromQuery, type Skin } from '../src/skins/skin.ts';
 
 type Level = 'dots' | 'town';
 type Sample = [pxPerTile: number, agentsInView: number];
@@ -15,14 +15,14 @@ function follow(start: Skin, samples: Sample[]): Level[] {
 }
 
 test('reads the skin parameter', () => {
-  expect(skinFromQuery('?skin=town')).toBe('town');
-  expect(['?skin=dots', '?skin=blobs', 'skin=dots', '?x=1&skin=blobs&y=2'].map(skinFromQuery)).toEqual([
+  expect(readSkinFromQuery('?skin=town')).toBe('town');
+  expect(['?skin=dots', '?skin=blobs', 'skin=dots', '?x=1&skin=blobs&y=2'].map(readSkinFromQuery)).toEqual([
     'dots',
     'blobs',
     'dots',
     'blobs',
   ]);
-  expect(['?skin=xyz', '?skin=', '', '?x=1'].map(skinFromQuery)).toEqual([null, null, null, null]);
+  expect(['?skin=xyz', '?skin=', '', '?x=1'].map(readSkinFromQuery)).toEqual([null, null, null, null]);
 });
 
 // The town is built, though its code loads after the first frame: the renderer draws dots for it until then.

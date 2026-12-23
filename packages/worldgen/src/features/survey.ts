@@ -1,7 +1,7 @@
 import { below, draw2 } from '@nomos/sim-core/kernels';
 import { CONIFER, DECIDUOUS, HILLS, MOUNTAIN, findWetCells } from '../climate/biomes.ts';
 import { measureSlopes } from '../climate/climate.ts';
-import { type Adjacency, dist2, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, computeSquaredDistance, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
 import { WONDER } from '../random/streams.ts';
 import { CAPITAL, CITY } from '../settle/settle.ts';
 import type { FeatureWorld } from '../world/draft.ts';
@@ -82,7 +82,7 @@ export function isHeated(world: FeatureWorld, land: Land, cell: number): boolean
   if (land.hotspot < 0) return false;
   const x = xOf(cell, world.width);
   const y = yOf(cell, world.width);
-  const near = dist2(x, y, xOf(land.hotspot, world.width), yOf(land.hotspot, world.width));
+  const near = computeSquaredDistance(x, y, xOf(land.hotspot, world.width), yOf(land.hotspot, world.width));
   return near <= land.hotReach * land.hotReach;
 }
 

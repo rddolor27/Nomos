@@ -4,14 +4,14 @@ import {
   FACING_RIGHT,
   SNAPSHOT_BYTES,
   TILE_PX,
-  jobId,
+  findJobId,
   packVisual,
   type MapV1,
 } from '@nomos/sim-protocol';
 
 const LOOKS = 96;
-const POLICE_JOB = jobId('police');
-const MERCHANT_JOB = jobId('merchant');
+const POLICE_JOB = findJobId('police');
+const MERCHANT_JOB = findJobId('merchant');
 
 // lowbias32, so every engine fills the same frame.
 function hash(x: number): number {

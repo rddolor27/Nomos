@@ -11,7 +11,7 @@ function fillRow(a: string, b: string, i: number, prev: Int32Array, next: Int32A
 }
 
 // Levenshtein distance, abandoned once a whole row is past max: no later row can come back under it.
-export function withinDistance(a: string, b: string, max: number): boolean {
+export function isWithinDistance(a: string, b: string, max: number): boolean {
   if (Math.abs(a.length - b.length) > max) return false;
   let prev = new Int32Array(b.length + 1);
   let next = new Int32Array(b.length + 1);

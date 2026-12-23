@@ -1,8 +1,8 @@
-import { jobId } from '@nomos/sim-protocol';
+import { findJobId } from '@nomos/sim-protocol';
 import { expect, test, type Page } from 'playwright/test';
 
-const MERCHANT_JOB = jobId('merchant');
-const POLICE_JOB = jobId('police');
+const MERCHANT_JOB = findJobId('merchant');
+const POLICE_JOB = findJobId('police');
 const CITIZEN = '#f7c948';
 const ROW = 100;
 

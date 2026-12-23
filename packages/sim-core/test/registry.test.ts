@@ -4,14 +4,14 @@ import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT, NATIONAL_ACCOUNTS, createLedger, issue } from '../src/money/ledger.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 import { mulPpm } from '../src/money/ppm.ts';
-import { addHolding, createRegistry, holdingValue, revalue, transferHolding, type Registry } from '../src/money/registry.ts';
+import { addHolding, createRegistry, computeHoldingValue, revalue, transferHolding, type Registry } from '../src/money/registry.ts';
 
 const GROUPS = 3;
 
 function sumGroupValue(reg: Registry, group: number): number {
   let value = 0;
   for (let holding = 0; holding < reg.count[0]; holding++) {
-    if (reg.group[holding] === group) value += holdingValue(reg, holding);
+    if (reg.group[holding] === group) value += computeHoldingValue(reg, holding);
   }
   return value;
 }
@@ -59,7 +59,7 @@ describe('the registry', () => {
     const shares = addHolding(reg, 17, 1, 40);
     expect([home, shares, reg.count[0]]).toEqual([0, 1, 2]);
     expect(Array.from(reg.groupUnits)).toEqual([1, 40]);
-    expect([holdingValue(reg, home), holdingValue(reg, shares)]).toEqual([1_000_000, 10_000]);
+    expect([computeHoldingValue(reg, home), computeHoldingValue(reg, shares)]).toEqual([1_000_000, 10_000]);
 
     transferHolding(reg, home, 18);
     expect([reg.owner[home], reg.group[home], reg.units[home]]).toEqual([18, 0, 1]);

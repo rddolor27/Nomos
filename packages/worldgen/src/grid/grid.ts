@@ -30,7 +30,7 @@ export function yOf(cell: number, width: number): number {
   return floorDiv(cell, width);
 }
 
-export function dist2(ax: number, ay: number, bx: number, by: number): number {
+export function computeSquaredDistance(ax: number, ay: number, bx: number, by: number): number {
   const dx = ax - bx;
   const dy = ay - by;
   return dx * dx + dy * dy;

@@ -1,6 +1,6 @@
 import { below, floorDiv, floorMod, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
 import { TEMPLATE_NAMES } from '@nomos/sim-protocol/world-map';
-import { dist2 } from '../grid/grid.ts';
+import { computeSquaredDistance } from '../grid/grid.ts';
 import { SHAPE } from '../random/streams.ts';
 
 type TemplateName = (typeof TEMPLATE_NAMES)[number];
@@ -200,7 +200,7 @@ function findNearestGap(x: number, y: number, rx: number, ry: number, spots: rea
   let gap = 0;
   for (let s = 0; s < spots.length; s++) {
     const [sx, sy, sr, sq] = spots[s];
-    const between = isqrt(dist2(x, y, sx, sy)) - floorDiv(rx + ry + sr + sq, 2);
+    const between = isqrt(computeSquaredDistance(x, y, sx, sy)) - floorDiv(rx + ry + sr + sq, 2);
     if (s === 0 || between < gap) gap = between;
   }
   return gap;

@@ -4,7 +4,7 @@ import { MinHeap } from '../grid/heap.ts';
 import { xOf, yOf } from '../grid/grid.ts';
 import { ROUTE } from './keys.ts';
 import { DIRS, OPEN, RANK, type Cell, type CellTest, type Site } from './site.ts';
-import { edgeCell } from './terrain.ts';
+import { findEdgeCell } from './terrain.ts';
 
 export const INWARD: Readonly<Record<string, number>> = { n: 2, e: 3, s: 0, w: 1 };
 const TURN_COST = 15;
@@ -283,7 +283,7 @@ export function findRoadEntry(site: Site, side: string, salt: number): Cell | nu
   for (const off of listNearestFirst(floorDiv(-span, 2), floorDiv(span, 2))) {
     const t = mid + off;
     if (t < 2 || t >= span - 2) continue;
-    const [x, y] = edgeCell(site, side, t, 0);
+    const [x, y] = findEdgeCell(site, side, t, 0);
     if (site.step(x, y) !== null && !site.isWater(x, y) && !site.isBank(x, y)) return [x, y];
   }
   return null;

@@ -24,7 +24,7 @@ function isNinetyFivePercentMet(unmet: number, wanted: number): boolean {
 }
 
 // A6: day j of the month buys floor((j + 1) * plan / 21) - floor(j * plan / 21), so no unit of the plan is lost.
-function unitsOnDay(plan: number, dayInMonth: number): number {
+function computeUnitsOnDay(plan: number, dayInMonth: number): number {
   return floorDiv((dayInMonth + 1) * plan, DAYS_PER_MONTH) - floorDiv(dayInMonth * plan, DAYS_PER_MONTH);
 }
 
@@ -76,7 +76,7 @@ export function runShopDay(world: World, params: EconomyParams, day: number): vo
   const dayInMonth = dayOfMonth(day);
   for (let turn = 0; turn < households; turn++) {
     const household = order[turn];
-    const wanted = unitsOnDay(world.agents.plannedUnits[household], dayInMonth);
+    const wanted = computeUnitsOnDay(world.agents.plannedUnits[household], dayInMonth);
     if (wanted > 0) shopFor(world, household, wanted, day, firstLink);
   }
 }

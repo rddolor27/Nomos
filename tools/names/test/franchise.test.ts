@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { withinDistance } from '../src/text/edit.ts';
+import { isWithinDistance } from '../src/text/edit.ts';
 import { foldName, nameTokens } from '../src/text/fold.ts';
 import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { formatFindings, scanPaths, scanRepo } from '../src/lints/scan.ts';
@@ -62,25 +62,25 @@ describe('findFranchiseHits', () => {
 
 describe('withinDistance', () => {
   it('measures edit distance', () => {
-    expect(withinDistance('kitten', 'sitting', 3)).toBe(true);
-    expect(withinDistance('kitten', 'sitting', 2)).toBe(false);
+    expect(isWithinDistance('kitten', 'sitting', 3)).toBe(true);
+    expect(isWithinDistance('kitten', 'sitting', 2)).toBe(false);
   });
 
   it('handles equal, empty and very different lengths', () => {
-    expect(withinDistance('abc', 'abc', 0)).toBe(true);
-    expect(withinDistance('abc', 'abd', 0)).toBe(false);
-    expect(withinDistance('', 'ab', 2)).toBe(true);
-    expect(withinDistance('', 'abc', 2)).toBe(false);
-    expect(withinDistance('a', 'abcd', 2)).toBe(false);
+    expect(isWithinDistance('abc', 'abc', 0)).toBe(true);
+    expect(isWithinDistance('abc', 'abd', 0)).toBe(false);
+    expect(isWithinDistance('', 'ab', 2)).toBe(true);
+    expect(isWithinDistance('', 'abc', 2)).toBe(false);
+    expect(isWithinDistance('a', 'abcd', 2)).toBe(false);
   });
 
   it('counts an insertion, a deletion and a substitution as one edit each', () => {
-    expect(withinDistance('france', 'franse', 1)).toBe(true);
-    expect(withinDistance('japan', 'japn', 1)).toBe(true);
-    expect(withinDistance('japn', 'japan', 1)).toBe(true);
-    expect(withinDistance('hindu', 'hindo', 1)).toBe(true);
-    expect(withinDistance('japan', 'jxpxn', 1)).toBe(false);
-    expect(withinDistance('japan', 'jxpxn', 2)).toBe(true);
+    expect(isWithinDistance('france', 'franse', 1)).toBe(true);
+    expect(isWithinDistance('japan', 'japn', 1)).toBe(true);
+    expect(isWithinDistance('japn', 'japan', 1)).toBe(true);
+    expect(isWithinDistance('hindu', 'hindo', 1)).toBe(true);
+    expect(isWithinDistance('japan', 'jxpxn', 1)).toBe(false);
+    expect(isWithinDistance('japan', 'jxpxn', 2)).toBe(true);
   });
 });
 

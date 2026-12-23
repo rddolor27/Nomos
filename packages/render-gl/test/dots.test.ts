@@ -1,4 +1,4 @@
-import { JOB_ITEMS, jobId } from '@nomos/sim-protocol';
+import { JOB_ITEMS, findJobId } from '@nomos/sim-protocol';
 import { expect, test } from 'vitest';
 import {
   MASK_EDGE,
@@ -59,7 +59,7 @@ test('rings each shape with an edge', () => {
 });
 
 test('maps jobs to roles', () => {
-  const roles = Object.fromEntries(JOB_ITEMS.map((item) => [item, roleOfJob(jobId(item))]));
+  const roles = Object.fromEntries(JOB_ITEMS.map((item) => [item, roleOfJob(findJobId(item))]));
 
   expect(roles).toEqual({
     builder: 'citizen',

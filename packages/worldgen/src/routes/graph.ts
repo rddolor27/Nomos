@@ -1,6 +1,6 @@
 import { floorDiv, isqrt } from '@nomos/sim-core/kernels';
 import { findWetCells } from '../climate/biomes.ts';
-import { dist2, listNeighbours, labelParts } from '../grid/grid.ts';
+import { computeSquaredDistance, listNeighbours, labelParts } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { SPAN2 } from './costs.ts';
@@ -27,7 +27,7 @@ function listPairsOnOneLandmass(settlements: readonly Settlement[], mass: readon
   for (let a = 0; a < settlements.length; a++) {
     for (let b = a + 1; b < settlements.length; b++) {
       if (mass[a] !== mass[b]) continue;
-      pairs.push([dist2(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y), a, b]);
+      pairs.push([computeSquaredDistance(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y), a, b]);
     }
   }
   return pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);

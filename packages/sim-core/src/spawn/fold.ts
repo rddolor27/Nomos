@@ -74,11 +74,11 @@ function foldFirms(world: World, out: Float64Array): void {
   out[LEDGER_FIRM_CASH] = cents;
   out[LEDGER_STOCK] = stock;
   if (count === 0) return;
-  if (goodsFirms > 0) out[LEDGER_PRICE] = meanCents(prices, goodsFirms);
-  out[LEDGER_WAGE] = meanCents(wages, count);
+  if (goodsFirms > 0) out[LEDGER_PRICE] = computeMeanCents(prices, goodsFirms);
+  out[LEDGER_WAGE] = computeMeanCents(wages, count);
 }
 
 // Exact below 2^53.
-function meanCents(totalCents: number, count: number): number {
+function computeMeanCents(totalCents: number, count: number): number {
   return Math.floor(totalCents / count);
 }

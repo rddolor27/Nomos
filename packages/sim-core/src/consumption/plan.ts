@@ -11,7 +11,7 @@ import { GOODS, type World } from '../world/world.ts';
 const MONTH_PORTIONS = PORTIONS_PER_DAY * DAYS_PER_MONTH;
 
 // A5: the mean price of links [first, end), rounded down.
-function meanLinkPrice(suppliers: Int32Array, price: Float64Array, household: number, first: number, end: number): number {
+function computeMeanLinkPrice(suppliers: Int32Array, price: Float64Array, household: number, first: number, end: number): number {
   const row = household * SUPPLIERS;
   let sum = 0;
   for (let k = first; k < end; k++) sum += price[suppliers[row + k]];
@@ -35,10 +35,10 @@ export function planConsumption(world: World, params: EconomyParams): void {
   for (let i = 0; i < households; i++) {
     let budget = cash.balance[walletAccount(cash, i)];
     if (firstGoodsLink > 0) {
-      const foodPrice = meanLinkPrice(agents.suppliers, firms.price, i, 0, FOOD_LINKS);
+      const foodPrice = computeMeanLinkPrice(agents.suppliers, firms.price, i, 0, FOOD_LINKS);
       budget = Math.max(0, budget - MONTH_PORTIONS * foodPrice);
     }
-    const price = meanLinkPrice(agents.suppliers, firms.price, i, firstGoodsLink, SUPPLIERS);
+    const price = computeMeanLinkPrice(agents.suppliers, firms.price, i, firstGoodsLink, SUPPLIERS);
     agents.plannedUnits[i] = computePlannedUnits(budget, price, params.consumptionPowerPpm);
   }
 }

@@ -3,6 +3,6 @@ export const JOB_ITEMS = ['builder', 'clinic', 'farmer', 'merchant', 'police', '
 
 export type JobItem = (typeof JOB_ITEMS)[number];
 
-export function jobId(item: JobItem): number {
+export function findJobId(item: JobItem): number {
   return JOB_ITEMS.indexOf(item) + 1;
 }

@@ -246,10 +246,10 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   function postStats(world: World, nowMs: number): void {
     const systemMs = statsMsg.systemMs;
     for (let system = 0; system < SYSTEM_NAMES.length; system++) {
-      systemMs[SYSTEM_NAMES[system]] = meanMs(systemMsSum[system], ticksTimed);
+      systemMs[SYSTEM_NAMES[system]] = computeMeanMs(systemMsSum[system], ticksTimed);
       systemMsSum[system] = 0;
     }
-    systemMs.snapshot = meanMs(snapshotMsSum, snapshotsTimed);
+    systemMs.snapshot = computeMeanMs(snapshotMsSum, snapshotsTimed);
     statsMsg.tick = readCurrentTick(world);
     post(statsMsg, noTransfer);
     ticksTimed = 0;
@@ -314,7 +314,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   return { handle };
 }
 
-function meanMs(totalMs: number, count: number): number {
+function computeMeanMs(totalMs: number, count: number): number {
   return count > 0 ? totalMs / count : 0;
 }
 

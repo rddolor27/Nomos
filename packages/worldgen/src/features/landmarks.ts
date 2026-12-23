@@ -1,7 +1,7 @@
 import { below, draw2, draw3 } from '@nomos/sim-core/kernels';
 import { LANDMARK_NAMES } from '@nomos/sim-protocol/world-map';
 import { FARMLAND, GRASSLAND, HILLS, HILLS_AT, MOUNTAIN, OCEAN, PEAK } from '../climate/biomes.ts';
-import { dist2, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
 import { rollChance, shuffle } from '../random/keyed.ts';
 import { LANDMARK } from '../random/streams.ts';
 import { CAPITAL, CITY, type Settlement, TOWN } from '../settle/settle.ts';
@@ -174,7 +174,7 @@ function isHighGround(world: FeatureWorld, land: Land, cell: number, used: Uint8
 // 2 to 4 cells from the capital, a city or a town; the squares are 4 and 16.
 function isNearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
   for (const t of towns) {
-    const d = dist2(x, y, t.x, t.y);
+    const d = computeSquaredDistance(x, y, t.x, t.y);
     if (d >= 4 && d <= 16) return true;
   }
   return false;

@@ -1,5 +1,5 @@
 import { below, fbm, floorDiv, floorMod, isqrt } from '@nomos/sim-core/kernels';
-import { dist2, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
 import { RIDGES } from '../random/streams.ts';
 import { BEARING, BEARINGS, CENTRE_AT, CHAINS, JOINTS, LENGTH, LIFT, ONE, TURN, WIDTH } from './templates.ts';
 
@@ -59,7 +59,7 @@ export function findNearestOnChain(points: Int32Array, px: number, py: number): 
       d2 = wx * wx + wy * wy;
       t = 0;
     } else if (dot >= den) {
-      d2 = dist2(px, py, bx, by);
+      d2 = computeSquaredDistance(px, py, bx, by);
       t = ONE;
     } else {
       // cross * cross reaches about 6e11: exact in a double, so it never meets a bitwise operator.
@@ -79,7 +79,7 @@ export function findNearestOnChain(points: Int32Array, px: number, py: number): 
 function measureRoom(centres: readonly number[], x: number, y: number, width: number): number {
   let room = 24;
   for (let c = 0; c < centres.length; c++) {
-    const d = isqrt(dist2(x, y, xOf(centres[c], width), yOf(centres[c], width)));
+    const d = isqrt(computeSquaredDistance(x, y, xOf(centres[c], width), yOf(centres[c], width)));
     if (c === 0 || d < room) room = d;
   }
   return room;

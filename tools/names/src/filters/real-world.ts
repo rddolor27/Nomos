@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { withinDistance } from '../text/edit.ts';
+import { isWithinDistance } from '../text/edit.ts';
 import { nameTokens } from '../text/fold.ts';
 
 export const CATEGORIES = ['countries', 'languages', 'demonyms', 'ethnonyms', 'religions'] as const;
@@ -30,7 +30,7 @@ export function findNearRealWorld(name: string, fixture: RealWorld): string | nu
   for (const word of nameTokens(name)) {
     const edits = countAllowedEdits(word);
     for (const real of fixture.keys()) {
-      if (withinDistance(word, real, edits)) return real;
+      if (isWithinDistance(word, real, edits)) return real;
     }
   }
   return null;

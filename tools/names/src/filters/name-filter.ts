@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { withinDistance } from '../text/edit.ts';
+import { isWithinDistance } from '../text/edit.ts';
 import { foldName } from '../text/fold.ts';
 import { findFranchiseHits } from './franchise.ts';
 import { FIXTURES, countAllowedEdits, loadRealWorld, findNearRealWorld, type RealWorld } from './real-world.ts';
@@ -41,7 +41,7 @@ function loadLists(): Lists {
 
 export function isNearAny(word: string, tokens: readonly string[]): boolean {
   const edits = countAllowedEdits(word);
-  return tokens.some((token) => withinDistance(word, token, edits));
+  return tokens.some((token) => isWithinDistance(word, token, edits));
 }
 
 export function isProfane(word: string, entries: readonly string[]): boolean {

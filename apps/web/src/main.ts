@@ -3,7 +3,7 @@ import { SIM_BUILD, takeBoot } from './app/boot.ts';
 import { computeFrameMedianMs, mountHud } from './panels/hud.ts';
 import { bindLifecycle } from './app/lifecycle.ts';
 import { backendFrom, devFrom, seedFrom } from './app/query.ts';
-import { chooseTier, detectDeviceClass, loadVerdict, saveVerdict, tierFromQuery, judgeTier } from './app/tiers.ts';
+import { chooseTier, detectDeviceClass, loadVerdict, saveVerdict, readTierFromQuery, judgeTier } from './app/tiers.ts';
 
 performance.mark('main:eval');
 
@@ -78,7 +78,7 @@ const search = location.search;
 const storage = readStorage();
 const device = detectDeviceClass(navigator, matchMedia('(pointer: coarse) and (hover: none)').matches);
 const verdict = loadVerdict(storage, SIM_BUILD);
-const tierAsked = tierFromQuery(search);
+const tierAsked = readTierFromQuery(search);
 const tier = chooseTier(device, verdict, tierAsked);
 
 const start = {

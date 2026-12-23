@@ -13,7 +13,7 @@ import {
   createWorldRenderer,
   mountSkinToggle,
   observeDeviceSize,
-  skinFromQuery,
+  readSkinFromQuery,
   type Backend,
   type Camera,
   type RendererOptions,
@@ -210,7 +210,7 @@ window.harness = {
     const backend = renderer.init();
     renderer.setMap(map);
     // Below the stage, so the toggle never moves the canvas off whole device pixels.
-    toggle = mountSkinToggle(document.body, renderer, skinFromQuery(location.search) ?? 'auto');
+    toggle = mountSkinToggle(document.body, renderer, readSkinFromQuery(location.search) ?? 'auto');
     const sized = layOut(stage, css);
     unobserve = observeDeviceSize(stage, onDeviceSize, forceFallback);
     await sized;

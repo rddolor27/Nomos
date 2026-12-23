@@ -4,8 +4,8 @@ import { createSimLoop, type TownSite } from './loop/loop.ts';
 
 // Wakes the next turn without setTimeout's nested 4 ms clamp (R2 §2).
 const channel = new MessageChannel();
-let afterYield = (): void => {};
-channel.port1.onmessage = () => afterYield();
+let runAfterYield = (): void => {};
+channel.port1.onmessage = () => runAfterYield();
 
 // The startup gate's server prefixes this global (R5 load notes §2).
 const slowdown = Number((globalThis as { __nomosCpuSlowdown?: unknown }).__nomosCpuSlowdown);
@@ -40,7 +40,7 @@ const loop = createSimLoop(
       setTimeout(fn, ms);
     },
     yieldNow: (fn) => {
-      afterYield = fn;
+      runAfterYield = fn;
       channel.port2.postMessage(null);
     },
     post: (msg, transfer) => self.postMessage(msg, transfer),
