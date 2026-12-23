@@ -1,4 +1,4 @@
-import { personName } from '@nomos/sim-culture';
+import { buildPersonName } from '@nomos/sim-culture';
 import {
   ACTION_IDLE,
   ACTION_NAMES,
@@ -112,12 +112,12 @@ function lookName(look: number): string {
 }
 
 function livesWith(members: readonly number[]): string {
-  return members.length === 0 ? 'No one' : members.map((nameKey) => personName(nameKey)).join(', ');
+  return members.length === 0 ? 'No one' : members.map((nameKey) => buildPersonName(nameKey)).join(', ');
 }
 
 // The worker sends the friends strongest first, at most three.
 function friendNames(friends: readonly Friend[]): string {
-  return friends.length === 0 ? 'No friends yet' : friends.map(({ nameKey }) => personName(nameKey)).join(', ');
+  return friends.length === 0 ? 'No friends yet' : friends.map(({ nameKey }) => buildPersonName(nameKey)).join(', ');
 }
 
 // What the economy day sold the blob today, food first, each as the good and the shop it came from. The day sells in its first
@@ -130,7 +130,7 @@ function boughtToday(bought: readonly Purchase[]): string {
 // A visitor holds its host from setting off until it starts home, so these are its four phases: about to go, on the way, indoors with
 // the friend, and at the door of a house with nobody home.
 function visitDoing({ phase, hostKey }: Inspected): string {
-  const host = personName(hostKey);
+  const host = buildPersonName(hostKey);
   if (phase === PHASE_ASLEEP) return `Visiting ${host}`;
   if (phase === PHASE_STAYING) return `At ${host}'s door: nobody home`;
   return `${TRIP_VERB.get(phase) ?? 'Going to'} ${host}'s`;
@@ -140,7 +140,7 @@ function visitDoing({ phase, hostKey }: Inspected): string {
 // or where it comes home from; a free-time stay says which need sent the blob there, as the life system recorded it (the need + 1).
 function streetDoing(reply: Inspected): string {
   const { activity, phase, reason } = reply;
-  if (reply.partner >= 0) return `Chatting with ${personName(reply.partnerKey)}`;
+  if (reply.partner >= 0) return `Chatting with ${buildPersonName(reply.partnerKey)}`;
   if (reply.host >= 0) return visitDoing(reply);
   const verb = TRIP_VERB.get(phase);
   if (verb !== undefined) return `${verb} ${TRIP_TO.get(activity) ?? 'somewhere'}`;
@@ -198,7 +198,7 @@ function workRows(reply: Inspected): CardRow[] {
 
 export function blobCard(reply: Inspected): BlobCard {
   return {
-    name: personName(reply.nameKey),
+    name: buildPersonName(reply.nameKey),
     look: reply.look,
     now: nowRows(reply),
     needs: hasLife(reply) ? needLevels(reply.needs) : [],

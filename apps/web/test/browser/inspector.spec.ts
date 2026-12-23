@@ -10,7 +10,7 @@ import {
   nearestAgent,
   step,
 } from '@nomos/sim-core';
-import { personName } from '@nomos/sim-culture';
+import { buildPersonName } from '@nomos/sim-culture';
 import { parseMap } from '@nomos/sim-protocol';
 import type { Locator, Page } from 'playwright/test';
 import { expect, test } from '../../../../packages/render-gl/test/browser/scale.ts';
@@ -110,7 +110,7 @@ function housemates(agent: number): string[] {
   const first = firstMemberOf(households, household);
   const others: string[] = [];
   for (let member = first; member < first + households.size[household]; member++) {
-    if (member !== agent) others.push(personName(agents.nameKey[member]));
+    if (member !== agent) others.push(buildPersonName(agents.nameKey[member]));
   }
   return others;
 }
@@ -122,7 +122,7 @@ function cardOf(agent: number): Card {
   const employer = blob.employer;
   const others = housemates(agent);
   return {
-    name: personName(blob.nameKey),
+    name: buildPersonName(blob.nameKey),
     look: agents.look[agent],
     rows: [
       ['Doing', agents.action[agent] === ACTION_WALK ? 'Walking' : 'Idle'],

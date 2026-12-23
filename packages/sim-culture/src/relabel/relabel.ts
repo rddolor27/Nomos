@@ -4,15 +4,15 @@ import { CUSTOM_FESTIVAL, CUSTOM_FOOD, CUSTOM_MUSIC, CUSTOM_NAMING, customOf, wi
 const CUSTOM_DOMAINS = [CUSTOM_FOOD, CUSTOM_FESTIVAL, CUSTOM_MUSIC, CUSTOM_NAMING];
 
 // What relabelCultures rewrites; the non-culture hash skips these and keeps homeRegion.
-export function cultureViews(world: World): readonly ArrayBufferView[] {
+export function listCultureViews(world: World): readonly ArrayBufferView[] {
   const { culture, birthCulture, customs } = world.agents;
   return [culture, birthCulture, customs, world.cultureUid];
 }
 
-// Renumbers culture c as perm[c] everywhere and moves its uid, so no state outside cultureViews changes (R8).
+// Renumbers culture c as perm[c] everywhere and moves its uid, so no state outside listCultureViews changes (R8).
 export function relabelCultures(world: World, perm: Uint8Array): void {
   const uids = world.cultureUid;
-  const cultures = culturesInUse(uids);
+  const cultures = countCulturesInUse(uids);
   if (!isPermutation(perm, cultures)) {
     throw new RangeError(`perm must reorder cultures 0-${cultures - 1}, not [${perm.join(', ')}]`);
   }
@@ -26,7 +26,7 @@ export function relabelCultures(world: World, perm: Uint8Array): void {
   for (let c = 0; c < cultures; c++) uids[perm[c]] = oldUids[c];
 }
 
-function culturesInUse(uids: Uint8Array): number {
+function countCulturesInUse(uids: Uint8Array): number {
   let cultures = 0;
   for (let c = 0; c < uids.length; c++) if (uids[c] !== 0) cultures++;
   return cultures;

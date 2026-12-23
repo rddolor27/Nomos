@@ -22,7 +22,7 @@ import {
   PHASE_STAYING,
   PHASE_WORKING,
 } from '@nomos/sim-core';
-import { personName } from '@nomos/sim-culture';
+import { buildPersonName } from '@nomos/sim-culture';
 import { ACTION_IDLE, ACTION_WALK, type WorkerMessage } from '@nomos/sim-protocol';
 import { describe, expect, it } from 'vitest';
 import { blobCard, formatCents } from '../src/panels/inspector.ts';
@@ -31,7 +31,7 @@ import { isClick } from '../src/view/camera-input.ts';
 type Inspected = Extract<WorkerMessage, { type: 'inspected' }>;
 
 const NAME_KEY = 7;
-const NAME = personName(NAME_KEY);
+const NAME = buildPersonName(NAME_KEY);
 const HOUSEMATES = [21, 22];
 // A town that wanders has no street life to report.
 const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
@@ -94,7 +94,7 @@ describe('the blob card', () => {
         ['Pay', '1,428.00 a month'],
         ['Wallet', '3,100.00'],
         ['Home', 'House 7'],
-        ['Lives with', `${personName(21)}, ${personName(22)}`],
+        ['Lives with', `${buildPersonName(21)}, ${buildPersonName(22)}`],
       ],
       more: [
         ['Bought today', 'Bread at Bakery 4, cloth at Draper 41'],
@@ -174,7 +174,7 @@ describe('the blob card in a town with streets', () => {
 
   it('names the chat partner, and shows no name for a chat whose partner has left', () => {
     const partner = 12;
-    expect(doingOf({ partner, partnerKey: partner })).toBe(`Chatting with ${personName(partner)}`);
+    expect(doingOf({ partner, partnerKey: partner })).toBe(`Chatting with ${buildPersonName(partner)}`);
     // The worker answers no partner once the chat is over or the partner is gone, whatever key was there, and the card falls back to
     // what the blob is doing.
     expect(doingOf({ partner: -1, partnerKey: partner })).toBe('At the plaza: wants company');
@@ -182,7 +182,7 @@ describe('the blob card in a town with streets', () => {
 
   it('words a visit by its host: about to go, on the way, indoors with the friend and at the door of an empty house', () => {
     const host = 21;
-    const name = personName(host);
+    const name = buildPersonName(host);
     const visiting = (phase: number): Partial<Inspected> => ({ activity: ACTIVITY_VISIT, phase, host, hostKey: host });
     const words: [string, Partial<Inspected>][] = [
       [`About to go to ${name}'s`, visiting(PHASE_LEAVING)],
@@ -202,8 +202,8 @@ describe('the blob card in a town with streets', () => {
       { row: 20, nameKey: 20, strength: 48 },
     ];
     const friendsOf = (list: typeof friends): string => rowsOf({ ...AT_PLAZA, friends: list }).Friends;
-    expect(friendsOf(friends)).toBe(`${personName(12)}, ${personName(3)}, ${personName(20)}`);
-    expect(friendsOf(friends.slice(0, 1))).toBe(personName(12));
+    expect(friendsOf(friends)).toBe(`${buildPersonName(12)}, ${buildPersonName(3)}, ${buildPersonName(20)}`);
+    expect(friendsOf(friends.slice(0, 1))).toBe(buildPersonName(12));
     expect(friendsOf([])).toBe('No friends yet');
     // A town that wanders has no friendships, so its card has no such row.
     expect(rowsOf(IN_WORK).Friends).toBeUndefined();
