@@ -4,30 +4,30 @@ import { CITY } from '../economy/city.ts';
 import { openYearEmployers } from '../economy/scratch.ts';
 import { floorDiv } from '../maths/int.ts';
 import { firmAccount, retire, walletAccount } from '../money/ledger.ts';
-import { closeStreets, streetsFit } from '../street/open.ts';
+import { closeStreets, canFitStreets } from '../street/open.ts';
 import type { Shops } from '../street/shops.ts';
 import { DAYS_PER_MONTH, dayOf, dayOfMonth, monthOf } from '../time/calendar.ts';
 import type { Ground } from '../world/ground.ts';
 import { FOCUS_PENDING, NO_PLACE, TICK, type World } from '../world/world.ts';
 import { stepAwayTown } from './away.ts';
 import { foldToLedger } from './fold.ts';
-import { bedCount, type Homes } from './homes.ts';
+import { countBeds, type Homes } from './homes.ts';
 import {
   LEDGER_EMPLOYED,
   LEDGER_FIELDS,
   LEDGER_FIRM_CASH,
   LEDGER_HOUSEHOLD_CASH,
   LEDGER_WAGE,
-  firstFirmCash,
+  computeFirstFirmCash,
   populationAt,
   populationOf,
 } from './record.ts';
-import { firstRecord, seatTown } from './town.ts';
+import { fillFirstRecord, seatTown } from './town.ts';
 
 // An unvisited town needs SUPPLIERS beds, a visited one a bed per person, which folding in bigger homes can exceed (M2.2c
 // review).
-export function homesSeat(world: World, place: number, homes: Homes): boolean {
-  return bedCount(homes) >= Math.max(SUPPLIERS, populationAt(world.townRecords, place * LEDGER_FIELDS));
+export function canSeatTown(world: World, place: number, homes: Homes): boolean {
+  return countBeds(homes) >= Math.max(SUPPLIERS, populationAt(world.townRecords, place * LEDGER_FIELDS));
 }
 
 // M2.2c Ruling 2: at the day boundary, folds the live town into its row, returns its money to MINT and spawns `place`,
@@ -48,13 +48,13 @@ export function switchTown(world: World, place: number): void {
 }
 
 function requireSeats(world: World, place: number, homes: Homes): void {
-  if (homesSeat(world, place, homes)) return;
+  if (canSeatTown(world, place, homes)) return;
   const people = populationAt(world.townRecords, place * LEDGER_FIELDS);
-  throw new RangeError(`place ${place} holds ${people} people, and its homes have ${bedCount(homes)} beds`);
+  throw new RangeError(`place ${place} holds ${people} people, and its homes have ${countBeds(homes)} beds`);
 }
 
 function requireStreets(world: World, place: number, ground: Ground, shops: Shops): void {
-  if (streetsFit(world, ground, shops)) return;
+  if (canFitStreets(world, ground, shops)) return;
   throw new RangeError(
     `place ${place} has ${shops.premises} premises and ${shops.count} sites on a ${ground.width} x ${ground.height} ground, and the layout's fields cannot hold them`,
   );
@@ -106,7 +106,7 @@ function enterTown(world: World, place: number, homes: Homes, shops: Shops, day:
 function fundPayroll(row: Float64Array, dayInMonth: number): void {
   const total = row[LEDGER_HOUSEHOLD_CASH] + row[LEDGER_FIRM_CASH];
   const monthSoFar = floorDiv(row[LEDGER_EMPLOYED] * row[LEDGER_WAGE] * dayInMonth, DAYS_PER_MONTH);
-  const firms = Math.max(row[LEDGER_FIRM_CASH], Math.min(total, firstFirmCash(populationOf(row)) + monthSoFar));
+  const firms = Math.max(row[LEDGER_FIRM_CASH], Math.min(total, computeFirstFirmCash(populationOf(row)) + monthSoFar));
   row[LEDGER_FIRM_CASH] = firms;
   row[LEDGER_HOUSEHOLD_CASH] = total - firms;
 }
@@ -121,7 +121,7 @@ function startMidMonth(world: World, dayInMonth: number): void {
 // First visit: the first record advanced through every month begun before today (Ruling 8).
 function openTown(world: World, place: number, homes: Homes, day: number): void {
   const row = world.recordRow;
-  firstRecord(world, homes, row);
+  fillFirstRecord(world, homes, row);
   writeRow(world.townRecords, place, row);
   const months = Math.max(0, monthOf(day - 1));
   for (let month = 1; month <= months; month++) stepAwayTown(world.townRecords, place, world.seed, month, row);

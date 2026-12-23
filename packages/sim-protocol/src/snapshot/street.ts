@@ -12,7 +12,7 @@ import {
   SITE_PLAZA,
   SITE_WATER,
   TICK,
-  carriedIn,
+  findCarriedGood,
   type Errands,
   type Life,
   type World,
@@ -56,11 +56,11 @@ export function chattingAt(life: Life, blob: number, tick: number): boolean {
 
 function outdoorsWord(errands: Errands, life: Life, blob: number, phase: number, tick: number): number {
   if (phase === PHASE_BUYING) return COIN_WORD;
-  if (phase === PHASE_EATING) return packVisual(0, 0, 0, 0, 0, 0, 0, carriedIn(phase, errands.good[blob]), 1);
+  if (phase === PHASE_EATING) return packVisual(0, 0, 0, 0, 0, 0, 0, findCarriedGood(phase, errands.good[blob]), 1);
   if (phase < PHASE_STAYING) return 0;
   if (chattingAt(life, blob, tick)) return phase === PHASE_STAYING ? SIT_TALK_WORD : TALK_WORD;
   if (phase === PHASE_STAYING) return sittingWord(errands, blob, tick);
-  return phase === PHASE_COMING ? packVisual(0, 0, 0, 0, 0, 0, 0, carriedIn(phase, errands.good[blob])) : 0;
+  return phase === PHASE_COMING ? packVisual(0, 0, 0, 0, 0, 0, 0, findCarriedGood(phase, errands.good[blob])) : 0;
 }
 
 // Adds to the words the base loop wrote.

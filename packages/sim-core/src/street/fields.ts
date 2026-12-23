@@ -74,12 +74,12 @@ function markOpenSteps(walk: Uint8Array, width: number, height: number): void {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const cell = y * width + x;
-      openSteps[cell] = walk[cell] === 0 ? 0 : stepsFrom(walk, width, height, x, y);
+      openSteps[cell] = walk[cell] === 0 ? 0 : findOpenStepsFrom(walk, width, height, x, y);
     }
   }
 }
 
-function stepsFrom(walk: Uint8Array, width: number, height: number, x: number, y: number): number {
+function findOpenStepsFrom(walk: Uint8Array, width: number, height: number, x: number, y: number): number {
   let steps = 0;
   for (let k = 0; k < DIRECTIONS; k++) if (canStep(walk, width, height, x, y, k)) steps |= 1 << k;
   return steps;

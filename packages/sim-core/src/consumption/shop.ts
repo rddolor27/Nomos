@@ -6,7 +6,7 @@ import { FOOD_LINKS } from '../goods/goods.ts';
 import { floorDiv } from '../maths/int.ts';
 import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
 import { drawBelow3 } from '../random/draw.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
 import { DAYS_PER_MONTH, dayOfMonth } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
@@ -19,7 +19,7 @@ export const SHOP_VISIT = 7;
 const VISIT_ORDERS = SUPPLIERS * (SUPPLIERS - 1);
 
 // A9: a shopper is done at 95% met, which is 20 * unmet <= wanted.
-function ninetyFivePercentMet(unmet: number, wanted: number): boolean {
+function isNinetyFivePercentMet(unmet: number, wanted: number): boolean {
   return 20 * unmet <= wanted;
 }
 
@@ -61,18 +61,18 @@ function shopFor(world: World, household: number, wanted: number, day: number, f
   const step = 1 + floorDiv(visitOrder, SUPPLIERS);
   let link = visitOrder % SUPPLIERS;
   let unmet = wanted;
-  for (let visits = 0; visits < SUPPLIERS && !ninetyFivePercentMet(unmet, wanted); visits++) {
+  for (let visits = 0; visits < SUPPLIERS && !isNinetyFivePercentMet(unmet, wanted); visits++) {
     if (link >= firstLink) unmet -= buyFrom(world, household, link, unmet);
     link = (link + step) % SUPPLIERS;
   }
 }
 
 // params stays in the signature so the economy day calls every system alike.
-export function shopDay(world: World, params: EconomyParams, day: number): void {
+export function runShopDay(world: World, params: EconomyParams, day: number): void {
   const households = world.agents.count[0];
   const order = world.economyScratch.order;
   const firstLink = world.globals[GOODS] === 1 ? FOOD_LINKS : 0;
-  keyedShuffle(order, households, world.seed, SHOP_DRAW, day, SHOP_ORDER);
+  shuffleByKey(order, households, world.seed, SHOP_DRAW, day, SHOP_ORDER);
   const dayInMonth = dayOfMonth(day);
   for (let turn = 0; turn < households; turn++) {
     const household = order[turn];

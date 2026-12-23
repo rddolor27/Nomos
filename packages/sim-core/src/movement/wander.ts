@@ -1,9 +1,9 @@
 import { ACTION_IDLE, ACTION_WALK } from '../agents/actions.ts';
 import { draw2 } from '../random/draw.ts';
-import { tileOf, walkableAt } from '../world/ground.ts';
+import { tileOf, isWalkableAt } from '../world/ground.ts';
 import type { AgentStore } from '../agents/store.ts';
 import { WANDER } from '../random/streams.ts';
-import { REDRAW_TICKS, STAND, firstRedraw, offWall, wanderTo } from './steer.ts';
+import { REDRAW_TICKS, STAND, findFirstRedraw, reflectOffWall, wanderTo } from './steer.ts';
 import { setHeading } from './walk.ts';
 import { TICK, type World } from '../world/world.ts';
 
@@ -25,7 +25,7 @@ export function move(world: World): void {
   const action = agents.action;
   // The redraw stays inline: as its own function it spent TurboFan's inlining budget for move, so the draw boxed a heap
   // number each time, 7.2 MB a phone day under the allocation gate.
-  for (let i = firstRedraw(tick); i < count; i += REDRAW_TICKS) {
+  for (let i = findFirstRedraw(tick); i < count; i += REDRAW_TICKS) {
     const walking = action[i] === ACTION_WALK;
     const next = wanderTo(agents.heading[i], walking, draw2(seed, WANDER, i, tick));
     if (next !== STAND) {
@@ -43,7 +43,7 @@ export function move(world: World): void {
     for (let i = first; i < end; i++) {
       const nextX = x[i] + vx[i];
       const nextY = y[i] + vy[i];
-      if (walkableAt(ground, nextX, nextY)) {
+      if (isWalkableAt(ground, nextX, nextY)) {
         x[i] = nextX;
         y[i] = nextY;
       } else {
@@ -63,5 +63,5 @@ function meetWall(agents: AgentStore, i: number): void {
   const wallAlongX = tileOf(nextX) === tileOf(x[i]);
   if (wallAlongX) x[i] = nextX;
   else if (tileOf(nextY) === tileOf(y[i])) y[i] = nextY;
-  setHeading(agents, i, offWall(agents.heading[i], wallAlongX));
+  setHeading(agents, i, reflectOffWall(agents.heading[i], wallAlongX));
 }

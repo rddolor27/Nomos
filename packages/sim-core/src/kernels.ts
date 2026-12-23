@@ -2,7 +2,7 @@
 // (M0.6, R8).
 export { DAYS_PER_YEAR } from './time/calendar.ts';
 export { below, draw, draw1, draw2, draw3, draw4, mix } from './random/draw.ts';
-export { fbm, value } from './random/noise.ts';
+export { fbm, sampleValueNoise } from './random/noise.ts';
 export { floorDiv, floorMod, isqrt } from './maths/int.ts';
 export {
   CUSTOM_FESTIVAL,

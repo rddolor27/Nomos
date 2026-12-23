@@ -15,7 +15,7 @@ import {
   TIER_MEMORY_BYTES,
   createStandInHomes,
   createWorld,
-  economyDay,
+  runEconomyDay,
   foldToLedger,
   layoutWorld,
   spawnFromLedger,
@@ -180,11 +180,11 @@ function readColumn(folder: string, name: string): number[] {
   return Array.from(new Float64Array(new Uint8Array(readFileSync(join(folder, `${name}.f64`))).buffer));
 }
 
-// The rows a bare economyDay loop gives for a started world, one Float64Array of stats a day.
+// The rows a bare runEconomyDay loop gives for a started world, one Float64Array of stats a day.
 function plainRows(world: World, params: EconomyParams, days: number, shock: { day: number; layoffs: number }): Float64Array[] {
   const rows: Float64Array[] = [];
   for (let day = 0; day < days; day++) {
-    economyDay(world, params, day, day === shock.day ? shock.layoffs : 0);
+    runEconomyDay(world, params, day, day === shock.day ? shock.layoffs : 0);
     rows.push(Float64Array.from(world.economyScratch.stats));
   }
   return rows;
@@ -203,7 +203,7 @@ function expectColumns(folder: string, rows: readonly Float64Array[]): void {
 function sourceRecord(): Float64Array {
   const world = createWorld(42, 'phone', undefined, LENGNICK.households);
   startEconomy(world, LENGNICK);
-  for (let day = 0; day < 472 * DAYS_PER_MONTH; day++) economyDay(world, LENGNICK, day);
+  for (let day = 0; day < 472 * DAYS_PER_MONTH; day++) runEconomyDay(world, LENGNICK, day);
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
   return record;

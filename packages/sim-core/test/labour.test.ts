@@ -14,7 +14,7 @@ import {
 import { layOff, layOffExiting } from '../src/labour/layoffs.ts';
 import { fireOnNotice } from '../src/labour/notice.ts';
 import { updateReservationWages } from '../src/labour/reservation.ts';
-import { isSlowSearcher, sampledFirm, searchJobs } from '../src/labour/search.ts';
+import { isSlowSearcher, drawSampledFirm, searchJobs } from '../src/labour/search.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { firmAccount, issue } from '../src/money/ledger.ts';
 import { PPM } from '../src/money/ppm.ts';
@@ -204,7 +204,7 @@ describe('searchJobs', () => {
 
         searchJobs(world, { ...LENGNICK, jobSearches: searches }, month);
 
-        const sampled = Array.from({ length: searches }, (_, k) => sampledFirm(42, month, 0, k, FIRMS));
+        const sampled = Array.from({ length: searches }, (_, k) => drawSampledFirm(42, month, 0, k, FIRMS));
         const expected = sampled.find(qualifies) ?? NO_FIRM;
         const label = `searches ${searches}, month ${month}`;
         expect(world.agents.employer[0], label).toBe(expected);
@@ -233,7 +233,7 @@ describe('searchJobs', () => {
 
     world.agents.reservationWage[0] = 100;
     searchJobs(world, LENGNICK, 0);
-    expect(world.agents.employer[0]).toBe(sampledFirm(42, 0, 0, 0, FIRMS));
+    expect(world.agents.employer[0]).toBe(drawSampledFirm(42, 0, 0, 0, FIRMS));
     expect(world.economyScratch.stats[STAT_HIRES]).toBe(1);
   });
 
@@ -286,7 +286,7 @@ describe('searchJobs', () => {
 
       searchJobs(world, neverByChance, month);
 
-      const goesTo = sampledFirm(42, month, 0, 0, 4) === 3 ? 3 : 0;
+      const goesTo = drawSampledFirm(42, month, 0, 0, 4) === 3 ? 3 : 0;
       const label = `month ${month}`;
       expect(world.agents.employer[0], label).toBe(goesTo);
       expect(Array.from(world.firms.employees.subarray(0, 4)), label).toEqual(goesTo === 3 ? [0, 0, 0, 1] : [1, 0, 0, 0]);
@@ -318,7 +318,7 @@ describe('searchJobs', () => {
       expect(movedAt(0, month), `month ${month} at chance 0`).toBe(false);
       // At a chance of 1 it looks every month, and moves whenever the one firm it samples is not its own.
       const moved = movedAt(PPM, month);
-      expect(moved, `month ${month} at chance 1`).toBe(sampledFirm(42, month, 0, 0, 4) !== 0);
+      expect(moved, `month ${month} at chance 1`).toBe(drawSampledFirm(42, month, 0, 0, 4) !== 0);
       if (moved) movedWhenAlwaysLooking++;
     }
     expect(movedWhenAlwaysLooking).toBeGreaterThan(30);
@@ -509,7 +509,7 @@ describe('the slow searchers', () => {
 
 describe('sampledFirm', () => {
   const firmsAt = (month: number, sample: number): number[] =>
-    Array.from({ length: 300 }, (_, h) => sampledFirm(42, month, h, sample, 100));
+    Array.from({ length: 300 }, (_, h) => drawSampledFirm(42, month, h, sample, 100));
 
   it('is a firm row, drawn from the month, the household and the sample', () => {
     const draws = firmsAt(7, 0);
@@ -522,7 +522,7 @@ describe('sampledFirm', () => {
 
   it('keys the draw on (month, household, sample, purpose 1) of LABOUR_DRAW, which a replay depends on', () => {
     for (const [month, household, sample] of [[7, 3, 2], [0, 0, 0], [251, 9_999, 4]]) {
-      expect(sampledFirm(42, month, household, sample, 1_000)).toBe(draw4(42, LABOUR_DRAW, month, household, sample, 1) % 1_000);
+      expect(drawSampledFirm(42, month, household, sample, 1_000)).toBe(draw4(42, LABOUR_DRAW, month, household, sample, 1) % 1_000);
     }
   });
 });

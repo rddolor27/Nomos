@@ -1,10 +1,10 @@
-import { SUPPLIERS, linkedBefore } from '../agents/store.ts';
-import { goodOfLink, isFood, openingPriceOf, outputPerWorkerDay } from '../goods/goods.ts';
-import { assignGoods, ringSlot } from '../goods/store.ts';
+import { SUPPLIERS, isLinkedBefore } from '../agents/store.ts';
+import { goodOfLink, isFood, openingPriceOf, computeOutputPerWorkerDay } from '../goods/goods.ts';
+import { assignGoods, findRingSlot } from '../goods/store.ts';
 import { NO_HOME } from '../households/store.ts';
 import { issue, retire, walletAccount } from '../money/ledger.ts';
 import { draw4, drawBelow4 } from '../random/draw.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { START_DRAW } from '../random/streams.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
@@ -48,7 +48,7 @@ function openHouseholds(world: World, params: EconomyParams): void {
 function hireEveryone(world: World, params: EconomyParams): void {
   const { agents, firms } = world;
   const order = world.economyScratch.order;
-  keyedShuffle(order, params.households, world.seed, START_DRAW, START_MONTH, JOBS);
+  shuffleByKey(order, params.households, world.seed, START_DRAW, START_MONTH, JOBS);
   for (let i = 0; i < params.households; i++) {
     const household = order[i];
     const firm = i % params.firms;
@@ -63,12 +63,12 @@ function openFirms(world: World, params: EconomyParams): void {
   const { firms, goods } = world;
   for (let f = 0; f < params.firms; f++) {
     const good = goods.good[f];
-    const dayOutput = outputPerWorkerDay(good, params.unitsPerWorkerDay) * firms.employees[f];
+    const dayOutput = computeOutputPerWorkerDay(good, params.unitsPerWorkerDay) * firms.employees[f];
     firms.price[f] = openingPriceOf(good, params.openingPrice);
     firms.wage[f] = params.openingWage;
     firms.stock[f] = dayOutput;
     firms.lastDemand[f] = DAYS_PER_MONTH * dayOutput;
-    if (isFood(good)) goods.ring[ringSlot(f, DAY_BEFORE_START)] = dayOutput;
+    if (isFood(good)) goods.ring[findRingSlot(f, DAY_BEFORE_START)] = dayOutput;
   }
 }
 
@@ -83,7 +83,7 @@ function linkSuppliers(world: World, params: EconomyParams): void {
     const first = h * SUPPLIERS;
     for (let k = 0; k < SUPPLIERS; k++) {
       let firm = draw4(world.seed, START_DRAW, START_MONTH, h, k, LINKS) % params.firms;
-      while (linkedBefore(suppliers, first, k, firm)) firm = (firm + 1) % params.firms;
+      while (isLinkedBefore(suppliers, first, k, firm)) firm = (firm + 1) % params.firms;
       suppliers[first + k] = firm;
     }
   }

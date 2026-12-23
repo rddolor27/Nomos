@@ -31,7 +31,7 @@ import {
   createShops,
   createStandInTownHomes,
   createTown,
-  currentTick,
+  readCurrentTick,
   pairChats,
   pointInTileQ8,
   restoreWorld,
@@ -106,7 +106,7 @@ function centreOf(tile: number): number {
 // Makes the blob look for company now: sociable to the top, with a company need of `need` as of this tick.
 function lonely(world: World, blob: number, need: number): void {
   world.life.needs[blob * NEEDS + NEED_COMPANY] = need;
-  world.life.settleTick[blob] = currentTick(world);
+  world.life.settleTick[blob] = readCurrentTick(world);
   world.life.sociable[blob] = 255;
 }
 
@@ -125,7 +125,7 @@ function walkEast(world: World, blob: number, x: number, y: number, cells: numbe
   errands.activity[blob] = activity;
   errands.shop[blob] = site;
   errands.good[blob] = 0;
-  errands.endTick[blob] = currentTick(world) + TICKS_PER_CELL * cells;
+  errands.endTick[blob] = readCurrentTick(world) + TICKS_PER_CELL * cells;
   lonely(world, blob, WALKER_NEED);
 }
 
@@ -194,7 +194,7 @@ function walkToThePlaza(world: World, blobs: number[]): Walk {
   const { agents, errands, life } = world;
   let stood: number[] = [];
   for (let n = 0; n < 400 && walk.arrivals.includes(-1); n++) {
-    const now = currentTick(world);
+    const now = readCurrentTick(world);
     tickStreets(world);
     const where = blobs.flatMap((blob) => [agents.x[blob], agents.y[blob]]);
     if (walk.chatTick < 0 && life.chatUntil[blobs[0]] > 0) {
@@ -259,7 +259,7 @@ describe('two free walkers who meet', () => {
     expect(facingOf(words[0])).not.toBe(facingOf(words[1]));
 
     // The walkers stand until the step of tick chatUntil sets them off, so the world still shows the chat as it waits to run it.
-    while (currentTick(world) < life.chatUntil[0]) tickStreets(world);
+    while (readCurrentTick(world) < life.chatUntil[0]) tickStreets(world);
     expect(emoteOf(wordsNow()[0])).toBe(EMOTE_SPEECH);
     tickStreets(world);
     const after = wordsNow();
@@ -410,7 +410,7 @@ describe('the partners of a chat', () => {
     const world = scene();
     walkEast(world, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
     sitOut(world, 1, 11, 11, UNTIL);
-    while (world.life.chatUntil[0] === 0 && currentTick(world) < NOON + 100) tickStreets(world);
+    while (world.life.chatUntil[0] === 0 && readCurrentTick(world) < NOON + 100) tickStreets(world);
 
     const dx = world.agents.x[1] - world.agents.x[0];
     const dy = world.agents.y[1] - world.agents.y[0];
@@ -485,7 +485,7 @@ describe('the evening', () => {
   // Ticks two walkers on until they chat, or `ticks` pass, and returns the length of the chat, or 0.
   function chatLengthOf(world: World, ticks: number): number {
     for (let n = 0; n < ticks; n++) {
-      const now = currentTick(world);
+      const now = readCurrentTick(world);
       tickStreets(world);
       if (world.life.chatUntil[0] > 0) return world.life.chatUntil[0] - now;
     }
@@ -647,9 +647,9 @@ function chatsOfDay(world: World): DayOfChats {
   const blobs = agents.count[0];
   const seen = new Int32Array(blobs);
   const day: DayOfChats = { starts: [], mostLooked: 0, mostChecked: 0, looks: 0, eligible: 0 };
-  while (currentTick(world) < TICKS_PER_DAY) {
+  while (readCurrentTick(world) < TICKS_PER_DAY) {
     step(world);
-    const now = currentTick(world) - 1;
+    const now = readCurrentTick(world) - 1;
     day.mostLooked = Math.max(day.mostLooked, life.tally[TALLY_LOOKED]);
     day.mostChecked = Math.max(day.mostChecked, life.tally[TALLY_CHECKED]);
     day.looks += life.tally[TALLY_LOOKED];
@@ -728,7 +728,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const { life, errands } = live;
     const walkerTalking = (): boolean => {
       for (let blob = 0; blob < live.agents.count[0]; blob++) {
-        if (errands.phase[blob] >= FIRST_WALKING && currentTick(live) < life.chatUntil[blob]) return true;
+        if (errands.phase[blob] >= FIRST_WALKING && readCurrentTick(live) < life.chatUntil[blob]) return true;
       }
       return false;
     };
@@ -736,11 +736,11 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 
-    while (currentTick(live) < TICKS_PER_DAY + 600) step(live);
+    while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
     expect(stateHash(twin)).toBe(hashAtCheckpoint);
-    while (currentTick(twin) < TICKS_PER_DAY + 600) step(twin);
+    while (readCurrentTick(twin) < TICKS_PER_DAY + 600) step(twin);
 
     expect(stateHash(twin)).toBe(stateHash(live));
     expect(stateHash(live)).not.toBe(hashAtCheckpoint);
@@ -760,11 +760,11 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 
-    while (currentTick(live) < TICKS_PER_DAY + 600) step(live);
+    while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
     expect(stateHash(twin)).toBe(hashAtCheckpoint);
-    while (currentTick(twin) < TICKS_PER_DAY + 600) step(twin);
+    while (readCurrentTick(twin) < TICKS_PER_DAY + 600) step(twin);
 
     expect(stateHash(twin)).toBe(stateHash(live));
     expect(stateHash(live)).not.toBe(hashAtCheckpoint);

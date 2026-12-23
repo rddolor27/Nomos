@@ -1,4 +1,4 @@
-import { TICKS_PER_DAY, currentTick, type Tier, type World } from '@nomos/sim-core';
+import { TICKS_PER_DAY, readCurrentTick, type Tier, type World } from '@nomos/sim-core';
 import { allocationWindow, runTicks } from './compute/allocation.ts';
 import {
   ALLOCATION_DAYS,
@@ -33,7 +33,7 @@ interface TierAllocation {
 // Steps on to the start of `day` and measures its ticks. Whole days, so the window opens on a day boundary and spans a full
 // day of slices (R6), past R5's 1,000 ticks.
 async function checkDay(world: World, view: Uint32Array, day: number): Promise<DayAllocation> {
-  runTicks(world, day * TICKS_PER_DAY - currentTick(world), view);
+  runTicks(world, day * TICKS_PER_DAY - readCurrentTick(world), view);
   const { scavenges, youngBytes, heapGrowthPerTick } = await allocationWindow(world, TICKS_PER_DAY, view);
   const limit = allocationLimit(day);
   const withinLimit = scavenges <= limit.scavenges && youngBytes <= limit.youngBytes;

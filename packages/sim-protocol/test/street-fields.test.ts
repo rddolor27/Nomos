@@ -1,4 +1,4 @@
-import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, pathRuns, stateHash } from '@nomos/sim-core';
+import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, findPathRuns, stateHash } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import { ENTITY_HOME, WALK_BLOCKED, premisesOf, type MapV1 } from '../src/index.ts';
 import { countRuns } from './street-runs.ts';
@@ -86,7 +86,7 @@ describe("Highcourt's premises fields", () => {
     for (let p = 0; p < premises.length; p++) {
       const distance = distancesFrom(town, doors[p]);
       for (let h = 0; h < homes.length; h++) {
-        const count = pathRuns(world.fields, p * cells, town.width, homes[h], runs, 0);
+        const count = findPathRuns(world.fields, p * cells, town.width, homes[h], runs, 0);
         most = Math.max(most, count);
         const there = walkRuns(town, runs, homes[h], false);
         const back = walkRuns(town, runs, doors[p], true);
@@ -126,9 +126,9 @@ describe("Highcourt's premises fields", () => {
 
     const runs = new Uint8Array(RUN_BYTES).fill(0xaa);
     for (let p = 0; p < premises.length; p++) {
-      expect(pathRuns(fields, p * cells, town.width, walled, runs, 0), `premises ${p}`).toBe(NO_PATH);
+      expect(findPathRuns(fields, p * cells, town.width, walled, runs, 0), `premises ${p}`).toBe(NO_PATH);
       expect(runs.every((byte) => byte === 0)).toBe(true);
-      expect(pathRuns(fields, p * cells, town.width, homes[0], runs, 0), `premises ${p}`).toBeGreaterThan(0);
+      expect(findPathRuns(fields, p * cells, town.width, homes[0], runs, 0), `premises ${p}`).toBeGreaterThan(0);
     }
   });
 });

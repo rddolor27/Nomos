@@ -1,4 +1,4 @@
-import { SUPPLIERS, linkedBefore } from '../agents/store.ts';
+import { SUPPLIERS, isLinkedBefore } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
 import { goodOfLink } from '../goods/goods.ts';
 import { PPM, mulPpm } from '../money/ppm.ts';
@@ -38,7 +38,7 @@ function endRowOfLink(world: World, link: number): number {
 }
 
 // A firm of the link's rows in proportion to workers, or uniform while nobody works.
-function firmByWorkers(world: World, link: number, month: number, household: number, purpose: number): number {
+function drawFirmByWorkers(world: World, link: number, month: number, household: number, purpose: number): number {
   const low = firstRowOfLink(world, link);
   const end = endRowOfLink(world, link);
   const prefix = world.economyScratch.firmPrefix;
@@ -63,7 +63,7 @@ function countSet(bits: number): number {
 }
 
 // The link of the nth set bit, counting from 0.
-function nthSet(bits: number, n: number): number {
+function findNthSetBit(bits: number, n: number): number {
   let remaining = n;
   for (let k = 0; k < SUPPLIERS; k++) {
     if ((bits >> k) & 1) {
@@ -80,8 +80,8 @@ function searchCheaper(world: World, params: EconomyParams, month: number, house
   const { seed, agents, firms } = world;
   const first = household * SUPPLIERS;
   const link = drawBelow3(seed, SHOP_DRAW, month, household, PRICE_LINK, SUPPLIERS);
-  const newcomer = firmByWorkers(world, link, month, household, PRICE_FIRM);
-  if (linkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) return;
+  const newcomer = drawFirmByWorkers(world, link, month, household, PRICE_FIRM);
+  if (isLinkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) return;
   const linkedPrice = firms.price[agents.suppliers[first + link]];
   if (firms.price[newcomer] + mulPpm(linkedPrice, params.cheaperPpm) <= linkedPrice) {
     agents.suppliers[first + link] = newcomer;
@@ -96,9 +96,9 @@ function searchStockedOut(world: World, month: number, household: number): void 
   if (stockedOut === 0) return;
   const first = household * SUPPLIERS;
   const pick = drawBelow3(seed, SHOP_DRAW, month, household, STOCKOUT_LINK, countSet(stockedOut));
-  const link = nthSet(stockedOut, pick);
-  const newcomer = firmByWorkers(world, link, month, household, STOCKOUT_FIRM);
-  if (!linkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) agents.suppliers[first + link] = newcomer;
+  const link = findNthSetBit(stockedOut, pick);
+  const newcomer = drawFirmByWorkers(world, link, month, household, STOCKOUT_FIRM);
+  if (!isLinkedBefore(agents.suppliers, first, SUPPLIERS, newcomer)) agents.suppliers[first + link] = newcomer;
 }
 
 export function searchShops(world: World, params: EconomyParams, month: number): void {

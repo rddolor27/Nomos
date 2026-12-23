@@ -1,5 +1,5 @@
 import { STAT_FIRINGS } from '../economy/stats.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
@@ -38,7 +38,7 @@ export function layOff(world: World, count: number, day: number): void {
   const order = economyScratch.order;
   const employer = agents.employer;
   const people = agents.count[0];
-  keyedShuffle(order, people, world.seed, LABOUR_DRAW, day, SHOCK_ORDER);
+  shuffleByKey(order, people, world.seed, LABOUR_DRAW, day, SHOCK_ORDER);
   let remaining = count;
   for (let i = 0; i < people && remaining > 0; i++) {
     const h = order[i];

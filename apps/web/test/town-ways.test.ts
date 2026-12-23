@@ -1,4 +1,4 @@
-import { FIELD_BYTES, NO_PATH, RUN_BYTES, TOO_FAR, buildFields, pathRuns } from '@nomos/sim-core';
+import { FIELD_BYTES, NO_PATH, RUN_BYTES, TOO_FAR, buildFields, findPathRuns } from '@nomos/sim-core';
 import { ENTITY_HOME } from '@nomos/sim-protocol/map';
 import { premisesOf } from '@nomos/sim-protocol/premises';
 import { buildPlace, generateWorld, placeContexts } from '@nomos/worldgen';
@@ -32,7 +32,7 @@ describe(`the ways of the capitals, cities and towns of the first ${WORLDS} stan
         places++;
         for (let p = 0; p < premises.length; p++) {
           for (const home of homes) {
-            const count = pathRuns(fields, p * cells, map.width, home.doorY * map.width + home.doorX, runs, 0);
+            const count = findPathRuns(fields, p * cells, map.width, home.doorY * map.width + home.doorX, runs, 0);
             ways++;
             most = Math.max(most, count);
             if (count === TOO_FAR) tooFar++;

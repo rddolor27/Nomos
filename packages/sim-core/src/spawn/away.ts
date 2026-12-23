@@ -39,7 +39,7 @@ export function stepAwayTown(rows: Float64Array, town: number, seed: number, mon
   scaleRecord(CITY_RECORD, people, anchor);
   for (let drift = 0; drift < AWAY_FIELDS.length; drift++) {
     const field = AWAY_FIELDS[drift];
-    rows[first + field] = driftedLevel(rows[first + field], anchor[field], drift, people, seed, town, month, field);
+    rows[first + field] = driftLevel(rows[first + field], anchor[field], drift, people, seed, town, month, field);
   }
   keepWithinRecord(rows, first, people);
   rows[first + LEDGER_STOCK] = anchor[LEDGER_STOCK];
@@ -55,7 +55,7 @@ export function stepAwayTowns(rows: Float64Array, live: number, seed: number, mo
 }
 
 // AR(1) about the live mean, rounded. The mean's ppm can pass PPM, where mulPpm stays exact on levels this small.
-function driftedLevel(
+function driftLevel(
   current: number,
   record: number,
   drift: number,
@@ -68,7 +68,7 @@ function driftedLevel(
   const meanMilli = mulPpm(record * MILLI, AWAY_LEVEL_PPM[drift]);
   const gapMilli = current * MILLI - meanMilli;
   const keptMilli = mulPpm(Math.abs(gapMilli), PPM - AWAY_SHARE_PPM[drift]);
-  const width = noiseWidth(record, drift, people);
+  const width = computeNoiseWidth(record, drift, people);
   const noiseMilli =
     drawBelow4(seed, AWAY_DRAW, town, month, field, 0, width) +
     drawBelow4(seed, AWAY_DRAW, town, month, field, 1, width) -
@@ -78,7 +78,7 @@ function driftedLevel(
 
 // Two draws below n give a zero-mean triangle of variance (n^2 - 1) / 6, so n = sqrt(6 sigma^2 + 1). Sigma shrinks with
 // the square root of town size (inference).
-function noiseWidth(level: number, drift: number, people: number): number {
+function computeNoiseWidth(level: number, drift: number, people: number): number {
   const sigmaMilli = mulPpm(level * MILLI, AWAY_NOISE_PPM[drift]);
   return Math.round(Math.sqrt(1 + (6 * AWAY_FIT_PEOPLE * sigmaMilli * sigmaMilli) / people));
 }

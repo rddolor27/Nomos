@@ -7,9 +7,9 @@ import { SPAWN_DRAW } from '../random/streams.ts';
 import { createStreets } from '../street/open.ts';
 import { NO_SHOPS, type Shops } from '../street/shops.ts';
 import type { Ground } from '../world/ground.ts';
-import { TOWN, WALK_START_MASK, currentTick, layoutWorld, type World } from '../world/world.ts';
-import { bedCount, createStandInTownHomes, fitHouseholds, largestHome, type Homes } from './homes.ts';
-import { townRecord } from './record.ts';
+import { TOWN, WALK_START_MASK, readCurrentTick, layoutWorld, type World } from '../world/world.ts';
+import { countBeds, createStandInTownHomes, fitHouseholds, findLargestHome, type Homes } from './homes.ts';
+import { fillTownRecord } from './record.ts';
 import { spawnFromLedger } from './spawn.ts';
 
 const SETTLEMENT = 0;
@@ -32,16 +32,16 @@ export function createStandInTown(seed: number, tier: Tier, ground: Ground, peop
 // One blob a bed, up to the agent rows, from CITY's record at settlement 0 on day 0. The world must be at tick 0, since
 // only a month's first day makes the consumption plans.
 export function spawnTown(world: World, homes: Homes, shops: Shops = NO_SHOPS): void {
-  const tick = currentTick(world);
+  const tick = readCurrentTick(world);
   if (tick !== 0) throw new RangeError(`a town spawns at tick 0, and this world is at tick ${tick}`);
-  firstRecord(world, homes, world.recordRow);
+  fillFirstRecord(world, homes, world.recordRow);
   seatTown(world, world.recordRow, homes, SETTLEMENT, DAY, shops);
   world.globals[TOWN] = 1;
   world.focus[0] = SETTLEMENT;
 }
 
-export function firstRecord(world: World, homes: Homes, out: Float64Array): void {
-  townRecord(Math.min(bedCount(homes), world.agents.capacity), largestHome(homes), out);
+export function fillFirstRecord(world: World, homes: Homes, out: Float64Array): void {
+  fillTownRecord(Math.min(countBeds(homes), world.agents.capacity), findLargestHome(homes), out);
 }
 
 // Spawns a record at `place` on `day`, trimmed to the households that fit under this key, then opens the streets, or

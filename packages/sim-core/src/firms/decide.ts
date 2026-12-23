@@ -1,6 +1,6 @@
 import type { EconomyParams } from '../economy/params.ts';
 import { STAT_ABOVE_MARKUP, STAT_PRICE_CHANGES, STAT_PRICE_CHANGE_PPM } from '../economy/stats.ts';
-import { isFood, outputPerWorkerDay } from '../goods/goods.ts';
+import { isFood, computeOutputPerWorkerDay } from '../goods/goods.ts';
 import { PPM, mulPpm, mulPpmUp } from '../money/ppm.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { FIRM_DRAW } from '../random/streams.ts';
@@ -36,7 +36,7 @@ function decideGoods(world: World, params: EconomyParams, month: number, f: numb
 // worker-month of output wasted since the last decision, which resets the count.
 function decideFood(world: World, params: EconomyParams, month: number, f: number): void {
   const { firms, goods } = world;
-  const workerMonth = DAYS_PER_MONTH * outputPerWorkerDay(goods.good[f], params.unitsPerWorkerDay);
+  const workerMonth = DAYS_PER_MONTH * computeOutputPerWorkerDay(goods.good[f], params.unitsPerWorkerDay);
   const demand = Math.max(firms.lastDemand[f], params.demandFloor);
   const short = firms.stock[f] < ceilDiv(demand, DAYS_PER_MONTH);
   const long = !short && goods.wasted[f] >= workerMonth;
@@ -66,13 +66,13 @@ function repriceFirm(
   let eta = 0;
   let next = price;
   if (short && monthOutputCents < ceilingCents) {
-    eta = priceStep(world.seed, params, month, f);
-    next = risenPrice(params, price, eta, ceilingCents, unitsPerMonth);
+    eta = drawPriceStep(world.seed, params, month, f);
+    next = raisePrice(params, price, eta, ceilingCents, unitsPerMonth);
   } else if (long && monthOutputCents > wage + mulPpm(wage, params.markupLowPpm)) {
-    eta = priceStep(world.seed, params, month, f);
+    eta = drawPriceStep(world.seed, params, month, f);
     next = cutPrice(params, price, eta, wage, unitsPerMonth);
   }
-  next = Math.max(next, costFloor(wage, unitsPerMonth));
+  next = Math.max(next, computeCostFloor(wage, unitsPerMonth));
   firms.price[f] = next;
   if (eta > 0 && next !== price) {
     stats[STAT_PRICE_CHANGES] += 1;
@@ -83,7 +83,7 @@ function repriceFirm(
 
 // M2.3 Ruling 6: with markupClamp a step stops at the band's edge in whole cents, rounded inward; without it (Lengnick)
 // the band only gates a step, which can overshoot.
-function risenPrice(params: EconomyParams, price: number, eta: number, ceilingCents: number, unitsPerMonth: number): number {
+function raisePrice(params: EconomyParams, price: number, eta: number, ceilingCents: number, unitsPerMonth: number): number {
   const next = price + mulPpm(price, eta);
   if (params.markupClamp === 0) return next;
   return Math.min(next, Math.floor(ceilingCents / unitsPerMonth));
@@ -96,13 +96,13 @@ function cutPrice(params: EconomyParams, price: number, eta: number, wage: numbe
 }
 
 // Lengnick's theta and vartheta.
-function priceStep(seed: number, params: EconomyParams, month: number, f: number): number {
+function drawPriceStep(seed: number, params: EconomyParams, month: number, f: number): number {
   if (drawBelow3(seed, FIRM_DRAW, month, f, PRICE_CHANCE, PPM) >= params.priceChancePpm) return 0;
   return drawBelow3(seed, FIRM_DRAW, month, f, PRICE_STEP, params.priceStepPpm + 1);
 }
 
 // A18: rounded up, and never under a cent.
-function costFloor(wage: number, unitsPerMonth: number): number {
+function computeCostFloor(wage: number, unitsPerMonth: number): number {
   return Math.max(1, ceilDiv(wage, unitsPerMonth));
 }
 

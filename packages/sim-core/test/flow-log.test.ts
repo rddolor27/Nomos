@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CITY } from '../src/economy/city.ts';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
 import {
   STAT_LONG_SPELLS,
@@ -70,7 +70,7 @@ function runBalanced(params: EconomyParams, seed: number, days: number, shocks: 
   const world = createStartedWorld(seed, params);
   const rows: Row[] = [];
   for (let day = 0; day < days; day++) {
-    economyDay(world, params, day, shocks[day] ?? 0);
+    runEconomyDay(world, params, day, shocks[day] ?? 0);
     rows.push(rowOf(world));
     expectHeadcounts(world, `seed ${seed}, day ${day}`);
     if (day > 0) expectBalanced(rows[day - 1], rows[day], `seed ${seed}, day ${day}`);
@@ -125,7 +125,7 @@ describe('the flow log', () => {
     const world = createStartedWorld(5, LENGNICK);
     const stats = world.economyScratch.stats;
     for (let day = 0; day < 2 * DAYS_PER_YEAR; day++) {
-      economyDay(world, LENGNICK, day);
+      runEconomyDay(world, LENGNICK, day);
       if (dayOfMonth(day) !== LAST_DAY_OF_MONTH) {
         expect([stats[STAT_SPELL_MONTHS], stats[STAT_LONG_SPELLS]], `day ${day}`).toEqual([0, 0]);
       }
@@ -142,7 +142,7 @@ describe('the flow log', () => {
     let employers = new Int32Array(agents.count[0]).fill(NO_FIRM);
     let wages = new Float64Array(firms.count[0]);
     for (let day = 0; day < 2 * DAYS_PER_YEAR; day++) {
-      economyDay(world, LENGNICK, day);
+      runEconomyDay(world, LENGNICK, day);
       if (dayOfYear(day) !== LAST_DAY_OF_YEAR) continue;
       let stayers = 0;
       let cuts = 0;

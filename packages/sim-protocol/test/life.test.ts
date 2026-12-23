@@ -24,14 +24,14 @@ import {
   createShops,
   createStandInTownHomes,
   createTown,
-  currentTick,
+  readCurrentTick,
   decideLives,
   levelAt,
   parkFree,
   pointInTileQ8,
   restoreWorld,
   sitOnDoorstep,
-  sitesOf,
+  countSites,
   stateHash,
   startOuting,
   step,
@@ -121,7 +121,7 @@ function onDoorstep(world: World, blob: number): boolean {
 // The tile of each blob that has stood in the plaza and in a green by `until`, noted at every tick.
 function standers(world: World, until: number): { atPlaza: Map<number, number>; atGreen: Map<number, number> } {
   const found = { atPlaza: new Map<number, number>(), atGreen: new Map<number, number>() };
-  while (currentTick(world) < until) {
+  while (readCurrentTick(world) < until) {
     step(world);
     for (const blob of blobsOf(world)) {
       if (world.errands.phase[blob] !== PHASE_STAYING) continue;
@@ -146,7 +146,7 @@ function hiddenCells(): Set<number> {
 // Every tile a blob stood on in the plaza or a green, noted at every tick up to `until`.
 function siteTiles(world: World, until: number): Set<number> {
   const tiles = new Set<number>();
-  while (currentTick(world) < until) {
+  while (readCurrentTick(world) < until) {
     step(world);
     for (const blob of blobsOf(world)) {
       const { phase, activity } = world.errands;
@@ -169,7 +169,7 @@ function chosenAt(tick: number): { world: World; blob: number } {
 }
 
 function meanLevel(world: World, need: number): number {
-  const tick = currentTick(world);
+  const tick = readCurrentTick(world);
   const levels = blobsOf(world).map((blob) => levelAt(world.life, world.errands, blob, need, tick));
   return levels.reduce((sum, level) => sum + level, 0) / levels.length;
 }
@@ -216,7 +216,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     // A green has 24 tiles and holds every blob on its way too, so two blobs can share one when the green is full: 28 held at 18:20.
     const mostOnATile = { plaza: 0, green: 0 };
     let busiest = 0;
-    while (currentTick(world) <= TEN_PM) {
+    while (readCurrentTick(world) <= TEN_PM) {
       step(world);
       const onTile = new Map<number, number>();
       for (const blob of blobsOf(world)) {
@@ -231,7 +231,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
       }
       busiest = Math.max(busiest, onTile.size);
       // Every blob that holds a tile is counted once in the cells.
-      if (currentTick(world) % 60 === 0) expect(held()).toBe(holding());
+      if (readCurrentTick(world) % 60 === 0) expect(held()).toBe(holding());
     }
 
     console.info(`Highcourt on day 0: at most ${mostOnATile.plaza} blob to a plaza tile and ${mostOnATile.green} to a green tile, ${busiest} tiles in use at once`);
@@ -248,7 +248,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     let sits = 0;
     let stacked = 0;
     let evening = { sitters: 0, sharing: 0, most: 0 };
-    while (currentTick(world) < TEN_PM) {
+    while (readCurrentTick(world) < TEN_PM) {
       step(world);
       const sitting = blobsOf(world).filter((blob) => onDoorstep(world, blob));
       const bySeat = groupBy(sitting, (blob) => world.life.seat[blob] - 1);
@@ -258,10 +258,10 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
         const sharesSeat = (bySeat.get(world.life.seat[blob] - 1) ?? []).some((other) => other !== blob && (before.has(other) || other < blob));
         if (!sharesSeat) continue;
         stacked++;
-        expect(frontOf(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${currentTick(world)}`).toBe(true);
+        expect(frontOf(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${readCurrentTick(world)}`).toBe(true);
       }
       before = new Set(sitting);
-      if (currentTick(world) === EVENING_PEAK) evening = sharingOf(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
+      if (readCurrentTick(world) === EVENING_PEAK) evening = sharingOf(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
     }
 
     console.info(
@@ -353,12 +353,12 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     const world = highcourt();
     const { errands, life } = world;
     let blob: number | undefined;
-    while (blob === undefined && currentTick(world) < TICKS_PER_DAY) {
+    while (blob === undefined && readCurrentTick(world) < TICKS_PER_DAY) {
       step(world);
       blob = blobsOf(world).find((each) => errands.phase[each] === PHASE_STAYING && errands.activity[each] === ACTIVITY_PLAZA);
     }
     if (blob === undefined) throw new Error('no blob reached the plaza on day 0');
-    const arrival = currentTick(world) - 1;
+    const arrival = readCurrentTick(world) - 1;
     const arrived = [life.needs[blob * NEEDS + NEED_FUN], life.needs[blob * NEEDS + NEED_COMPANY]];
     expect(life.settleTick[blob]).toBe(arrival);
 
@@ -369,14 +369,14 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     while (errands.phase[blob] === PHASE_STAYING) {
       step(world);
       if (errands.phase[blob] !== PHASE_STAYING) break;
-      if (life.chatUntil[blob] !== chatUntil) settled = currentTick(world) - 1;
+      if (life.chatUntil[blob] !== chatUntil) settled = readCurrentTick(world) - 1;
       chatUntil = life.chatUntil[blob];
       expect(life.settleTick[blob]).toBe(settled);
       stays++;
     }
     expect(stays).toBeGreaterThanOrEqual(29);
     expect(errands.phase[blob]).toBe(PHASE_COMING);
-    expect(life.settleTick[blob]).toBe(currentTick(world) - 1);
+    expect(life.settleTick[blob]).toBe(readCurrentTick(world) - 1);
     expect(life.needs[blob * NEEDS + NEED_FUN]).toBeLessThan(arrived[0]);
     expect(life.needs[blob * NEEDS + NEED_COMPANY]).toBeLessThan(arrived[1]);
   });
@@ -421,7 +421,7 @@ describe('a site with little ground', () => {
   it('gives its tiles to the blobs that go there one each, then stacks the rest on the tiles with the fewest', () => {
     const world = plazaScene(2, 1);
     const { agents, errands, life } = world;
-    const sites = sitesOf(errands);
+    const sites = countSites(errands);
     const started: boolean[] = [];
     for (let blob = 0; blob < 5; blob++) {
       agents.x[blob] = pointInTileQ8(10 + blob, 2_048);

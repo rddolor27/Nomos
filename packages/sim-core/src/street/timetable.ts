@@ -2,7 +2,7 @@ import { FACING_DOWN, FACING_UP } from '../agents/actions.ts';
 import { isFood } from '../goods/goods.ts';
 import { endStay, parkFree, startStaying } from '../life/activities.ts';
 import { fadeFriends } from '../life/friends.ts';
-import { mealEaten, settleNeeds } from '../life/needs.ts';
+import { recordMealEaten, settleNeeds } from '../life/needs.ts';
 import { endVisit, startVisiting } from '../life/visits.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { STREET_DRAW } from '../random/streams.ts';
@@ -28,8 +28,8 @@ import {
   PURPOSE_GOODS,
   type Errands,
 } from './errands.ts';
-import { clearRuns, halt, pathTicks, placeAtCentre, placeAtSpot, runCount, snapToTile, startRun } from './motion.ts';
-import { pathRuns, RUN_BYTES } from './runs.ts';
+import { clearRuns, halt, countPathTicks, placeAtCentre, placeAtSpot, countRowRuns, snapToTile, startRun } from './motion.ts';
+import { findPathRuns, RUN_BYTES } from './runs.ts';
 
 // Minutes are ticks into the day (M2.7 Ruling 3). Work from 06:00 to 15:00, then shopping for what was bought. Measured at
 // Highcourt, a way averages 259 ticks and runs to 632. A trip starts only if it is home by 22:00, so streets are empty until
@@ -63,14 +63,14 @@ const START_SPREAD = Int32Array.of(WORK_OUT_SPREAD, FOOD_SPREAD, GOODS_SPREAD);
 const START_DRAW = Uint8Array.of(DRAW_WORK_OUT, DRAW_FOOD_OUT, DRAW_GOODS_OUT);
 export const NO_START = -1;
 
-function minuteDrawn(world: World, i: number, day: number, purpose: number, spread: number): number {
+function drawMinute(world: World, i: number, day: number, purpose: number, spread: number): number {
   return drawBelow3(world.seed, STREET_DRAW, i, day, purpose, spread);
 }
 
 // placeAtSpot reads only the low 24 bits, so reducing here keeps them and avoids a heap number in a tick (random/draw.ts).
 const SPOT_VALUES = 1 << 24;
 
-function spotDrawn(world: World, i: number, day: number, purpose: number): number {
+function drawSpot(world: World, i: number, day: number, purpose: number): number {
   return drawBelow3(world.seed, STREET_DRAW, i, day, purpose, SPOT_VALUES);
 }
 
@@ -80,17 +80,17 @@ export function sleepUntil(world: World, i: number, day: number): void {
   errands.phase[i] = PHASE_ASLEEP;
   errands.activity[i] = ACTIVITY_SLEEP;
   errands.good[i] = 0;
-  errands.endTick[i] = day * TICKS_PER_DAY + WAKE_MINUTE + minuteDrawn(world, i, day, DRAW_WAKE, WAKE_SPREAD);
+  errands.endTick[i] = day * TICKS_PER_DAY + WAKE_MINUTE + drawMinute(world, i, day, DRAW_WAKE, WAKE_SPREAD);
   clearRuns(errands.runs, i);
 }
 
 // Ticks one way, or -1 if the home is cut off, the way needs over MAX_RUNS runs, or the premises is at the door.
-function pathTo(world: World, i: number, shop: number): number {
+function planPathTo(world: World, i: number, shop: number): number {
   const { ground, errands, fields, agents } = world;
   const from = tileOf(agents.y[i]) * ground.width + tileOf(agents.x[i]);
   const base = i * RUN_BYTES;
-  const count = pathRuns(fields, shop * ground.width * ground.height, ground.width, from, errands.runs, base);
-  return count > 0 ? pathTicks(errands.runs, base, count) : -1;
+  const count = findPathRuns(fields, shop * ground.width * ground.height, ground.width, from, errands.runs, base);
+  return count > 0 ? countPathTicks(errands.runs, base, count) : -1;
 }
 
 function setOffAt(world: World, i: number, activity: number, shop: number, tick: number): void {
@@ -108,12 +108,12 @@ function planWork(world: World, i: number, day: number): boolean {
   if (isRestDay(day) || firm < 0) return false;
   const shop = errands.firmShop[firm] - 1;
   if (shop < 0) return false;
-  const ticks = pathTo(world, i, shop);
+  const ticks = planPathTo(world, i, shop);
   if (ticks < 0 || ticks > COMMUTE_MAX_TICKS) {
     clearRuns(errands.runs, i);
     return false;
   }
-  const out = day * TICKS_PER_DAY + OPENING_MINUTE + minuteDrawn(world, i, day, DRAW_WORK_OUT, WORK_OUT_SPREAD);
+  const out = day * TICKS_PER_DAY + OPENING_MINUTE + drawMinute(world, i, day, DRAW_WORK_OUT, WORK_OUT_SPREAD);
   errands.good[i] = 0;
   setOffAt(world, i, ACTIVITY_WORK, shop, out);
   return true;
@@ -126,7 +126,7 @@ export function startOf(world: World, i: number, tick: number, purpose: number, 
   const earliest = Math.max(tick + 1, day * TICKS_PER_DAY + OPENING_MINUTE);
   const latest = day * TICKS_PER_DAY + NIGHT_MINUTE - STAY_TICKS[purpose] - 2 * ticks;
   if (latest < earliest) return NO_START;
-  return earliest + minuteDrawn(world, i, day, START_DRAW[purpose], Math.min(START_SPREAD[purpose], latest - earliest + 1));
+  return earliest + drawMinute(world, i, day, START_DRAW[purpose], Math.min(START_SPREAD[purpose], latest - earliest + 1));
 }
 
 function planShopping(world: World, i: number, tick: number, purpose: number): boolean {
@@ -134,7 +134,7 @@ function planShopping(world: World, i: number, tick: number, purpose: number): b
   const bought = purpose === PURPOSE_FOOD ? errands.dayFood[i] : errands.dayGoods[i];
   const shop = bought === 0 ? -1 : errands.firmShop[bought - 1] - 1;
   if (shop < 0) return false;
-  const ticks = pathTo(world, i, shop);
+  const ticks = planPathTo(world, i, shop);
   const start = ticks < 0 ? NO_START : startOf(world, i, tick, purpose, ticks);
   if (start === NO_START) {
     clearRuns(errands.runs, i);
@@ -153,12 +153,12 @@ function planDay(world: World, i: number, tick: number): void {
   parkFree(world, i, tick);
 }
 
-function afterWork(world: World, i: number, tick: number): void {
+function continueAfterWork(world: World, i: number, tick: number): void {
   if (!planShopping(world, i, tick, PURPOSE_FOOD)) parkFree(world, i, tick);
 }
 
 // A rest day has a second trip, for goods.
-function afterFood(world: World, i: number, tick: number): void {
+function continueAfterFood(world: World, i: number, tick: number): void {
   if (!isRestDay(dayOf(tick)) || !planShopping(world, i, tick, PURPOSE_GOODS)) parkFree(world, i, tick);
 }
 
@@ -169,7 +169,7 @@ function depart(world: World, i: number, tick: number): void {
 }
 
 // A stall keeps a keeper's name after it leaves.
-function counterFree(errands: Errands, shop: number): boolean {
+function isCounterFree(errands: Errands, shop: number): boolean {
   const keeper = errands.keeper[shop] - 1;
   return keeper < 0 || errands.phase[keeper] !== PHASE_KEEPING || errands.shop[keeper] !== shop;
 }
@@ -179,10 +179,10 @@ function startWork(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
   const day = dayOf(tick);
-  errands.endTick[i] = Math.max(tick + 1, day * TICKS_PER_DAY + WORK_IN_MINUTE + minuteDrawn(world, i, day, DRAW_WORK_IN, WORK_IN_SPREAD));
+  errands.endTick[i] = Math.max(tick + 1, day * TICKS_PER_DAY + WORK_IN_MINUTE + drawMinute(world, i, day, DRAW_WORK_IN, WORK_IN_SPREAD));
   errands.phase[i] = PHASE_WORKING;
   halt(world, i, FACING_DOWN);
-  if (errands.shopStall[shop] === 0 || !counterFree(errands, shop)) return;
+  if (errands.shopStall[shop] === 0 || !isCounterFree(errands, shop)) return;
   errands.keeper[shop] = i + 1;
   errands.phase[i] = PHASE_KEEPING;
   placeAtCentre(world, i, errands.siteX[shop], errands.siteY[shop] - 1);
@@ -192,7 +192,7 @@ function startBuying(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
   const purpose = isFood(errands.good[i]) ? PURPOSE_FOOD : PURPOSE_GOODS;
-  placeAtSpot(world, i, errands.siteX[shop], errands.siteY[shop], spotDrawn(world, i, dayOf(tick), DRAW_SHOP_SPOT + purpose));
+  placeAtSpot(world, i, errands.siteX[shop], errands.siteY[shop], drawSpot(world, i, dayOf(tick), DRAW_SHOP_SPOT + purpose));
   halt(world, i, FACING_UP);
   errands.phase[i] = PHASE_BUYING;
   errands.endTick[i] = tick + BUY_TICKS;
@@ -202,14 +202,14 @@ function startHome(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
   placeAtCentre(world, i, errands.siteX[shop], errands.siteY[shop]);
-  startRun(world, i, tick, runCount(errands.runs, i * RUN_BYTES) - 1, true);
+  startRun(world, i, tick, countRowRuns(errands.runs, i * RUN_BYTES) - 1, true);
   errands.phase[i] = PHASE_COMING;
 }
 
 function startEating(world: World, i: number, tick: number): void {
   const { agents, errands } = world;
-  mealEaten(world.life, errands, i, tick);
-  placeAtSpot(world, i, tileOf(agents.x[i]), tileOf(agents.y[i]), spotDrawn(world, i, dayOf(tick), DRAW_HOME_SPOT));
+  recordMealEaten(world.life, errands, i, tick);
+  placeAtSpot(world, i, tileOf(agents.x[i]), tileOf(agents.y[i]), drawSpot(world, i, dayOf(tick), DRAW_HOME_SPOT));
   halt(world, i, FACING_DOWN);
   errands.phase[i] = PHASE_EATING;
   errands.activity[i] = ACTIVITY_EAT;
@@ -219,7 +219,7 @@ function startEating(world: World, i: number, tick: number): void {
 function arriveHome(world: World, i: number, tick: number): void {
   const errands = world.errands;
   halt(world, i, FACING_DOWN);
-  if (errands.activity[i] === ACTIVITY_WORK) afterWork(world, i, tick);
+  if (errands.activity[i] === ACTIVITY_WORK) continueAfterWork(world, i, tick);
   else if (isFood(errands.good[i])) startEating(world, i, tick);
   else parkFree(world, i, tick);
 }
@@ -250,6 +250,6 @@ export function wake(world: World, i: number, tick: number): void {
   } else if (phase <= PHASE_BUYING) startHome(world, i, tick);
   else {
     errands.good[i] = 0;
-    afterFood(world, i, tick);
+    continueAfterFood(world, i, tick);
   }
 }

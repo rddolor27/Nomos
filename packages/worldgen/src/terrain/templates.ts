@@ -1,4 +1,4 @@
-import { below, floorDiv, floorMod, isqrt, value } from '@nomos/sim-core/kernels';
+import { below, floorDiv, floorMod, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
 import { TEMPLATE_NAMES } from '@nomos/sim-protocol/world-map';
 import { dist2 } from '../grid/grid.ts';
 import { SHAPE } from '../random/streams.ts';
@@ -297,7 +297,7 @@ export function edges(seed: number, width: number, height: number, template: num
   let i = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const wiggle = floorDiv(floorDiv((value(seed, SHAPE, x, y, 7, WIGGLE) - 32768) * ONE * 3, 32768), 8);
+      const wiggle = floorDiv(floorDiv((sampleValueNoise(seed, SHAPE, x, y, 7, WIGGLE) - 32768) * ONE * 3, 32768), 8);
       out[i++] = template === COAST ? wiggle : wiggle + seaRim(root, x, y, width, height);
     }
   }

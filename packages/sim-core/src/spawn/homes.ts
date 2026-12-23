@@ -1,6 +1,6 @@
 import { MAX_HOUSEHOLD } from '../households/store.ts';
 import { floorDiv } from '../maths/int.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { SPAWN_DRAW } from '../random/streams.ts';
 import { openCells, type Ground } from '../world/ground.ts';
 import { LEDGER_HOUSEHOLDS, populationOf } from './record.ts';
@@ -67,20 +67,20 @@ export function createStandInTownHomes(ground: Ground, people: number): Homes {
   return homes;
 }
 
-export function bedCount(homes: Homes): number {
+export function countBeds(homes: Homes): number {
   let beds = 0;
   for (let i = 0; i < homes.count; i++) beds += homes.capacity[i];
   return beds;
 }
 
-export function largestHome(homes: Homes): number {
+export function findLargestHome(homes: Homes): number {
   let largest = 0;
   for (let i = 0; i < homes.count; i++) largest = Math.max(largest, homes.capacity[i]);
   return largest;
 }
 
 // Returns homes.count if none has room.
-function firstWithRoom(s: number, from: number, homes: Homes): number {
+function findFirstWithRoom(s: number, from: number, homes: Homes): number {
   const { order, room } = homes;
   let cursor = from;
   while (cursor < homes.count && room[order[cursor]] < s) cursor++;
@@ -88,12 +88,12 @@ function firstWithRoom(s: number, from: number, homes: Homes): number {
 }
 
 // Largest households sit first; within a size room only shrinks, so one cursor serves them all.
-function seatSize(s: number, size: Uint8Array, count: number, home: Int32Array, homes: Homes): void {
+function seatHouseholdsOfSize(s: number, size: Uint8Array, count: number, home: Int32Array, homes: Homes): void {
   const { order, room } = homes;
   let cursor = 0;
   for (let h = 0; h < count; h++) {
     if (size[h] !== s) continue;
-    cursor = firstWithRoom(s, cursor, homes);
+    cursor = findFirstWithRoom(s, cursor, homes);
     if (cursor === homes.count) throw new RangeError(`no home has room for a household of ${s}`);
     const chosen = order[cursor];
     home[h] = chosen;
@@ -101,8 +101,8 @@ function seatSize(s: number, size: Uint8Array, count: number, home: Int32Array, 
   }
 }
 
-function readyHomes(homes: Homes, seed: number, key: number): void {
-  keyedShuffle(homes.order, homes.count, seed, SPAWN_DRAW, key, HOME_ORDER);
+function prepareHomes(homes: Homes, seed: number, key: number): void {
+  shuffleByKey(homes.order, homes.count, seed, SPAWN_DRAW, key, HOME_ORDER);
   homes.room.set(homes.capacity);
 }
 
@@ -115,8 +115,8 @@ export function seatHouseholds(
   seed: number,
   key: number,
 ): void {
-  readyHomes(homes, seed, key);
-  for (let s = MAX_HOUSEHOLD; s >= 1; s--) seatSize(s, size, count, home, homes);
+  prepareHomes(homes, seed, key);
+  for (let s = MAX_HOUSEHOLD; s >= 1; s--) seatHouseholdsOfSize(s, size, count, home, homes);
 }
 
 // Returns how many of `wanted` found room.
@@ -125,7 +125,7 @@ function takeRoom(s: number, wanted: number, homes: Homes): number {
   let cursor = 0;
   let taken = 0;
   while (taken < wanted) {
-    cursor = firstWithRoom(s, cursor, homes);
+    cursor = findFirstWithRoom(s, cursor, homes);
     if (cursor === homes.count) break;
     room[order[cursor]] -= s;
     taken++;
@@ -137,7 +137,7 @@ function takeRoom(s: number, wanted: number, homes: Homes): number {
 // spawnFromLedger's, since home order decides what fits.
 export function fitHouseholds(record: Float64Array, homes: Homes, seed: number, key: number): void {
   const people = populationOf(record);
-  readyHomes(homes, seed, key);
+  prepareHomes(homes, seed, key);
   let seated = 0;
   for (let s = MAX_HOUSEHOLD; s >= 2; s--) {
     const fitting = takeRoom(s, record[LEDGER_HOUSEHOLDS + s - 1], homes);

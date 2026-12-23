@@ -7,7 +7,7 @@ import {
   LEDGER_FIRMS,
   LEDGER_HOUSEHOLDS,
   LEDGER_UNEMPLOYED,
-  firmsFitTier,
+  canTierHoldFirms,
   populationOf,
   scaleRecord,
 } from '../src/spawn/record.ts';
@@ -59,7 +59,7 @@ describe('scaleRecord', () => {
 describe('firmsFitTier', () => {
   it("holds for CITY's record at every tier, whose whole crowd then fills the firm rows exactly", () => {
     for (const tier of TIERS) {
-      expect(firmsFitTier(CITY_RECORD, tier), tier).toBe(true);
+      expect(canTierHoldFirms(CITY_RECORD, tier), tier).toBe(true);
       expect(scaled(CITY_RECORD, TIER_AGENTS[tier])[LEDGER_FIRMS], tier).toBe(TIER_FIRMS[tier]);
     }
   });
@@ -68,8 +68,8 @@ describe('firmsFitTier', () => {
     const crowded = Float64Array.from(SETTLED);
     crowded[LEDGER_FIRMS] = 101;
     for (const tier of TIERS) {
-      expect(firmsFitTier(SETTLED, tier), tier).toBe(true);
-      expect(firmsFitTier(crowded, tier), tier).toBe(false);
+      expect(canTierHoldFirms(SETTLED, tier), tier).toBe(true);
+      expect(canTierHoldFirms(crowded, tier), tier).toBe(false);
     }
   });
 });

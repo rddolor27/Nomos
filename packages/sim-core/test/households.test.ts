@@ -4,7 +4,7 @@ import { startEconomy } from '../src/economy/start.ts';
 import { MAX_HOUSEHOLD, NO_HOME, NO_HOUSEHOLD, firstMemberOf, householdOf } from '../src/households/store.ts';
 import { PHONE_MEMORY_BYTES } from '../src/memory/arena.ts';
 import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
-import { RECORD_DAY, STAND_IN_CULTURES, committed, createWorld, layoutWorld } from '../src/world/world.ts';
+import { RECORD_DAY, STAND_IN_CULTURES, readCommittedField, createWorld, layoutWorld } from '../src/world/world.ts';
 
 describe('the household rows', () => {
   it('number up to six people and take a home or none', () => {
@@ -91,7 +91,7 @@ describe('the layout of a world', () => {
     const world = layoutWorld(42, 'phone', 1_024, PHONE_MEMORY_BYTES);
     expect(STAND_IN_CULTURES).toBe(4);
     expect(Array.from(world.cultureUid)).toEqual([1, 2, 3, 4, 0, 0, 0, 0]);
-    expect(committed(world, RECORD_DAY)).toBe(-1);
+    expect(readCommittedField(world, RECORD_DAY)).toBe(-1);
     expect([world.agents.count[0], world.households.count[0]]).toEqual([0, 0]);
     expect(world.households.capacity).toBe(1_024);
   });

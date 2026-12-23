@@ -1,24 +1,24 @@
-import { SUPPLIERS, addAgent, linkedBefore } from '../agents/store.ts';
+import { SUPPLIERS, addAgent, isLinkedBefore } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
 import { drawTraits } from '../life/traits.ts';
 import {
   BREAD,
   CLOTH,
   FUEL,
-  foodWorkersFor,
+  computeFoodWorkers,
   goodOfLink,
   isFood,
   openingPriceOf,
-  outputPerWorkerDay,
+  computeOutputPerWorkerDay,
   splitJobs,
 } from '../goods/goods.ts';
-import { assignGoods, ringSlot } from '../goods/store.ts';
+import { assignGoods, findRingSlot } from '../goods/store.ts';
 import { MAX_HOUSEHOLD } from '../households/store.ts';
 import { apportionByStride } from '../maths/apportion.ts';
 import { CASH_WEIGHTS, FIRM_SIZE_WEIGHTS, PRICE_WEIGHTS } from '../maths/tables.ts';
 import { firmAccount, issue, walletAccount } from '../money/ledger.ts';
 import { draw2, draw3, draw4 } from '../random/draw.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { SPAWN_DRAW } from '../random/streams.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { pointInTileQ8 } from '../world/ground.ts';
@@ -102,12 +102,12 @@ function listHouseholds(world: World, record: Float64Array, key: number): void {
   const order = world.economyScratch.order;
   let households = 0;
   for (let s = 1; s <= MAX_HOUSEHOLD; s++) households += record[LEDGER_HOUSEHOLDS + s - 1];
-  keyedShuffle(order, households, world.seed, SPAWN_DRAW, key, HOUSEHOLD_ORDER);
-  for (let h = 0; h < households; h++) size[h] = listedSize(record, order[h]);
+  shuffleByKey(order, households, world.seed, SPAWN_DRAW, key, HOUSEHOLD_ORDER);
+  for (let h = 0; h < households; h++) size[h] = findListedSize(record, order[h]);
   count[0] = households;
 }
 
-function listedSize(record: Float64Array, listed: number): number {
+function findListedSize(record: Float64Array, listed: number): number {
   let size = 1;
   let end = record[LEDGER_HOUSEHOLDS];
   while (listed >= end) {
@@ -154,7 +154,7 @@ function hireBySize(world: World, record: Float64Array, key: number): void {
   firms.count[0] = firmCount;
   drawWeights(FIRM_SIZE_WEIGHTS, firmCount, weights, seed, key, FIRM_SIZE);
   apportionByStride(record[LEDGER_EMPLOYED], weights, firmCount, shares, draw2(seed, SPAWN_DRAW, key, FIRM_SIZE_SPLIT));
-  keyedShuffle(order, agents.count[0], seed, SPAWN_DRAW, key, JOB_ORDER);
+  shuffleByKey(order, agents.count[0], seed, SPAWN_DRAW, key, JOB_ORDER);
   let hired = 0;
   for (let f = 0; f < firmCount; f++) {
     firms.employees[f] = shares[f];
@@ -224,7 +224,7 @@ function scaleDraw(draw: number, n: number): number {
 
 function stepPastRepeats(suppliers: Int32Array, first: number, k: number, firmCount: number): void {
   let firm = suppliers[first + k];
-  while (linkedBefore(suppliers, first, k, firm)) firm = (firm + 1) % firmCount;
+  while (isLinkedBefore(suppliers, first, k, firm)) firm = (firm + 1) % firmCount;
   suppliers[first + k] = firm;
 }
 
@@ -235,8 +235,8 @@ function hireByGood(world: World, record: Float64Array, params: EconomyParams, k
   const firmCount = record[LEDGER_FIRMS];
   firms.count[0] = firmCount;
   assignGoods(goods, firmCount);
-  splitJobs(record[LEDGER_EMPLOYED], foodWorkersFor(populationOf(record), params.unitsPerWorkerDay), goods.jobs);
-  keyedShuffle(world.economyScratch.order, agents.count[0], seed, SPAWN_DRAW, key, JOB_ORDER);
+  splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(populationOf(record), params.unitsPerWorkerDay), goods.jobs);
+  shuffleByKey(world.economyScratch.order, agents.count[0], seed, SPAWN_DRAW, key, JOB_ORDER);
   let hired = 0;
   for (let good = BREAD; good <= FUEL; good++) hired = hireGood(world, key, good, hired);
 }
@@ -290,11 +290,11 @@ function stockByGood(world: World, record: Float64Array, params: EconomyParams, 
 function openOutput(world: World, params: EconomyParams, day: number, f: number): void {
   const { firms, goods } = world;
   const good = goods.good[f];
-  const dayOutput = outputPerWorkerDay(good, params.unitsPerWorkerDay) * firms.employees[f];
+  const dayOutput = computeOutputPerWorkerDay(good, params.unitsPerWorkerDay) * firms.employees[f];
   firms.lastDemand[f] = DAYS_PER_MONTH * dayOutput;
   if (!isFood(good)) return;
   firms.stock[f] = dayOutput;
-  goods.ring[ringSlot(f, day - 1)] = dayOutput;
+  goods.ring[findRingSlot(f, day - 1)] = dayOutput;
 }
 
 // Odds (workers + 1) / (jobs + rows) within good k + 1; a household's goods differ, so no link repeats.

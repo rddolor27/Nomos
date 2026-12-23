@@ -12,7 +12,7 @@ import {
   WARM_MEMORY_BYTES,
   customOf,
   draw2,
-  festivalShoppers,
+  countFestivalShoppers,
   issue,
   layoutWorld,
   populate,
@@ -115,7 +115,7 @@ describe('relabelling cultures', () => {
   it('keeps every non-culture hash for 3 seeds × 1 year', { timeout: 120_000 }, () => {
     let spentCents = 0;
     const spendAtFestivals: Daily = (world, day) => {
-      const cents = festivalShoppers(world, day);
+      const cents = countFestivalShoppers(world, day);
       spentCents += cents;
       payHouseholds(world, cents);
     };

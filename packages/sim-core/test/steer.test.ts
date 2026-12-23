@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REDRAW_TICKS, STAND, firstRedraw, offWall, wanderTo } from '../src/movement/steer.ts';
+import { REDRAW_TICKS, STAND, findFirstRedraw, reflectOffWall, wanderTo } from '../src/movement/steer.ts';
 
 // Draw words built by hand: the low 4 bits are the roll, the next two nibbles the turn's halves, the top byte a start.
 function word(start: number, minus: number, plus: number, roll: number): number {
@@ -23,12 +23,12 @@ describe('the wander rule', () => {
 
   it('redraws blob i on ticks where tick + i is a multiple of 16', () => {
     expect(REDRAW_TICKS).toBe(16);
-    expect([0, 1, 2, 15, 16, 17, 31, 32].map(firstRedraw)).toEqual([0, 15, 14, 1, 0, 15, 1, 0]);
+    expect([0, 1, 2, 15, 16, 17, 31, 32].map(findFirstRedraw)).toEqual([0, 15, 14, 1, 0, 15, 1, 0]);
   });
 
   it('leaves a wall at half the angle it met it, rounded up, mirrored away from it', () => {
     // Walls along x, met through a row edge, then walls along y, met through a column edge.
-    expect([16, 17, 0, 32, 112, 240].map((heading) => offWall(heading, true))).toEqual([88, 88, 160, 80, 40, 168]);
-    expect([48, 224, 192, 64, 200].map((heading) => offWall(heading, false))).toEqual([232, 16, 96, 224, 28]);
+    expect([16, 17, 0, 32, 112, 240].map((heading) => reflectOffWall(heading, true))).toEqual([88, 88, 160, 80, 40, 168]);
+    expect([48, 224, 192, 64, 200].map((heading) => reflectOffWall(heading, false))).toEqual([232, 16, 96, 224, 28]);
   });
 });

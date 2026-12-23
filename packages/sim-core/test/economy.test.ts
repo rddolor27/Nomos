@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SUPPLIERS } from '../src/agents/store.ts';
-import { economyDay, endMonth } from '../src/economy/economy.ts';
+import { runEconomyDay, endMonth } from '../src/economy/economy.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
 import { startEconomy } from '../src/economy/start.ts';
 import {
@@ -47,7 +47,7 @@ interface Books {
 }
 
 function runDays(world: World, params: EconomyParams, from: number, to: number): void {
-  for (let day = from; day < to; day++) economyDay(world, params, day);
+  for (let day = from; day < to; day++) runEconomyDay(world, params, day);
 }
 
 function householdCash(world: World): number {
@@ -108,7 +108,7 @@ function monthIncome(world: World): number {
   return stats[STAT_WAGE_BILL] + stats[STAT_PROFITS_PAID] + stats[STAT_ISSUED];
 }
 
-// economyDay checks the invariants every day while world.checks is on, and throws on the first that fails. Returns
+// runEconomyDay checks the invariants every day while world.checks is on, and throws on the first that fails. Returns
 // household saving over household income from the first month end after the burn-in, or NaN for a run inside it.
 function runCleanly(seed: number, days: number): number {
   const world = createStartedWorld(seed);
@@ -117,7 +117,7 @@ function runCleanly(seed: number, days: number): number {
   let savedFrom = Number.NaN;
   let income = 0;
   for (let day = 0; day < days; day++) {
-    economyDay(world, LENGNICK, day);
+    runEconomyDay(world, LENGNICK, day);
     if (dayOfMonth(day) !== LAST_DAY) continue;
     expectCleanMonthEnd(world, books, `seed ${seed}, day ${day}`);
     if (day < LENGNICK.burnInDays) continue;
@@ -204,7 +204,7 @@ describe('economyDay', () => {
     const stocks = Array.from(firms.stock.subarray(0, FIRMS));
     const households = householdCash(world);
     const firmsCash = firmCash(world);
-    economyDay(world, LENGNICK, 5);
+    runEconomyDay(world, LENGNICK, 5);
     let sold = 0;
     for (let f = 0; f < FIRMS; f++) sold += stocks[f] + LENGNICK.unitsPerWorkerDay * firms.employees[f] - firms.stock[f];
     expect(sold).toBeGreaterThan(0);
@@ -219,14 +219,14 @@ describe('economyDay', () => {
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
     expect(stats[STAT_WAGE_BILL]).toBeGreaterThan(0);
     expect(stats[STAT_PROFITS_PAID]).toBeGreaterThan(0);
-    economyDay(world, LENGNICK, DAYS_PER_MONTH);
+    runEconomyDay(world, LENGNICK, DAYS_PER_MONTH);
     const monthEnd = [STAT_WAGE_BILL, STAT_PROFITS_PAID, STAT_FIRINGS, STAT_EXITS, STAT_ISSUED];
     expect(monthEnd.map((slot) => stats[slot])).toEqual([0, 0, 0, 0, 0]);
     // A month's first day searches and reprices, and the next morning those sums are gone.
     const searches = [STAT_HIRES, STAT_SWITCHES, STAT_PRICE_CHANGES, STAT_PRICE_CHANGE_PPM];
     expect(stats[STAT_PRICE_CHANGES]).toBeGreaterThan(0);
     expect(stats[STAT_PRICE_CHANGE_PPM]).toBeGreaterThan(0);
-    economyDay(world, LENGNICK, DAYS_PER_MONTH + 1);
+    runEconomyDay(world, LENGNICK, DAYS_PER_MONTH + 1);
     expect(searches.map((slot) => stats[slot])).toEqual([0, 0, 0, 0]);
     // Sales are the day's own, and the levels still read the state.
     expect(stats[STAT_SALES_UNITS]).toBeGreaterThan(0);
@@ -240,12 +240,12 @@ describe('economyDay', () => {
     runDays(world, LENGNICK, 0, 10);
     const employed = employedHouseholds(world);
     // Day 10 has no search and no notice in it, so the shock is all that moves jobs.
-    economyDay(world, LENGNICK, 10, 25);
+    runEconomyDay(world, LENGNICK, 10, 25);
     expect(stats[STAT_FIRINGS]).toBe(25);
     expect(employedHouseholds(world)).toBe(employed - 25);
     expect(workers(world)).toBe(employed - 25);
     expect(stats[STAT_UNEMPLOYED]).toBe(HOUSEHOLDS - employed + 25);
-    economyDay(world, LENGNICK, 11);
+    runEconomyDay(world, LENGNICK, 11);
     expect(stats[STAT_FIRINGS]).toBe(0);
   });
 
@@ -256,7 +256,7 @@ describe('economyDay', () => {
     // No stock opens a vacancy at every firm on the month's first day.
     world.firms.stock.fill(0, 0, FIRMS);
     const unemployed = HOUSEHOLDS - employedHouseholds(world);
-    economyDay(world, LENGNICK, DAYS_PER_MONTH, 40);
+    runEconomyDay(world, LENGNICK, DAYS_PER_MONTH, 40);
     expect(stats[STAT_FIRINGS]).toBe(40);
     expect(stats[STAT_HIRES]).toBeGreaterThan(0);
     expect(stats[STAT_UNEMPLOYED]).toBe(unemployed + 40 - stats[STAT_HIRES]);
@@ -298,11 +298,11 @@ describe('economyDay', () => {
   it('fails a day whose books do not balance, unless checks are off', () => {
     const world = createStartedWorld(5);
     world.cash.balance[walletAccount(world.cash, 0)] += 1;
-    expect(() => economyDay(world, LENGNICK, 0)).toThrow('a money invariant failed');
+    expect(() => runEconomyDay(world, LENGNICK, 0)).toThrow('a money invariant failed');
     const unchecked = createStartedWorld(5);
     unchecked.checks = false;
     unchecked.cash.balance[walletAccount(unchecked.cash, 0)] += 1;
-    expect(() => economyDay(unchecked, LENGNICK, 0)).not.toThrow();
+    expect(() => runEconomyDay(unchecked, LENGNICK, 0)).not.toThrow();
   });
 
   it('runs 5 seeds × 2,000 days cleanly', { timeout: 120_000 }, () => {
@@ -325,7 +325,7 @@ describe('economyDay', () => {
     const opening = world.cash.balance[MINT];
     let issued = 0;
     for (let day = 0; day < 20 * DAYS_PER_MONTH; day++) {
-      economyDay(world, fiat, day);
+      runEconomyDay(world, fiat, day);
       if (dayOfMonth(day) === LAST_DAY) issued += world.economyScratch.stats[STAT_ISSUED];
     }
     // The stock only grows, so every month issues at least the first month's 0.5% of 310,000,000 cents.
@@ -344,7 +344,7 @@ describe("the month's order", () => {
     firms.vacancy[0] = 1;
     firms.stock[0] = 100 * firms.lastDemand[0];
     const wage = firms.wage[0];
-    economyDay(world, LENGNICK, DAYS_PER_MONTH);
+    runEconomyDay(world, LENGNICK, DAYS_PER_MONTH);
     expect(firms.wage[0]).toBeGreaterThan(wage);
     expect([firms.vacancy[0], firms.notice[0]]).toEqual([0, 1]);
   });

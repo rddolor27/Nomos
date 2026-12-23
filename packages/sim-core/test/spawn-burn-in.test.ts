@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import { mser5 } from '../src/economy/mser5.ts';
 import { LENGNICK } from '../src/economy/params.ts';
 import { STAT_PRICE_MEAN, STAT_UNEMPLOYED } from '../src/economy/stats.ts';
@@ -47,20 +47,20 @@ function spawnedWorld(seed: number, record: Float64Array, homes: Homes): World {
 
 function sourceRecord(): Float64Array {
   const world = createStartedWorld(SOURCE_SEED);
-  for (let day = 0; day < SOURCE_DAYS; day++) economyDay(world, LENGNICK, day);
+  for (let day = 0; day < SOURCE_DAYS; day++) runEconomyDay(world, LENGNICK, day);
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
   return record;
 }
 
-// economyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
+// runEconomyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
 function runDays(world: World): Run {
   const stats = world.economyScratch.stats;
   const people = world.agents.count[0];
   const price = new Float64Array(RUN_DAYS);
   const unemployment = new Float64Array(RUN_DAYS);
   for (let day = 0; day < RUN_DAYS; day++) {
-    economyDay(world, LENGNICK, day);
+    runEconomyDay(world, LENGNICK, day);
     price[day] = stats[STAT_PRICE_MEAN];
     unemployment[day] = stats[STAT_UNEMPLOYED] / people;
   }

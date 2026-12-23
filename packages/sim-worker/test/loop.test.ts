@@ -19,9 +19,9 @@ import {
   createStandInTownHomes,
   createTown,
   createWorld,
-  currentTick,
+  readCurrentTick,
   issue,
-  nearestAgent,
+  findNearestAgent,
   requestTown,
   restoreWorld,
   standInGround,
@@ -148,7 +148,7 @@ function fakePage({ init = true, town = false, streets = false } = {}) {
     sleeps,
     yields: () => yields,
     world: startedWorld,
-    tick: () => currentTick(startedWorld()),
+    tick: () => readCurrentTick(startedWorld()),
     ofType: <T extends WorkerMessage['type']>(type: T) => posted.filter((msg): msg is Posted<T> => msg.type === type),
   };
 }
@@ -230,7 +230,7 @@ describe('the sim loop', () => {
   it('replays the same whether it warms up before or after making the world', () => {
     warmUp();
     const warmedFirst = createWorld(42, 'phone');
-    while (currentTick(warmedFirst) < 1_000) step(warmedFirst);
+    while (readCurrentTick(warmedFirst) < 1_000) step(warmedFirst);
     const page = fakePage();
     page.handle({ type: 'resume' });
     page.advance(100_000);
@@ -318,7 +318,7 @@ describe('the sim loop', () => {
 
   it('reaches the same state at 16x as at 1x', () => {
     const twin = createStandInTown(42, 'phone', standInGround(), TOWN_PEOPLE);
-    while (currentTick(twin) < 1_000) step(twin);
+    while (readCurrentTick(twin) < 1_000) step(twin);
 
     const page = fakePage({ town: true });
     page.handle({ type: 'speed', speed: 16 });
@@ -355,7 +355,7 @@ describe('the sim loop', () => {
     page.advance(101_000);
     const second = 2 * TICKS_PER_DAY + DAWN_TICK;
     expect(page.tick()).toBe(second);
-    while (currentTick(twin) < second) step(twin);
+    while (readCurrentTick(twin) < second) step(twin);
     expect(stateHash(page.world())).toBe(stateHash(twin));
   });
 
@@ -424,7 +424,7 @@ describe('the sim loop', () => {
     expect(saved.map(({ tick }) => tick)).toEqual([10]);
     expect(saved[0].state.byteLength).toBe(page.world().arena.top);
     const restored = restoreWorld(42, 'phone', saved[0].state);
-    expect([currentTick(restored), stateHash(restored)]).toEqual([10, stateHash(page.world())]);
+    expect([readCurrentTick(restored), stateHash(restored)]).toEqual([10, stateHash(page.world())]);
     page.advance(1_000);
     expect(page.tick()).toBe(10);
   });
@@ -498,7 +498,7 @@ describe('the sim loop', () => {
     for (const { buffer } of page.ofType('snapshot')) page.handle({ type: 'return', buffer });
     const before = page.posted.length;
     const twin = createStandInTown(42, 'phone', standInGround(), TOWN_PEOPLE);
-    while (currentTick(twin) < 700) step(twin);
+    while (readCurrentTick(twin) < 700) step(twin);
 
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     // The boundary is the step at tick 1,440, which leaves the world at 1,441, and no snapshot came while the day ran.
@@ -510,7 +510,7 @@ describe('the sim loop', () => {
     expect(others).toEqual([]);
 
     requestTown(twin, 1, SMALL_GROUND, standInSite(new ArrayBuffer(OPENED_PEOPLE)).homes);
-    while (currentTick(twin) < landedAt) step(twin);
+    while (readCurrentTick(twin) < landedAt) step(twin);
     expect(stateHash(page.world())).toBe(stateHash(twin));
 
     // The panel starts over with the new town, so its first day comes alone, where the old feed would hold two.
@@ -524,7 +524,7 @@ describe('the sim loop', () => {
   it('switches on open while paused, and stays paused', () => {
     const page = fakePage({ town: true });
     const world = page.world();
-    while (currentTick(world) < 700) step(world);
+    while (readCurrentTick(world) < 700) step(world);
 
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     const landedAt = TICKS_PER_DAY + 1;
@@ -547,7 +547,7 @@ describe('the sim loop', () => {
   it('answers an open for the live town, or one the sim refuses, with the live town, and switches nothing', () => {
     const page = fakePage({ town: true });
     const world = page.world();
-    while (currentTick(world) < 700) step(world);
+    while (readCurrentTick(world) < 700) step(world);
     const live = { type: 'opened', place: 0, agents: TOWN_PEOPLE, width: 256, height: 256, tick: 700 };
 
     page.handle({ type: 'open', place: 0, map: new ArrayBuffer(OPENED_PEOPLE) });
@@ -568,7 +568,7 @@ describe('the sim loop', () => {
     const outdoors = Array.from({ length: TOWN_PEOPLE }, (_, blob) => indoorsOf(words[3 * blob + 2])).filter((indoors) => indoors === 0);
     expect(outdoors.length).toBeGreaterThan(TOWN_PEOPLE / 2);
     const twin = streetTown(42, 'phone', TOWN_PEOPLE);
-    while (currentTick(twin) < OPENING_TICK) step(twin);
+    while (readCurrentTick(twin) < OPENING_TICK) step(twin);
     expect(stateHash(page.world())).toBe(stateHash(twin));
 
     // Day 0's economy ended in the night, so its row waits for the first turn, and no turn after posts it again.
@@ -585,7 +585,7 @@ describe('the sim loop', () => {
     const twin = streetTown(42, 'phone', TOWN_PEOPLE);
     // 00:10 of day 1, when the live town's streets are asleep again.
     const restingAt = TICKS_PER_DAY + 10;
-    for (const each of [world, twin]) while (currentTick(each) < restingAt) step(each);
+    for (const each of [world, twin]) while (readCurrentTick(each) < restingAt) step(each);
 
     page.handle({ type: 'open', place: 0, map: new ArrayBuffer(OPENED_PEOPLE) });
     expect(page.ofType('opened')).toEqual([{ type: 'opened', place: 0, agents: TOWN_PEOPLE, width: 64, height: 64, tick: restingAt }]);
@@ -599,7 +599,7 @@ describe('the sim loop', () => {
     expect([live.tick, switched.tick, switched.count]).toEqual([restingAt, landedAt, OPENED_PEOPLE]);
 
     requestTown(twin, 1, SMALL_GROUND, streetSite(new ArrayBuffer(OPENED_PEOPLE)).homes, STREET_SHOPS);
-    while (currentTick(twin) < landedAt) step(twin);
+    while (readCurrentTick(twin) < landedAt) step(twin);
     expect(stateHash(world)).toBe(stateHash(twin));
 
     // The first row the panel gets is the new town's, the one that ended in its night, and the old town's waiting one is gone.
@@ -641,7 +641,7 @@ describe('the sim loop', () => {
     issue(cash, walletAccount(cash, agent), 1_234);
     agents.look[agent] = 77;
     agents.action[agent] = ACTION_WALK;
-    expect(nearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
+    expect(findNearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
     page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
     // No economy has run here, so the blob has no employer and no wage, and a world that is no town has no households.
     expect(page.ofType('inspected')).toEqual([
@@ -902,7 +902,7 @@ describe('the sim loop', () => {
     const agent = 7;
     const wallet = walletAccount(cash, agent);
     issue(cash, wallet, 1_234);
-    expect(nearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
+    expect(findNearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
 
     page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
     page.handle({ type: 'inspectAgent', agent });
@@ -921,7 +921,7 @@ describe('the sim loop', () => {
     page.handle({ type: 'inspectAgent', agent: oldRow });
     expect(page.ofType('inspected')[0].agent).toBe(oldRow);
 
-    while (currentTick(world) < 700) step(world);
+    while (readCurrentTick(world) < 700) step(world);
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     for (const agent of [oldRow, OPENED_PEOPLE, OPENED_PEOPLE - 1]) page.handle({ type: 'inspectAgent', agent });
     const [, pastCount, atCount, lastRow] = page.ofType('inspected');

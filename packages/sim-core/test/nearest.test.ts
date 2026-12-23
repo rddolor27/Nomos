@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestAgent } from '../src/agents/nearest.ts';
+import { findNearestAgent } from '../src/agents/nearest.ts';
 import { addAgent, createAgentStore } from '../src/agents/store.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 import { PHASE_ASLEEP, PHASE_GOING, PHASE_KEEPING, PHASE_WORKING } from '../src/street/errands.ts';
@@ -23,7 +23,7 @@ describe('the nearest blob', () => {
       [0, RADIUS_Q8 + 1, -1],
     ];
     for (const [xQ8, yQ8, agent] of cases) {
-      expect(nearestAgent(store, xQ8, yQ8, RADIUS_Q8), `at ${xQ8}, ${yQ8}`).toBe(agent);
+      expect(findNearestAgent(store, xQ8, yQ8, RADIUS_Q8), `at ${xQ8}, ${yQ8}`).toBe(agent);
     }
   });
 
@@ -34,10 +34,10 @@ describe('the nearest blob', () => {
     // Blob 0 is asleep and 2 at work, both indoors, while 1 walks out for food and 3 keeps a stall's counter in the open.
     const phase = Uint8Array.of(PHASE_ASLEEP, PHASE_GOING, PHASE_WORKING, PHASE_KEEPING);
 
-    expect(nearestAgent(store, 0, 0, RADIUS_Q8)).toBe(0);
-    expect(nearestAgent(store, 0, 0, RADIUS_Q8, phase)).toBe(1);
-    expect(nearestAgent(store, -100, 0, RADIUS_Q8, phase)).toBe(1);
-    expect(nearestAgent(store, 5_000, 0, RADIUS_Q8, phase)).toBe(3);
-    expect(nearestAgent(store, 0, 0, RADIUS_Q8, new Uint8Array(4))).toBe(-1);
+    expect(findNearestAgent(store, 0, 0, RADIUS_Q8)).toBe(0);
+    expect(findNearestAgent(store, 0, 0, RADIUS_Q8, phase)).toBe(1);
+    expect(findNearestAgent(store, -100, 0, RADIUS_Q8, phase)).toBe(1);
+    expect(findNearestAgent(store, 5_000, 0, RADIUS_Q8, phase)).toBe(3);
+    expect(findNearestAgent(store, 0, 0, RADIUS_Q8, new Uint8Array(4))).toBe(-1);
   });
 });

@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util';
-import { TIER_AGENTS, createWorld, currentTick, logFocus, stateHash, step, warmUp, type Tier } from '@nomos/sim-core';
+import { TIER_AGENTS, createWorld, readCurrentTick, logFocus, stateHash, step, warmUp, type Tier } from '@nomos/sim-core';
 import { runDesign } from './design/run.ts';
 import { runEconomy } from './economy/run.ts';
 import { runTargets } from './targets/run.ts';
@@ -66,7 +66,7 @@ function runTicks(args: readonly string[]): void {
     }
     step(world);
   }
-  console.log(`seed=${seed} tier=${tier} tick=${currentTick(world)} hash=${hex8(stateHash(world))}`);
+  console.log(`seed=${seed} tier=${tier} tick=${readCurrentTick(world)} hash=${hex8(stateHash(world))}`);
 }
 
 const args = process.argv.slice(2);

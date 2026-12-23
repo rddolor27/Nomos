@@ -21,18 +21,18 @@ for (let k = 0; k < DIRECTIONS; k++) {
 }
 
 // A diagonal can overshoot the cell's centre by up to 723 sub-pixels, inside the cell, and snaps back.
-export function runTicks(k: number, length: number): number {
+export function countRunTicks(k: number, length: number): number {
   return (length * CELL_TICKS_Q8[k] + 255) >> 8;
 }
 
-export function pathTicks(runs: Uint8Array, base: number, count: number): number {
+export function countPathTicks(runs: Uint8Array, base: number, count: number): number {
   let ticks = 0;
-  for (let r = 0; r < count; r++) ticks += runTicks(runs[base + 2 * r] >> HEADING_SHIFT, runs[base + 2 * r + 1]);
+  for (let r = 0; r < count; r++) ticks += countRunTicks(runs[base + 2 * r] >> HEADING_SHIFT, runs[base + 2 * r + 1]);
   return ticks;
 }
 
 // The list ends at the first run of length 0.
-export function runCount(runs: Uint8Array, base: number): number {
+export function countRowRuns(runs: Uint8Array, base: number): number {
   let count = MAX_RUNS;
   while (count > 0 && runs[base + 2 * count - 1] === 0) count--;
   return count;
@@ -57,7 +57,7 @@ export function startRun(world: World, i: number, tick: number, index: number, b
   const errands = world.errands;
   const heading = headAlongRun(world, i, index, backward);
   errands.run[i] = index;
-  errands.endTick[i] = tick + runTicks(heading >> HEADING_SHIFT, errands.runs[i * RUN_BYTES + 2 * index + 1]);
+  errands.endTick[i] = tick + countRunTicks(heading >> HEADING_SHIFT, errands.runs[i * RUN_BYTES + 2 * index + 1]);
 }
 
 // A chat already moved the run's end tick on by the pause (street/chat.ts), so it stays.

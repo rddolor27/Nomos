@@ -1,7 +1,7 @@
-import { dayBoundary, requestTown } from '../day/day.ts';
-import { SPOILAGE_RULE, daySliceCount, runDaySlice } from '../day/slices.ts';
+import { runDayBoundary, requestTown } from '../day/day.ts';
+import { SPOILAGE_RULE, countDaySlices, runDaySlice } from '../day/slices.ts';
 import { CITY } from '../economy/city.ts';
-import { economyDay } from '../economy/economy.ts';
+import { runEconomyDay } from '../economy/economy.ts';
 import { createStandInTownHomes } from '../spawn/homes.ts';
 import { spawnTown } from '../spawn/town.ts';
 import { step } from './step.ts';
@@ -28,10 +28,10 @@ export function warmUp(): void {
   // Production workers skip the ledger check, so the warm-up does too, and its cost stays flat as wallets grow.
   world.checks = false;
   for (let day = 0; day < WARM_DAYS; day++) {
-    dayBoundary(world);
-    const slices = daySliceCount(world.globals[DAY_AGENTS], world.globals[DAY_HOUSEHOLDS], SPOILAGE_RULE, world.tier);
+    runDayBoundary(world);
+    const slices = countDaySlices(world.globals[DAY_AGENTS], world.globals[DAY_HOUSEHOLDS], SPOILAGE_RULE, world.tier);
     for (let k = 0; k < slices; k++) runDaySlice(world, k);
-    economyDay(world, CITY, day);
+    runEconomyDay(world, CITY, day);
   }
   for (let tick = 0; tick < WARM_TICKS; tick++) {
     if (tick === WARM_SWITCH_TICK) requestTown(world, WARM_SWITCH_PLACE, world.ground, homes);

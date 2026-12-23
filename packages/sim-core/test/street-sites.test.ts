@@ -4,10 +4,10 @@ import { createStandInTownHomes } from '../src/spawn/homes.ts';
 import { createTown } from '../src/spawn/town.ts';
 import { step } from '../src/step/step.ts';
 import { AT_DOOR, MAX_PREMISES, MAX_SITES } from '../src/street/fields.ts';
-import { closeStreets, streetsFit } from '../src/street/open.ts';
+import { closeStreets, canFitStreets } from '../src/street/open.ts';
 import { NO_SITE, SITE_GREEN, SITE_PLAZA, SITE_SHOP, SITE_WATER, createShops, type ShopSite } from '../src/street/shops.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
-import { STREETS, createWorld, currentTick } from '../src/world/world.ts';
+import { STREETS, createWorld, readCurrentTick } from '../src/world/world.ts';
 import { streetGround } from './engines/street-town.ts';
 
 const SEED = 7;
@@ -47,7 +47,7 @@ describe('the sites of a town', () => {
     expect(Array.from(world.life.areaW.subarray(0, 5))).toEqual([1, 1, 1, 1, 1]);
     // They spawn alike, since a site is only a place to go. A day on, blobs have gone to the plaza and the green, so they differ.
     expect(stateHash(world)).toBe(stateHash(premisesOnly));
-    while (currentTick(world) < 1_300) {
+    while (readCurrentTick(world) < 1_300) {
       step(world);
       step(premisesOnly);
     }
@@ -61,10 +61,10 @@ describe('the sites of a town', () => {
     const premises = (count: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...BAKERY, doorX: 8 * (i % 8) }));
     const water = (count: number, from: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...WATER, doorX: 8 * ((from + i) % 8) }));
     const ground = world.ground;
-    expect(streetsFit(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES, 0)]))).toBe(true);
-    expect(streetsFit(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES + 1, 0)]))).toBe(false);
-    expect(streetsFit(world, ground, createShops(premises(MAX_PREMISES + 1)))).toBe(false);
-    expect(streetsFit(world, ground, createShops([PLAZA, GREEN]))).toBe(true);
+    expect(canFitStreets(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES, 0)]))).toBe(true);
+    expect(canFitStreets(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES + 1, 0)]))).toBe(false);
+    expect(canFitStreets(world, ground, createShops(premises(MAX_PREMISES + 1)))).toBe(false);
+    expect(canFitStreets(world, ground, createShops([PLAZA, GREEN]))).toBe(true);
 
     const alone = townOf([PLAZA, GREEN, WATER]);
     expect(alone.globals[STREETS]).toBe(0);

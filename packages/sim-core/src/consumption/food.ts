@@ -5,7 +5,7 @@ import { takeFood } from '../goods/food.ts';
 import { FOOD_LINKS, PORTIONS_PER_DAY } from '../goods/goods.ts';
 import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
 import { drawBelow3 } from '../random/draw.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
 import { GOODS, type World } from '../world/world.ts';
 
@@ -62,6 +62,6 @@ export function buyFood(world: World, day: number): void {
   if (world.globals[GOODS] !== 1) return;
   const households = world.agents.count[0];
   const order = world.economyScratch.order;
-  keyedShuffle(order, households, world.seed, SHOP_DRAW, day, FOOD_ORDER);
+  shuffleByKey(order, households, world.seed, SHOP_DRAW, day, FOOD_ORDER);
   for (let turn = 0; turn < households; turn++) eatDaysPortions(world, order[turn], day);
 }

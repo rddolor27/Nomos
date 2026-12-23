@@ -1,17 +1,17 @@
 // Free of Node imports, so the same file runs in Node and, bundled, in the browser.
 import { below, draw, draw1, mix } from '../../src/random/draw.ts';
-import { fade, fbm, value } from '../../src/random/noise.ts';
+import { fade, fbm, sampleValueNoise } from '../../src/random/noise.ts';
 import { step } from '../../src/step/step.ts';
 import { LOOKS } from '../../src/agents/store.ts';
 import { LOOK } from '../../src/random/streams.ts';
 import { requestTown } from '../../src/day/day.ts';
-import { economyDay } from '../../src/economy/economy.ts';
+import { runEconomyDay } from '../../src/economy/economy.ts';
 import { LENGNICK, type EconomyParams } from '../../src/economy/params.ts';
 import { startEconomy } from '../../src/economy/start.ts';
 import type { Tier } from '../../src/memory/tiers.ts';
 import { stepAwayTown } from '../../src/spawn/away.ts';
 import { createStandInHomes, createStandInTownHomes } from '../../src/spawn/homes.ts';
-import { LEDGER_FIELDS, townRecord } from '../../src/spawn/record.ts';
+import { LEDGER_FIELDS, fillTownRecord } from '../../src/spawn/record.ts';
 import { spawnFromLedger } from '../../src/spawn/spawn.ts';
 import { createStandInTown, createTown } from '../../src/spawn/town.ts';
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '../../src/time/calendar.ts';
@@ -110,7 +110,7 @@ export function checkKernels(fixture: KernelFixture): EngineReport {
   for (const c of fixture.below) checkCase(report, 'below', c, below(c.n, c.seed, c.stream, ...c.keys), c.out);
   for (const [t, out] of fixture.fade) checkCase(report, 'fade', t, fade(t), out);
   for (const c of fixture.value) {
-    checkCase(report, 'value', c, value(c.seed, c.stream, c.x, c.y, c.cell, c.octave), c.out);
+    checkCase(report, 'value', c, sampleValueNoise(c.seed, c.stream, c.x, c.y, c.cell, c.octave), c.out);
   }
   for (const c of fixture.fbm) checkCase(report, 'fbm', c, fbm(c.seed, c.stream, c.x, c.y, c.cell, c.octaves), c.out);
   for (const c of fixture.look) checkCase(report, 'look', c, draw1(c.seed, LOOK, c.id) % LOOKS, c.out);
@@ -130,7 +130,7 @@ const ECONOMY: EconomyParams = { ...LENGNICK, fiatIssuePpm: 10_000 };
 export function economyHash(seed: number, tier: Tier, months: number): string {
   const world = createWorld(seed, tier, undefined, ECONOMY.households);
   startEconomy(world, ECONOMY);
-  for (let day = 0; day < months * DAYS_PER_MONTH; day++) economyDay(world, ECONOMY, day);
+  for (let day = 0; day < months * DAYS_PER_MONTH; day++) runEconomyDay(world, ECONOMY, day);
   return stateHash(world).toString(16).padStart(8, '0');
 }
 
@@ -169,7 +169,7 @@ export function switchHash(
 // step's noise and rounding use Math.sqrt and Math.round, which the browser has to agree on.
 export function awayRow(seed: number, people: number, largestHome: number, months: number): number[] {
   const row = new Float64Array(LEDGER_FIELDS);
-  townRecord(people, largestHome, row);
+  fillTownRecord(people, largestHome, row);
   const anchor = new Float64Array(LEDGER_FIELDS);
   for (let month = 1; month <= months; month++) stepAwayTown(row, 0, seed, month, anchor);
   return Array.from(row);

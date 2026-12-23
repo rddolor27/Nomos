@@ -18,14 +18,14 @@ import {
   PHASE_LEAVING,
   PHASE_STAYING,
   PHASE_WORKING,
-  carriedIn,
+  findCarriedGood,
   checkpoint,
   createHomes,
   createShops,
   createTown,
-  currentTick,
+  readCurrentTick,
   firstMemberOf,
-  indoorsIn,
+  isIndoorsPhase,
   isFood,
   restoreWorld,
   stateHash,
@@ -65,7 +65,7 @@ function firstLeaving(world: World, activity: number, food: boolean): number {
     if (phase[blob] !== PHASE_LEAVING || why[blob] !== activity) continue;
     if (activity !== ACTIVITY_FETCH || isFood(good[blob]) === food) return blob;
   }
-  throw new Error(`no blob is leaving on activity ${activity} at tick ${currentTick(world)}`);
+  throw new Error(`no blob is leaving on activity ${activity} at tick ${readCurrentTick(world)}`);
 }
 
 interface Stop {
@@ -81,19 +81,19 @@ function stopOf(world: World, blob: number): Stop {
   const { agents, errands } = world;
   const phase = errands.phase[blob];
   return {
-    tick: currentTick(world),
+    tick: readCurrentTick(world),
     phase,
     activity: errands.activity[blob],
     tile: [tileOf(agents.x[blob]), tileOf(agents.y[blob])],
-    item: carriedIn(phase, errands.good[blob]),
-    indoors: indoorsIn(phase),
+    item: findCarriedGood(phase, errands.good[blob]),
+    indoors: isIndoorsPhase(phase),
   };
 }
 
 // A blob's phases from the world's tick to `until`: each as first seen, with the tile the blob stood on and what it carried.
 function follow(world: World, blob: number, until: number): Stop[] {
   const stops = [stopOf(world, blob)];
-  while (currentTick(world) < until) {
+  while (readCurrentTick(world) < until) {
     step(world);
     if (world.errands.phase[blob] !== stops[stops.length - 1].phase) stops.push(stopOf(world, blob));
   }
@@ -159,7 +159,7 @@ function walkersIn(world: World): number {
 // The ticks from the world's tick to `until` at which a blob of `people` is on the move, summed over the blobs.
 function ticksWalking(world: World, people: number[], until: number): number {
   let ticks = 0;
-  while (currentTick(world) < until) {
+  while (readCurrentTick(world) < until) {
     step(world);
     for (const person of people) ticks += world.errands.phase[person] >= FIRST_WALKING ? 1 : 0;
   }

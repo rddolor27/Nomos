@@ -1,4 +1,4 @@
-import { floorDiv, isqrt, value } from '@nomos/sim-core/kernels';
+import { floorDiv, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { xOf, yOf } from '../grid/grid.ts';
 import { PLACE } from '../random/streams.ts';
@@ -46,7 +46,7 @@ function seaSide(site: Site, side: string, i: number, depth: number, straight: b
   const span = 'ns'.includes(side) ? site.w : site.h;
   const seed = site.draw(SEA, i);
   for (let t = 0; t < span; t++) {
-    const d = straight ? depth : depth + floorDiv(value(seed, PLACE, t * TILE, 0, 7 * TILE) * 5, 65536) - 2;
+    const d = straight ? depth : depth + floorDiv(sampleValueNoise(seed, PLACE, t * TILE, 0, 7 * TILE) * 5, 65536) - 2;
     for (let k = 0; k < Math.max(1, d); k++) {
       const c = site.at(...edgeCell(site, side, t, k));
       site.kind[c] = 'water';
@@ -169,7 +169,7 @@ export function carveRiver(site: Site, a: Cell, b: Cell, salt: number, avoid: Ce
   let prev: Cell | null = null;
   for (let i = 0; i <= steps; i++) {
     const envelope = floorDiv(4 * i * (steps - i) * 64, steps * steps);
-    const off = floorDiv((value(seed, PLACE, i * TILE, 0, 7 * TILE) - 32768) * 3 * envelope, 32768 * 64);
+    const off = floorDiv((sampleValueNoise(seed, PLACE, i * TILE, 0, 7 * TILE) - 32768) * 3 * envelope, 32768 * 64);
     const point: Cell = [
       ax + floorDiv(dx * i, steps) - floorDiv(dy * off, norm),
       ay + floorDiv(dy * i, steps) + floorDiv(dx * off, norm),

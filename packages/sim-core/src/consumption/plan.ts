@@ -20,7 +20,7 @@ function meanLinkPrice(suppliers: Int32Array, price: Float64Array, household: nu
 
 // floor(min((cash / price)^alpha, cash / price)) as 2^(alpha * log2), off by up to 0.35% from the log table but exact on
 // replay. The guard also keeps a zero balance out of log2Q16Wide.
-function unitsToPlan(cashCents: number, priceCents: number, powerPpm: number): number {
+function computePlannedUnits(cashCents: number, priceCents: number, powerPpm: number): number {
   const affordable = Math.floor(cashCents / priceCents);
   if (cashCents <= priceCents) return affordable;
   const ratioQ16 = Math.max(0, log2Q16Wide(cashCents) - log2Q16Wide(priceCents));
@@ -39,6 +39,6 @@ export function planConsumption(world: World, params: EconomyParams): void {
       budget = Math.max(0, budget - MONTH_PORTIONS * foodPrice);
     }
     const price = meanLinkPrice(agents.suppliers, firms.price, i, firstGoodsLink, SUPPLIERS);
-    agents.plannedUnits[i] = unitsToPlan(budget, price, params.consumptionPowerPpm);
+    agents.plannedUnits[i] = computePlannedUnits(budget, price, params.consumptionPowerPpm);
   }
 }

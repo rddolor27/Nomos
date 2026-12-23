@@ -8,7 +8,7 @@ import {
   clearHistogram,
   createHistogram,
   giniPpm,
-  topShare,
+  computeTopShare,
 } from '../src/money/histogram.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 
@@ -92,12 +92,12 @@ describe('the log2 histogram', () => {
 
   it('splits the cut bin pro rata and handles the empty and whole ranges', () => {
     const histogram = createHistogram(reserveArena(65_536));
-    expect(topShare(histogram, TOP_TENTH_PPM)).toBe(0);
+    expect(computeTopShare(histogram, TOP_TENTH_PPM)).toBe(0);
     for (const v of [100, 100, 100, 100, 100, 100, 100, 100, 1_000, 1_010]) addValue(histogram, v);
     // 1,000 and 1,010 share a bin, so the one top entry is half their 2,010 and the share is 1,005 / 2,810.
-    expect(topShare(histogram, TOP_TENTH_PPM)).toBe(357_651);
-    expect(topShare(histogram, 0)).toBe(0);
-    expect(topShare(histogram, 1_000_000)).toBe(1_000_000);
+    expect(computeTopShare(histogram, TOP_TENTH_PPM)).toBe(357_651);
+    expect(computeTopShare(histogram, 0)).toBe(0);
+    expect(computeTopShare(histogram, 1_000_000)).toBe(1_000_000);
   });
 
   it('takes the top-10% share within 0.03 points of a sort', () => {
@@ -105,7 +105,7 @@ describe('the log2 histogram', () => {
       const values = Array.from({ length: SAMPLES }, (_, i) => make(i));
       const histogram = createHistogram(reserveArena(65_536));
       for (const v of values) addValue(histogram, v);
-      const gap = Math.abs(topShare(histogram, TOP_TENTH_PPM) - sortedSharePpm(values, TOP_TENTH_PPM));
+      const gap = Math.abs(computeTopShare(histogram, TOP_TENTH_PPM) - sortedSharePpm(values, TOP_TENTH_PPM));
       expect(gap, make.name).toBeLessThanOrEqual(300);
     }
   });

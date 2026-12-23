@@ -43,7 +43,7 @@ export function createGoodsStore(arena: Arena, capacity: number): GoodsStore {
 }
 
 // A negative day wraps: day -1 is slot 15.
-export function ringSlot(firm: number, day: number): number {
+export function findRingSlot(firm: number, day: number): number {
   return firm * FOOD_RING + (day & RING_MASK);
 }
 

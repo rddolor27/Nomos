@@ -108,7 +108,7 @@ export function addAgent(store: AgentStore, seed: number, id: number, cultures: 
   return slot;
 }
 
-export function linkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
+export function isLinkedBefore(suppliers: Int32Array, first: number, links: number, firm: number): boolean {
   for (let k = 0; k < links; k++) if (suppliers[first + k] === firm) return true;
   return false;
 }

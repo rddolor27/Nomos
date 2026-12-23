@@ -27,10 +27,10 @@ import {
   createShops,
   createStandInTownHomes,
   createTown,
-  currentTick,
+  readCurrentTick,
   decideLives,
   fadeFriends,
-  friendRowsOf,
+  listFriendRows,
   householdOf,
   levelAt,
   meet,
@@ -103,12 +103,12 @@ describe('the friends a blob remembers', () => {
     life.friendId.set([2, 3, 4, 5, 6, 0], 0);
     life.friendStrength.set([100, 100, 200, 47, 48, 0], 0);
     const three = new Int32Array(3);
-    expect(friendRowsOf(life, 0, three)).toBe(3);
+    expect(listFriendRows(life, 0, three)).toBe(3);
     expect(Array.from(three)).toEqual([3, 1, 2]);
     const all = new Int32Array(8);
-    expect(friendRowsOf(life, 0, all)).toBe(4);
+    expect(listFriendRows(life, 0, all)).toBe(4);
     expect(Array.from(all.subarray(0, 4))).toEqual([3, 1, 2, 5]);
-    expect(friendRowsOf(life, 1, all)).toBe(0);
+    expect(listFriendRows(life, 1, all)).toBe(0);
   });
 
   it('takes 4 off every slot each morning and frees a slot that reaches 0', () => {
@@ -161,7 +161,7 @@ function chatOnTheDoorstep(world: World, day: number, [a, b]: [number, number]):
     errands.activity[blob] = ACTIVITY_DOORSTEP;
     errands.endTick[blob] = day * TICKS_PER_DAY + UNTIL;
     world.life.needs[blob * NEEDS + NEED_COMPANY] = DOORSTEP_NEED;
-    world.life.settleTick[blob] = currentTick(world);
+    world.life.settleTick[blob] = readCurrentTick(world);
     world.life.sociable[blob] = 255;
   }
   const before = world.life.chatUntil[a];
@@ -178,7 +178,7 @@ function wakeBoth(world: World, day: number, blobs: number[]): void {
   for (const blob of blobs) {
     world.errands.phase[blob] = PHASE_ASLEEP;
     world.errands.activity[blob] = ACTIVITY_SLEEP;
-    world.errands.endTick[blob] = currentTick(world);
+    world.errands.endTick[blob] = readCurrentTick(world);
   }
   walkStreets(world);
 }
@@ -330,7 +330,7 @@ function chooseVisit(world: World, blob: number, from: number, to: number): numb
 function untilArrival(world: World, visitor: number, host: number): { tick: number; hostCompany: number } {
   const { errands, life } = world;
   for (let n = 0; n < 1_000; n++) {
-    const tick = currentTick(world);
+    const tick = readCurrentTick(world);
     const hostCompany = levelAt(life, errands, host, NEED_COMPANY, tick);
     tickStreets(world);
     if (errands.phase[visitor] === PHASE_ASLEEP || errands.phase[visitor] === PHASE_STAYING) return { tick, hostCompany };
@@ -377,7 +377,7 @@ describe('a visit to a friend', () => {
     expect(life.needs[b * NEEDS + NEED_COMPANY]).toBe(hostCompany - eased);
     expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH + VISIT_STRENGTH, SCENE_STRENGTH + VISIT_STRENGTH]);
     const visitorCompany = life.needs[a * NEEDS + NEED_COMPANY];
-    while (currentTick(world) <= arrival + length) tickStreets(world);
+    while (readCurrentTick(world) <= arrival + length) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(visitorCompany - eased);
 
@@ -405,7 +405,7 @@ describe('a visit to a friend', () => {
     expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
 
     // Then it turns back, the whole way home, with nothing eased.
-    while (currentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
+    while (readCurrentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     untilHome(world, a);
     expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
@@ -470,7 +470,7 @@ function watchWeek(world: World): Week {
   const blobs = world.agents.count[0];
   const was = new Uint16Array(blobs);
   const week: Week = { started: 0, made: 0, turned: 0, notFriends: 0, hostOut: 0, wrongDoor: 0, outAtNight: 0 };
-  while (currentTick(world) < 7 * TICKS_PER_DAY) {
+  while (readCurrentTick(world) < 7 * TICKS_PER_DAY) {
     step(world);
     for (let blob = 0; blob < blobs; blob++) {
       const state = (errands.phase[blob] << 8) | errands.activity[blob];
@@ -478,7 +478,7 @@ function watchWeek(world: World): Week {
       was[blob] = state;
       if (errands.activity[blob] === ACTIVITY_VISIT) noteVisit(world, blob, week);
     }
-    if ((currentTick(world) - 1) % TICKS_PER_DAY === 1_380) week.outAtNight += blobsOutOfBed(world);
+    if ((readCurrentTick(world) - 1) % TICKS_PER_DAY === 1_380) week.outAtNight += blobsOutOfBed(world);
   }
   return week;
 }
@@ -523,11 +523,11 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 
-    while (currentTick(live) < 2 * TICKS_PER_DAY) step(live);
+    while (readCurrentTick(live) < 2 * TICKS_PER_DAY) step(live);
     const twin = restoreWorld(42, 'phone', saved, town);
     twin.checks = false;
     expect(stateHash(twin)).toBe(hashAtCheckpoint);
-    while (currentTick(twin) < 2 * TICKS_PER_DAY) step(twin);
+    while (readCurrentTick(twin) < 2 * TICKS_PER_DAY) step(twin);
 
     expect(stateHash(twin)).toBe(stateHash(live));
     expect(stateHash(live)).not.toBe(hashAtCheckpoint);

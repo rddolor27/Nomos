@@ -2,7 +2,7 @@ import type { EconomyParams } from '../economy/params.ts';
 import { STAT_HIRES, STAT_JOB_VISITS, STAT_SWITCHES } from '../economy/stats.ts';
 import { PPM } from '../money/ppm.ts';
 import { drawBelow2, drawBelow3, drawBelow4 } from '../random/draw.ts';
-import { keyedShuffle } from '../random/shuffle.ts';
+import { shuffleByKey } from '../random/shuffle.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
@@ -20,7 +20,7 @@ export function isSlowSearcher(seed: number, person: number, slowSearcherPpm: nu
 }
 
 // Drawn with replacement (A13).
-export function sampledFirm(seed: number, month: number, household: number, sample: number, firms: number): number {
+export function drawSampledFirm(seed: number, month: number, household: number, sample: number, firms: number): number {
   return drawBelow4(seed, LABOUR_DRAW, month, household, sample, SAMPLE, firms);
 }
 
@@ -41,7 +41,7 @@ function searchUnemployed(world: World, params: EconomyParams, month: number, ho
   const visits = slow ? params.slowJobSearches : params.jobSearches;
   for (let k = 0; k < visits; k++) {
     stats[STAT_JOB_VISITS]++;
-    const f = sampledFirm(world.seed, month, household, k, firms.count[0]);
+    const f = drawSampledFirm(world.seed, month, household, k, firms.count[0]);
     if (firms.vacancy[f] !== 0 && firms.wage[f] >= wantedCents) {
       hire(world, household, f);
       stats[STAT_HIRES]++;
@@ -56,7 +56,7 @@ function searchEmployed(world: World, params: EconomyParams, month: number, hous
   const own = world.agents.employer[household];
   const underpaid = firms.wage[own] < world.agents.reservationWage[household];
   if (!underpaid && drawBelow3(world.seed, LABOUR_DRAW, month, household, LOOK, PPM) >= params.onJobSearchPpm) return;
-  const f = sampledFirm(world.seed, month, household, 0, firms.count[0]);
+  const f = drawSampledFirm(world.seed, month, household, 0, firms.count[0]);
   if (firms.vacancy[f] === 0 || firms.wage[f] <= firms.wage[own]) return;
   firms.employees[own]--;
   hire(world, household, f);
@@ -68,7 +68,7 @@ export function searchJobs(world: World, params: EconomyParams, month: number): 
   const employer = world.agents.employer;
   const households = world.agents.count[0];
   const order = world.economyScratch.order;
-  keyedShuffle(order, households, world.seed, LABOUR_DRAW, month, ORDER);
+  shuffleByKey(order, households, world.seed, LABOUR_DRAW, month, ORDER);
   for (let i = 0; i < households; i++) {
     const household = order[i];
     if (employer[household] < 0) searchUnemployed(world, params, month, household);

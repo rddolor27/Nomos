@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WALK_X_Q8, WALK_Y_Q8 } from '../src/movement/walk.ts';
 import { CELL_DX, CELL_DY, DIRECTIONS, FIELD_BYTES, MAX_SITES, buildFields, cellStepOf } from '../src/street/fields.ts';
-import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, pathRuns } from '../src/street/runs.ts';
+import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, findPathRuns } from '../src/street/runs.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import type { Ground } from '../src/world/ground.ts';
 import { createWorld, layoutWorld } from '../src/world/world.ts';
@@ -28,10 +28,10 @@ function fieldsOf(ground: Ground, doors: number[]): Uint8Array {
   return out;
 }
 
-// The answer for the premises p, with the run bytes pathRuns left in a buffer that held 0xaa.
+// The answer for the premises p, with the run bytes findPathRuns left in a buffer that held 0xaa.
 function runsFrom(ground: Ground, fields: Uint8Array, p: number, from: number): { count: number; bytes: number[] } {
   const bytes = new Uint8Array(RUN_BYTES).fill(0xaa);
-  const count = pathRuns(fields, p * ground.width * ground.height, ground.width, from, bytes, 0);
+  const count = findPathRuns(fields, p * ground.width * ground.height, ground.width, from, bytes, 0);
   return { count, bytes: Array.from(bytes) };
 }
 

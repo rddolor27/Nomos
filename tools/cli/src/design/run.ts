@@ -4,7 +4,7 @@ import { availableParallelism } from 'node:os';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { settledRecord } from '@nomos/sim-core';
+import { computeSettledRecord } from '@nomos/sim-core';
 import { PRESETS } from '../economy/presets.ts';
 import { wholeNumber } from '../economy/run.ts';
 import type { CellResult } from './cell.ts';
@@ -63,7 +63,7 @@ export async function runDesign(args: readonly string[]): Promise<void> {
   const grid = parseGrid(JSON.parse(readFileSync(values.grid, 'utf8')));
   requireNewOrEmpty(values.out);
   const cells = listCells(grid);
-  const record = grid.start === 'spawn' ? settledRecord(PRESETS[grid.preset]) : undefined;
+  const record = grid.start === 'spawn' ? computeSettledRecord(PRESETS[grid.preset]) : undefined;
   mkdirSync(values.out, { recursive: true });
   await runPool(largestFirst(cells), { out: values.out, commit: readCommit(), record }, threads, reportCell);
   process.stdout.write(`${cells.length} cells in ${values.out}\n`);

@@ -3,7 +3,7 @@ import sin from '@stdlib/math-base-special-sin';
 import { describe, expect, it } from 'vitest';
 import { ACTION_IDLE, ACTION_WALK, FACING_DOWN, FACING_LEFT, FACING_RIGHT, FACING_UP } from '../src/agents/actions.ts';
 import { draw2 } from '../src/random/draw.ts';
-import { walkableAt, type Ground } from '../src/world/ground.ts';
+import { isWalkableAt, type Ground } from '../src/world/ground.ts';
 import { step } from '../src/step/step.ts';
 import { WANDER } from '../src/random/streams.ts';
 import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
@@ -288,7 +288,7 @@ describe('free-heading movement', () => {
     const stranded = new Set<number>();
     for (let tick = 0; tick < 2_000; tick++) {
       step(world);
-      for (let i = 0; i < count[0]; i++) if (!walkableAt(world.ground, x[i], y[i])) stranded.add(i);
+      for (let i = 0; i < count[0]; i++) if (!isWalkableAt(world.ground, x[i], y[i])) stranded.add(i);
     }
     expect([...stranded]).toEqual([]);
   });

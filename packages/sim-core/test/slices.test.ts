@@ -5,14 +5,14 @@ import {
   KIND_HOUSEHOLDS,
   SLICE,
   SPOILAGE_RULE,
-  daySlice,
-  daySliceCount,
+  fillDaySlice,
+  countDaySlices,
   type SpoilageRule,
 } from '../src/day/slices.ts';
 import { step } from '../src/step/step.ts';
 import { TIER_AGENTS, type Tier } from '../src/memory/tiers.ts';
 import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
-import { RECORD_DAY, RECORD_POPULATION, RECORD_WALKING, committed, createWorld } from '../src/world/world.ts';
+import { RECORD_DAY, RECORD_POPULATION, RECORD_WALKING, readCommittedField, createWorld } from '../src/world/world.ts';
 import { run } from './run.ts';
 
 const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
@@ -27,8 +27,8 @@ const COUNTS: readonly (readonly [number, number])[] = [
 function schedule(agents: number, households: number, rule: SpoilageRule, tier: Tier): number[][] {
   const out = new Int32Array(3);
   const slices: number[][] = [];
-  for (let k = 0; k < daySliceCount(agents, households, rule, tier); k++) {
-    daySlice(k, agents, households, rule, tier, out);
+  for (let k = 0; k < countDaySlices(agents, households, rule, tier); k++) {
+    fillDaySlice(k, agents, households, rule, tier, out);
     slices.push(Array.from(out));
   }
   return slices;
@@ -71,7 +71,7 @@ describe('sliced day work', () => {
   it('slices 10k, 25k and 100k agents into 10, 25 and 98 slices', () => {
     expect(SLICE).toBe(1_024);
     expect(SPOILAGE_RULE).toBe('skip-expired');
-    expect(TIERS.map((tier) => daySliceCount(TIER_AGENTS[tier], 0, SPOILAGE_RULE, tier))).toEqual([10, 25, 98]);
+    expect(TIERS.map((tier) => countDaySlices(TIER_AGENTS[tier], 0, SPOILAGE_RULE, tier))).toEqual([10, 25, 98]);
   });
 
   it('covers every entity once a day under every rule', () => {
@@ -91,7 +91,7 @@ describe('sliced day work', () => {
 
   it('orders slices by the spoilage rule', () => {
     for (const rule of ['accept-lateness', 'skip-expired'] as const) {
-      expect(daySliceCount(100_000, 40_582, rule, 'desktop'), rule).toBe(138);
+      expect(countDaySlices(100_000, 40_582, rule, 'desktop'), rule).toBe(138);
       expect(householdSlices(100_000, 40_582, rule, 'desktop'), rule).toEqual(ks(98, 137));
     }
     expect(householdSlices(100_000, 40_582, 'households-first', 'desktop')).toEqual(ks(0, 39));
@@ -108,34 +108,34 @@ describe('sliced day work', () => {
   });
 
   it('commits the settlement record when the last slice ends', () => {
-    const n = daySliceCount(10_000, 0, SPOILAGE_RULE, 'phone');
+    const n = countDaySlices(10_000, 0, SPOILAGE_RULE, 'phone');
     expect(n).toBe(10);
     const world = run(createWorld(42, 'phone'), n - 1);
-    expect(committed(world, RECORD_DAY)).toBe(-1);
+    expect(readCommittedField(world, RECORD_DAY)).toBe(-1);
     step(world);
-    expect([RECORD_DAY, RECORD_POPULATION, RECORD_WALKING].map((field) => committed(world, field))).toEqual([
+    expect([RECORD_DAY, RECORD_POPULATION, RECORD_WALKING].map((field) => readCommittedField(world, field))).toEqual([
       0,
       10_000,
       walkersSeenBySlices(n),
     ]);
 
     run(world, 1_440 + n - 1);
-    expect([committed(world, RECORD_DAY), committed(world, RECORD_POPULATION)]).toEqual([0, 10_000]);
+    expect([readCommittedField(world, RECORD_DAY), readCommittedField(world, RECORD_POPULATION)]).toEqual([0, 10_000]);
     step(world);
-    expect([committed(world, RECORD_DAY), committed(world, RECORD_POPULATION)]).toEqual([1, 10_000]);
+    expect([readCommittedField(world, RECORD_DAY), readCommittedField(world, RECORD_POPULATION)]).toEqual([1, 10_000]);
     run(world, 2_880 + n);
-    expect([committed(world, RECORD_DAY), committed(world, RECORD_POPULATION)]).toEqual([2, 10_000]);
+    expect([readCommittedField(world, RECORD_DAY), readCommittedField(world, RECORD_POPULATION)]).toEqual([2, 10_000]);
   });
 
   it('restores a checkpoint taken mid-window', () => {
-    const lastSliceTick = daySliceCount(10_000, 0, SPOILAGE_RULE, 'phone') - 1;
+    const lastSliceTick = countDaySlices(10_000, 0, SPOILAGE_RULE, 'phone') - 1;
     const original = run(createWorld(42, 'phone'), 6);
     const restored = restoreWorld(42, 'phone', checkpoint(original));
     for (const world of [original, restored]) {
       run(world, lastSliceTick);
-      expect(committed(world, RECORD_DAY)).toBe(-1);
+      expect(readCommittedField(world, RECORD_DAY)).toBe(-1);
       step(world);
-      expect(committed(world, RECORD_DAY)).toBe(0);
+      expect(readCommittedField(world, RECORD_DAY)).toBe(0);
     }
     expect(stateHash(run(restored, 1_000))).toBe(stateHash(run(original, 1_000)));
   });

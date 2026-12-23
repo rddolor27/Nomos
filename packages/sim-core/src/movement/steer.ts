@@ -16,25 +16,25 @@ const ALONG_Y = 0;
 // Below every heading.
 export const STAND = -1;
 
-export function firstRedraw(tick: number): number {
+export function findFirstRedraw(tick: number): number {
   return (REDRAW_TICKS - (tick & REDRAW_MASK)) & REDRAW_MASK;
 }
 
 // Takes the redraw's draw word w and returns a heading or STAND.
 export function wanderTo(heading: number, walking: boolean, w: number): number {
   const roll = w & ROLL_MASK;
-  if (walking) return roll < STOP_ROLLS ? STAND : (heading + smallTurn(w)) & HEADING_MASK;
+  if (walking) return roll < STOP_ROLLS ? STAND : (heading + drawSmallTurn(w)) & HEADING_MASK;
   return roll < START_ROLLS ? w >>> START_SHIFT : STAND;
 }
 
 // -15 to +15, small turns likelier.
-function smallTurn(w: number): number {
+function drawSmallTurn(w: number): number {
   return ((w >>> 4) & 15) - ((w >>> 8) & 15);
 }
 
 // Mirrors the heading across the wall, then halves its angle to the wall, rounded away from it, so a blob never zigzags
 // down a narrow lane. wallAlongX: the blocked step crossed a row edge.
-export function offWall(heading: number, wallAlongX: boolean): number {
+export function reflectOffWall(heading: number, wallAlongX: boolean): number {
   const along = wallAlongX ? ALONG_X : ALONG_Y;
   const mirrored = 2 * along - heading;
   const fromWall = ((mirrored - along + QUARTER_TURN) & HALF_TURN_MASK) - QUARTER_TURN;

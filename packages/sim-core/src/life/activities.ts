@@ -13,10 +13,10 @@ import {
 } from '../street/errands.ts';
 import { UNREACHED } from '../street/fields.ts';
 import { NO_HUB, planLeg } from '../street/legs.ts';
-import { clearRuns, halt, pathTicks, placeAtCentre, placeAtSpot, runCount, snapToTile, startRun } from '../street/motion.ts';
+import { clearRuns, halt, countPathTicks, placeAtCentre, placeAtSpot, countRowRuns, snapToTile, startRun } from '../street/motion.ts';
 import { RUN_BYTES } from '../street/runs.ts';
 import { settleNeeds } from './needs.ts';
-import { NO_CELL, holdCell, leastHeldCell, releaseCell } from './seats.ts';
+import { NO_CELL, holdCell, findLeastHeldCell, releaseCell } from './seats.ts';
 import { REASON_NONE, type Life } from './store.ts';
 
 // Free time (M3.2 Ruling 3). Every choice ends, way home included, by 21:30, half an hour before the 22:00 every trip
@@ -39,7 +39,7 @@ const SPOT_VALUES = 1 << 24;
 const FACINGS = 4;
 
 // The last tick a choice made at `tick` may run to.
-export function lifeEndTick(tick: number): number {
+export function computeLifeEndTick(tick: number): number {
   return dayOf(tick) * TICKS_PER_DAY + LIFE_END_MINUTE;
 }
 
@@ -58,13 +58,13 @@ export function parkFree(world: World, blob: number, tick: number): void {
   life.dueCount[0] = listed + 1;
 }
 
-function stayTicks(world: World, blob: number, tick: number, left: number): number {
+function drawStayTicks(world: World, blob: number, tick: number, left: number): number {
   const wanted = MIN_STAY_TICKS + drawBelow3(world.seed, LIFE_DRAW, blob, tick, DRAW_STAY, STAY_SPAN);
   return Math.max(1, Math.min(wanted, left));
 }
 
 export function stayIn(world: World, blob: number, tick: number, left: number): void {
-  world.errands.endTick[blob] = tick + stayTicks(world, blob, tick, left);
+  world.errands.endTick[blob] = tick + drawStayTicks(world, blob, tick, left);
 }
 
 function centreInCell(world: World, blob: number, cell: number): void {
@@ -85,7 +85,7 @@ function standInCell(world: World, blob: number, tick: number, cell: number): vo
 const FRONT_REACH = 1;
 
 // The least held tile of the front, else the door's own.
-function frontSeat(world: World, blob: number, tick: number): number {
+function findFrontSeat(world: World, blob: number, tick: number): number {
   const { ground, errands, life } = world;
   const { width, height } = ground;
   const door = errands.homeCell[blob];
@@ -96,19 +96,19 @@ function frontSeat(world: World, blob: number, tick: number): number {
   const across = Math.min(width, doorX + FRONT_REACH + 1) - left;
   const rows = Math.min(height, doorY + FRONT_REACH + 1) - top;
   const first = drawBelow3(world.seed, LIFE_DRAW, blob, tick, DRAW_SEAT, across * rows);
-  const seat = leastHeldCell(life.holds, ground.walk, 0, WALK_BLOCKED, width, left, top, across, rows, first);
+  const seat = findLeastHeldCell(life.holds, ground.walk, 0, WALK_BLOCKED, width, left, top, across, rows, first);
   return seat === NO_CELL ? door : seat;
 }
 
 export function sitOnDoorstep(world: World, blob: number, tick: number, left: number): void {
   const { errands, life } = world;
-  const seat = frontSeat(world, blob, tick);
+  const seat = findFrontSeat(world, blob, tick);
   holdCell(life, seat);
   life.seat[blob] = seat + 1;
   standInCell(world, blob, tick, seat);
   errands.phase[blob] = PHASE_STAYING;
   errands.activity[blob] = ACTIVITY_DOORSTEP;
-  errands.endTick[blob] = tick + stayTicks(world, blob, tick, left);
+  errands.endTick[blob] = tick + drawStayTicks(world, blob, tick, left);
 }
 
 // How far from a site's door blobs stand. Spread over all of Highcourt's 28-wide plaza they seldom met: 160 plaza chats
@@ -117,7 +117,7 @@ export const CLUSTER_X = 6;
 export const CLUSTER_Y = 5;
 
 // The least held walkable, visible tile near the door that the site's field reaches, else the door.
-function spotCell(world: World, site: number, blob: number, tick: number): number {
+function findSpotCell(world: World, site: number, blob: number, tick: number): number {
   const { fields, ground, life, errands } = world;
   const { width, height } = ground;
   const doorX = errands.siteX[site];
@@ -128,7 +128,7 @@ function spotCell(world: World, site: number, blob: number, tick: number): numbe
   const rows = Math.min(life.areaY[site] + life.areaH[site], doorY + CLUSTER_Y + 1) - top;
   if (across < 1 || rows < 1) return doorY * width + doorX;
   const first = drawBelow3(world.seed, LIFE_DRAW, blob, tick, DRAW_SPOT, across * rows);
-  const cell = leastHeldCell(life.holds, fields, site * width * height, UNREACHED, width, left, top, across, rows, first);
+  const cell = findLeastHeldCell(life.holds, fields, site * width * height, UNREACHED, width, left, top, across, rows, first);
   return cell === NO_CELL ? doorY * width + doorX : cell;
 }
 
@@ -138,11 +138,11 @@ export function startOuting(world: World, blob: number, tick: number, site: numb
   const { agents, errands, fields, ground, life } = world;
   const base = blob * RUN_BYTES;
   const from = tileOf(agents.y[blob]) * ground.width + tileOf(agents.x[blob]);
-  const spot = spotCell(world, site, blob, tick);
+  const spot = findSpotCell(world, site, blob, tick);
   const count = planLeg(fields, ground.width, ground.height, errands.siteX, errands.siteY, sites, from, spot, NO_HUB, errands.runs, base);
   if (count <= 0) return false;
-  const way = pathTicks(errands.runs, base, count);
-  if (1 + 2 * way + MIN_STAY_TICKS > lifeEndTick(tick) - tick) {
+  const way = countPathTicks(errands.runs, base, count);
+  if (1 + 2 * way + MIN_STAY_TICKS > computeLifeEndTick(tick) - tick) {
     clearRuns(errands.runs, blob);
     return false;
   }
@@ -163,8 +163,8 @@ export function startStaying(world: World, blob: number, tick: number): void {
   errands.phase[blob] = PHASE_STAYING;
   life.crowd[errands.shop[blob]]++;
   const base = blob * RUN_BYTES;
-  const home = pathTicks(errands.runs, base, runCount(errands.runs, base));
-  errands.endTick[blob] = tick + stayTicks(world, blob, tick, lifeEndTick(tick) - tick - home);
+  const home = countPathTicks(errands.runs, base, countRowRuns(errands.runs, base));
+  errands.endTick[blob] = tick + drawStayTicks(world, blob, tick, computeLifeEndTick(tick) - tick - home);
 }
 
 // Returns the cell given up, or NO_CELL.
@@ -189,7 +189,7 @@ export function endStay(world: World, blob: number, tick: number): void {
   life.crowd[errands.shop[blob]]--;
   if (seat === NO_CELL) snapToTile(world, blob);
   else centreInCell(world, blob, seat);
-  startRun(world, blob, tick, runCount(errands.runs, blob * RUN_BYTES) - 1, true);
+  startRun(world, blob, tick, countRowRuns(errands.runs, blob * RUN_BYTES) - 1, true);
   errands.phase[blob] = PHASE_COMING;
 }
 

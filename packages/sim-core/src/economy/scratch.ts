@@ -69,7 +69,7 @@ export function openYearEmployers(scratch: EconomyScratch): void {
   scratch.yearEmployer.fill(NO_FIRM);
 }
 
-function purchaseSlot(ring: number, purchase: number): number {
+function findPurchaseSlot(ring: number, purchase: number): number {
   return ring * TRADE_RING + (purchase & TRADE_MASK);
 }
 
@@ -80,7 +80,7 @@ export function clearPurchases(scratch: EconomyScratch): void {
 
 export function logPurchase(scratch: EconomyScratch, ring: number, shop: number, units: number, cents: number): void {
   const purchase = scratch.purchaseCount[ring];
-  const slot = purchaseSlot(ring, purchase);
+  const slot = findPurchaseSlot(ring, purchase);
   scratch.purchaseShop[slot] = shop;
   scratch.purchaseUnits[slot] = units;
   scratch.purchaseCents[slot] = cents;
@@ -111,7 +111,7 @@ function copyRing(
   const held = Math.min(made, TRADE_RING);
   const oldest = made - held;
   for (let i = 0; i < held; i++) {
-    const slot = purchaseSlot(ring, oldest + i);
+    const slot = findPurchaseSlot(ring, oldest + i);
     shop[to + i] = scratch.purchaseShop[slot];
     units[to + i] = scratch.purchaseUnits[slot];
     cents[to + i] = scratch.purchaseCents[slot];

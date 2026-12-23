@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SUPPLIERS } from '../src/agents/store.ts';
-import { attachTown, dayBoundary, requestTown } from '../src/day/day.ts';
+import { attachTown, runDayBoundary, requestTown } from '../src/day/day.ts';
 import { CITY_RECORD } from '../src/economy/city-record.ts';
 import { ECONOMY_TICKS } from '../src/economy/economy.ts';
 import { STAT_WAGE_BILL } from '../src/economy/stats.ts';
@@ -23,7 +23,7 @@ import {
   LEDGER_WAGE,
   populationOf,
   scaleRecord,
-  townRecord,
+  fillTownRecord,
 } from '../src/spawn/record.ts';
 import { createStandInTown, seatTown } from '../src/spawn/town.ts';
 import { step } from '../src/step/step.ts';
@@ -31,7 +31,7 @@ import { NO_SHOPS } from '../src/street/shops.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
-import { MAX_TOWNS, NO_PLACE, TICK, createWorld, currentTick, layoutWorld, type World } from '../src/world/world.ts';
+import { MAX_TOWNS, NO_PLACE, TICK, createWorld, readCurrentTick, layoutWorld, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 import { sumRecordCashCents } from './books.ts';
@@ -68,7 +68,7 @@ function rowOf(world: World, town: number): number[] {
 
 function firstRecord(beds: number): number[] {
   const record = new Float64Array(LEDGER_FIELDS);
-  townRecord(beds, LARGEST_HOME, record);
+  fillTownRecord(beds, LARGEST_HOME, record);
   return Array.from(record);
 }
 
@@ -84,7 +84,7 @@ function lived(row: readonly number[], town: number, months: number[]): number[]
 // can skip them.
 function boundary(world: World, day: number): void {
   world.globals[TICK] = day * TICKS_PER_DAY;
-  dayBoundary(world);
+  runDayBoundary(world);
 }
 
 function enter(world: World, place: number, day: number, homes?: Homes): void {
@@ -118,10 +118,10 @@ function playedFrom(day: number): { owed: number; paid: number; peak: number } {
   request(world, 1);
   const payTick = PAYROLL_DAY * TICKS_PER_DAY;
   const played = { owed: 0, paid: 0, peak: 0 };
-  while (currentTick(world) < PLAYED_DAYS * TICKS_PER_DAY) {
-    if (currentTick(world) === payTick) played.owed = wageBill(world);
+  while (readCurrentTick(world) < PLAYED_DAYS * TICKS_PER_DAY) {
+    if (readCurrentTick(world) === payTick) played.owed = wageBill(world);
     step(world);
-    const tick = currentTick(world);
+    const tick = readCurrentTick(world);
     if (tick === payTick + ECONOMY_TICKS) played.paid = world.economyScratch.stats[STAT_WAGE_BILL];
     if (tick % TICKS_PER_DAY === 0) played.peak = Math.max(played.peak, unemployment(world));
   }
@@ -131,8 +131,8 @@ function playedFrom(day: number): { owed: number; paid: number; peak: number } {
 
 // A request at each of its ticks, in a step loop as the worker runs it.
 function drive(world: World, requests: readonly (readonly [number, number])[], toTick: number): World {
-  while (currentTick(world) < toTick) {
-    for (const [tick, place] of requests) if (tick === currentTick(world)) request(world, place);
+  while (readCurrentTick(world) < toTick) {
+    for (const [tick, place] of requests) if (tick === readCurrentTick(world)) request(world, place);
     step(world);
   }
   return world;

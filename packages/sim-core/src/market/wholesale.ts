@@ -39,7 +39,7 @@ class OrderHeap {
     this.siftDown(0);
   }
 
-  private before(a: number, b: number): boolean {
+  private isBefore(a: number, b: number): boolean {
     if (this.limit[a] === this.limit[b]) return this.rank[a] < this.rank[b];
     return this.highestFirst ? this.limit[a] > this.limit[b] : this.limit[a] < this.limit[b];
   }
@@ -50,8 +50,8 @@ class OrderHeap {
     let left = 2 * parent + 1;
     while (left < this.size) {
       let first = parent;
-      if (this.before(order[left], order[first])) first = left;
-      if (left + 1 < this.size && this.before(order[left + 1], order[first])) first = left + 1;
+      if (this.isBefore(order[left], order[first])) first = left;
+      if (left + 1 < this.size && this.isBefore(order[left + 1], order[first])) first = left + 1;
       if (first === parent) return;
       const moved = order[parent];
       order[parent] = order[first];

@@ -4,7 +4,7 @@ import type { World } from '../world/world.ts';
 
 // A15: a firm short of its payroll pays equal shares and keeps the remainder. Exact: whole cash under 2^53 over a whole
 // worker count never rounds up to the next whole number.
-function payPerWorkerCents(wageCents: number, workers: number, cashCents: number): number {
+function computePayPerWorkerCents(wageCents: number, workers: number, cashCents: number): number {
   return cashCents >= wageCents * workers ? wageCents : Math.floor(cashCents / workers);
 }
 
@@ -15,7 +15,7 @@ export function payWages(world: World): void {
   const pay = world.economyScratch.pay;
   const firmCount = firms.count[0];
   for (let f = 0; f < firmCount; f++) {
-    pay[f] = payPerWorkerCents(firms.wage[f], firms.employees[f], cash.balance[firmAccount(cash, f)]);
+    pay[f] = computePayPerWorkerCents(firms.wage[f], firms.employees[f], cash.balance[firmAccount(cash, f)]);
   }
   const employer = world.agents.employer;
   const households = world.agents.count[0];

@@ -25,13 +25,13 @@ export const KIND_HOUSEHOLDS = 1;
 // Reused by every call, so runDaySlice allocates nothing.
 const range = new Int32Array(3);
 
-export function daySliceCount(agents: number, households: number, rule: SpoilageRule, tier: Tier): number {
+export function countDaySlices(agents: number, households: number, rule: SpoilageRule, tier: Tier): number {
   const onePass = isOnePass(rule, tier);
-  return slicesOf(agents, onePass) + slicesOf(households, onePass);
+  return countSlices(agents, onePass) + countSlices(households, onePass);
 }
 
 // A pure function of its inputs, so every device and every worker count runs the same schedule.
-export function daySlice(
+export function fillDaySlice(
   k: number,
   agents: number,
   households: number,
@@ -52,16 +52,16 @@ export function openDayWindow(world: World): void {
   const globals = world.globals;
   globals[DAY_AGENTS] = world.agents.count[0];
   globals[DAY_HOUSEHOLDS] = 0; // households arrive in M2
-  const back = backRecord(world);
+  const back = findBackRecordOffset(world);
   world.record.fill(0, back, back + RECORD_FIELDS);
 }
 
 export function runDaySlice(world: World, k: number): void {
   const agents = world.globals[DAY_AGENTS];
   const households = world.globals[DAY_HOUSEHOLDS];
-  daySlice(k, agents, households, SPOILAGE_RULE, world.tier, range);
+  fillDaySlice(k, agents, households, SPOILAGE_RULE, world.tier, range);
   if (range[0] === KIND_AGENTS) foldAgents(world, range[1], range[2]);
-  if (k === daySliceCount(agents, households, SPOILAGE_RULE, world.tier) - 1) commitRecord(world);
+  if (k === countDaySlices(agents, households, SPOILAGE_RULE, world.tier) - 1) commitRecord(world);
 }
 
 // R6's 10k case: one pass per kind on the phone tier, which R6 measured at 1.19 ms, past M0.6's 0.35 ms slice gate.
@@ -70,7 +70,7 @@ function isOnePass(rule: SpoilageRule, tier: Tier): boolean {
 }
 
 // A kind with no entities gets no slice.
-function slicesOf(count: number, onePass: boolean): number {
+function countSlices(count: number, onePass: boolean): number {
   if (onePass) return count > 0 ? 1 : 0;
   return Math.floor((count + SLICE - 1) / SLICE);
 }
@@ -84,7 +84,7 @@ function pickSlice(
   onePass: boolean,
   out: Int32Array,
 ): void {
-  const firstSlices = slicesOf(firstCount, onePass);
+  const firstSlices = countSlices(firstCount, onePass);
   if (k < firstSlices) writeSlice(firstKind, firstCount, k, onePass, out);
   else writeSlice(secondKind, secondCount, k - firstSlices, onePass, out);
 }
@@ -102,16 +102,16 @@ function foldAgents(world: World, from: number, to: number): void {
   for (let i = from; i < to; i++) {
     if (action[i] === ACTION_WALK) walking++;
   }
-  const back = backRecord(world);
+  const back = findBackRecordOffset(world);
   world.record[back + RECORD_POPULATION] += to - from;
   world.record[back + RECORD_WALKING] += walking;
 }
 
 function commitRecord(world: World): void {
-  world.record[backRecord(world) + RECORD_DAY] = dayOf(world.globals[TICK]);
+  world.record[findBackRecordOffset(world) + RECORD_DAY] = dayOf(world.globals[TICK]);
   world.globals[RECORD_FRONT] = 1 - world.globals[RECORD_FRONT];
 }
 
-function backRecord(world: World): number {
+function findBackRecordOffset(world: World): number {
   return (1 - world.globals[RECORD_FRONT]) * RECORD_FIELDS;
 }

@@ -23,7 +23,7 @@ export function apportion(
 ): void {
   const rem = scratch.rem;
   const heap = scratch.heap;
-  let leftover = floors(total, weights, n, out, rem);
+  let leftover = writeFloors(total, weights, n, out, rem);
   if (leftover === 0) return;
   for (let i = 0; i < n; i++) heap[i] = i;
   for (let i = (n >> 1) - 1; i >= 0; i--) siftDown(heap, rem, n, i);
@@ -45,8 +45,8 @@ export function apportionByStride(
 ): void {
   // With n = 0 the stride search would never return.
   if (n < 1) throw new RangeError(`apportionByStride needs at least one weight, not ${n}`);
-  let leftover = floors(total, weights, n, out, null);
-  const stride = coprimeStride(1 + (mix(word) % n), n);
+  let leftover = writeFloors(total, weights, n, out, null);
+  const stride = findCoprimeStride(1 + (mix(word) % n), n);
   for (let i = word % n; leftover > 0; i = (i + stride) % n) {
     if (weights[i] === 0) continue;
     out[i] += 1;
@@ -55,7 +55,7 @@ export function apportionByStride(
 }
 
 // Returns the units left over.
-function floors(
+function writeFloors(
   total: number,
   weights: ArrayLike<number>,
   n: number,
@@ -68,14 +68,14 @@ function floors(
     sum += weights[i];
     maxWeight = Math.max(maxWeight, weights[i]);
   }
-  if (total * maxWeight < TWO_53) exactFloors(total, weights, n, sum, out, rem);
-  else bigFloors(total, weights, n, sum, out, rem);
+  if (total * maxWeight < TWO_53) writeExactFloors(total, weights, n, sum, out, rem);
+  else writeBigFloors(total, weights, n, sum, out, rem);
   let given = 0;
   for (let i = 0; i < n; i++) given += out[i];
   return total - given;
 }
 
-function exactFloors(
+function writeExactFloors(
   total: number,
   weights: ArrayLike<number>,
   n: number,
@@ -92,7 +92,7 @@ function exactFloors(
 }
 
 // Quotas and remainders are small enough that Number() is exact.
-function bigFloors(
+function writeBigFloors(
   total: number,
   weights: ArrayLike<number>,
   n: number,
@@ -109,7 +109,7 @@ function bigFloors(
   }
 }
 
-function ranksAbove(rem: Float64Array, a: number, b: number): boolean {
+function isRankedAbove(rem: Float64Array, a: number, b: number): boolean {
   return rem[a] > rem[b] || (rem[a] === rem[b] && a < b);
 }
 
@@ -118,8 +118,8 @@ function siftDown(heap: Int32Array, rem: Float64Array, size: number, root: numbe
   for (;;) {
     const left = 2 * parent + 1;
     let top = parent;
-    if (left < size && ranksAbove(rem, heap[left], heap[top])) top = left;
-    if (left + 1 < size && ranksAbove(rem, heap[left + 1], heap[top])) top = left + 1;
+    if (left < size && isRankedAbove(rem, heap[left], heap[top])) top = left;
+    if (left + 1 < size && isRankedAbove(rem, heap[left + 1], heap[top])) top = left + 1;
     if (top === parent) return;
     const moved = heap[parent];
     heap[parent] = heap[top];
@@ -129,7 +129,7 @@ function siftDown(heap: Int32Array, rem: Float64Array, size: number, root: numbe
 }
 
 // Coprime with n, so no entry gets two leftover cents.
-function coprimeStride(start: number, n: number): number {
+function findCoprimeStride(start: number, n: number): number {
   let stride = start;
   while (gcd(stride, n) !== 1) stride++;
   return stride;

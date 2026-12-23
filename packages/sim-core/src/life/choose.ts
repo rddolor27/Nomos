@@ -3,15 +3,15 @@ import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, dayOf } from '../time/calendar.ts';
 import { tileOf } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
-import { ACTIVITY_GREEN, ACTIVITY_PLAZA, sitesOf } from '../street/errands.ts';
+import { ACTIVITY_GREEN, ACTIVITY_PLAZA, countSites } from '../street/errands.ts';
 import { UNREACHED } from '../street/fields.ts';
-import { runTicks } from '../street/motion.ts';
+import { countRunTicks } from '../street/motion.ts';
 import { SITE_GREEN, SITE_PLAZA } from '../street/shops.ts';
 import { OPENING_MINUTE, sleepUntil } from '../street/timetable.ts';
 import {
   DRAW_PICK,
   MIN_STAY_TICKS,
-  lifeEndTick,
+  computeLifeEndTick,
   sitOnDoorstep,
   startOuting,
   stayIn,
@@ -62,7 +62,7 @@ const NO_OPTION_SITE = -1;
 const OPTION_MODE = Uint8Array.of(MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN, MODE_VISIT);
 
 // 4 ticks a tile along the longer axis is the fewest a walk can take, since a diagonal tile takes 5.66.
-const TILE_TICKS = runTicks(0, 1);
+const TILE_TICKS = countRunTicks(0, 1);
 
 // Scratch for one choice.
 const score = new Int32Array(OPTIONS);
@@ -79,7 +79,7 @@ function mulQ16(a: number, b: number): number {
   return (a * (b >> 1)) >> 15;
 }
 
-function urgenciesOf(life: Life, blob: number): void {
+function fillUrgencies(life: Life, blob: number): void {
   for (let need = 0; need < NEEDS; need++) {
     const level = life.needs[blob * NEEDS + need];
     urgency[need] = mulQ16(level, level);
@@ -221,7 +221,7 @@ function takeOption(world: World, blob: number, tick: number, option: number, si
 }
 
 function decide(world: World, blob: number, tick: number): void {
-  const left = lifeEndTick(tick) - tick;
+  const left = computeLifeEndTick(tick) - tick;
   if (left < MIN_STAY_TICKS) {
     sleepUntil(world, blob, dayOf(tick) + 1);
     return;
@@ -232,13 +232,13 @@ function decide(world: World, blob: number, tick: number): void {
     return;
   }
   const { agents, errands, life } = world;
-  const sites = sitesOf(errands);
+  const sites = countSites(errands);
   const fromX = tileOf(agents.x[blob]);
   const fromY = tileOf(agents.y[blob]);
   findSites(world, sites, fromX, fromY);
   findFriend(world, blob, tick, fromX, fromY);
   optionMode[OPTION_STAY] = life.housemates[blob] > 0 ? MODE_FAMILY : MODE_HOME;
-  urgenciesOf(life, blob);
+  fillUrgencies(life, blob);
   for (let option = 0; option < OPTIONS; option++) score[option] = scoreOption(life, blob, option, left);
   rankOptions();
   takeOption(world, blob, tick, pickOption(world, blob, tick), sites, left);

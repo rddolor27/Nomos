@@ -1,4 +1,4 @@
-import { TIER_AGENTS, checkParams, draw3, keyedShuffle, type EconomyParams, type Tier } from '@nomos/sim-core';
+import { TIER_AGENTS, checkParams, draw3, shuffleByKey, type EconomyParams, type Tier } from '@nomos/sim-core';
 import { PRESETS, isPreset, type PresetName } from '../economy/presets.ts';
 
 export type Start = 'hand' | 'spawn';
@@ -187,7 +187,7 @@ function latinHypercube(n: number, seed: number, ranges: readonly Range[]): numb
   const perm = new Int32Array(n);
   for (let j = 0; j < ranges.length; j++) {
     const [low, high] = ranges[j];
-    keyedShuffle(perm, n, seed, DESIGN_DRAW, j, 0);
+    shuffleByKey(perm, n, seed, DESIGN_DRAW, j, 0);
     for (let i = 0; i < n; i++) {
       const u = draw3(seed, DESIGN_DRAW, j, i, 1) / TWO_TO_32;
       points[i].push(low + Math.floor(((perm[i] + u) * (high - low + 1)) / n));

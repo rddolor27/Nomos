@@ -26,9 +26,9 @@ export function closeFirmMonth(world: World, params: EconomyParams): void {
   for (let f = 0; f < count; f++) {
     const idle = firms.employees[f] === 0 && firms.demand[f] === 0;
     const idleMonths = idle ? Math.min(firms.idleMonths[f] + 1, MAX_IDLE_MONTHS) : 0;
-    const shortPay = paidShort(firms, pay, f, params.shortPayExitPpm);
+    const shortPay = hasPaidShort(firms, pay, f, params.shortPayExitPpm);
     exiting[f] = shortPay ? 1 : 0;
-    if (shortPay || idledOut(params, idleMonths)) {
+    if (shortPay || hasIdledOut(params, idleMonths)) {
       const food = isFood(goods.good[f]);
       if (food) spoilShelf(world, f);
       else writtenOff += firms.stock[f];
@@ -61,12 +61,12 @@ function meanPriceOf(firms: FirmStore, goods: GoodsStore, count: number, food: b
   return rows === 0 ? 0 : Math.floor(total / rows);
 }
 
-function idledOut(params: EconomyParams, idleMonths: number): boolean {
+function hasIdledOut(params: EconomyParams, idleMonths: number): boolean {
   return params.idleMonthsToExit > 0 && idleMonths >= params.idleMonthsToExit;
 }
 
 // pay is what A15 paid each worker, short of the wage when cash could not cover payroll.
-function paidShort(firms: FirmStore, pay: Float64Array, f: number, shortPayExitPpm: number): boolean {
+function hasPaidShort(firms: FirmStore, pay: Float64Array, f: number, shortPayExitPpm: number): boolean {
   return firms.employees[f] > 0 && pay[f] < mulPpm(firms.wage[f], shortPayExitPpm);
 }
 

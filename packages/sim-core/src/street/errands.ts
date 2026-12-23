@@ -33,12 +33,12 @@ export const PHASE_GOING = 7;
 export const PHASE_COMING = 8;
 export const FIRST_WALKING = PHASE_GOING;
 
-export function indoorsIn(phase: number): boolean {
+export function isIndoorsPhase(phase: number): boolean {
   return phase <= PHASE_WORKING;
 }
 
 // A worker walking home holds none.
-export function carriedIn(phase: number, good: number): number {
+export function findCarriedGood(phase: number, good: number): number {
   return phase === PHASE_COMING || phase === PHASE_EATING ? good : 0;
 }
 
@@ -78,7 +78,7 @@ export interface Errands {
   readonly bytes: Uint8Array;
 }
 
-export function sitesOf(errands: Errands): number {
+export function countSites(errands: Errands): number {
   let sites = 0;
   while (sites < MAX_SITES && errands.siteKind[sites] !== NO_SITE) sites++;
   return sites;

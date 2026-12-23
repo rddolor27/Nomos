@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { bedCount, createHomes } from '@nomos/sim-core';
+import { countBeds, createHomes } from '@nomos/sim-core';
 import { ENTITY_HOME } from '@nomos/sim-protocol/map';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { TOWN, buildPlace, generateWorld, placeContexts, placeNames, type PlaceContext } from '@nomos/worldgen';
@@ -35,7 +35,7 @@ test.afterEach(() => {
 function bedsOf(context: PlaceContext): number {
   const ground = buildPlace(context).map;
   if (!ground) throw new Error(`${context.name} has no ground`);
-  return bedCount(createHomes(ground.entities.filter((entity) => entity.kind === ENTITY_HOME)));
+  return countBeds(createHomes(ground.entities.filter((entity) => entity.kind === ENTITY_HOME)));
 }
 
 interface Village {

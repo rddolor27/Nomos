@@ -29,7 +29,7 @@ export function rekeyStride(stride: Stride, seed: number, year: number): void {
 }
 
 // Due when i is congruent to d - offset; floorMod because early in year 1 that is negative.
-export function firstDue(stride: Stride, day: number): number {
+export function findFirstDueAgent(stride: Stride, day: number): number {
   return floorMod(day - stride.offset[0], stride.period);
 }
 
@@ -47,7 +47,7 @@ export function applyChanges(
 ): void {
   const { period, changed, value } = stride;
   let slot = 0;
-  for (let agent = firstDue(stride, day); agent < n; agent += period) {
+  for (let agent = findFirstDueAgent(stride, day); agent < n; agent += period) {
     if (changed[slot] === 1) {
       column[agent] = value[slot];
       changed[slot] = 0;

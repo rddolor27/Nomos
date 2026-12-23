@@ -2,7 +2,7 @@ import { floorDiv } from '../maths/int.ts';
 import { createFoldedRecord } from '../spawn/fold.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { createWorld } from '../world/world.ts';
-import { economyDay } from './economy.ts';
+import { runEconomyDay } from './economy.ts';
 import type { EconomyParams } from './params.ts';
 import { startEconomy } from './start.ts';
 
@@ -10,10 +10,10 @@ import { startEconomy } from './start.ts';
 const SOURCE_SEED = 42;
 
 // R*: run to the first month end at or after burn-in, then folded.
-export function settledRecord(preset: EconomyParams): Float64Array {
+export function computeSettledRecord(preset: EconomyParams): Float64Array {
   const world = createWorld(SOURCE_SEED, 'phone', undefined, preset.households);
   startEconomy(world, preset);
   const days = floorDiv(preset.burnInDays + DAYS_PER_MONTH - 1, DAYS_PER_MONTH) * DAYS_PER_MONTH;
-  for (let day = 0; day < days; day++) economyDay(world, preset, day);
+  for (let day = 0; day < days; day++) runEconomyDay(world, preset, day);
   return createFoldedRecord(world);
 }

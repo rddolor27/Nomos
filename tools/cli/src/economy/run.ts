@@ -12,7 +12,7 @@ import {
   STAT_SALES_CENTS,
   STAT_UNEMPLOYED,
   createWorld,
-  economyDay,
+  runEconomyDay,
   mser5,
   startEconomy,
   type EconomyParams,
@@ -79,7 +79,7 @@ function runSeed(seed: number, params: EconomyParams, days: number, rows: Float6
   const stats = world.economyScratch.stats;
   const start = performance.now();
   for (let day = 0; day < days; day++) {
-    economyDay(world, params, day);
+    runEconomyDay(world, params, day);
     rows.set(stats, day * STATS);
   }
   return performance.now() - start;

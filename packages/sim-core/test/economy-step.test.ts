@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CITY } from '../src/economy/city.ts';
-import { ECONOMY_TICKS, economyDay, runEconomySystem } from '../src/economy/economy.ts';
+import { ECONOMY_TICKS, runEconomyDay, runEconomySystem } from '../src/economy/economy.ts';
 import { STAT_SALES_UNITS } from '../src/economy/stats.ts';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
-import { currentTick, type World } from '../src/world/world.ts';
+import { readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 import { buildStandInTown } from './town.ts';
 
@@ -38,7 +38,7 @@ describe('the economy in the step', () => {
   it('equals economyDay on a twin after 21 days, in employers, wallets, firms and stats', () => {
     const ticked = run(buildStandInTown(), DAYS_PER_MONTH * TICKS_PER_DAY);
     const twin = buildStandInTown();
-    for (let day = 0; day < DAYS_PER_MONTH; day++) economyDay(twin, CITY, day);
+    for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(twin, CITY, day);
 
     expect(booksOf(ticked)).toEqual(booksOf(twin));
     expect(booksOf(twin)).not.toEqual(booksOf(buildStandInTown()));
@@ -81,7 +81,7 @@ describe('the economy in the step', () => {
     const early = run(buildStandInTown(), SIXTH_TICK);
     const restored = restoreWorld(SEED, 'phone', checkpoint(early), standInGround());
 
-    expect(currentTick(restored)).toBe(SIXTH_TICK);
+    expect(readCurrentTick(restored)).toBe(SIXTH_TICK);
     expect(stateHash(run(restored, CHECKPOINT_END_TICK))).toBe(stateHash(whole));
     expect(stateHash(whole)).not.toBe(stateHash(early));
   });

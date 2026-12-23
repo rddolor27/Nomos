@@ -182,7 +182,7 @@ export function layoutWorld(
   };
   for (let c = 0; c < STAND_IN_CULTURES; c++) cultureUid[c] = c + 1;
   // Nothing is committed before the first day's last slice.
-  record[frontRecord(world) + RECORD_DAY] = -1;
+  record[findFrontRecordOffset(world) + RECORD_DAY] = -1;
   return world;
 }
 
@@ -214,14 +214,14 @@ export function populate(world: World, people: number = world.agents.capacity): 
   }
 }
 
-export function currentTick(world: World): number {
+export function readCurrentTick(world: World): number {
   return world.globals[TICK];
 }
 
-export function committed(world: World, field: number): number {
-  return world.record[frontRecord(world) + field];
+export function readCommittedField(world: World, field: number): number {
+  return world.record[findFrontRecordOffset(world) + field];
 }
 
-function frontRecord(world: World): number {
+function findFrontRecordOffset(world: World): number {
   return world.globals[RECORD_FRONT] * RECORD_FIELDS;
 }

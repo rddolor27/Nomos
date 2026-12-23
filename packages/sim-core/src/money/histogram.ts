@@ -54,7 +54,7 @@ export function addValue(h: Histogram, v: number): void {
 }
 
 // Bins above the cut count in full and the cut bin pro rata, which drifts from a sort by 0.03 points (R6).
-export function topShare(h: Histogram, topPpm: number): number {
+export function computeTopShare(h: Histogram, topPpm: number): number {
   let entries = 0;
   let total = 0;
   for (let bin = 0; bin < HISTOGRAM_BINS; bin++) {

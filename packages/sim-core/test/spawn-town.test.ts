@@ -15,7 +15,7 @@ import {
   LEDGER_HOUSEHOLD_CASH,
   populationOf,
   scaleRecord,
-  townRecord } from '../src/spawn/record.ts';
+  fillTownRecord } from '../src/spawn/record.ts';
 import { createStandInTown, createTown, spawnTown } from '../src/spawn/town.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
@@ -31,7 +31,7 @@ const SIZES = 6;
 
 function recordFor(beds: number, largestHome: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
-  townRecord(beds, largestHome, record);
+  fillTownRecord(beds, largestHome, record);
   return record;
 }
 

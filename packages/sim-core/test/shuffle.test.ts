@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyedShuffle } from '../src/random/shuffle.ts';
+import { shuffleByKey } from '../src/random/shuffle.ts';
 
 const SEED = 42;
 const STREAM = 0x77;
@@ -7,7 +7,7 @@ const PURPOSE = 3;
 
 function shuffled(n: number, time: number, purpose = PURPOSE): number[] {
   const out = new Int32Array(n);
-  keyedShuffle(out, n, SEED, STREAM, time, purpose);
+  shuffleByKey(out, n, SEED, STREAM, time, purpose);
   return Array.from(out);
 }
 
@@ -33,7 +33,7 @@ describe('keyedShuffle', () => {
 
   it('ignores what the buffer held and leaves the entries past n alone', () => {
     const dirty = new Int32Array(12).fill(-7);
-    keyedShuffle(dirty, 8, SEED, STREAM, 5, PURPOSE);
+    shuffleByKey(dirty, 8, SEED, STREAM, 5, PURPOSE);
     expect(Array.from(dirty.subarray(0, 8))).toEqual(shuffled(8, 5));
     expect(Array.from(dirty.subarray(8))).toEqual([-7, -7, -7, -7]);
   });

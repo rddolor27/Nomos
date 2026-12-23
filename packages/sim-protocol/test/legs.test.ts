@@ -11,9 +11,9 @@ import {
   createHomes,
   createShops,
   createTown,
-  nearestHub,
+  findNearestHub,
   planLeg,
-  sitesOf,
+  countSites,
   tileOf,
   type Ground,
   type World } from '@nomos/sim-core';
@@ -80,7 +80,7 @@ function highcourt(): { town: MapV1; world: World; homes: number[]; sites: numbe
   const world = createTown(SEED, 'phone', town, createHomes(entities), createShops([...premisesOf(town), ...leisureOf(town)]));
   world.checks = false;
   const homes = entities.map((entity) => entity.doorY * town.width + entity.doorX);
-  return { town, world, homes, sites: sitesOf(world.errands) };
+  return { town, world, homes, sites: countSites(world.errands) };
 }
 
 function legBetween(world: World, sites: number, from: number, to: number, runs: Uint8Array, via = NO_HUB): number {
@@ -104,7 +104,7 @@ function pairsOf(homes: number[]): [number, number][] {
 function throughHub(world: World, sites: number, a: number, b: number, runs: Uint8Array): Walked {
   const { ground, errands } = world;
   const [ax, bx] = [a % ground.width, b % ground.width];
-  const hub = nearestHub(errands.siteX, errands.siteY, sites, ax, (a - ax) / ground.width, bx, (b - bx) / ground.width, 0);
+  const hub = findNearestHub(errands.siteX, errands.siteY, sites, ax, (a - ax) / ground.width, bx, (b - bx) / ground.width, 0);
   legBetween(world, sites, a, b, runs, hub);
   return walkRuns(ground, runs, a);
 }

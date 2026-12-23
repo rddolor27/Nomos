@@ -11,13 +11,13 @@ import {
   SUBPIXELS,
   SYSTEM_NAMES,
   checkpoint,
-  currentTick,
+  readCurrentTick,
   firstMemberOf,
-  friendRowsOf,
+  listFriendRows,
   householdOf,
   levelAt,
   minuteOf,
-  nearestAgent,
+  findNearestAgent,
   requestTown,
   step,
   strengthOf,
@@ -129,7 +129,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   const noTransfer: Transferable[] = [];
 
   const timer: SystemTimer = {
-    lap(system: number): void {
+    recordLap(system: number): void {
       const nowMs = host.now();
       systemMsSum[system] += nowMs - lapMs;
       lapMs = nowMs;
@@ -218,7 +218,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
         writeEconomyFeed(world, feed);
         feedDue = true;
       }
-      if (night && minuteOf(currentTick(world)) === NIGHT_TO_MINUTE) break;
+      if (night && minuteOf(readCurrentTick(world)) === NIGHT_TO_MINUTE) break;
     }
     return ran;
   }
@@ -237,7 +237,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     snapshotMsg.count = writeSnapshot(world, view);
     snapshotMsSum += host.now() - startMs;
     snapshotsTimed++;
-    snapshotMsg.tick = currentTick(world);
+    snapshotMsg.tick = readCurrentTick(world);
     snapshotMsg.buffer = view.buffer;
     snapshotTransfer[0] = view.buffer;
     post(snapshotMsg, snapshotTransfer);
@@ -250,7 +250,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
       systemMsSum[system] = 0;
     }
     systemMs.snapshot = meanMs(snapshotMsSum, snapshotsTimed);
-    statsMsg.tick = currentTick(world);
+    statsMsg.tick = readCurrentTick(world);
     post(statsMsg, noTransfer);
     ticksTimed = 0;
     snapshotMsSum = 0;
@@ -260,21 +260,21 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
 
   function postCheckpoint(world: World): void {
     const state = checkpoint(world);
-    post({ type: 'checkpoint', tick: currentTick(world), state }, [state]);
+    post({ type: 'checkpoint', tick: readCurrentTick(world), state }, [state]);
   }
 
   // Indoor blobs can't be clicked.
   function postInspected(world: World, x: number, y: number): void {
-    const tick = currentTick(world);
+    const tick = readCurrentTick(world);
     const phase = world.globals[STREETS] === 1 ? world.errands.phase : undefined;
-    const agent = nearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8, phase);
+    const agent = findNearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8, phase);
     post(agent < 0 ? noBlobReply(tick) : blobReply(world, tick, agent), noTransfer);
   }
 
   // A row with no blob answers -1. A row below the count may be another blob after a switch, so the page drops its card
   // when a town opens.
   function postAgentInspected(world: World, agent: number): void {
-    const tick = currentTick(world);
+    const tick = readCurrentTick(world);
     const found = Number.isInteger(agent) && agent >= 0 && agent < world.agents.count[0];
     post(found ? blobReply(world, tick, agent) : noBlobReply(tick), noTransfer);
   }
@@ -293,7 +293,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
       }
     }
     const { width, height } = world.ground;
-    post({ type: 'opened', place: world.focus[0], agents: world.agents.count[0], width, height, tick: currentTick(world) }, noTransfer);
+    post({ type: 'opened', place: world.focus[0], agents: world.agents.count[0], width, height, tick: readCurrentTick(world) }, noTransfer);
     postSnapshot(world, session.pool);
   }
 
@@ -320,12 +320,12 @@ function meanMs(totalMs: number, count: number): number {
 
 function isStreetNight(world: World): boolean {
   if (world.globals[STREETS] !== 1) return false;
-  const minute = minuteOf(currentTick(world));
+  const minute = minuteOf(readCurrentTick(world));
   return minute >= NIGHT_FROM_MINUTE || minute < NIGHT_TO_MINUTE;
 }
 
 function beforeFirstView(world: World): boolean {
-  return world.globals[STREETS] === 1 && minuteOf(currentTick(world)) < FIRST_VIEW_MINUTE;
+  return world.globals[STREETS] === 1 && minuteOf(readCurrentTick(world)) < FIRST_VIEW_MINUTE;
 }
 
 // Runs with no snapshots; returns whether a day ended, so the next turn posts the feed rather than a day later.
@@ -378,7 +378,7 @@ function noLife(): LifeReply {
 // Strongest first.
 function friendsOf(world: World, agent: number): Friend[] {
   const rows = new Int32Array(FRIENDS_SHOWN);
-  const count = friendRowsOf(world.life, agent, rows);
+  const count = listFriendRows(world.life, agent, rows);
   const friends: Friend[] = [];
   for (let k = 0; k < count; k++) {
     friends.push({ row: rows[k], nameKey: world.agents.nameKey[rows[k]], strength: strengthOf(world.life, agent, rows[k]) });

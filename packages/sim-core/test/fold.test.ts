@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import { LENGNICK } from '../src/economy/params.ts';
 import { firmAccount, transfer, walletAccount } from '../src/money/ledger.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
@@ -95,7 +95,7 @@ describe('foldToLedger', () => {
 
   it('keeps the money and the people exact over 63 days of closed money', () => {
     const world = createStartedWorld(1);
-    for (let day = 0; day < 3 * DAYS_PER_MONTH; day++) economyDay(world, LENGNICK, day);
+    for (let day = 0; day < 3 * DAYS_PER_MONTH; day++) runEconomyDay(world, LENGNICK, day);
     const record = createFoldedRecord(world);
     expect(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]).toBe(HOUSEHOLD_CASH);
     expect(record[LEDGER_EMPLOYED] + record[LEDGER_UNEMPLOYED]).toBe(LENGNICK.households);

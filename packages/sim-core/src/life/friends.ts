@@ -54,7 +54,7 @@ export function meet(life: Life, a: number, b: number, amount: number): void {
 }
 
 // Strongest first, lower slot on a tie, as many as `out` holds; returns the count.
-export function friendRowsOf(life: Life, blob: number, out: Int32Array): number {
+export function listFriendRows(life: Life, blob: number, out: Int32Array): number {
   const base = blob * FRIENDS;
   let taken = 0;
   let count = 0;

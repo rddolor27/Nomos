@@ -25,7 +25,7 @@ import {
   clearPurchases,
   createStandInTown,
   createWorld,
-  economyDay,
+  runEconomyDay,
   isFood,
   logPurchase,
   runEconomySystem,
@@ -156,7 +156,7 @@ describe('the economy feed', () => {
     const eaten: number[] = [];
 
     for (let day = 0; day <= FEED_DAYS; day++) {
-      economyDay(world, CITY, day);
+      runEconomyDay(world, CITY, day);
       wage.push(stats[STAT_WAGE_MEAN]);
       unemployment.push(unemploymentPpm(world));
       bread.push(stats[STAT_SOLD + BREAD]);

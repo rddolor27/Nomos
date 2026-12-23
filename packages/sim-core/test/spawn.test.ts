@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTION_IDLE } from '../src/agents/actions.ts';
 import { SUPPLIERS } from '../src/agents/store.ts';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import { LENGNICK } from '../src/economy/params.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES } from '../src/memory/tiers.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
@@ -316,8 +316,8 @@ describe('a spawned city', () => {
     spawnFromLedger(world, CITY, homesFor(CITY), LENGNICK, 0, 0);
     expect(world.checks).toBe(true);
 
-    // economyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
-    for (let day = 0; day < RUN_DAYS; day++) economyDay(world, LENGNICK, day);
+    // runEconomyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
+    for (let day = 0; day < RUN_DAYS; day++) runEconomyDay(world, LENGNICK, day);
 
     const record = createFoldedRecord(world);
     expect(world.cash.balance[MINT]).toBe(-CITY_CASH);

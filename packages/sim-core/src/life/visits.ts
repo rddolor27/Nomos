@@ -14,9 +14,9 @@ import {
   type Errands,
 } from '../street/errands.ts';
 import { NO_HUB, planLeg } from '../street/legs.ts';
-import { clearRuns, halt, pathTicks, runCount, snapToTile, startRun } from '../street/motion.ts';
+import { clearRuns, halt, countPathTicks, countRowRuns, snapToTile, startRun } from '../street/motion.ts';
 import { RUN_BYTES } from '../street/runs.ts';
-import { goIndoors, lifeEndTick } from './activities.ts';
+import { goIndoors, computeLifeEndTick } from './activities.ts';
 import { NO_FRIEND, meet } from './friends.ts';
 import { reliefOf, relieveNeed, settleNeeds } from './needs.ts';
 import { FRIENDS, NEED_COMPANY, NEED_FUN, type Life } from './store.ts';
@@ -76,7 +76,7 @@ export function startVisit(world: World, blob: number, tick: number, friend: num
   const door = errands.homeCell[friend];
   const count = planLeg(fields, ground.width, ground.height, errands.siteX, errands.siteY, sites, from, door, NO_HUB, errands.runs, base);
   if (count <= 0) return false;
-  if (1 + 2 * pathTicks(errands.runs, base, count) + MIN_VISIT_TICKS > lifeEndTick(tick) - tick) {
+  if (1 + 2 * countPathTicks(errands.runs, base, count) + MIN_VISIT_TICKS > computeLifeEndTick(tick) - tick) {
     clearRuns(errands.runs, blob);
     return false;
   }
@@ -89,7 +89,7 @@ export function startVisit(world: World, blob: number, tick: number, friend: num
 }
 
 // Cut to what gets the visitor home by LIFE_END_MINUTE.
-function visitTicks(world: World, blob: number, tick: number, left: number): number {
+function drawVisitTicks(world: World, blob: number, tick: number, left: number): number {
   const wanted = MIN_VISIT_TICKS + drawBelow3(world.seed, LIFE_DRAW, blob, tick, DRAW_VISIT, VISIT_SPAN);
   return Math.max(1, Math.min(wanted, left));
 }
@@ -111,9 +111,9 @@ export function startVisiting(world: World, blob: number, tick: number): void {
   halt(world, blob, FACING_UP);
   const host = life.host[blob] - 1;
   const base = blob * RUN_BYTES;
-  const left = lifeEndTick(tick) - tick - pathTicks(errands.runs, base, runCount(errands.runs, base));
+  const left = computeLifeEndTick(tick) - tick - countPathTicks(errands.runs, base, countRowRuns(errands.runs, base));
   if (isAtHome(errands, life, host, tick)) {
-    const length = visitTicks(world, blob, tick, left);
+    const length = drawVisitTicks(world, blob, tick, left);
     errands.phase[blob] = PHASE_ASLEEP;
     errands.endTick[blob] = tick + length;
     receiveGuest(world, host, tick, length);
@@ -130,6 +130,6 @@ export function endVisit(world: World, blob: number, tick: number): void {
   settleNeeds(life, errands, blob, tick);
   life.host[blob] = 0;
   snapToTile(world, blob);
-  startRun(world, blob, tick, runCount(errands.runs, blob * RUN_BYTES) - 1, true);
+  startRun(world, blob, tick, countRowRuns(errands.runs, blob * RUN_BYTES) - 1, true);
   errands.phase[blob] = PHASE_COMING;
 }

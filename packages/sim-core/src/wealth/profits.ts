@@ -15,9 +15,9 @@ const TWO_53 = 9_007_199_254_740_992;
 const MIN_WEIGHT_LIMIT = 2;
 
 export function distributeProfits(world: World, params: EconomyParams, month: number): void {
-  const pool = poolOf(world, params);
+  const pool = sumExcessCash(world, params);
   if (pool === 0) return;
-  const weightLimit = weightLimitFor(pool);
+  const weightLimit = computeWeightLimit(pool);
   sweepIntoPool(world, params);
   const cash = world.cash;
   const scratch = world.economyScratch;
@@ -28,7 +28,7 @@ export function distributeProfits(world: World, params: EconomyParams, month: nu
   scratch.stats[STAT_PROFITS_PAID] += pool;
 }
 
-function excessCash(world: World, params: EconomyParams, f: number): number {
+function computeExcessCash(world: World, params: EconomyParams, f: number): number {
   const firms = world.firms;
   const buffer = mulPpmUp(firms.wage[f] * firms.employees[f], params.bufferPpm);
   const excess = world.cash.balance[firmAccount(world.cash, f)] - buffer;
@@ -36,15 +36,15 @@ function excessCash(world: World, params: EconomyParams, f: number): number {
 }
 
 // Read-only, so a pool too big to share throws before any cent moves.
-function poolOf(world: World, params: EconomyParams): number {
+function sumExcessCash(world: World, params: EconomyParams): number {
   const count = world.firms.count[0];
   let pool = 0;
-  for (let f = 0; f < count; f++) pool += excessCash(world, params, f);
+  for (let f = 0; f < count; f++) pool += computeExcessCash(world, params, f);
   return pool;
 }
 
 // apportionByStride is exact while pool x weight stays under 2^53; only a pool past 2^52 cents leaves a limit under 2.
-function weightLimitFor(pool: number): number {
+function computeWeightLimit(pool: number): number {
   const limit = Math.min(WEIGHT_LIMIT, Math.floor(TWO_53 / pool));
   if (limit < MIN_WEIGHT_LIMIT) throw new RangeError(`a pool of ${pool} cents is too big to share exactly`);
   return limit;
@@ -53,7 +53,7 @@ function weightLimitFor(pool: number): number {
 function sweepIntoPool(world: World, params: EconomyParams): void {
   const count = world.firms.count[0];
   for (let f = 0; f < count; f++) {
-    const excess = excessCash(world, params, f);
+    const excess = computeExcessCash(world, params, f);
     if (excess > 0) transfer(world.cash, firmAccount(world.cash, f), PROFITS, excess);
   }
 }

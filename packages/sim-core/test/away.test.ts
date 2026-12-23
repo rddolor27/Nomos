@@ -21,7 +21,7 @@ import {
   LEDGER_UNEMPLOYED,
   checkRecord,
   populationOf,
-  townRecord,
+  fillTownRecord,
 } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { layoutWorld } from '../src/world/world.ts';
@@ -36,7 +36,7 @@ const room = layoutWorld(1, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone)
 
 function rowOf(people: number, largestHome = 6): Float64Array {
   const row = new Float64Array(LEDGER_FIELDS);
-  townRecord(people, largestHome, row);
+  fillTownRecord(people, largestHome, row);
   return row;
 }
 

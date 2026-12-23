@@ -1,7 +1,7 @@
 import { stepAwayTowns } from '../spawn/away.ts';
 import type { Homes } from '../spawn/homes.ts';
-import { homesSeat, switchTown } from '../spawn/switch.ts';
-import { streetsFit } from '../street/open.ts';
+import { canSeatTown, switchTown } from '../spawn/switch.ts';
+import { canFitStreets } from '../street/open.ts';
 import { NO_SHOPS, type Shops } from '../street/shops.ts';
 import { dayOf, dayOfMonth, dayOfYear, monthOf, yearOf } from '../time/calendar.ts';
 import type { Ground } from '../world/ground.ts';
@@ -36,7 +36,7 @@ export function logFocus(world: World, settlement: number): boolean {
 // full log. Lives here because switch.ts may not import this file.
 export function requestTown(world: World, place: number, ground: Ground, homes: Homes, shops: Shops = NO_SHOPS): boolean {
   if (world.globals[TOWN] !== 1 || !Number.isInteger(place) || place < 0 || place >= MAX_TOWNS) return false;
-  if (!homesSeat(world, place, homes) || !streetsFit(world, ground, shops) || !logFocus(world, place)) return false;
+  if (!canSeatTown(world, place, homes) || !canFitStreets(world, ground, shops) || !logFocus(world, place)) return false;
   attachTown(world, place, ground, homes, shops);
   return true;
 }
@@ -60,7 +60,7 @@ export function logLayoffs(world: World, people: number): boolean {
 
 // Inputs wait so every replay applies them at the same tick, in log order (R4 §3.3). A focus lands before the window
 // opens, so the day's slices run over its town.
-export function dayBoundary(world: World): void {
+export function runDayBoundary(world: World): void {
   const log = world.inputs;
   const logged = log.cursor[LOGGED];
   let layoffs = 0;

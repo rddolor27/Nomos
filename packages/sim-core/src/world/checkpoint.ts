@@ -19,15 +19,15 @@ export function stateHashExcept(world: World, skip: readonly ArrayBufferView[]):
   const regions = world.arena.canonical;
   let h = 0;
   for (let r = 0; r < regions.length; r += 2) {
-    if (startsAView(regions[r], skip)) continue;
+    if (isViewStart(regions[r], skip)) continue;
     h = mixRegion(words, h, regions[r], regions[r + 1]);
   }
   const goods = world.goods;
-  if (world.globals[GOODS] === 1 && !startsAView(goods.byteOffset, skip)) {
+  if (world.globals[GOODS] === 1 && !isViewStart(goods.byteOffset, skip)) {
     h = mixRegion(words, h, goods.byteOffset, goods.byteLength);
   }
   h = mixStreets(world, words, h, skip);
-  if (world.globals[TOWN] === 1 && !startsAView(world.townRecords.byteOffset, skip)) h = mixTowns(world, words, h);
+  if (world.globals[TOWN] === 1 && !isViewStart(world.townRecords.byteOffset, skip)) h = mixTowns(world, words, h);
   return h;
 }
 
@@ -35,8 +35,8 @@ function mixStreets(world: World, words: Uint32Array, from: number, skip: readon
   if (world.globals[STREETS] !== 1) return from;
   const { errands, life } = world;
   let h = from;
-  if (!startsAView(errands.byteOffset, skip)) h = mixRegion(words, h, errands.byteOffset, errands.byteLength);
-  if (!startsAView(life.byteOffset, skip)) h = mixRegion(words, h, life.byteOffset, life.byteLength);
+  if (!isViewStart(errands.byteOffset, skip)) h = mixRegion(words, h, errands.byteOffset, errands.byteLength);
+  if (!isViewStart(life.byteOffset, skip)) h = mixRegion(words, h, life.byteOffset, life.byteLength);
   return h;
 }
 
@@ -61,7 +61,7 @@ function mixRegion(words: Uint32Array, from: number, byteOffset: number, byteLen
   return h;
 }
 
-function startsAView(byteOffset: number, views: readonly ArrayBufferView[]): boolean {
+function isViewStart(byteOffset: number, views: readonly ArrayBufferView[]): boolean {
   for (let v = 0; v < views.length; v++) if (views[v].byteOffset === byteOffset) return true;
   return false;
 }

@@ -20,7 +20,7 @@ export function releaseCell(life: Life, cell: number): void {
 
 // The least held standable cell of the rectangle, scanning in reading order from `first` with wrap. Standable means
 // grid[base + cell] is not `blocked` (walk grid or flow field); a hidden cell is past every count.
-export function leastHeldCell(
+export function findLeastHeldCell(
   holds: Uint8Array,
   grid: Uint8Array,
   base: number,

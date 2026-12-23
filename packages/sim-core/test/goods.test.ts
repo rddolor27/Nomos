@@ -3,7 +3,7 @@ import { SUPPLIERS } from '../src/agents/store.ts';
 import { CITY } from '../src/economy/city.ts';
 import { CITY_RECORD } from '../src/economy/city-record.ts';
 import { LENGNICK, checkParams, type EconomyParams } from '../src/economy/params.ts';
-import { settledRecord } from '../src/economy/settled.ts';
+import { computeSettledRecord } from '../src/economy/settled.ts';
 import { startEconomy } from '../src/economy/start.ts';
 import {
   BREAD,
@@ -17,14 +17,14 @@ import {
   PORTIONS_PER_DAY,
   SHARE_PER_10K,
   SHOP_NAMES,
-  foodWorkersFor,
+  computeFoodWorkers,
   goodOfLink,
   isFood,
   openingPriceOf,
-  outputPerWorkerDay,
+  computeOutputPerWorkerDay,
   splitByGood,
   splitJobs } from '../src/goods/goods.ts';
-import { FOOD_RING, assignGoods, createGoodsStore, ringSlot } from '../src/goods/store.ts';
+import { FOOD_RING, assignGoods, createGoodsStore, findRingSlot } from '../src/goods/store.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
@@ -69,8 +69,8 @@ describe('the goods table', () => {
   });
 
   it('has a worker make 18 portions of food or 3 units of anything else, and prices a portion at a sixth', () => {
-    expect([BREAD, MILK, CLOTH, FUEL].map((good) => outputPerWorkerDay(good, 3))).toEqual([18, 18, 3, 3]);
-    expect(outputPerWorkerDay(BREAD, 5)).toBe(30);
+    expect([BREAD, MILK, CLOTH, FUEL].map((good) => computeOutputPerWorkerDay(good, 3))).toEqual([18, 18, 3, 3]);
+    expect(computeOutputPerWorkerDay(BREAD, 5)).toBe(30);
     expect([BREAD, FISH, CLOTH, 0].map((good) => openingPriceOf(good, 3_200))).toEqual([533, 533, 3_200, 3_200]);
   });
 });
@@ -108,8 +108,8 @@ describe('splitJobs', () => {
   }
 
   it('needs a sixth of a job for each blob, rounded up: 3 portions a day over the 18 a worker makes', () => {
-    expect([30, 31, 1_000, 2_688].map((people) => foodWorkersFor(people, CITY.unitsPerWorkerDay))).toEqual([5, 6, 167, 448]);
-    expect(foodWorkersFor(30, 5)).toBe(3);
+    expect([30, 31, 1_000, 2_688].map((people) => computeFoodWorkers(people, CITY.unitsPerWorkerDay))).toEqual([5, 6, 167, 448]);
+    expect(computeFoodWorkers(30, 5)).toBe(3);
   });
 
   it("lifts the foods to the workers they need when the shares leave them short, and keeps a split that feeds", () => {
@@ -138,9 +138,9 @@ describe('the goods store', () => {
   });
 
   it('names a ring slot by the firm and the day it was made, wrapping every 16 days', () => {
-    expect(ringSlot(3, 5)).toBe(3 * 16 + 5);
-    expect(ringSlot(3, 21)).toBe(ringSlot(3, 5));
-    expect(ringSlot(3, -1)).toBe(3 * 16 + 15);
+    expect(findRingSlot(3, 5)).toBe(3 * 16 + 5);
+    expect(findRingSlot(3, 21)).toBe(findRingSlot(3, 5));
+    expect(findRingSlot(3, -1)).toBe(3 * 16 + 15);
   });
 
   it('lays the rows out good by good in table order, the foods first', () => {
@@ -238,13 +238,13 @@ describe('EconomyParams.goods', () => {
   // day, the hash rule and every firm column must replay that city, so a cent moved anywhere moves this record.
   it('replays M2.3 byte for byte: goods 0 settles to its record over its 18,428 days', { timeout: 30_000 }, () => {
     const m23 = [1000, 0, 0, 0, 0, 0, 917, 83, 100, 298274833, 11725167, 3159, 133887, 53562];
-    expect(Array.from(settledRecord({ ...CITY, goods: 0, burnInDays: 18_428 }))).toEqual(m23);
+    expect(Array.from(computeSettledRecord({ ...CITY, goods: 0, burnInDays: 18_428 }))).toEqual(m23);
   });
 });
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
 // A day of food from 18 portions a worker, and a month of it as last month's demand.
-const FOOD_PER_WORKER = outputPerWorkerDay(BREAD, CITY.unitsPerWorkerDay);
+const FOOD_PER_WORKER = computeOutputPerWorkerDay(BREAD, CITY.unitsPerWorkerDay);
 
 function startedGoods(seed: number, params: EconomyParams = GOODS_CITY): World {
   const world = createWorld(seed, 'phone', undefined, params.households);
@@ -291,7 +291,7 @@ describe('a goods world at start', () => {
           DAYS_PER_MONTH * FOOD_PER_WORKER * workers,
         ]);
         expect(ring.reduce((total, portions) => total + portions, 0), `food row ${f}`).toBe(firms.stock[f]);
-        expect(ring[ringSlot(0, -1)], `food row ${f}`).toBe(firms.stock[f]);
+        expect(ring[findRingSlot(0, -1)], `food row ${f}`).toBe(firms.stock[f]);
       } else {
         expect([firms.price[f], firms.stock[f], firms.lastDemand[f]], `goods row ${f}`).toEqual([3_200, 3 * workers, 63 * workers]);
         expect(ring.every((portions) => portions === 0), `goods row ${f}`).toBe(true);
@@ -381,7 +381,7 @@ describe('a goods world spawned from a record', () => {
       const rows = new Int32Array(GOOD_COUNT);
       splitByGood(record[LEDGER_FIRMS], 1, rows);
       const jobs = new Int32Array(GOOD_COUNT);
-      splitJobs(record[LEDGER_EMPLOYED], foodWorkersFor(populationOf(record), CITY.unitsPerWorkerDay), jobs);
+      splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(populationOf(record), CITY.unitsPerWorkerDay), jobs);
       const staff = new Int32Array(firms.count[0]);
       for (let p = 0; p < agents.count[0]; p++) if (agents.employer[p] >= 0) staff[agents.employer[p]]++;
       expect(Array.from(firms.employees.subarray(0, firms.count[0])), `record ${index}`).toEqual(Array.from(staff));
@@ -403,7 +403,7 @@ describe('a goods world spawned from a record', () => {
       const ring = Array.from(goods.ring.subarray(f * FOOD_RING, (f + 1) * FOOD_RING));
       if (f < foodRows) {
         const made = FOOD_PER_WORKER * firms.employees[f];
-        expect([firms.price[f], firms.stock[f], ring[ringSlot(0, day - 1)]], `food row ${f}`).toEqual([
+        expect([firms.price[f], firms.stock[f], ring[findRingSlot(0, day - 1)]], `food row ${f}`).toEqual([
           openingPriceOf(BREAD, record[LEDGER_PRICE]),
           made,
           made,

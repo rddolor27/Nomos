@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CITY } from '../src/economy/city.ts';
 import { CITY_RECORD } from '../src/economy/city-record.ts';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import { PPM } from '../src/money/ppm.ts';
 import { AWAY_FIELDS } from '../src/spawn/away.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
@@ -43,7 +43,7 @@ interface Fit {
 
 // A live town's AWAY_FIELDS at the start of months FIRST_MONTH to LAST_MONTH, one series each. A month's start is after
 // the last day of the month before, the point at which CITY_RECORD was folded.
-function monthStartLevels(seed: number): Float64Array[] {
+function collectMonthStartLevels(seed: number): Float64Array[] {
   const world = layoutWorld(seed, 'phone', LAYOUT_AGENTS, LAYOUT_BYTES);
   spawnTown(world, createStandInTownHomes(world.ground, PEOPLE));
   const levels = FIELD_NAMES.map(() => new Float64Array(LAST_MONTH - FIRST_MONTH + 1));
@@ -54,7 +54,7 @@ function monthStartLevels(seed: number): Float64Array[] {
       for (let drift = 0; drift < AWAY_FIELDS.length; drift++) levels[drift][month - FIRST_MONTH] = row[AWAY_FIELDS[drift]];
     }
     if (month < LAST_MONTH) {
-      for (let day = 0; day < DAYS_PER_MONTH; day++) economyDay(world, CITY, month * DAYS_PER_MONTH + day);
+      for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(world, CITY, month * DAYS_PER_MONTH + day);
     }
   }
   return levels;
@@ -103,7 +103,7 @@ function fitField(runs: readonly Float64Array[], record: number): Fit {
 }
 
 function fitAll(): Fit[] {
-  const runs = SEEDS.map(monthStartLevels);
+  const runs = SEEDS.map(collectMonthStartLevels);
   const first = new Float64Array(LEDGER_FIELDS);
   scaleRecord(CITY_RECORD, PEOPLE, first);
   const fits: Fit[] = [];
@@ -113,7 +113,7 @@ function fitAll(): Fit[] {
   return fits;
 }
 
-function moduleSource(fits: readonly Fit[]): string {
+function renderModuleSource(fits: readonly Fit[]): string {
   const levels = fits.map((fit) => fit.levelPpm).join(', ');
   const shares = fits.map((fit) => fit.sharePpm).join(', ');
   const noises = fits.map((fit) => fit.noisePpm).join(', ');
@@ -144,7 +144,7 @@ function report(fits: readonly Fit[]): void {
 
 const fits = fitAll();
 report(fits);
-const text = moduleSource(fits);
+const text = renderModuleSource(fits);
 if (!process.argv.includes('--check')) {
   writeFileSync(FILE, text);
   console.log(`wrote ${NAME}`);

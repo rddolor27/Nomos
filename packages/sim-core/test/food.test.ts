@@ -19,7 +19,7 @@ import { produce } from '../src/firms/produce.ts';
 import { closeFirmMonth } from '../src/firms/renew.ts';
 import { addFood, spoilFood, takeFood } from '../src/goods/food.ts';
 import { BREAD, CLOTH, FISH, GOOD_COUNT, MILK, VEGETABLES, isFood } from '../src/goods/goods.ts';
-import { FOOD_RING, ringSlot } from '../src/goods/store.ts';
+import { FOOD_RING, findRingSlot } from '../src/goods/store.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 
@@ -108,7 +108,7 @@ describe('a fish batch', () => {
     spoilFood(world, 25);
     expect(stockOf(world, milkShop)).toBe(0);
     addFood(world.firms, world.goods, milkShop, 26, 18);
-    expect(shelf(world, milkShop)[ringSlot(0, 26)]).toBe(18);
+    expect(shelf(world, milkShop)[findRingSlot(0, 26)]).toBe(18);
   });
 
   it('replays to one hash for the same days, and another for a different sale', () => {
@@ -138,7 +138,7 @@ describe('a day of output', () => {
       const made = (isFood(goods.good[f]) ? 18 : 3) * firms.employees[f];
       expect(firms.stock[f] - before[f], `row ${f}`).toBe(made);
       if (isFood(goods.good[f])) {
-        expect(goods.ring[ringSlot(f, 3)], `row ${f}`).toBe(made);
+        expect(goods.ring[findRingSlot(f, 3)], `row ${f}`).toBe(made);
         foodMade += made;
       } else {
         goodsMade += made;

@@ -18,19 +18,19 @@ export function fade(t: number): number {
 }
 
 // The top 16 bits, 0..65535.
-function latticeValue(seed: number, stream: number, octave: number, ix: number, iy: number): number {
+function drawLatticeValue(seed: number, stream: number, octave: number, ix: number, iy: number): number {
   return draw3(seed, stream, octave, ix, iy) >>> 16;
 }
 
-export function value(seed: number, stream: number, x: number, y: number, cell: number, octave = 0): number {
+export function sampleValueNoise(seed: number, stream: number, x: number, y: number, cell: number, octave = 0): number {
   const ix = floorDiv(x, cell);
   const iy = floorDiv(y, cell);
   const tx = fade(floorDiv(floorMod(x, cell) * ONE, cell));
   const ty = fade(floorDiv(floorMod(y, cell) * ONE, cell));
-  const a = latticeValue(seed, stream, octave, ix, iy);
-  const b = latticeValue(seed, stream, octave, ix + 1, iy);
-  const c = latticeValue(seed, stream, octave, ix, iy + 1);
-  const d = latticeValue(seed, stream, octave, ix + 1, iy + 1);
+  const a = drawLatticeValue(seed, stream, octave, ix, iy);
+  const b = drawLatticeValue(seed, stream, octave, ix + 1, iy);
+  const c = drawLatticeValue(seed, stream, octave, ix, iy + 1);
+  const d = drawLatticeValue(seed, stream, octave, ix + 1, iy + 1);
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
 }
 
@@ -40,7 +40,7 @@ export function fbm(seed: number, stream: number, x: number, y: number, cell: nu
   let weight = 0;
   let amp = 1 << octaves;
   for (let octave = 0; octave < octaves; octave++) {
-    total += value(seed, stream, x, y, Math.max(1, cell >> octave), octave) * amp;
+    total += sampleValueNoise(seed, stream, x, y, Math.max(1, cell >> octave), octave) * amp;
     weight += amp;
     amp >>= 1;
   }

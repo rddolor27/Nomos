@@ -40,7 +40,7 @@ export function goodOfLink(link: number): number {
   return link + BREAD;
 }
 
-export function outputPerWorkerDay(good: number, unitsPerWorkerDay: number): number {
+export function computeOutputPerWorkerDay(good: number, unitsPerWorkerDay: number): number {
   return isFood(good) ? PORTIONS_PER_UNIT * unitsPerWorkerDay : unitsPerWorkerDay;
 }
 
@@ -49,8 +49,8 @@ export function openingPriceOf(good: number, unitPriceCents: number): number {
 }
 
 // Rounded up.
-export function foodWorkersFor(people: number, unitsPerWorkerDay: number): number {
-  const perWorker = outputPerWorkerDay(BREAD, unitsPerWorkerDay);
+export function computeFoodWorkers(people: number, unitsPerWorkerDay: number): number {
+  const perWorker = computeOutputPerWorkerDay(BREAD, unitsPerWorkerDay);
   return floorDiv(people * PORTIONS_PER_DAY + perWorker - 1, perWorker);
 }
 
@@ -65,12 +65,12 @@ export function splitByGood(total: number, least: number, out: Int32Array | Floa
 export function splitJobs(employed: number, foodLeast: number, out: Int32Array | Float64Array): void {
   splitByGood(employed, 0, out);
   const foods = Math.min(foodLeast, employed);
-  if (jobsInFoods(out) >= foods) return;
+  if (countJobsInFoods(out) >= foods) return;
   splitOver(foods, 0, BREAD, MILK, out);
   splitOver(employed - foods, 0, CLOTH, FUEL, out);
 }
 
-function jobsInFoods(units: Int32Array | Float64Array): number {
+function countJobsInFoods(units: Int32Array | Float64Array): number {
   let total = 0;
   for (let good = BREAD; good <= MILK; good++) total += units[good];
   return total;
@@ -80,17 +80,17 @@ function jobsInFoods(units: Int32Array | Float64Array): number {
 function splitOver(total: number, least: number, first: number, last: number, out: Int32Array | Float64Array): void {
   const goods = last - first + 1;
   if (total < least * goods) throw new RangeError(`${total} cannot give each of ${goods} goods ${least}`);
-  const shares = sharesOf(first, last);
+  const shares = sumShares(first, last);
   let placed = 0;
   for (let good = first; good <= last; good++) {
     out[good] = Math.max(least, Math.floor((total * SHARE_PER_10K[good]) / shares));
     placed += out[good];
   }
-  for (; placed < total; placed++) out[mostBehind(total, out, first, last, shares)]++;
-  for (; placed > total; placed--) out[mostAhead(total, out, least, first, last, shares)]--;
+  for (; placed < total; placed++) out[findMostBehind(total, out, first, last, shares)]++;
+  for (; placed > total; placed--) out[findMostAhead(total, out, least, first, last, shares)]--;
 }
 
-function sharesOf(first: number, last: number): number {
+function sumShares(first: number, last: number): number {
   let shares = 0;
   for (let good = first; good <= last; good++) shares += SHARE_PER_10K[good];
   return shares;
@@ -100,7 +100,7 @@ function measureShortfall(total: number, units: number, good: number, shares: nu
   return total * SHARE_PER_10K[good] - units * shares;
 }
 
-function mostBehind(total: number, units: Int32Array | Float64Array, first: number, last: number, shares: number): number {
+function findMostBehind(total: number, units: Int32Array | Float64Array, first: number, last: number, shares: number): number {
   let best = first;
   for (let good = first + 1; good <= last; good++) {
     if (measureShortfall(total, units[good], good, shares) > measureShortfall(total, units[best], best, shares)) best = good;
@@ -109,7 +109,7 @@ function mostBehind(total: number, units: Int32Array | Float64Array, first: numb
 }
 
 // Only goods above least, so none drops below it.
-function mostAhead(
+function findMostAhead(
   total: number,
   units: Int32Array | Float64Array,
   least: number,

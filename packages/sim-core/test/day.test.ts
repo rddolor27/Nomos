@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { logFocus, logInput, logLayoffs } from '../src/day/day.ts';
 import { CITY } from '../src/economy/city.ts';
-import { ECONOMY_TICKS, economyDay } from '../src/economy/economy.ts';
+import { ECONOMY_TICKS, runEconomyDay } from '../src/economy/economy.ts';
 import { STAT_FIRINGS } from '../src/economy/stats.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { INPUT_CAPACITY, INPUT_FOCUS } from '../src/world/inputs.ts';
 import { step } from '../src/step/step.ts';
 import { checkpoint, restoreWorld, stateHash } from '../src/world/checkpoint.ts';
-import { DAY_LAYOFFS, createWorld, currentTick, type World } from '../src/world/world.ts';
+import { DAY_LAYOFFS, createWorld, readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 import { buildStandInTown } from './town.ts';
 
@@ -42,8 +42,8 @@ describe('the day boundary', () => {
       [2_000, 7],
     ]);
     for (const tick of [1_440, 1_441, 2_880, 2_881, 3_000]) {
-      while (currentTick(watched) < tick) {
-        const settlement = focusAt.get(currentTick(watched));
+      while (readCurrentTick(watched) < tick) {
+        const settlement = focusAt.get(readCurrentTick(watched));
         if (settlement !== undefined) logFocus(watched, settlement);
         step(watched);
       }
@@ -117,8 +117,8 @@ describe('the layoffs input', () => {
 
     run(world, TICKS_PER_DAY + ECONOMY_TICKS);
     const twin = buildStandInTown();
-    economyDay(twin, CITY, 0);
-    economyDay(twin, CITY, 1, LAID_OFF);
+    runEconomyDay(twin, CITY, 0);
+    runEconomyDay(twin, CITY, 1, LAID_OFF);
     expect(employersOf(world)).toEqual(employersOf(twin));
 
     run(world, 2 * TICKS_PER_DAY + 1);

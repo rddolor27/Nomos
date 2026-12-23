@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR, dayOfYear, yearOf } from '../src/time/calendar.ts';
-import { dayBoundary } from '../src/day/day.ts';
+import { runDayBoundary } from '../src/day/day.ts';
 import { draw2, mix } from '../src/random/draw.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { STRIDE } from '../src/random/streams.ts';
@@ -8,7 +8,7 @@ import {
   STRIDE_DAYS,
   applyChanges,
   createStride,
-  firstDue,
+  findFirstDueAgent,
   rekeyStride,
   setChange,
   type Stride,
@@ -82,7 +82,7 @@ function runStrided(visit: Visit): number {
   for (let day = 0; day < TOY_DAYS; day++) {
     if (dayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, yearOf(day));
     const ones = countOnes(state);
-    const first = firstDue(stride, day);
+    const first = findFirstDueAgent(stride, day);
     for (const agent of visit(dueAgents(first), day)) {
       setChange(stride, (agent - first) / STRIDE_DAYS, decide(agent, day, ones));
     }
@@ -100,7 +100,7 @@ function runDirect(visit: Visit, live: boolean): number {
   for (let day = 0; day < TOY_DAYS; day++) {
     if (dayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, yearOf(day));
     let ones = countOnes(state);
-    for (const agent of visit(dueAgents(firstDue(stride, day)), day)) {
+    for (const agent of visit(dueAgents(findFirstDueAgent(stride, day)), day)) {
       const next = decide(agent, day, ones);
       if (live) ones += next - state[agent];
       state[agent] = next;
@@ -118,14 +118,14 @@ describe('the stride scheduler', () => {
       rekeyStride(stride, 42, year);
       const due = new Uint8Array(agents);
       for (let day = (year - 1) * DAYS_PER_YEAR; day < year * DAYS_PER_YEAR; day++) {
-        for (let agent = firstDue(stride, day); agent < agents; agent += STRIDE_DAYS) due[agent]++;
+        for (let agent = findFirstDueAgent(stride, day); agent < agents; agent += STRIDE_DAYS) due[agent]++;
       }
       expect(due.filter((times) => times !== 3 && times !== 4), `year ${year}`).toHaveLength(0);
     }
 
     rekeyStride(stride, 43, 1);
     expect(stride.offset[0]).toBe(17);
-    expect(firstDue(stride, 0)).toBe(13);
+    expect(findFirstDueAgent(stride, 0)).toBe(13);
   });
 
   // Expected offsets come from tools/worldgen/rng.py: draw(seed, 0x104, year, 30) % 30.
@@ -138,17 +138,17 @@ describe('the stride scheduler', () => {
 
   it('re-keys at the first day boundary of each year', () => {
     const world = layoutWorld(42, 'phone', 1_024, PHONE_MEMORY_BYTES);
-    dayBoundary(world);
+    runDayBoundary(world);
     expect(world.stride.offset[0]).toBe(offsetFor(42, 1));
 
     world.globals[TICK] = TICKS_PER_YEAR;
-    dayBoundary(world);
+    runDayBoundary(world);
     expect(world.stride.offset[0]).toBe(offsetFor(42, 2));
     expect(offsetFor(42, 2)).not.toBe(offsetFor(42, 1));
 
     world.stride.offset[0] = -1;
     world.globals[TICK] = TICKS_PER_YEAR + TICKS_PER_DAY;
-    dayBoundary(world);
+    runDayBoundary(world);
     expect(world.stride.offset[0]).toBe(-1);
   });
 

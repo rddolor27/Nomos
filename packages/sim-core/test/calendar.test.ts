@@ -15,7 +15,7 @@ import {
   weekdayOf,
   yearOf,
 } from '../src/time/calendar.ts';
-import { dayLengthTable } from '../scripts/day-length.ts';
+import { buildDayLengthTable } from '../scripts/day-length.ts';
 
 function dateOf(tick: number): number[] {
   const day = dayOf(tick);
@@ -72,7 +72,7 @@ describe('the calendar', () => {
   });
 
   it('matches its generator', () => {
-    const table = dayLengthTable();
+    const table = buildDayLengthTable();
     expect(Array.from(SUNRISE)).toEqual(table.sunrise);
     expect(Array.from(SUNSET)).toEqual(table.sunset);
   });

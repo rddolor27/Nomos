@@ -10,7 +10,7 @@ import {
   createTown,
   foldToLedger,
   seatHouseholds,
-  townRecord,
+  fillTownRecord,
   type Homes,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
@@ -94,7 +94,7 @@ describe('Highcourt spawned', () => {
     const got = new Float64Array(LEDGER_FIELDS);
     foldToLedger(world, got);
     const want = new Float64Array(LEDGER_FIELDS);
-    townRecord(1_720, 24, want);
+    fillTownRecord(1_720, 24, want);
 
     expect(world.agents.count[0]).toBe(1_720);
     expect(Array.from(got.subarray(LEDGER_HOUSEHOLDS, LEDGER_HOUSEHOLDS + 6))).toEqual([149, 174, 124, 105, 49, 31]);

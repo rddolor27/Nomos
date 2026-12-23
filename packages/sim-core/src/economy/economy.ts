@@ -1,7 +1,7 @@
 import { buyFood } from '../consumption/food.ts';
 import { planConsumption } from '../consumption/plan.ts';
 import { searchShops } from '../consumption/search.ts';
-import { shopDay } from '../consumption/shop.ts';
+import { runShopDay } from '../consumption/shop.ts';
 import { decideFirms } from '../firms/decide.ts';
 import { produce } from '../firms/produce.ts';
 import { closeFirmMonth } from '../firms/renew.ts';
@@ -107,7 +107,7 @@ export function runEconomySystem(
       buyFood(world, day);
       break;
     case SHOP_DAY:
-      shopDay(world, params, day);
+      runShopDay(world, params, day);
       break;
     case PRODUCE:
       produce(world, params, day);
@@ -152,7 +152,7 @@ export function endMonth(world: World, params: EconomyParams, month: number): vo
 }
 
 // For tests and the CLI, which have no ticks.
-export function economyDay(world: World, params: EconomyParams, day: number, layoffs = 0): void {
+export function runEconomyDay(world: World, params: EconomyParams, day: number, layoffs = 0): void {
   for (let system = 0; system < ECONOMY_TICKS; system++) runEconomySystem(world, params, day, system, layoffs);
   if (!world.checks) return;
   const code = checkInvariants(world.cash, world.claims);

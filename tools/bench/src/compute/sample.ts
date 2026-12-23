@@ -57,7 +57,7 @@ export function sampleTier(tier: Tier, days: number, now: () => number): Record<
   const worstMs = new Float64Array(SLOTS.length);
   let lapStartMs = 0;
   const timer: SystemTimer = {
-    lap(slot: number): void {
+    recordLap(slot: number): void {
       const endMs = now();
       totalMs[slot] += endMs - lapStartMs;
       worstMs[slot] = Math.max(worstMs[slot], endMs - lapStartMs);
@@ -76,7 +76,7 @@ export function sampleTier(tier: Tier, days: number, now: () => number): Record<
       step(world, timer);
       lapStartMs = now();
       writeSnapshot(world, view);
-      timer.lap(SNAPSHOT_SLOT);
+      timer.recordLap(SNAPSHOT_SLOT);
     }
     if (day >= 0) recordDay(samples, day, totalMs, worstMs);
   }

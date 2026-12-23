@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_HOUSEHOLD, NO_HOME } from '../src/households/store.ts';
 import { draw2 } from '../src/random/draw.ts';
-import { keyedShuffle } from '../src/random/shuffle.ts';
+import { shuffleByKey } from '../src/random/shuffle.ts';
 import * as streams from '../src/random/streams.ts';
 import { SPAWN_DRAW, layerOf } from '../src/random/streams.ts';
 import {
   HOME_ORDER,
-  bedCount,
+  countBeds,
   createHomes,
   createStandInHomes,
   createStandInTownHomes,
   fitHouseholds,
-  largestHome,
+  findLargestHome,
   seatHouseholds,
   type HomeSite,
   type Homes,
@@ -66,7 +66,7 @@ function seat(size: Uint8Array, homes: Homes, key: number): Int32Array {
 // room, always searching from the start of the order.
 function seatSlowly(size: Uint8Array, homes: Homes, key: number): Int32Array {
   const order = new Int32Array(homes.count);
-  keyedShuffle(order, homes.count, SEED, SPAWN_DRAW, key, HOME_ORDER);
+  shuffleByKey(order, homes.count, SEED, SPAWN_DRAW, key, HOME_ORDER);
   const room = Int32Array.from(homes.capacity);
   const home = new Int32Array(size.length).fill(NO_HOME);
   for (let s = MAX_HOUSEHOLD; s >= 1; s--) {
@@ -153,7 +153,7 @@ describe('createStandInTownHomes', () => {
     const homes = createStandInTownHomes(standInGround(), 20);
 
     expect(Array.from(homes.capacity)).toEqual([6, 6, 6, 2]);
-    expect([bedCount(homes), largestHome(homes)]).toEqual([20, 6]);
+    expect([countBeds(homes), findLargestHome(homes)]).toEqual([20, 6]);
   });
 
   it('trims no home when the people fill whole homes', () => {

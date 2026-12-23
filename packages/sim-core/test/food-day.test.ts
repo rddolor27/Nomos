@@ -4,7 +4,7 @@ import { buyFood } from '../src/consumption/food.ts';
 import { planConsumption } from '../src/consumption/plan.ts';
 import { searchShops } from '../src/consumption/search.ts';
 import { CITY } from '../src/economy/city.ts';
-import { economyDay } from '../src/economy/economy.ts';
+import { runEconomyDay } from '../src/economy/economy.ts';
 import type { EconomyParams } from '../src/economy/params.ts';
 import {
   STAT_EATEN,
@@ -54,7 +54,7 @@ describe('eating', () => {
     const stock = foodStock(world);
     const totals = { eaten: 0, spoiled: 0, unmet: 0, cents: 0 };
     for (let day = 0; day < DAYS; day++) {
-      economyDay(world, GOODS_CITY, day);
+      runEconomyDay(world, GOODS_CITY, day);
       let sold = 0;
       for (const good of FOODS) {
         const now = stats[STAT_GOOD_STOCK + good];
@@ -93,7 +93,7 @@ describe('eating', () => {
   it('replays to one hash, and does nothing in a world with goods off', () => {
     function hashAfter(params: EconomyParams): number {
       const world = createStartedWorld(7, params);
-      for (let day = 0; day < DAYS_PER_MONTH; day++) economyDay(world, params, day);
+      for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(world, params, day);
       return stateHash(world);
     }
     expect(hashAfter(GOODS_CITY)).toBe(hashAfter(GOODS_CITY));

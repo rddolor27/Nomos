@@ -9,7 +9,7 @@ const LAYOFF = 3;
 const NO_FIRM = -1;
 
 // Counted from 1 in household order; 0 for none.
-function layoffPlace(seed: number, month: number, firm: number, notice: number, employees: number): number {
+function drawLayoffPlace(seed: number, month: number, firm: number, notice: number, employees: number): number {
   if (notice === 0 || employees === 0) return 0;
   return 1 + drawBelow3(seed, LABOUR_DRAW, month, firm, LAYOFF, employees);
 }
@@ -20,7 +20,7 @@ export function fireOnNotice(world: World, month: number): void {
   const place = world.economyScratch.firmTally;
   const firmCount = firms.count[0];
   for (let f = 0; f < firmCount; f++) {
-    place[f] = layoffPlace(world.seed, month, f, firms.notice[f], firms.employees[f]);
+    place[f] = drawLayoffPlace(world.seed, month, f, firms.notice[f], firms.employees[f]);
     firms.notice[f] = 0;
   }
   const employer = world.agents.employer;

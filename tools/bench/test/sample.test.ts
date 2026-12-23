@@ -1,4 +1,4 @@
-import { ECONOMY_TICKS, SPOILAGE_RULE, TICKS_PER_DAY, TIER_AGENTS, daySliceCount } from '@nomos/sim-core';
+import { ECONOMY_TICKS, SPOILAGE_RULE, TICKS_PER_DAY, TIER_AGENTS, countDaySlices } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import { BUDGET_ROWS, ECONOMY_SYSTEM } from '../src/compute/budgets.ts';
 import { BENCH_WARM_DAYS, SAMPLE_DAYS, sampleTier } from '../src/compute/sample.ts';
@@ -38,7 +38,7 @@ function lapClock(slices: number): () => number {
 // Both tests step real 10,000-agent days, which a busy CI runner slows well past Vitest's 5 s default.
 describe('sampling a tier', { timeout: 120_000 }, () => {
   it("takes each day's worst tick", () => {
-    const slices = daySliceCount(TIER_AGENTS.phone, 0, SPOILAGE_RULE, 'phone');
+    const slices = countDaySlices(TIER_AGENTS.phone, 0, SPOILAGE_RULE, 'phone');
     const { day, economy } = sampleTier('phone', 2, lapClock(slices));
     expect(Array.from(day)).toEqual([expect.closeTo(BOUNDARY_MS, 9), expect.closeTo(BOUNDARY_MS, 9)]);
     expect(Array.from(economy)).toEqual([expect.closeTo(SHOPPING_MS, 9), expect.closeTo(SHOPPING_MS, 9)]);

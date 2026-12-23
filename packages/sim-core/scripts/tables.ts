@@ -43,7 +43,7 @@ function log2Table(): number[] {
 }
 
 // 2^(k / 64) in Q30 for k = 0 to 64. The last entry is 2^31, one past Int32Array.
-function exp2Table(): number[] {
+function buildExp2Table(): number[] {
   const table: number[] = [];
   for (let k = 0; k <= EXP2_SEGMENTS; k++) table.push(Math.round(Q30 * pow(2, k / EXP2_SEGMENTS)));
   return table;
@@ -61,7 +61,7 @@ function fadeTable(halfLifeYears: number): number[] {
   return table;
 }
 
-function inverseNormalTable(): number[] {
+function buildInverseNormalTable(): number[] {
   const table: number[] = [];
   for (let i = 0; i < INV_NORMAL_ENTRIES; i++) {
     table.push(Math.round(Q16 * quantile((i + 0.5) / INV_NORMAL_ENTRIES, 0, 1)));
@@ -70,7 +70,7 @@ function inverseNormalTable(): number[] {
 }
 
 // Row r: the share of a normal of mean r / 20 and SD 1.9 in each band of the 0-10 ladder, split into exactly 1,000,000 ppm.
-function bandShareTable(): number[] {
+function buildBandShareTable(): number[] {
   const scratch = createApportionScratch(reserveArena(SCRATCH_ARENA_BYTES), BAND_COUNT);
   const weights: number[] = [];
   const seats = new Float64Array(BAND_COUNT);
@@ -91,7 +91,7 @@ function bandShareTable(): number[] {
 }
 
 // A Gaussian copula with correlation r has Spearman (6 / pi) * asin(r / 2), so r = 2 sin(pi * spearman / 6).
-function copulaTable(): number[] {
+function buildCopulaTable(): number[] {
   const r = 2 * sin((Math.PI * COPULA_SPEARMAN) / 6);
   const s = Math.sqrt(1 - r * r);
   const table: number[] = [];
@@ -114,7 +114,7 @@ function walkSineTable(): number[] {
 
 // Entry i is K * exp(sigma * z_i), where z_i is the normal quantile at (i + 0.5) / 256 and K sets the last entry to
 // 4,095, the largest 12-bit weight.
-function lognormalWeights(sigma: number): number[] {
+function buildLognormalWeights(sigma: number): number[] {
   const spread: number[] = [];
   for (let i = 0; i < WEIGHT_ENTRIES; i++) spread.push(exp(sigma * quantile((i + 0.5) / WEIGHT_ENTRIES, 0, 1)));
   const scale = MAX_WEIGHT / spread[WEIGHT_ENTRIES - 1];
@@ -127,17 +127,17 @@ export function buildTables() {
     FADE_0_35Y: fadeTable(0.35),
     FADE_1Y: fadeTable(1),
     FADE_2_6Y: fadeTable(2.6),
-    INV_NORMAL_Q16: inverseNormalTable(),
-    BAND_SHARE_PPM: bandShareTable(),
-    COPULA_Q16: copulaTable(),
+    INV_NORMAL_Q16: buildInverseNormalTable(),
+    BAND_SHARE_PPM: buildBandShareTable(),
+    COPULA_Q16: buildCopulaTable(),
     WALK_SINE_Q8: walkSineTable(),
-    EXP2_Q30: exp2Table(),
+    EXP2_Q30: buildExp2Table(),
     // Sigma 0.07 matches the stationary cash Gini of 0.03-0.05 (measured here, M2.2 plan Ruling 7).
-    CASH_WEIGHTS: lognormalWeights(0.07),
+    CASH_WEIGHTS: buildLognormalWeights(0.07),
     // Sigma 0.025 matches the stationary price CV of 0.018-0.030 (measured here, M2.2 plan Ruling 7).
-    PRICE_WEIGHTS: lognormalWeights(0.025),
+    PRICE_WEIGHTS: buildLognormalWeights(0.025),
     // Sigma 0.5 matches the stationary firm-size CV of 0.49-0.70 (measured here, M2.2 plan Ruling 7).
-    FIRM_SIZE_WEIGHTS: lognormalWeights(0.5),
+    FIRM_SIZE_WEIGHTS: buildLognormalWeights(0.5),
   };
 }
 
@@ -158,7 +158,7 @@ const ARRAY_TYPE: Record<TableName, 'Uint16Array' | 'Int32Array' | 'Uint32Array'
   FIRM_SIZE_WEIGHTS: 'Uint16Array',
 };
 
-function declaration(name: TableName, values: number[]): string {
+function renderDeclaration(name: TableName, values: number[]): string {
   const rows: string[] = [];
   for (let first = 0; first < values.length; first += VALUES_PER_ROW) {
     rows.push(`  ${values.slice(first, first + VALUES_PER_ROW).join(', ')},`);
@@ -166,11 +166,11 @@ function declaration(name: TableName, values: number[]): string {
   return `export const ${name} = /* @__PURE__ */ new ${ARRAY_TYPE[name]}([\n${rows.join('\n')}\n]);`;
 }
 
-function moduleSource(): string {
+function renderModuleSource(): string {
   const tables = Object.entries(buildTables()) as [TableName, number[]][];
-  return `${HEADER}\n${tables.map(([name, values]) => declaration(name, values)).join('\n')}\n`;
+  return `${HEADER}\n${tables.map(([name, values]) => renderDeclaration(name, values)).join('\n')}\n`;
 }
 
 if (import.meta.main) {
-  writeFileSync(new URL('../src/maths/tables.ts', import.meta.url), moduleSource());
+  writeFileSync(new URL('../src/maths/tables.ts', import.meta.url), renderModuleSource());
 }

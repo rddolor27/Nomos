@@ -7,7 +7,7 @@ import {
   createStandInTown,
   firstMemberOf,
   householdOf,
-  nearestAgent,
+  findNearestAgent,
   step,
 } from '@nomos/sim-core';
 import { buildPersonName } from '@nomos/sim-culture';
@@ -142,7 +142,7 @@ function cardOf(agent: number): Card {
 function agentAt(view: View, deviceX: number, deviceY: number): number {
   const x = view.camera.x + deviceX / view.camera.zoom;
   const y = view.camera.y + deviceY / view.camera.zoom;
-  return nearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8);
+  return findNearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8);
 }
 
 // What the worker answers for a device pixel. null is no blob.

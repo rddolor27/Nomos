@@ -11,7 +11,7 @@ import {
   STOCKOUT_LINK,
   searchShops,
 } from '../src/consumption/search.ts';
-import { SHOP_ORDER, SHOP_VISIT, shopDay } from '../src/consumption/shop.ts';
+import { SHOP_ORDER, SHOP_VISIT, runShopDay } from '../src/consumption/shop.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
 import { STAT_SALES_CENTS, STAT_SALES_UNITS } from '../src/economy/stats.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
@@ -421,7 +421,7 @@ describe('shopDay', () => {
     const wrong: string[] = [];
     for (let j = 0; j < DAYS_PER_MONTH; j++) {
       const before = plans.map((_, i) => readWalletCents(world, i));
-      shopDay(world, LENGNICK, 3 * DAYS_PER_MONTH + j);
+      runShopDay(world, LENGNICK, 3 * DAYS_PER_MONTH + j);
       plans.forEach((plan, i) => {
         const units = (before[i] - readWalletCents(world, i)) / PRICE;
         if (units !== Math.floor(((j + 1) * plan) / DAYS_PER_MONTH) - Math.floor((j * plan) / DAYS_PER_MONTH)) {
@@ -443,7 +443,7 @@ describe('shopDay', () => {
 
   it('never sells past a buyer or a shelf, marks a stock-out with the right bit, and marks a cash shortfall with none', () => {
     const world = limitWorld();
-    shopDay(world, LENGNICK, 0);
+    runShopDay(world, LENGNICK, 0);
     const outcomes = LIMIT_CASES.map(({ stock }, c) => limitOutcome(world, c, stock));
     expect(outcomes).toEqual(LIMIT_CASES.map(({ units, cents, demand, shorts }) => ({ units, cents, demand, shorts })));
     LIMIT_CASES.forEach(({ stock }, c) => {
@@ -474,7 +474,7 @@ describe('shopDay', () => {
       world.firms.stock[0] = 1;
       setCash(world, 0, 10_000);
       setCash(world, 1, 10_000);
-      shopDay(world, LENGNICK, day);
+      runShopDay(world, LENGNICK, day);
       const buyers = [0, 1].filter((i) => readWalletCents(world, i) < 10_000);
       expect(buyers, `day ${day}`).toHaveLength(1);
       if (buyers[0] === 0) lowerWins++;
@@ -489,7 +489,7 @@ describe('shopDay', () => {
     linkTo(world, 0, FIRST_SEVEN);
     setCash(world, 0, 100_000);
     world.agents.plannedUnits[0] = 20 * DAYS_PER_MONTH;
-    shopDay(world, LENGNICK, 0);
+    runShopDay(world, LENGNICK, 0);
     // 19 of 20 is 95%: one supplier is drained, asked for 20, and the other six are never visited.
     expect(Array.from(world.firms.stock.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 19, 19, 19, 19, 19, 19]);
     expect(Array.from(world.firms.demand.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 0, 0, 20]);
@@ -498,7 +498,7 @@ describe('shopDay', () => {
     linkTo(again, 0, FIRST_SEVEN);
     setCash(again, 0, 100_000);
     again.agents.plannedUnits[0] = 21 * DAYS_PER_MONTH;
-    shopDay(again, LENGNICK, 0);
+    runShopDay(again, LENGNICK, 0);
     // 19 of 21 is 90%, so a second supplier is asked for the last 2.
     expect(Array.from(again.firms.stock.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 17, 19, 19, 19, 19, 19]);
     expect(Array.from(again.firms.demand.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 0, 2, 21]);
@@ -512,7 +512,7 @@ describe('shopDay', () => {
       for (let day = 0; day < 20; day++) {
         world.firms.stock[k] = 5;
         setCash(world, 0, 1_000);
-        shopDay(world, LENGNICK, day);
+        runShopDay(world, LENGNICK, day);
         expect(readWalletCents(world, 0), `link ${k}, day ${day}`).toBe(900);
       }
     }
@@ -528,7 +528,7 @@ describe('shopDay', () => {
       world.firms.stock.fill(1, 0, 7);
       world.firms.demand.fill(0, 0, 7);
       setCash(world, 0, 100_000);
-      shopDay(world, LENGNICK, day);
+      runShopDay(world, LENGNICK, day);
       // Two units wanted: the first link is asked for 2 and supplies 1, then the second is asked for the last 1.
       const first = Array.from(world.firms.demand.subarray(0, 7)).indexOf(2);
       const second = Array.from(world.firms.demand.subarray(0, 7)).indexOf(1);
@@ -562,7 +562,7 @@ function replayWorld(): World {
     planConsumption(world, LENGNICK);
     for (let j = 0; j < DAYS_PER_MONTH; j++) {
       for (let f = 0; f < REPLAY_FIRMS; f++) world.firms.stock[f] = shelfOf(f);
-      shopDay(world, LENGNICK, month * DAYS_PER_MONTH + j);
+      runShopDay(world, LENGNICK, month * DAYS_PER_MONTH + j);
     }
     expect(checkCash(world.cash)).toBe(OK);
   }

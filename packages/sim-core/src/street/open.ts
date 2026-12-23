@@ -22,7 +22,7 @@ function requireSites(shops: Shops): void {
 }
 
 // Asked before the live town is folded. A town with no premises makes no streets and always fits.
-export function streetsFit(world: World, ground: Ground, shops: Shops): boolean {
+export function canFitStreets(world: World, ground: Ground, shops: Shops): boolean {
   if (shops.premises === 0) return true;
   try {
     requireSites(shops);
@@ -40,7 +40,7 @@ function countSellers(shops: Shops, good: number): number {
   return sellers;
 }
 
-function nthSeller(shops: Shops, good: number, n: number): number {
+function findNthSeller(shops: Shops, good: number, n: number): number {
   let left = n;
   for (let p = 0; p < shops.count; p++) {
     if (((shops.goods[p] >> good) & 1) === 0) continue;
@@ -56,7 +56,7 @@ function assignFirmShops(world: World, shops: Shops): void {
   for (let f = 0; f < firms.count[0]; f++) {
     const good = goods.good[f];
     const sellers = countSellers(shops, good);
-    errands.firmShop[f] = sellers === 0 ? 0 : nthSeller(shops, good, (f - goods.firstRow[good]) % sellers) + 1;
+    errands.firmShop[f] = sellers === 0 ? 0 : findNthSeller(shops, good, (f - goods.firstRow[good]) % sellers) + 1;
   }
 }
 

@@ -1,5 +1,5 @@
 import { MAX_FIELD_CELLS, cellStepOf } from './fields.ts';
-import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, pathRuns } from './runs.ts';
+import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, findPathRuns } from './runs.ts';
 
 // The way between any two cells (M3.2 Ruling 5). Only sites have flow fields, so a leg goes forward on a hub site's field
 // and backward along the destination's own way to it, switching at the first shared cell, which has the fewest total steps.
@@ -22,7 +22,7 @@ function reverseHeading(heading: number): number {
 }
 
 // Least Manhattan detour, the lowest site at a tie, skipping bits in `excluded`; a site that is an end of the leg wins a tie.
-export function nearestHub(
+export function findNearestHub(
   siteX: Int32Array,
   siteY: Int32Array,
   sites: number,
@@ -102,7 +102,7 @@ function markWay(width: number, start: number, runs: number, mark: boolean): voi
 }
 
 // Returns packed steps along both ways, or -1; both end at the hub, so one always meets.
-function firstMeeting(width: number, from: number, runs: number): number {
+function findFirstMeeting(width: number, from: number, runs: number): number {
   let cell = from;
   if (stamp[cell] !== 0) return stamp[cell] - 1;
   let steps = 0;
@@ -119,7 +119,7 @@ function firstMeeting(width: number, from: number, runs: number): number {
 
 function joinAtMeeting(width: number, from: number, to: number, fromRuns: number, toRuns: number, out: Uint8Array, at: number): number {
   markWay(width, to, toRuns, true);
-  const meeting = firstMeeting(width, from, fromRuns);
+  const meeting = findFirstMeeting(width, from, fromRuns);
   markWay(width, to, toRuns, false);
   if (meeting < 0) return NO_PATH;
   const count = appendForward(out, at, 0, wayFrom, meeting >> STEPS_SHIFT);
@@ -134,7 +134,7 @@ function joinThrough(fromRuns: number, toRuns: number, out: Uint8Array, at: numb
 }
 
 // NO_PATH when either cell is cut off from the hub, TOO_FAR when the ways need more than MAX_RUNS runs.
-function legThrough(
+function planLegThrough(
   fields: Uint8Array,
   first: number,
   width: number,
@@ -144,9 +144,9 @@ function legThrough(
   out: Uint8Array,
   at: number,
 ): number {
-  const fromRuns = pathRuns(fields, first, width, from, wayFrom, 0);
+  const fromRuns = findPathRuns(fields, first, width, from, wayFrom, 0);
   if (fromRuns < 0) return fromRuns;
-  const toRuns = pathRuns(fields, first, width, to, wayTo, 0);
+  const toRuns = findPathRuns(fields, first, width, to, wayTo, 0);
   if (toRuns < 0) return toRuns;
   return through ? joinThrough(fromRuns, toRuns, out, at) : joinAtMeeting(width, from, to, fromRuns, toRuns, out, at);
 }
@@ -175,9 +175,9 @@ export function planLeg(
   let excluded = 0;
   let failure = NO_PATH;
   for (let tries = forced ? 1 : sites; tries > 0; tries--) {
-    const hub = forced ? via : nearestHub(siteX, siteY, sites, fromX, (from - fromX) / width, toX, (to - toX) / width, excluded);
+    const hub = forced ? via : findNearestHub(siteX, siteY, sites, fromX, (from - fromX) / width, toX, (to - toX) / width, excluded);
     if (hub === NO_HUB) break;
-    const count = legThrough(fields, hub * width * height, width, from, to, forced, out, at);
+    const count = planLegThrough(fields, hub * width * height, width, from, to, forced, out, at);
     if (count >= 0) return count;
     if (count === TOO_FAR) failure = TOO_FAR;
     out.fill(0, at, at + RUN_BYTES);

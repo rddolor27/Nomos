@@ -14,7 +14,7 @@ import {
   OPENING_CENTS,
   TICK,
   createWorld,
-  currentTick,
+  readCurrentTick,
   layoutWorld,
   populate,
   type World,
@@ -150,7 +150,7 @@ describe('the world step', () => {
   it('restores a checkpoint into the same future', () => {
     const original = run(createWorld(42, 'phone'), 500);
     const restored = restoreWorld(42, 'phone', checkpoint(original));
-    expect([currentTick(restored), stateHash(restored)]).toEqual([500, stateHash(original)]);
+    expect([readCurrentTick(restored), stateHash(restored)]).toEqual([500, stateHash(original)]);
     expect(stateHash(run(restored, 1_000))).toBe(stateHash(run(original, 1_000)));
     expect(() => restoreWorld(42, 'phone', checkpoint(createWorld(42, 'phone-plus')))).toThrow(RangeError);
   });
@@ -197,7 +197,7 @@ describe('the world step', () => {
 
   it('laps the timer once per system per tick', () => {
     const laps: number[] = [];
-    const timer: SystemTimer = { lap: (system) => laps.push(system) };
+    const timer: SystemTimer = { recordLap: (system) => laps.push(system) };
     const world = createWorld(42, 'phone');
     for (let tick = 0; tick < 3; tick++) step(world, timer);
     expect(SYSTEM_NAMES).toEqual(['day', 'move', 'economy', 'life', 'chat']);

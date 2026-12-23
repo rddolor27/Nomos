@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draw2 } from '../src/random/draw.ts';
-import { standInGround, walkableTiles, type Ground } from '../src/world/ground.ts';
+import { standInGround, countWalkableTiles, type Ground } from '../src/world/ground.ts';
 import { PHONE_MEMORY_BYTES } from '../src/memory/arena.ts';
 import { OK, checkInvariants } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
@@ -102,8 +102,8 @@ describe('the ground', () => {
 
 describe('a town of blobs', () => {
   it('counts the walkable tiles', () => {
-    expect(walkableTiles(roomGround())).toBe(ROOM.width * ROOM.height);
-    expect(walkableTiles(standInGround())).toBe(65_536);
+    expect(countWalkableTiles(roomGround())).toBe(ROOM.width * ROOM.height);
+    expect(countWalkableTiles(standInGround())).toBe(65_536);
   });
 
   it('spawns a town smaller than its tier in the places the full tier would use', () => {

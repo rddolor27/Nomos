@@ -66,7 +66,7 @@ export function relieveNeed(life: Life, blob: number, need: number, amount: numb
   life.needs[at] = Math.max(0, life.needs[at] - amount);
 }
 
-export function mealEaten(life: Life, errands: Errands, blob: number, tick: number): void {
+export function recordMealEaten(life: Life, errands: Errands, blob: number, tick: number): void {
   settleNeeds(life, errands, blob, tick);
   relieveNeed(life, blob, NEED_HUNGER, MEAL_RELIEF);
 }

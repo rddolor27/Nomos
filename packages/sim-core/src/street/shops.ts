@@ -48,7 +48,7 @@ export interface Shops {
 }
 
 // Premises must come first, so a firm row's premises index survives any leisure sites.
-function premisesIn(sites: readonly ShopSite[]): number {
+function countPremises(sites: readonly ShopSite[]): number {
   let premises = 0;
   for (let p = 0; p < sites.length; p++) {
     if ((sites[p].kind ?? SITE_SHOP) !== SITE_SHOP) continue;
@@ -61,7 +61,7 @@ function premisesIn(sites: readonly ShopSite[]): number {
 export function createShops(sites: readonly ShopSite[]): Shops {
   const shops: Shops = {
     count: sites.length,
-    premises: premisesIn(sites),
+    premises: countPremises(sites),
     doorX: new Int32Array(sites.length),
     doorY: new Int32Array(sites.length),
     goods: new Uint8Array(sites.length),

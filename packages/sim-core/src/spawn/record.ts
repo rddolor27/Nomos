@@ -55,7 +55,7 @@ export function populationAt(rows: Float64Array, first: number): number {
 export function scaleRecord(record: Float64Array, people: number, out: Float64Array): void {
   const base = populationOf(record);
   for (let field = 0; field < LEDGER_FIELDS; field++) {
-    out[field] = field === LEDGER_PRICE || field === LEDGER_WAGE ? record[field] : scaledDown(record[field], people, base);
+    out[field] = field === LEDGER_PRICE || field === LEDGER_WAGE ? record[field] : scaleDown(record[field], people, base);
   }
   out[LEDGER_FIRMS] = Math.max(SUPPLIERS, out[LEDGER_FIRMS]);
   out[LEDGER_UNEMPLOYED] = people - out[LEDGER_EMPLOYED];
@@ -63,22 +63,22 @@ export function scaleRecord(record: Float64Array, people: number, out: Float64Ar
 }
 
 // floor(value x people / base), split at base so products stay exact past 2^53.
-function scaledDown(value: number, people: number, base: number): number {
+function scaleDown(value: number, people: number, base: number): number {
   const whole = Math.floor(value / base);
   const rest = value - whole * base;
   return whole * people + Math.floor((rest * people) / base);
 }
 
 // The firm cash at a month's start.
-export function firstFirmCash(people: number): number {
-  return scaledDown(CITY_RECORD[LEDGER_FIRM_CASH], people, populationOf(CITY_RECORD));
+export function computeFirstFirmCash(people: number): number {
+  return scaleDown(CITY_RECORD[LEDGER_FIRM_CASH], people, populationOf(CITY_RECORD));
 }
 
 // Per mille of households of 1-6 people (M2.2c Ruling 3), mean 2.76. Unsourced; check against UN DESA before M2.5.
 export const HOUSEHOLD_MIX = /* @__PURE__ */ Uint16Array.of(220, 280, 200, 170, 80, 50);
-const MIX_PEOPLE = peopleInMix();
+const MIX_PEOPLE = countPeopleInMix();
 
-function peopleInMix(): number {
+function countPeopleInMix(): number {
   let people = 0;
   for (let size = 1; size <= MAX_HOUSEHOLD; size++) people += size * HOUSEHOLD_MIX[size - 1];
   return people;
@@ -86,7 +86,7 @@ function peopleInMix(): number {
 
 // CITY's record scaled to the beds, in HOUSEHOLD_MIX proportions: size s gets floor(beds x mix(s) / 2,760) up to the
 // largest home, and singles take the rest. Reads no look or culture.
-export function townRecord(beds: number, largestHome: number, out: Float64Array): void {
+export function fillTownRecord(beds: number, largestHome: number, out: Float64Array): void {
   scaleRecord(CITY_RECORD, beds, out);
   let seated = 0;
   for (let size = 2; size <= MAX_HOUSEHOLD; size++) {
@@ -98,7 +98,7 @@ export function townRecord(beds: number, largestHome: number, out: Float64Array)
 }
 
 // Keeps a whole tier crowd's firms within the firm rows (checkRecord).
-export function firmsFitTier(record: Float64Array, tier: Tier): boolean {
+export function canTierHoldFirms(record: Float64Array, tier: Tier): boolean {
   return record[LEDGER_FIRMS] * TIER_AGENTS[tier] <= TIER_FIRMS[tier] * populationOf(record);
 }
 

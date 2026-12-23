@@ -10,7 +10,7 @@ const HEADING_SHIFT = 5;
 
 // Runs lead from `from` to the door, and reversed lead home, so a home needs no field of its own. out holds 0s when the
 // answer is not a count.
-export function pathRuns(fields: Uint8Array, first: number, width: number, from: number, out: Uint8Array, at: number): number {
+export function findPathRuns(fields: Uint8Array, first: number, width: number, from: number, out: Uint8Array, at: number): number {
   out.fill(0, at, at + RUN_BYTES);
   let cell = from;
   let steps = fields[first + cell];
@@ -21,8 +21,8 @@ export function pathRuns(fields: Uint8Array, first: number, width: number, from:
       out.fill(0, at, at + RUN_BYTES);
       return TOO_FAR;
     }
-    const k = widestStep(fields, first, cell, steps, width);
-    const length = straightLength(fields, first, cell, cellStepOf(k, width), k);
+    const k = findWidestStep(fields, first, cell, steps, width);
+    const length = measureStraightLength(fields, first, cell, cellStepOf(k, width), k);
     out[at + 2 * runs] = k << HEADING_SHIFT;
     out[at + 2 * runs + 1] = length;
     cell += length * cellStepOf(k, width);
@@ -33,7 +33,7 @@ export function pathRuns(fields: Uint8Array, first: number, width: number, from:
 }
 
 // Going straight keeps the runs few.
-function straightLength(fields: Uint8Array, first: number, cell: number, step: number, k: number): number {
+function measureStraightLength(fields: Uint8Array, first: number, cell: number, step: number, k: number): number {
   let length = 0;
   let at = first + cell;
   while (((fields[at] >> k) & 1) === 1) {
@@ -45,12 +45,12 @@ function straightLength(fields: Uint8Array, first: number, cell: number, step: n
 
 // The step whose straight run closes in the most, the lowest k at a tie; a diagonal cell counts 2 in the field, so odd k
 // weigh double.
-function widestStep(fields: Uint8Array, first: number, cell: number, steps: number, width: number): number {
+function findWidestStep(fields: Uint8Array, first: number, cell: number, steps: number, width: number): number {
   let best = -1;
   let bestCloser = 0;
   for (let k = 0; k < DIRECTIONS; k++) {
     if (((steps >> k) & 1) === 0) continue;
-    const closer = straightLength(fields, first, cell, cellStepOf(k, width), k) * (1 + (k & 1));
+    const closer = measureStraightLength(fields, first, cell, cellStepOf(k, width), k) * (1 + (k & 1));
     if (closer > bestCloser) {
       best = k;
       bestCloser = closer;

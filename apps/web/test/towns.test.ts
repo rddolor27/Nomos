@@ -7,17 +7,17 @@ import {
   OK,
   SPAWN_DRAW,
   TIER_AGENTS,
-  bedCount,
+  countBeds,
   checkInvariants,
   createHomes,
   createTown,
-  dayBoundary,
+  runDayBoundary,
   draw2,
   fitHouseholds,
   foldToLedger,
-  largestHome,
+  findLargestHome,
   requestTown,
-  townRecord,
+  fillTownRecord,
   type Homes,
   type World,
 } from '@nomos/sim-core';
@@ -36,7 +36,7 @@ function homesOf(map: MapV1): Homes {
 // What a town in these homes spawns as at place p on day 0: its first record, with the households that seat under that key.
 function spawnedRecord(homes: Homes, place: number): number[] {
   const record = new Float64Array(LEDGER_FIELDS);
-  townRecord(Math.min(bedCount(homes), TIER_AGENTS.phone), largestHome(homes), record);
+  fillTownRecord(Math.min(countBeds(homes), TIER_AGENTS.phone), findLargestHome(homes), record);
   fitHouseholds(record, homes, SEED, draw2(SEED, SPAWN_DRAW, place, 0));
   return Array.from(record);
 }
@@ -75,7 +75,7 @@ describe('every town runs the sim', { timeout: 300_000 }, () => {
         if (world === null) {
           world = createTown(SEED, 'phone', map, homes);
         } else if (requestTown(world, place, map, homes)) {
-          dayBoundary(world);
+          runDayBoundary(world);
         } else {
           problems.push(`${label}: the request was refused`);
           continue;

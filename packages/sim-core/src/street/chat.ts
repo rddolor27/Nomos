@@ -6,10 +6,10 @@ import { CHAT_RELIEF_PER_TICK, CHAT_STRENGTH, LOOK_BASE, LOOK_STEP } from '../li
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, dayOf, minuteOf } from '../time/calendar.ts';
-import { tileOf, walkableAt } from '../world/ground.ts';
+import { tileOf, isWalkableAt } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import { ACTIVITY_DOORSTEP, ACTIVITY_VISIT, PHASE_COMING, PHASE_STAYING, type Errands } from './errands.ts';
-import { halt, pathTicks, runCount } from './motion.ts';
+import { halt, countPathTicks, countRowRuns } from './motion.ts';
 import { RUN_BYTES } from './runs.ts';
 import { NIGHT_MINUTE, OPENING_MINUTE } from './timetable.ts';
 
@@ -59,24 +59,24 @@ function isNear(world: World, a: number, b: number): boolean {
 }
 
 // A blob on its way out counts as staying a single tick, the least startStaying leaves it, so a delay costs its stay first.
-function dueHome(errands: Errands, blob: number): number {
+function estimateHomeTick(errands: Errands, blob: number): number {
   const { runs } = errands;
   const base = blob * RUN_BYTES;
   const end = errands.endTick[blob];
   if (errands.activity[blob] === ACTIVITY_DOORSTEP) return end;
-  const way = pathTicks(runs, base, runCount(runs, base));
+  const way = countPathTicks(runs, base, countRowRuns(runs, base));
   const phase = errands.phase[blob];
   if (phase === PHASE_STAYING) return end + way;
-  if (phase === PHASE_COMING) return end + pathTicks(runs, base, errands.run[blob]);
-  return end + way - pathTicks(runs, base, errands.run[blob] + 1) + 1 + way;
+  if (phase === PHASE_COMING) return end + countPathTicks(runs, base, errands.run[blob]);
+  return end + way - countPathTicks(runs, base, errands.run[blob] + 1) + 1 + way;
 }
 
 // Cut to what leaves both home by 22:00: every choice ends its way home by 21:30, and a chat may use the half hour left.
-function chatLength(world: World, looker: number, waiter: number, tick: number): number {
+function drawChatLength(world: World, looker: number, waiter: number, tick: number): number {
   const { errands } = world;
   const wanted = CHAT_MIN_TICKS + drawBelow3(world.seed, LIFE_DRAW, looker, tick, DRAW_CHAT, CHAT_SPAN);
   const night = dayOf(tick) * TICKS_PER_DAY + NIGHT_MINUTE;
-  return Math.min(wanted, night - Math.max(dueHome(errands, looker), dueHome(errands, waiter)));
+  return Math.min(wanted, night - Math.max(estimateHomeTick(errands, looker), estimateHomeTick(errands, waiter)));
 }
 
 // Partners stand a tile apart so neither hides the other's face (M3.2 polish). Only a stander steps, within STRAY_TILES of
@@ -91,7 +91,7 @@ export const STRAY_TILES = 2;
 const NO_MOVER = -1;
 
 // A blob that holds no cell never strays.
-function straysFrom(world: World, blob: number, xQ8: number, yQ8: number): boolean {
+function isTooFarFromSeat(world: World, blob: number, xQ8: number, yQ8: number): boolean {
   const seat = world.life.seat[blob] - 1;
   if (seat < 0) return false;
   const seatX = seat % world.ground.width;
@@ -115,7 +115,7 @@ function stepApart(world: World, mover: number, anchor: number): boolean {
   for (let k = 0; k < NEIGHBOURS; k++) {
     const toX = x[anchor] + APART_X[k];
     const toY = y[anchor] + APART_Y[k];
-    if (!walkableAt(ground, toX, toY) || straysFrom(world, mover, toX, toY)) continue;
+    if (!isWalkableAt(ground, toX, toY) || isTooFarFromSeat(world, mover, toX, toY)) continue;
     const cell = tileOf(toY) * ground.width + tileOf(toX);
     if (life.holds[cell] === CELL_HIDDEN) continue;
     const held = life.holds[cell] - (cell === own ? 1 : 0);
@@ -139,7 +139,7 @@ function isUnderAwning(world: World, blob: number): boolean {
 }
 
 // Both are near, so the squares stay inside int32. A walker under an awning cannot step out, so it does not chat there.
-function standApart(world: World, looker: number, waiter: number): boolean {
+function tryStandApart(world: World, looker: number, waiter: number): boolean {
   const mover = moverOf(world.errands, looker, waiter);
   const anchor = mover === looker ? waiter : looker;
   if (mover !== NO_MOVER) return !isUnderAwning(world, anchor) && stepApart(world, mover, anchor);
@@ -149,7 +149,7 @@ function standApart(world: World, looker: number, waiter: number): boolean {
   return dx * dx + dy * dy >= WALKERS_APART_Q8 * WALKERS_APART_Q8 && !isUnderAwning(world, looker) && !isUnderAwning(world, waiter);
 }
 
-function facingTowards(world: World, from: number, to: number): number {
+function findFacingTowards(world: World, from: number, to: number): number {
   const { x, y } = world.agents;
   const dx = x[to] - x[from];
   const dy = y[to] - y[from];
@@ -165,15 +165,15 @@ function pauseForChat(world: World, blob: number, other: number, tick: number, l
   life.chatUntil[blob] = tick + length;
   life.chatWith[blob] = other + 1;
   errands.endTick[blob] += length;
-  halt(world, blob, facingTowards(world, blob, other));
+  halt(world, blob, findFacingTowards(world, blob, other));
 }
 
 // Blobs of one household are family, not friends, so they don't remember each other (M3.2 Ruling 4).
 function tryChat(world: World, looker: number, waiter: number, tick: number): boolean {
   const { errands, life } = world;
   if (!isFreeOut(errands, waiter) || tick < life.chatUntil[waiter] || !isNear(world, looker, waiter)) return false;
-  const length = chatLength(world, looker, waiter, tick);
-  if (length < CHAT_MIN_TICKS || !standApart(world, looker, waiter)) return false;
+  const length = drawChatLength(world, looker, waiter, tick);
+  if (length < CHAT_MIN_TICKS || !tryStandApart(world, looker, waiter)) return false;
   pauseForChat(world, looker, waiter, tick, length);
   pauseForChat(world, waiter, looker, tick, length);
   if (errands.homeCell[looker] !== errands.homeCell[waiter]) meet(life, looker, waiter, CHAT_STRENGTH);

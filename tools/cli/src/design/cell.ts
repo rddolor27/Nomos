@@ -9,7 +9,7 @@ import {
   TIER_MEMORY_BYTES,
   createStandInHomes,
   createWorld,
-  economyDay,
+  runEconomyDay,
   layoutWorld,
   scaleRecord,
   spawnFromLedger,
@@ -63,7 +63,7 @@ export function runCell(cell: Cell, record: Float64Array | undefined): CellRun {
   const columns = STAT_NAMES.map(() => new Float64Array(cell.days));
   const start = performance.now();
   for (let day = 0; day < cell.days; day++) {
-    economyDay(world, cell.params, day, day === cell.shock.day ? cell.layoffs : 0);
+    runEconomyDay(world, cell.params, day, day === cell.shock.day ? cell.layoffs : 0);
     for (let slot = 0; slot < STATS; slot++) columns[slot][day] = stats[slot];
   }
   return { columns, milliseconds: performance.now() - start };
