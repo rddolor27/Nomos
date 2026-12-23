@@ -1,21 +1,18 @@
-// One WebGL2 context's life, for the lazy scenes, the map and the place: it opens WebGL2 or falls back to Canvas2D, and
-// when the context is lost it waits for it to come back, then falls back if it stays lost. The town's first-load
-// WorldRenderer keeps its own copy, as its chunk's bytes must not change (M3.1 review, Task 5).
+// The lazy map and place scenes' context: a lost one gets a while to return before Canvas2D takes over. The town's
+// first-load WorldRenderer keeps its own copy, as its chunk's bytes must not change (M3.1 review, Task 5).
 export type Backend = 'webgl2' | 'canvas2d';
 
 export interface LifecycleOptions {
-  // 'canvas2d' skips WebGL2, as the town's ?canvas asks; 'auto' is the default.
+  // 'auto' is the default.
   backend?: 'auto' | 'canvas2d';
-  // How long a lost WebGL2 context may stay lost before Canvas2D takes over; 3,000 ms by default.
+  // 3,000 ms by default.
   restoreTimeoutMs?: number;
 }
 
-// What a scene lends its lifecycle: its two painters, how a new painter takes what the scene kept, and how to draw the
-// last frame again, since the app draws on demand.
+// The app draws on demand, so the lifecycle redraws the last frame itself.
 export interface Scene<P extends { dispose(): void }> {
-  // Null without WebGL2; may throw, such as for a shader that failed to link.
+  // May throw, such as on a shader that failed to link.
   openGl(canvas: HTMLCanvasElement): P | null;
-  // Null without Canvas2D.
   open2d(canvas: HTMLCanvasElement): P | null;
   adopt(painter: P): void;
   redraw(): void;
@@ -29,7 +26,7 @@ export interface Lifecycle<P> {
   // The painter to draw with: none before init, while the context is lost, or after dispose.
   readonly painter: P | null;
   init(): Backend;
-  // Fixes the canvas's CSS size at device / dpr, so callers observe its container, never the canvas.
+  // resize fixes the canvas's CSS size, so callers observe its container, never the canvas.
   resize(deviceWidth: number, deviceHeight: number, dpr: number): void;
   dispose(): void;
 }

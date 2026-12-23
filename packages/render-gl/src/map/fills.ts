@@ -1,7 +1,7 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import { COUNTRY_COLOURS, LINE_COLOURS } from './colours.ts';
 
-// The flat Countries view, one RGBA pixel a cell: each country's land in its colour, and water. Both painters draw it.
+// One RGBA pixel a cell.
 export function buildFlatFills(map: WorldMap): Uint8Array {
   const out = new Uint8Array(4 * map.country.length);
   for (let cell = 0; cell < map.country.length; cell++) {

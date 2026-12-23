@@ -12,15 +12,13 @@ const FLAT_UNIT = 2;
 const OVERLAY_UNIT = 3;
 const PALETTE_SIZE = BAND + COUNTRY_COLOURS.length;
 
-// One triangle that covers the viewport: (-1, -1), (3, -1) and (-1, 3).
+// One oversized triangle covers the viewport.
 const VERTEX = `#version 300 es
 void main() {
   gl_Position = vec4(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0, 0.0, 1.0);
 }`;
 
-// Each device pixel shows art pixel floor((pixel + camDev) / scale), whole texels on whole pixels (web rules). A mark on
-// the overlay wins, except that the flat view hides water and routes, as countries.png does; then the cell's flat fill
-// or its tile's texel shows. Off the map shows water.
+// Whole texels on whole pixels (web rules). The flat view hides water and routes, as countries.png does.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -66,11 +64,9 @@ void main() {
 }`;
 
 export interface BasePass {
-  // Uploads the flat fills, and drops the tiles and overlays of any earlier world.
   setWorld(map: WorldMap): void;
   // Until a page arrives, every draw is flat.
   setAtlas(page: AtlasPage): void;
-  // Builds and uploads the view's overlay on its first draw.
   draw(camera: MapCamera, view: MapView, flat: boolean): void;
   dispose(): void;
 }

@@ -17,7 +17,7 @@ export interface MapRenderer {
   readonly canvas: HTMLCanvasElement;
   readonly view: MapView;
   init(): MapBackend;
-  // Fixes the canvas's CSS size at device / dpr, so callers observe its container, never the canvas.
+  // Callers observe the canvas's container, never the canvas: this fixes its CSS size.
   resize(deviceWidth: number, deviceHeight: number, dpr: number): void;
   setWorld(map: WorldMap): void;
   // Until a page arrives, WebGL2 draws the flat view.
@@ -34,12 +34,11 @@ interface MapPainter {
   dispose(): void;
 }
 
-// What the map keeps for any painter, made at init or after a lost context.
 interface MapState {
   dpr: number;
   view: MapView;
   flat: boolean;
-  // The last camera draw received, which a painter made after a lost context draws at once: the app draws on demand.
+  // The app draws on demand, so a painter made after a lost context draws this at once.
   camera: MapCamera | null;
   world: WorldMap | null;
   page: AtlasPage | null;

@@ -3,7 +3,7 @@ import type { MapCamera, MapView } from './camera.ts';
 import { getLandmarkFrame, getPeakFrame, getSettlementFrame, tilePxOf, getWonderFrame, type AtlasPage } from './frames.ts';
 import { link, createNearestTexture } from './gl.ts';
 
-// mapdraw.py's layers: on one row, peaks draw first, then wonders and landmarks, then settlements.
+// mapdraw.py's order on one row.
 const PEAKS = 0;
 const ICONS = 1;
 const TOWNS = 2;
@@ -22,7 +22,7 @@ interface Placed {
 }
 
 
-// mapdraw.py's _overlays, over the whole map.
+// Mirrors mapdraw.py's _overlays.
 function listOverlayIcons(map: WorldMap, view: MapView): Placed[] {
   const { width } = map;
   const out: Placed[] = [];
@@ -59,8 +59,7 @@ function freeLand(map: WorldMap, taken: Set<number>, x: number, y: number): bool
   return biome !== OCEAN && biome !== LAKE;
 }
 
-// mapdraw.py's _beside, for the Region view: each settlement's in-place landmarks, lighthouses aside, in free land
-// cells either side of it, just past the half-width of its icon.
+// mapdraw.py's _beside, for the Region view; lighthouses stay out.
 function listBesideIcons(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Placed[] {
   const taken = new Set(placed.filter((p) => p.layer !== PEAKS).map((p) => p.gy * map.width + p.gx));
   const out: Placed[] = [];
@@ -92,8 +91,7 @@ function compareByCodePoint(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
-// Every sprite of one view, in mapdraw.py's _place order: by row, layer, column and frame. Each sprite's anchor sits
-// on its cell's bottom-centre.
+// mapdraw.py's _place order: row, layer, column, frame. Anchors sit on the cell's bottom-centre.
 export function buildIconSprites(map: WorldMap, page: AtlasPage, view: MapView): Int16Array {
   const placed = listOverlayIcons(map, view);
   if (view === 'region') placed.push(...listBesideIcons(map, page, placed));
@@ -114,8 +112,7 @@ const SRC = 1;
 const PEAK = 2;
 const ATLAS_UNIT = 0;
 
-// One instance a sprite, a quad over exactly its art pixels. The flat view hides peaks, as countries.png does, by
-// sending them off the clip space.
+// The flat view hides peaks, as countries.png does, by moving them outside clip space.
 const VERTEX = `#version 300 es
 precision highp float;
 precision highp int;
@@ -140,7 +137,7 @@ void main() {
   gl_Position = vec4(vec2(corner) / vec2(u_viewport) * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
 }`;
 
-// The same device-to-art rule as the base pass, so a sprite's texels land on the same whole pixels as its tile's.
+// Maps device to art pixels as the base pass does, or sprites drift off their tiles.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -165,10 +162,9 @@ void main() {
 }`;
 
 export interface IconsPass {
-  // Drops the sprites of any earlier world.
   setWorld(map: WorldMap): void;
   setAtlas(page: AtlasPage): void;
-  // Draws nothing until both a world and a page are in; builds each view's sprites on its first draw.
+  // Draws nothing until both a world and a page are in.
   draw(camera: MapCamera, view: MapView, flat: boolean): void;
   dispose(): void;
 }

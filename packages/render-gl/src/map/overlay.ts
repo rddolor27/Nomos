@@ -23,8 +23,7 @@ const LAKE = BIOME_NAMES.indexOf('lake');
 const MINOR = ROAD_CLASS_NAMES.indexOf('minor');
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 
-// mapdraw.py's sizes in each view: the river's width, the routes' dash, gap and thickness, the bridge deck along and
-// across its road, and the border's line and bands.
+// mapdraw.py's sizes.
 const MARKS = {
   country: { tilePx: 8, river: 1, dash: 1, gap: 1, thick: 1, along: 4, across: 3, line: 1, band: 1 },
   region: { tilePx: 16, river: 2, dash: 2, gap: 2, thick: 2, along: 8, across: 5, line: 2, band: 2 },
@@ -51,8 +50,7 @@ function getCellCentre(pen: Pen, cell: number): [number, number] {
   return [x * tilePx + (tilePx >> 1), ((cell - x) / pen.map.width) * tilePx + (tilePx >> 1)];
 }
 
-// mapdraw.py's _dots: a size-px square at each step from centre to centre, kept where k % period < dash. A river is
-// dash 1 of period 1: every step.
+// mapdraw.py's _dots: squares where k % period < dash, so 1 of 1 draws every step.
 function stroke(pen: Pen, a: number, b: number, size: number, dash: number, period: number, value: number): void {
   const [ax, ay] = getCellCentre(pen, a);
   const [bx, by] = getCellCentre(pen, b);
@@ -65,7 +63,7 @@ function stroke(pen: Pen, a: number, b: number, size: number, dash: number, peri
   }
 }
 
-// mapdraw.py's _rivers: each river cell to its receiver, and a lake to a river it feeds; size-3 rivers a pixel wider.
+// Mirrors mapdraw.py's _rivers.
 function drawRivers(pen: Pen): void {
   const { river, receiver, biome } = pen.map;
   for (let cell = 0; cell < receiver.length; cell++) {
@@ -88,7 +86,7 @@ function drawRoads(pen: Pen, kind: number, dash: number, period: number, value: 
   }
 }
 
-// mapdraw.py's _routes: sea lanes and minor roads dotted, then major roads solid over them.
+// mapdraw.py's _routes: major roads go over lanes and minor roads.
 function drawRoutes(pen: Pen): void {
   const { dash, gap } = pen.marks;
   const { lanes } = pen.map;
@@ -97,8 +95,7 @@ function drawRoutes(pen: Pen): void {
   drawRoads(pen, MAJOR, 1, 1, HIGHWAY);
 }
 
-// mapdraw.py's _bridges: a road runs flat at a cell when, at the cell's first visit, its neighbours along the road lie
-// further apart across than down.
+// mapdraw.py's _bridges: judged at a cell's first visit.
 function findFlatRoads(map: WorldMap): Map<number, boolean> {
   const { offsets, cells } = map.roads;
   const flat = new Map<number, boolean>();
@@ -131,7 +128,7 @@ function drawBridges(pen: Pen): void {
   }
 }
 
-// mapdraw.py's _strip: width px across, from start px past the edge east of the cell (vertical) or south of it.
+// Mirrors mapdraw.py's _strip.
 function drawStrip(pen: Pen, cell: number, vertical: boolean, start: number, width: number, value: number): void {
   const { tilePx } = pen.marks;
   const x = (cell % pen.map.width) * tilePx;
@@ -140,7 +137,7 @@ function drawStrip(pen: Pen, cell: number, vertical: boolean, start: number, wid
   else fill(pen, x, y + tilePx + start, x + tilePx - 1, y + tilePx + start + width - 1, value);
 }
 
-// mapdraw.py's _edges: [cell, neighbour, vertical] for each land edge between two countries, looking east and south.
+// mapdraw.py's _edges; the flag marks a vertical edge.
 function findBorderEdges(map: WorldMap): [number, number, boolean][] {
   const { width, height, country } = map;
   const out: [number, number, boolean][] = [];
@@ -155,8 +152,7 @@ function findBorderEdges(map: WorldMap): [number, number, boolean][] {
   return out;
 }
 
-// mapdraw.py's _borders: a band of each side's colour, then a neutral line over every edge, so lines run unbroken
-// over the corners.
+// mapdraw.py's _borders: every line goes over every band, so lines run unbroken over the corners.
 function drawBorders(pen: Pen): void {
   const { line, band } = pen.marks;
   const { country, countries } = pen.map;

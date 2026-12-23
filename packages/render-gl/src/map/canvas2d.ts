@@ -11,7 +11,7 @@ export interface Canvas2dPainter {
   dispose(): void;
 }
 
-// One pixel a cell, drawn at cellPx with smoothing off, so each cell fills whole device pixels.
+// One pixel a cell, scaled up with smoothing off.
 function buildFillsImage(map: WorldMap): HTMLCanvasElement {
   const image = document.createElement('canvas');
   image.width = map.width;
@@ -22,7 +22,7 @@ function buildFillsImage(map: WorldMap): HTMLCanvasElement {
   return image;
 }
 
-// Settlement ids by row, then column, as mapdraw.py draws its towns.
+// By row, then column: mapdraw.py's town order.
 function buildRowOrder(map: WorldMap): number[] {
   const { cell } = map.settlements;
   return Array.from(cell, (_, id) => id).sort((a, b) => cell[a] - cell[b]);
@@ -42,8 +42,7 @@ function drawTowns(context: CanvasRenderingContext2D, map: WorldMap, page: Atlas
   }
 }
 
-// The fallback draws the flat fills, the settlement icons and, from the page, the labels;
-// borders show as colour edges.
+// The fallback draws no borders; they show as colour edges.
 export function createCanvas2dPainter(canvas: HTMLCanvasElement): Canvas2dPainter | null {
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) return null;
