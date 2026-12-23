@@ -16,42 +16,42 @@ function readJson(url: URL): Json {
   return JSON.parse(readFileSync(url, 'utf8')) as Json;
 }
 
-function manifestFiles(): string[] {
+function listManifestFiles(): string[] {
   return readdirSync(spritesDir).filter((name) => name.endsWith('.json') && name !== MANIFEST_WITHOUT_FRAMES);
 }
 
-function validator(): (data: unknown) => string[] {
+function createValidator(): (data: unknown) => string[] {
   const validate = new Ajv2020({ allErrors: true }).compile(readJson(schemaFile));
   return (data) => (validate(data) ? [] : (validate.errors ?? []).map((error) => `${error.instancePath} ${error.message}`));
 }
 
-function mutated(change: (manifest: Json, frame: Json) => void): Json {
+function copyMutated(change: (manifest: Json, frame: Json) => void): Json {
   const manifest = structuredClone(readJson(new URL('buildings.json', spritesDir)));
   change(manifest, (manifest.frames as Record<string, Json>).civic_clinic);
   return manifest;
 }
 
 const REJECTED: Record<string, Json> = {
-  'an atlas index on a frame': mutated((_, frame) => { frame.atlas = 12; }),
-  'a 32 px tile': mutated((manifest) => { manifest.tile = 32; }),
-  'an unknown top-level field': mutated((manifest) => { manifest.atlas = 'buildings'; }),
-  'an uppercase frame name': mutated((manifest, frame) => { (manifest.frames as Json).Civic_Clinic = frame; }),
-  'an anchor of three numbers': mutated((_, frame) => { frame.anchor = [1, 2, 3]; }),
-  'a fractional anchor': mutated((_, frame) => { frame.anchor = [1.5, 2]; }),
-  'an unknown layer': mutated((_, frame) => { frame.layer = 'sky'; }),
-  'a corners key of the wrong length': mutated((_, frame) => { frame.corners = '101'; }),
-  'a boolean view': mutated((_, frame) => { frame.view = true; }),
-  'a hold of three numbers': mutated((_, frame) => { frame.hold = [0, 15, 1]; }),
-  'two eating steps': mutated((_, frame) => { frame.eat = [[0, 15], [2, 14]]; }),
-  'an image that is not a lowercase png': mutated((manifest) => { manifest.image = 'Buildings.PNG'; }),
-  'a size of zero': mutated((manifest) => { manifest.size = [0, 584]; }),
-  'a frame without an anchor': mutated((_, frame) => { delete frame.anchor; }),
+  'an atlas index on a frame': copyMutated((_, frame) => { frame.atlas = 12; }),
+  'a 32 px tile': copyMutated((manifest) => { manifest.tile = 32; }),
+  'an unknown top-level field': copyMutated((manifest) => { manifest.atlas = 'buildings'; }),
+  'an uppercase frame name': copyMutated((manifest, frame) => { (manifest.frames as Json).Civic_Clinic = frame; }),
+  'an anchor of three numbers': copyMutated((_, frame) => { frame.anchor = [1, 2, 3]; }),
+  'a fractional anchor': copyMutated((_, frame) => { frame.anchor = [1.5, 2]; }),
+  'an unknown layer': copyMutated((_, frame) => { frame.layer = 'sky'; }),
+  'a corners key of the wrong length': copyMutated((_, frame) => { frame.corners = '101'; }),
+  'a boolean view': copyMutated((_, frame) => { frame.view = true; }),
+  'a hold of three numbers': copyMutated((_, frame) => { frame.hold = [0, 15, 1]; }),
+  'two eating steps': copyMutated((_, frame) => { frame.eat = [[0, 15], [2, 14]]; }),
+  'an image that is not a lowercase png': copyMutated((manifest) => { manifest.image = 'Buildings.PNG'; }),
+  'a size of zero': copyMutated((manifest) => { manifest.size = [0, 584]; }),
+  'a frame without an anchor': copyMutated((_, frame) => { delete frame.anchor; }),
 };
 
 describe('the sprite manifest schema', () => {
   it('validates every sprite manifest', () => {
-    const validate = validator();
-    const files = manifestFiles();
+    const validate = createValidator();
+    const files = listManifestFiles();
 
     const problems = files.flatMap((file) => validate(readJson(new URL(file, spritesDir))).map((error) => `${file}${error}`));
 
@@ -70,11 +70,11 @@ describe('the sprite manifest schema', () => {
       },
     };
 
-    expect(validator()(sample)).toEqual([]);
+    expect(createValidator()(sample)).toEqual([]);
   });
 
   it('rejects atlas indices and unknown fields', () => {
-    const validate = validator();
+    const validate = createValidator();
 
     expect(validate(readJson(new URL('buildings.json', spritesDir)))).toEqual([]);
     for (const [label, manifest] of Object.entries(REJECTED)) {
@@ -85,7 +85,7 @@ describe('the sprite manifest schema', () => {
   it('names only frames the manifests define', () => {
     const town = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
     const defined = new Set(
-      manifestFiles().flatMap((file) =>
+      listManifestFiles().flatMap((file) =>
         Object.keys(readJson(new URL(file, spritesDir)).frames as Json).map((name) => `${file.replace('.json', '')}/${name}`),
       ),
     );

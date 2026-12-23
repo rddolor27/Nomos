@@ -23,11 +23,11 @@ const BUILT_KIND: Readonly<Record<number, string>> = {
   [ENTITY_CIVIC]: 'civic',
 };
 
-function homesOf(town: MapV1): Homes {
+function buildHomes(town: MapV1): Homes {
   return createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
 }
 
-function footprintProblems(town: MapV1, entity: MapEntity, index: number): string[] {
+function listFootprintProblems(town: MapV1, entity: MapEntity, index: number): string[] {
   const problems: string[] = [];
   for (let y = entity.y; y < entity.y + entity.h; y++) {
     for (let x = entity.x; x < entity.x + entity.w; x++) {
@@ -41,7 +41,7 @@ function footprintProblems(town: MapV1, entity: MapEntity, index: number): strin
   return problems;
 }
 
-function doorProblems(town: MapV1, entity: MapEntity, index: number): string[] {
+function listDoorProblems(town: MapV1, entity: MapEntity, index: number): string[] {
   const justBelow = entity.doorY === entity.y + entity.h && entity.doorX >= entity.x && entity.doorX < entity.x + entity.w;
   const walk = town.walk[entity.doorY * town.width + entity.doorX];
   return justBelow && walk === WALK_DOOR ? [] : [`entity ${index}: door ${entity.doorX},${entity.doorY} has walk ${walk}`];
@@ -62,7 +62,7 @@ describe('the town map', () => {
 
     // The plaza and the greens that follow the buildings stand on open ground, with no footprint and no door tile.
     const problems = town.entities.flatMap((entity, index) =>
-      entity.kind > ENTITY_CIVIC ? [] : [...footprintProblems(town, entity, index), ...doorProblems(town, entity, index)],
+      entity.kind > ENTITY_CIVIC ? [] : [...listFootprintProblems(town, entity, index), ...listDoorProblems(town, entity, index)],
     );
     expect(problems).toEqual([]);
 
@@ -90,7 +90,7 @@ describe('the town map', () => {
     // Built as the worker builds it, with the map's shops and then its plaza, greens and water edges, so blobs walk their errands and
     // spend their free time; with no shops they wandered to 498f12cb and 4bf399fa.
     for (const tier of ['phone', 'desktop'] as const) {
-      const world = createTown(42, tier, town, homesOf(town), createShops([...premisesOf(town), ...leisureOf(town)]));
+      const world = createTown(42, tier, town, buildHomes(town), createShops([...premisesOf(town), ...leisureOf(town)]));
       while (readCurrentTick(world) < 1_000) step(world);
       hashes[tier] = stateHash(world).toString(16).padStart(8, '0');
     }

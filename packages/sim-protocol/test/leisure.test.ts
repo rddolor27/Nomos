@@ -17,7 +17,7 @@ import {
 
 const townFile = new URL('../../../assets/maps/town.nmap', import.meta.url);
 
-function door(site: { kind: number; doorX: number; doorY: number }): [number, number, number] {
+function readDoor(site: { kind: number; doorX: number; doorY: number }): [number, number, number] {
   return [site.kind, site.doorX, site.doorY];
 }
 
@@ -38,7 +38,7 @@ function mapOf(size: number, water: (x: number, y: number) => boolean, walls: (x
   return { version: 1, width: size, height: size, kinds, frames: ['nature/terrain_grass_0'], terrain, walk, tiles: new Uint16Array(size * size), entities };
 }
 
-function leisure(kind: MapEntity['kind'], x: number, y: number, w: number, h: number, doorX: number, doorY: number): MapEntity {
+function buildLeisureEntity(kind: MapEntity['kind'], x: number, y: number, w: number, h: number, doorX: number, doorY: number): MapEntity {
   return { kind, x, y, w, h, doorX, doorY, frame: 0, capacity: 0, opens: 0, closes: 0 };
 }
 
@@ -48,7 +48,7 @@ describe('the leisure sites of a map', () => {
 
     const sites = leisureOf(town);
 
-    expect(sites.map(door)).toEqual([
+    expect(sites.map(readDoor)).toEqual([
       [SITE_PLAZA, 88, 59],
       [SITE_GREEN, 131, 24],
       [SITE_GREEN, 41, 24],
@@ -66,19 +66,19 @@ describe('the leisure sites of a map', () => {
   it('leave out a green walled in and a bank across the river, keep banks apart, and are none without a plaza', () => {
     const size = 40;
     // A river down the whole map at x = 20, so the plaza at its east reaches no bank on the west.
-    const river = (x: number): boolean => x === 20;
+    const isRiver = (x: number): boolean => x === 20;
     // A pocket in the north-west corner, walled in by the map's edge and walls at x = 2 and y = 2.
-    const pocket = (x: number, y: number): boolean => (x === 2 && y <= 2) || (y === 2 && x <= 2);
-    const plaza = leisure(ENTITY_PLAZA, 28, 18, 5, 5, 30, 20);
-    const open = leisure(ENTITY_GREEN, 34, 30, 4, 3, 35, 31);
-    const shut = leisure(ENTITY_GREEN, 0, 0, 2, 2, 1, 1);
-    const town = mapOf(size, river, pocket, [plaza, open, shut]);
+    const isPocket = (x: number, y: number): boolean => (x === 2 && y <= 2) || (y === 2 && x <= 2);
+    const plaza = buildLeisureEntity(ENTITY_PLAZA, 28, 18, 5, 5, 30, 20);
+    const open = buildLeisureEntity(ENTITY_GREEN, 34, 30, 4, 3, 35, 31);
+    const shut = buildLeisureEntity(ENTITY_GREEN, 0, 0, 2, 2, 1, 1);
+    const town = mapOf(size, isRiver, isPocket, [plaza, open, shut]);
 
     const sites = leisureOf(town);
 
     // The nearest bank to the plaza, then the nearest 12 or more from it, two tiles equally far on either side, of which the
     // first in reading order is taken, then the nearest 12 or more from both.
-    expect(sites.map(door)).toEqual([
+    expect(sites.map(readDoor)).toEqual([
       [SITE_PLAZA, 30, 20],
       [SITE_GREEN, 35, 31],
       [SITE_WATER, 21, 20],
@@ -92,6 +92,6 @@ describe('the leisure sites of a map', () => {
         if (other !== bank) expect(Math.abs(bank.doorX - other.doorX) + Math.abs(bank.doorY - other.doorY)).toBeGreaterThanOrEqual(WATER_APART);
       }
     }
-    expect(leisureOf(mapOf(size, river, pocket, [open, shut]))).toEqual([]);
+    expect(leisureOf(mapOf(size, isRiver, isPocket, [open, shut]))).toEqual([]);
   });
 });

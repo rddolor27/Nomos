@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANDMARK_SLOTS, NO_LANDMARK, listWorldMapBuffers, type WorldMap } from '../src/world-map/world-map.ts';
 import { listViews } from './views.ts';
 
-function tinyMap(): WorldMap {
+function buildTinyMap(): WorldMap {
   const cells = 6;
   return {
     version: 1,
@@ -44,7 +44,7 @@ function tinyMap(): WorldMap {
 
 describe('the world map', () => {
   it('lists every column buffer once, so one transfer moves them all', () => {
-    const map = tinyMap();
+    const map = buildTinyMap();
     const buffers = listWorldMapBuffers(map);
     expect(new Set(buffers).size).toBe(buffers.length);
     expect(new Set(buffers)).toEqual(new Set(listViews(map).map((view) => view.buffer)));

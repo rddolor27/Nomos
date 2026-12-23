@@ -48,26 +48,26 @@ const PEOPLE = 300;
 // Economy system 0 opens the day with both rings of purchases empty (interfaces.md, The economy on screen).
 const OPEN_DAY = 0;
 
-function town(): World {
+function buildFeedTown(): World {
   return createStandInTown(SEED, 'phone', standInGround(), PEOPLE);
 }
 
 // The tick right after the step that runs a day's last economy tick.
-function dayEndTick(day: number): number {
+function computeDayEndTick(day: number): number {
   return day * TICKS_PER_DAY + ECONOMY_TICKS;
 }
 
-function unemploymentPpm(world: World): number {
+function computeUnemploymentPpm(world: World): number {
   return Math.floor((world.economyScratch.stats[STAT_UNEMPLOYED] * PPM) / world.agents.count[0]);
 }
 
-function counting(length: number, from: number): number[] {
+function listCounting(length: number, from: number): number[] {
   return Array.from({ length }, (_, i) => from + i);
 }
 
 describe('the economy feed', () => {
   it("takes a day's figures from the stats row and its last 16 trades from the ring", () => {
-    const world = town();
+    const world = buildFeedTown();
     const feed = createEconomyFeed();
     expect(feed).toMatchObject({ type: 'economy', day: -1, days: 0, trades: 0 });
 
@@ -79,8 +79,8 @@ describe('the economy feed', () => {
     expect([feed.day, feed.days]).toEqual([0, 1]);
     expect(stats[STAT_WAGE_MEAN]).toBeGreaterThan(0);
     expect(feed.meanWageCents[0]).toBe(stats[STAT_WAGE_MEAN]);
-    expect(unemploymentPpm(world)).toBeGreaterThan(0);
-    expect(feed.unemploymentPpm[0]).toBe(unemploymentPpm(world));
+    expect(computeUnemploymentPpm(world)).toBeGreaterThan(0);
+    expect(feed.unemploymentPpm[0]).toBe(computeUnemploymentPpm(world));
 
     // Day 0 opens a month and ends no month, so no price moves between the shopping and the feed. The town buys food and
     // goods, and each ring is full.
@@ -96,7 +96,7 @@ describe('the economy feed', () => {
   });
 
   it("takes a day's figure of each good and of the food from the stats row", () => {
-    const world = town();
+    const world = buildFeedTown();
     const feed = createEconomyFeed();
     while (!hasEconomyDayEnded(world)) step(world);
     writeEconomyFeed(world, feed);
@@ -127,7 +127,7 @@ describe('the economy feed', () => {
   });
 
   it('prices a good nobody bought at its posted mean, and shows its 0 sold', () => {
-    const world = town();
+    const world = buildFeedTown();
     const feed = createEconomyFeed();
     while (!hasEconomyDayEnded(world)) step(world);
     const stats = world.economyScratch.stats;
@@ -146,7 +146,7 @@ describe('the economy feed', () => {
   });
 
   it('keeps the last 112 of 113 days, oldest first', () => {
-    const world = town();
+    const world = buildFeedTown();
     const feed = createEconomyFeed();
     const stats = world.economyScratch.stats;
     const wage: number[] = [];
@@ -158,11 +158,11 @@ describe('the economy feed', () => {
     for (let day = 0; day <= FEED_DAYS; day++) {
       runEconomyDay(world, CITY, day);
       wage.push(stats[STAT_WAGE_MEAN]);
-      unemployment.push(unemploymentPpm(world));
+      unemployment.push(computeUnemploymentPpm(world));
       bread.push(stats[STAT_SOLD + BREAD]);
       cloth.push(stats[STAT_GOOD_STOCK + CLOTH]);
       eaten.push(stats[STAT_EATEN]);
-      world.globals[TICK] = dayEndTick(day);
+      world.globals[TICK] = computeDayEndTick(day);
       writeEconomyFeed(world, feed);
     }
 
@@ -180,12 +180,12 @@ describe('the economy feed', () => {
   });
 
   it("gives each trade the good of its shop's firm row, foods first", () => {
-    const world = town();
+    const world = buildFeedTown();
     const feed = createEconomyFeed();
     const scratch = world.economyScratch;
     const { firstRow } = world.goods;
 
-    world.globals[TICK] = dayEndTick(0);
+    world.globals[TICK] = computeDayEndTick(0);
     clearPurchases(scratch);
     logPurchase(scratch, FOOD_TRADES, firstRow[MILK], 2, 3_000);
     logPurchase(scratch, FOOD_TRADES, firstRow[BREAD], 1, 500);
@@ -202,11 +202,11 @@ describe('the economy feed', () => {
   });
 
   it("holds a busy day's last 8 food and last 8 goods purchases oldest first, and nothing of it on a quiet day", () => {
-    const world = town();
+    const world = buildFeedTown();
     const scratch = world.economyScratch;
     const feed = createEconomyFeed();
 
-    world.globals[TICK] = dayEndTick(0);
+    world.globals[TICK] = computeDayEndTick(0);
     clearPurchases(scratch);
     for (let n = 0; n < 20; n++) {
       logPurchase(scratch, FOOD_TRADES, n, n + 1, 250 * (n + 1));
@@ -214,13 +214,13 @@ describe('the economy feed', () => {
     }
     writeEconomyFeed(world, feed);
     expect(feed.trades).toBe(FEED_TRADES);
-    expect(Array.from(feed.tradeShop)).toEqual([...counting(TRADE_RING, 12), ...counting(TRADE_RING, 112)]);
-    expect(Array.from(feed.tradeUnits)).toEqual([...counting(TRADE_RING, 13), ...counting(TRADE_RING, 13)]);
+    expect(Array.from(feed.tradeShop)).toEqual([...listCounting(TRADE_RING, 12), ...listCounting(TRADE_RING, 112)]);
+    expect(Array.from(feed.tradeUnits)).toEqual([...listCounting(TRADE_RING, 13), ...listCounting(TRADE_RING, 13)]);
     expect(Array.from(feed.tradeCents)).toEqual(
-      [...counting(TRADE_RING, 13), ...counting(TRADE_RING, 13)].map((units) => 250 * units),
+      [...listCounting(TRADE_RING, 13), ...listCounting(TRADE_RING, 13)].map((units) => 250 * units),
     );
 
-    world.globals[TICK] = dayEndTick(1);
+    world.globals[TICK] = computeDayEndTick(1);
     clearPurchases(scratch);
     for (let n = 0; n < 3; n++) logPurchase(scratch, GOODS_TRADES, 30 + n, 1, 2_500);
     writeEconomyFeed(world, feed);
@@ -231,7 +231,7 @@ describe('the economy feed', () => {
 
     // The day opens with both rings empty, so a day nobody shops leaves none of the quiet day's trades behind.
     runEconomySystem(world, CITY, 2, OPEN_DAY, 0);
-    world.globals[TICK] = dayEndTick(2);
+    world.globals[TICK] = computeDayEndTick(2);
     writeEconomyFeed(world, feed);
     expect(feed.trades).toBe(0);
     expect(feed.tradeShop.every((shop) => shop === 0)).toBe(true);
@@ -239,15 +239,15 @@ describe('the economy feed', () => {
   });
 
   it("is due right after a town day's 20th tick, and never in a world that is not a town", () => {
-    const grown = town();
+    const grown = buildFeedTown();
     const plain = createWorld(SEED, 'phone', undefined, 10);
-    const dueAt = (world: World, tick: number): boolean => {
+    const isDueAt = (world: World, tick: number): boolean => {
       world.globals[TICK] = tick;
       return hasEconomyDayEnded(world);
     };
 
-    const ticks = [ECONOMY_TICKS - 1, ECONOMY_TICKS, ECONOMY_TICKS + 1, dayEndTick(2)];
-    expect(ticks.map((tick) => dueAt(grown, tick))).toEqual([false, true, false, true]);
-    expect(dueAt(plain, ECONOMY_TICKS)).toBe(false);
+    const ticks = [ECONOMY_TICKS - 1, ECONOMY_TICKS, ECONOMY_TICKS + 1, computeDayEndTick(2)];
+    expect(ticks.map((tick) => isDueAt(grown, tick))).toEqual([false, true, false, true]);
+    expect(isDueAt(plain, ECONOMY_TICKS)).toBe(false);
   });
 });

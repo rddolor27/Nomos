@@ -74,12 +74,12 @@ const DOORSTEP_NEED = 30_000;
 const NEVER = 1_000_000;
 
 describe('the friends a blob remembers', () => {
-  function lifeOf(blobs: number): Life {
+  function buildLife(blobs: number): Life {
     return createLife(reserveArena(1 << 20), blobs);
   }
 
   it('adds 32 to both sides of a meeting up to 255, and takes a free slot, or one under 32, for a newcomer', () => {
-    const life = lifeOf(10);
+    const life = buildLife(10);
     meet(life, 0, 1, CHAT_STRENGTH);
     expect([strengthOf(life, 0, 1), strengthOf(life, 1, 0)]).toEqual([CHAT_STRENGTH, CHAT_STRENGTH]);
     for (let met = 0; met < 9; met++) meet(life, 0, 1, CHAT_STRENGTH);
@@ -98,7 +98,7 @@ describe('the friends a blob remembers', () => {
   });
 
   it("lists the strongest friends first, the lower slot at a tie, as many as the list holds, and none under a friend's 48", () => {
-    const life = lifeOf(10);
+    const life = buildLife(10);
     // Rows 1 to 5 in slots 0 to 4 at 100, 100, 200, 47 and 48, and the sixth slot free.
     life.friendId.set([2, 3, 4, 5, 6, 0], 0);
     life.friendStrength.set([100, 100, 200, 47, 48, 0], 0);
@@ -112,7 +112,7 @@ describe('the friends a blob remembers', () => {
   });
 
   it('takes 4 off every slot each morning and frees a slot that reaches 0', () => {
-    const life = lifeOf(3);
+    const life = buildLife(3);
     meet(life, 0, 1, 100);
     meet(life, 0, 2, FADE_PER_DAY);
     fadeFriends(life, 0);
@@ -129,7 +129,7 @@ describe('the friends a blob remembers', () => {
 const GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 64).fill(1) };
 const SHOPS = createShops([{ doorX: 8, doorY: 8, goods: 0xfe, stall: false }]);
 
-function scene(): World {
+function buildScene(): World {
   const world = createTown(7, 'phone', GROUND, createStandInTownHomes(GROUND, 60), SHOPS);
   world.checks = false;
   world.errands.endTick.fill(NEVER);
@@ -137,7 +137,7 @@ function scene(): World {
 }
 
 // Two blobs of different households, and two of one household, found by their door tiles.
-function pairs(world: World): { friends: [number, number]; family: [number, number] } {
+function findPairs(world: World): { friends: [number, number]; family: [number, number] } {
   const doors = world.errands.homeCell;
   const blobs = world.agents.count[0];
   let family: [number, number] | undefined;
@@ -185,15 +185,15 @@ function wakeBoth(world: World, day: number, blobs: number[]): void {
 
 describe('friends over the days', () => {
   it('become friends within five days of daily chats, and drift apart once the chats stop', () => {
-    const world = scene();
-    const [a, b] = pairs(world).friends;
+    const world = buildScene();
+    const [a, b] = findPairs(world).friends;
     const strengths: number[] = [];
-    const mutual = (): number => Math.min(strengthOf(world.life, a, b), strengthOf(world.life, b, a));
+    const measureMutualStrength = (): number => Math.min(strengthOf(world.life, a, b), strengthOf(world.life, b, a));
 
     for (let day = 0; day < 5; day++) {
       wakeBoth(world, day, [a, b]);
       expect(chatOnTheDoorstep(world, day, [a, b]), `day ${day}`).toBe(true);
-      strengths.push(mutual());
+      strengths.push(measureMutualStrength());
     }
     // 32, then each morning takes 4 and each chat adds 32: not friends after one chat, friends from the second day.
     expect(strengths).toEqual([32, 60, 88, 116, 144]);
@@ -204,7 +204,7 @@ describe('friends over the days', () => {
     const drifted: number[] = [];
     for (let morning = 1; morning <= 36; morning++) {
       wakeBoth(world, 5 + morning, [a, b]);
-      drifted.push(mutual());
+      drifted.push(measureMutualStrength());
     }
     expect(drifted[0]).toBe(140);
     expect(drifted[23]).toBe(FRIEND_STRENGTH);
@@ -214,8 +214,8 @@ describe('friends over the days', () => {
   });
 
   it('are never made of two blobs of one household, who are family and chat without becoming friends', () => {
-    const world = scene();
-    const [a, b] = pairs(world).family;
+    const world = buildScene();
+    const [a, b] = findPairs(world).family;
     wakeBoth(world, 0, [a, b]);
     expect(chatOnTheDoorstep(world, 0, [a, b])).toBe(true);
 
@@ -226,9 +226,9 @@ describe('friends over the days', () => {
 
 describe('the family at home', () => {
   it("eases a blob's company while it stays in with its household, where living alone lets it grow, and keeps that off the hash", () => {
-    const world = scene();
+    const world = buildScene();
     const { life, errands, households } = world;
-    const [a, b] = pairs(world).family;
+    const [a, b] = findPairs(world).family;
     expect(life.housemates[a]).toBe(households.size[householdOf(households, a)] - 1);
     expect(life.housemates[a]).toBeGreaterThan(0);
 
@@ -260,21 +260,21 @@ const SCENE_STRENGTH = 100;
 const HOST_COMPANY = 60_000;
 const VISITOR_COMPANY = 50_000;
 
-function centreAtDoor(world: World, blob: number): void {
+function placeAtDoorCentre(world: World, blob: number): void {
   const door = world.errands.homeCell[blob];
   world.agents.x[blob] = pointInTileQ8(door % world.ground.width, 2_048);
   world.agents.y[blob] = pointInTileQ8(Math.floor(door / world.ground.width), 2_048);
 }
 
 // The blob of another household whose door is nearest the blob's own, so that a visit is a short walk.
-function neighbourOf(world: World, blob: number): number {
+function findNeighbour(world: World, blob: number): number {
   const { homeCell } = world.errands;
   const width = world.ground.width;
-  const apart = (a: number, b: number): number =>
+  const measureApart = (a: number, b: number): number =>
     Math.abs((homeCell[a] % width) - (homeCell[b] % width)) + Math.abs(Math.floor(homeCell[a] / width) - Math.floor(homeCell[b] / width));
   let best = -1;
   for (let other = 0; other < world.agents.count[0]; other++) {
-    if (homeCell[other] !== homeCell[blob] && (best < 0 || apart(blob, other) < apart(blob, best))) best = other;
+    if (homeCell[other] !== homeCell[blob] && (best < 0 || measureApart(blob, other) < measureApart(blob, best))) best = other;
   }
   return best;
 }
@@ -284,15 +284,15 @@ type HostAt = 'indoors' | 'doorstep';
 // Blob 0 and the nearest blob of another household are friends, the friend at home as the scene opens: indoors, staying in, or out on its
 // own doorstep until long after the visit.
 function visitScene(hostAt: HostAt): { world: World; visitor: number; host: number } {
-  const world = scene();
+  const world = buildScene();
   const visitor = 0;
-  const host = neighbourOf(world, visitor);
+  const host = findNeighbour(world, visitor);
   const { errands, life } = world;
   world.globals[TICK] = VISIT_FROM;
   meet(life, visitor, host, SCENE_STRENGTH);
   life.needs[host * NEEDS + NEED_COMPANY] = HOST_COMPANY;
   life.settleTick[host] = VISIT_FROM;
-  centreAtDoor(world, host);
+  placeAtDoorCentre(world, host);
   errands.phase[host] = PHASE_ASLEEP;
   errands.activity[host] = ACTIVITY_STAY;
   errands.endTick[host] = NEVER;
@@ -313,7 +313,7 @@ function chooseVisit(world: World, blob: number, from: number, to: number): numb
       releaseCell(life, held);
       life.seat[blob] = 0;
     }
-    centreAtDoor(world, blob);
+    placeAtDoorCentre(world, blob);
     life.needs[blob * NEEDS + NEED_COMPANY] = VISITOR_COMPANY;
     life.settleTick[blob] = at;
     life.sociable[blob] = 255;
@@ -327,7 +327,7 @@ function chooseVisit(world: World, blob: number, from: number, to: number): numb
 
 // Ticks the scene until the visitor is at the friend's door, indoors or standing there, and returns the tick it arrived on and the
 // host's company as of that tick, before the arrival wrote the host's row.
-function untilArrival(world: World, visitor: number, host: number): { tick: number; hostCompany: number } {
+function runUntilArrival(world: World, visitor: number, host: number): { tick: number; hostCompany: number } {
   const { errands, life } = world;
   for (let n = 0; n < 1_000; n++) {
     const tick = readCurrentTick(world);
@@ -338,7 +338,7 @@ function untilArrival(world: World, visitor: number, host: number): { tick: numb
   throw new Error('the visitor never reached its friend');
 }
 
-function untilHome(world: World, blob: number): void {
+function runUntilHome(world: World, blob: number): void {
   const { errands } = world;
   for (let n = 0; n < 1_000; n++) {
     if (errands.phase[blob] === PHASE_ASLEEP && errands.activity[blob] === ACTIVITY_STAY) return;
@@ -347,7 +347,7 @@ function untilHome(world: World, blob: number): void {
   throw new Error('the visitor never got home');
 }
 
-function wordOf(world: World, blob: number): number {
+function readSnapshotWord(world: World, blob: number): number {
   const view = takeView(createSnapshotPool(world.agents.capacity));
   if (view === null) throw new Error('a new snapshot pool has no free view');
   writeSnapshot(world, view);
@@ -361,7 +361,7 @@ describe('a visit to a friend', () => {
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).not.toBe(-1);
     expect(life.host[a]).toBe(b + 1);
     expect([errands.phase[a], errands.activity[a]]).toEqual([PHASE_LEAVING, ACTIVITY_VISIT]);
-    const { tick: arrival, hostCompany } = untilArrival(world, a, b);
+    const { tick: arrival, hostCompany } = runUntilArrival(world, a, b);
 
     // Indoors at the friend's door for a keyed 60 to 120 ticks, the host in with it, staying in at least as long.
     const length = errands.endTick[a] - arrival;
@@ -382,7 +382,7 @@ describe('a visit to a friend', () => {
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(visitorCompany - eased);
 
     // Then it walks home along the way it came and is free there.
-    untilHome(world, a);
+    runUntilHome(world, a);
     expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
   });
 
@@ -394,10 +394,10 @@ describe('a visit to a friend', () => {
     errands.phase[b] = PHASE_STAYING;
     errands.activity[b] = ACTIVITY_PLAZA;
     const hostRow = [life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)];
-    const { tick: arrival } = untilArrival(world, a, b);
+    const { tick: arrival } = runUntilArrival(world, a, b);
 
     // It stands at the door, outside, for a moment under the question, and the host's row has not been written.
-    const word = wordOf(world, a);
+    const word = readSnapshotWord(world, a);
     expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
     expect([emoteOf(word), indoorsOf(word), facingOf(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
@@ -407,7 +407,7 @@ describe('a visit to a friend', () => {
     // Then it turns back, the whole way home, with nothing eased.
     while (readCurrentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
-    untilHome(world, a);
+    runUntilHome(world, a);
     expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBeGreaterThanOrEqual(VISITOR_COMPANY);
   });
@@ -456,7 +456,7 @@ function noteVisit(world: World, blob: number, week: Week): void {
   else if (phase === PHASE_ASLEEP) noteGuest(world, blob, week);
 }
 
-function blobsOutOfBed(world: World): number {
+function countBlobsOutOfBed(world: World): number {
   const { errands } = world;
   let out = 0;
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
@@ -478,12 +478,12 @@ function watchWeek(world: World): Week {
       was[blob] = state;
       if (errands.activity[blob] === ACTIVITY_VISIT) noteVisit(world, blob, week);
     }
-    if ((readCurrentTick(world) - 1) % TICKS_PER_DAY === 1_380) week.outAtNight += blobsOutOfBed(world);
+    if ((readCurrentTick(world) - 1) % TICKS_PER_DAY === 1_380) week.outAtNight += countBlobsOutOfBed(world);
   }
   return week;
 }
 
-function blobsWithAFriend(world: World): number {
+function countBlobsWithAFriend(world: World): number {
   let withFriend = 0;
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
     const strengths = world.life.friendStrength.subarray(blob * FRIENDS, (blob + 1) * FRIENDS);
@@ -496,7 +496,7 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
   it("has visits to friends that end indoors at the friend's door, a few turned back, and nobody out at 23:00", () => {
     const world = buildHighcourt(town);
     const week = watchWeek(world);
-    const withFriend = blobsWithAFriend(world);
+    const withFriend = countBlobsWithAFriend(world);
 
     console.info(
       `Highcourt over 7 days (seed 42): ${week.started} visits set out, ${week.made} made, ${week.turned} turned back; ` +
@@ -513,13 +513,13 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
   it('replays from a checkpoint taken while a visitor is indoors with its friend', () => {
     const live = buildHighcourt(town);
     const { errands } = live;
-    const visiting = (): boolean => {
+    const isAnyVisiting = (): boolean => {
       for (let blob = 0; blob < live.agents.count[0]; blob++) {
         if (errands.phase[blob] === PHASE_ASLEEP && errands.activity[blob] === ACTIVITY_VISIT) return true;
       }
       return false;
     };
-    while (!visiting()) step(live);
+    while (!isAnyVisiting()) step(live);
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 

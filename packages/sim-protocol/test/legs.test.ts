@@ -74,7 +74,7 @@ function mean(values: number[]): number {
 }
 
 // A town's world, built as the worker will build it: the premises, then the leisure sites, whose fields hold the legs.
-function highcourt(): { town: MapV1; world: World; homes: number[]; sites: number } {
+function buildLegsTown(): { town: MapV1; world: World; homes: number[]; sites: number } {
   const town = loadTown();
   const entities = town.entities.filter((entity) => entity.kind === ENTITY_HOME);
   const world = createTown(SEED, 'phone', town, createHomes(entities), createShops([...premisesOf(town), ...leisureOf(town)]));
@@ -83,13 +83,13 @@ function highcourt(): { town: MapV1; world: World; homes: number[]; sites: numbe
   return { town, world, homes, sites: countSites(world.errands) };
 }
 
-function legBetween(world: World, sites: number, from: number, to: number, runs: Uint8Array, via = NO_HUB): number {
+function planLegBetween(world: World, sites: number, from: number, to: number, runs: Uint8Array, via = NO_HUB): number {
   const { ground, errands, fields } = world;
   return planLeg(fields, ground.width, ground.height, errands.siteX, errands.siteY, sites, from, to, via, runs, 0);
 }
 
 // Twelve partners for each home from a fixed scatter of them, 4,632 pairs in all.
-function pairsOf(homes: number[]): [number, number][] {
+function listPairs(homes: number[]): [number, number][] {
   const pairs: [number, number][] = [];
   for (let i = 0; i < homes.length; i++) {
     for (let j = 0; j < 12; j++) {
@@ -101,17 +101,17 @@ function pairsOf(homes: number[]): [number, number][] {
 }
 
 // The walk of a leg between two homes forced through the door of the hub that suits them, so out to it and back.
-function throughHub(world: World, sites: number, a: number, b: number, runs: Uint8Array): Walked {
+function walkThroughHub(world: World, sites: number, a: number, b: number, runs: Uint8Array): Walked {
   const { ground, errands } = world;
   const [ax, bx] = [a % ground.width, b % ground.width];
   const hub = findNearestHub(errands.siteX, errands.siteY, sites, ax, (a - ax) / ground.width, bx, (b - bx) / ground.width, 0);
-  legBetween(world, sites, a, b, runs, hub);
+  planLegBetween(world, sites, a, b, runs, hub);
   return walkRuns(ground, runs, a);
 }
 
 describe("Highcourt's legs", () => {
   it('lead from every home to the plaza and back, and each blob knows its home tile', () => {
-    const { world, homes, sites } = highcourt();
+    const { world, homes, sites } = buildLegsTown();
     const { ground, errands, agents } = world;
     const plaza = errands.siteY[22] * ground.width + errands.siteX[22];
     const runs = new Uint8Array(RUN_BYTES);
@@ -119,9 +119,9 @@ describe("Highcourt's legs", () => {
     const detours: number[] = [];
 
     for (const home of homes) {
-      const there = legBetween(world, sites, home, plaza, runs);
+      const there = planLegBetween(world, sites, home, plaza, runs);
       const out = walkRuns(ground, runs, home);
-      const back = legBetween(world, sites, plaza, home, runs);
+      const back = planLegBetween(world, sites, plaza, home, runs);
       const returned = walkRuns(ground, runs, plaza);
       const sound = there >= 0 && out.legal && out.end === plaza && back >= 0 && returned.legal && returned.end === home;
       if (!sound) problems.push(`home ${home}: ${there} runs there, ${back} back`);
@@ -142,14 +142,14 @@ describe("Highcourt's legs", () => {
   });
 
   it("meet between two homes, each ending at the other's door, and print the detours over their Manhattan length", () => {
-    const { world, homes, sites } = highcourt();
+    const { world, homes, sites } = buildLegsTown();
     const runs = new Uint8Array(RUN_BYTES);
-    const pairs = pairsOf(homes);
+    const pairs = listPairs(homes);
     const problems: string[] = [];
     const detours: number[] = [];
 
     for (const [a, b] of pairs) {
-      const count = legBetween(world, sites, a, b, runs);
+      const count = planLegBetween(world, sites, a, b, runs);
       const walked = walkRuns(world.ground, runs, a);
       const distance = manhattan(world.ground.width, a, b);
       if (count < 0 || !walked.legal || walked.end !== b || walked.cost < distance) problems.push(`homes ${a} to ${b}: ${count} runs`);
@@ -165,16 +165,16 @@ describe("Highcourt's legs", () => {
   });
 
   it('switch to the second way where the two meet, which is never longer than passing the hub and often shorter', () => {
-    const { world, homes, sites } = highcourt();
+    const { world, homes, sites } = buildLegsTown();
     const runs = new Uint8Array(RUN_BYTES);
     const problems: string[] = [];
     let shorter = 0;
     let longer = 0;
 
-    pairsOf(homes).forEach(([a, b], n) => {
+    listPairs(homes).forEach(([a, b], n) => {
       if (n % 12 !== 0) return;
-      const meeting = walkRuns(world.ground, (legBetween(world, sites, a, b, runs), runs), a);
-      const through = throughHub(world, sites, a, b, runs);
+      const meeting = walkRuns(world.ground, (planLegBetween(world, sites, a, b, runs), runs), a);
+      const through = walkThroughHub(world, sites, a, b, runs);
       if (through.end !== b || !through.legal) problems.push(`homes ${a} to ${b} through the hub: ends at ${through.end}`);
       shorter += meeting.cost < through.cost ? 1 : 0;
       longer += meeting.cost > through.cost ? 1 : 0;
@@ -187,7 +187,7 @@ describe("Highcourt's legs", () => {
 });
 
 // '#' is a wall and any other character is open ground.
-function groundOf(rows: string[]): Ground {
+function buildGround(rows: string[]): Ground {
   const width = rows[0].length;
   const walk = new Uint8Array(width * rows.length);
   rows.forEach((row, y) => {
@@ -209,7 +209,7 @@ function planOn(ground: Ground, sites: [number, number][], from: number, to: num
 describe('a leg', () => {
   it('gives a home walled in no way, and a walk of the open ground its runs, with a leg of over 32 runs refused', () => {
     // A pocket at (1, 1) and (2, 1) shut in by walls, on open ground with a site at (8, 4) and another at (2, 7).
-    const ground = groundOf(['##########', '#..#......', '####......', '..........', '..........', '..........', '..........', '..........']);
+    const ground = buildGround(['##########', '#..#......', '####......', '..........', '..........', '..........', '..........', '..........']);
     const sites: [number, number][] = [[8, 4], [2, 7]];
     const pocket = 1 * 10 + 1;
     const open = 6 * 10 + 5;
@@ -241,7 +241,7 @@ describe('a leg', () => {
       rows[i][i + 1] = '.';
     }
     rows[steps][steps] = '.';
-    const corridor = groundOf(rows.map((row) => row.join('')));
+    const corridor = buildGround(rows.map((row) => row.join('')));
     const middle: [number, number] = [steps / 2, steps / 2];
     const joined = planOn(corridor, [middle], 0, steps * size + steps);
     expect(joined).toEqual({ count: TOO_FAR, runs: Uint8Array.from(none) });

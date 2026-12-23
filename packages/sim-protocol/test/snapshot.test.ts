@@ -32,7 +32,7 @@ import {
   type SnapshotPool,
 } from '../src/index.ts';
 
-function mustTake(pool: SnapshotPool): Uint32Array<ArrayBuffer> {
+function takeViewOrThrow(pool: SnapshotPool): Uint32Array<ArrayBuffer> {
   const view = takeView(pool);
   if (view === null) throw new Error('the pool has no free view');
   return view;
@@ -41,7 +41,7 @@ function mustTake(pool: SnapshotPool): Uint32Array<ArrayBuffer> {
 describe('the snapshot pool', () => {
   it('circulates three buffers', () => {
     const pool = createSnapshotPool(10_000);
-    const views = [mustTake(pool), mustTake(pool), mustTake(pool)];
+    const views = [takeViewOrThrow(pool), takeViewOrThrow(pool), takeViewOrThrow(pool)];
     expect(views.map((view) => view.byteLength)).toEqual([120_000, 120_000, 120_000]);
     expect(takeView(pool)).toBeNull();
 
@@ -49,7 +49,7 @@ describe('the snapshot pool', () => {
     const returned = structuredClone(views[0].buffer, { transfer: [views[0].buffer] });
     expect(views[0].byteLength).toBe(0);
     giveBack(pool, returned);
-    expect(mustTake(pool).buffer).toBe(returned);
+    expect(takeViewOrThrow(pool).buffer).toBe(returned);
     expect(takeView(pool)).toBeNull();
 
     expect(() => giveBack(pool, new ArrayBuffer(8))).toThrow(RangeError);
@@ -65,7 +65,7 @@ describe('writeSnapshot', () => {
   it('writes 12 little-endian bytes per agent', () => {
     const world = createWorld(42, 'phone');
     for (let tick = 0; tick < 100; tick++) step(world);
-    const view = mustTake(createSnapshotPool(TIER_AGENTS.phone));
+    const view = takeViewOrThrow(createSnapshotPool(TIER_AGENTS.phone));
 
     const count = writeSnapshot(world, view);
 
@@ -91,21 +91,21 @@ const SMALL_GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 
 const PEOPLE = 120;
 
 // A town on the small ground. One general shop selling every good gives it streets, and none leaves its blobs wandering.
-function townOf(streets: boolean): World {
+function buildTownWorld(streets: boolean): World {
   const shops = createShops(streets ? [{ doorX: 32, doorY: 32, goods: 0xfe, stall: false }] : []);
   return createTown(42, 'phone', SMALL_GROUND, createStandInTownHomes(SMALL_GROUND, PEOPLE), shops);
 }
 
 // Each blob's visual word, at 3 * blob + 2.
-function wordsOf(world: World): number[] {
-  const view = mustTake(createSnapshotPool(world.agents.capacity));
+function takeSnapshotWords(world: World): number[] {
+  const view = takeViewOrThrow(createSnapshotPool(world.agents.capacity));
   writeSnapshot(world, view);
   return Array.from({ length: world.agents.count[0] }, (_, blob) => view[3 * blob + 2]);
 }
 
 describe('the street in the snapshot', () => {
   it('shows what a blob carries and whether it eats or is indoors, from its errand row', () => {
-    const world = townOf(true);
+    const world = buildTownWorld(true);
     const { phase, good } = world.errands;
     // Blob 0 walks home with bread, 1 eats it on the doorstep, 2 is at work, 3 walks out for bread with none yet, 4 buys at a
     // counter and 5 carries fuel home.
@@ -122,7 +122,7 @@ describe('the street in the snapshot', () => {
       good[blob] = goodOf;
     });
 
-    const words = wordsOf(world);
+    const words = takeSnapshotWords(world);
 
     expect(errands.map((_, blob) => [indoorsOf(words[blob]), itemOf(words[blob]), eatingOf(words[blob])])).toEqual([
       [0, BREAD, 0],
@@ -141,8 +141,8 @@ describe('the street in the snapshot', () => {
   });
 
   it('puts no one indoors in a town without streets, whose empty store reads as asleep', () => {
-    const wandering = wordsOf(townOf(false));
-    const onStreets = wordsOf(townOf(true));
+    const wandering = takeSnapshotWords(buildTownWorld(false));
+    const onStreets = takeSnapshotWords(buildTownWorld(true));
 
     expect(wandering.map(indoorsOf)).toEqual(new Array<number>(PEOPLE).fill(0));
     expect(onStreets.map(indoorsOf)).toEqual(new Array<number>(PEOPLE).fill(1));

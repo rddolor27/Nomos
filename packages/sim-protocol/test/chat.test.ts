@@ -91,7 +91,7 @@ const SCENE_SITES = createShops([
   { doorX: 20, doorY: 50, goods: 0, stall: false, kind: SITE_WATER },
 ]);
 
-function scene(at = NOON): World {
+function buildScene(at = NOON): World {
   const world = createTown(7, 'phone', GROUND, createStandInTownHomes(GROUND, PEOPLE), SCENE_SITES);
   world.checks = false;
   world.globals[TICK] = at;
@@ -104,7 +104,7 @@ function centreOf(tile: number): number {
 }
 
 // Makes the blob look for company now: sociable to the top, with a company need of `need` as of this tick.
-function lonely(world: World, blob: number, need: number): void {
+function makeLonely(world: World, blob: number, need: number): void {
   world.life.needs[blob * NEEDS + NEED_COMPANY] = need;
   world.life.settleTick[blob] = readCurrentTick(world);
   world.life.sociable[blob] = 255;
@@ -126,7 +126,7 @@ function walkEast(world: World, blob: number, x: number, y: number, cells: numbe
   errands.shop[blob] = site;
   errands.good[blob] = 0;
   errands.endTick[blob] = readCurrentTick(world) + TICKS_PER_CELL * cells;
-  lonely(world, blob, WALKER_NEED);
+  makeLonely(world, blob, WALKER_NEED);
 }
 
 // The same blob walking home along its run backward, west.
@@ -137,19 +137,19 @@ function walkHome(world: World, blob: number, x: number, y: number, cells: numbe
 }
 
 // Stands a blob on its doorstep at tile (x, y), free and lonely, until `until`.
-function sitOut(world: World, blob: number, x: number, y: number, until: number): void {
+function seatOutside(world: World, blob: number, x: number, y: number, until: number): void {
   const { agents, errands } = world;
   agents.x[blob] = centreOf(x);
   agents.y[blob] = centreOf(y);
   errands.phase[blob] = PHASE_STAYING;
   errands.activity[blob] = ACTIVITY_DOORSTEP;
   errands.endTick[blob] = until;
-  lonely(world, blob, DOORSTEP_NEED);
+  makeLonely(world, blob, DOORSTEP_NEED);
 }
 
 // Two walkers a tile apart on one road to the plaza, as close as two blobs on tile centres can be and still be two tiles.
-function walkersToThePlaza(): World {
-  const world = scene();
+function buildWalkersToPlaza(): World {
+  const world = buildScene();
   walkEast(world, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
   walkEast(world, 1, 11, 11, 40, ACTIVITY_PLAZA, PLAZA);
   return world;
@@ -157,21 +157,21 @@ function walkersToThePlaza(): World {
 
 // The same two, from tick `start`, on a run of 20 cells, 80 ticks, out to the plaza and home from it. Going out they are due home
 // after the rest of the run, a tick at the plaza and the walk back; coming home the run is all they have left.
-function walkersOut(start: number): World {
-  const world = scene(start);
+function buildWalkersOut(start: number): World {
+  const world = buildScene(start);
   walkEast(world, 0, 10, 10, 20, ACTIVITY_PLAZA, PLAZA);
   walkEast(world, 1, 11, 11, 20, ACTIVITY_PLAZA, PLAZA);
   return world;
 }
 
-function walkersHome(start: number): World {
-  const world = scene(start);
+function buildWalkersHome(start: number): World {
+  const world = buildScene(start);
   walkHome(world, 0, 30, 10, 20, ACTIVITY_PLAZA, PLAZA);
   walkHome(world, 1, 31, 11, 20, ACTIVITY_PLAZA, PLAZA);
   return world;
 }
 
-function snapshotter(world: World): () => number[] {
+function createSnapshotter(world: World): () => number[] {
   const view = takeView(createSnapshotPool(world.agents.capacity));
   if (view === null) throw new Error('a new snapshot pool has no free view');
   const blobs = world.agents.count[0];
@@ -210,7 +210,7 @@ function walkToThePlaza(world: World, blobs: number[]): Walk {
   return walk;
 }
 
-function facingBetween(world: World, from: number, to: number): number {
+function findFacingBetween(world: World, from: number, to: number): number {
   const dx = world.agents.x[to] - world.agents.x[from];
   const dy = world.agents.y[to] - world.agents.y[from];
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? FACING_RIGHT : FACING_LEFT;
@@ -220,8 +220,8 @@ function facingBetween(world: World, from: number, to: number): number {
 describe('two free walkers who meet', () => {
   it('stop face to face under speech bubbles, then arrive exactly the length of the chat late', () => {
     // And a twin scene where neither is lonely, so that nobody chats.
-    const chatting = walkersToThePlaza();
-    const quiet = walkersToThePlaza();
+    const chatting = buildWalkersToPlaza();
+    const quiet = buildWalkersToPlaza();
     quiet.life.needs.fill(0);
 
     const talked = walkToThePlaza(chatting, [0, 1]);
@@ -242,14 +242,14 @@ describe('two free walkers who meet', () => {
   });
 
   it('face each other and stand still while they chat, showing speech and talking, and walk on after', () => {
-    const world = walkersToThePlaza();
-    const wordsNow = snapshotter(world);
+    const world = buildWalkersToPlaza();
+    const wordsNow = createSnapshotter(world);
     const { agents, life } = world;
     while (life.chatUntil[0] === 0) tickStreets(world);
 
     const words = wordsNow();
     for (const [blob, other] of [[0, 1], [1, 0]]) {
-      expect(facingOf(words[blob])).toBe(facingBetween(world, blob, other));
+      expect(facingOf(words[blob])).toBe(findFacingBetween(world, blob, other));
       expect(emoteOf(words[blob])).toBe(EMOTE_SPEECH);
       expect(actionOf(words[blob])).toBe(ACTION_TALK);
       expect(indoorsOf(words[blob])).toBe(0);
@@ -269,8 +269,8 @@ describe('two free walkers who meet', () => {
   });
 
   it('walk on home after a chat, the length of the chat late, to the tiles they were walking to', () => {
-    const chatting = walkersHome(NOON);
-    const quiet = walkersHome(NOON);
+    const chatting = buildWalkersHome(NOON);
+    const quiet = buildWalkersHome(NOON);
     quiet.life.needs.fill(0);
 
     const talked = walkToThePlaza(chatting, [0, 1]);
@@ -286,10 +286,10 @@ describe('two free walkers who meet', () => {
   it('are never joined by a blob going to work, which walks on and arrives on time', () => {
     // A worker on the same road, in the same cell as a free walker and a tile from it: the walker looks, finds no one waiting, and
     // waits; the worker neither waits nor looks.
-    const world = scene();
+    const world = buildScene();
     walkEast(world, 0, 10, 10, 40, ACTIVITY_WORK, SHOP);
     walkEast(world, 1, 11, 11, 40, ACTIVITY_PLAZA, PLAZA);
-    const alone = scene();
+    const alone = buildScene();
     walkEast(alone, 0, 10, 10, 40, ACTIVITY_WORK, SHOP);
     alone.life.needs.fill(0);
 
@@ -309,22 +309,22 @@ describe('the partners of a chat', () => {
   const UNTIL = 1_200;
 
   // Ticks a scene on until blob 1 and blob 2 chat, or 8 ticks, in which each of them looks twice.
-  function untilTheyChat(world: World): void {
+  function runUntilTheyChat(world: World): void {
     for (let n = 0; n < 8 && world.life.chatUntil[1] === 0; n++) {
       pairChats(world);
       world.globals[TICK] += 1;
     }
   }
 
-  function sittersAt(first: [number, number], second: [number, number]): World {
-    const world = scene(EVENING - 100);
-    sitOut(world, 1, first[0], first[1], UNTIL);
-    sitOut(world, 2, second[0], second[1], UNTIL);
-    untilTheyChat(world);
+  function buildSittersAt(first: [number, number], second: [number, number]): World {
+    const world = buildScene(EVENING - 100);
+    seatOutside(world, 1, first[0], first[1], UNTIL);
+    seatOutside(world, 2, second[0], second[1], UNTIL);
+    runUntilTheyChat(world);
     return world;
   }
 
-  function offset(world: World): [number, number] {
+  function measureOffset(world: World): [number, number] {
     return [world.agents.x[2] - world.agents.x[1], world.agents.y[2] - world.agents.y[1]];
   }
 
@@ -333,26 +333,26 @@ describe('the partners of a chat', () => {
       [[20, 20], [21, 21]],
       [[20, 20], [20, 20]],
     ] as [number, number][][]) {
-      const world = sittersAt(first, second);
-      const words = snapshotter(world)();
-      const [dx, dy] = offset(world);
+      const world = buildSittersAt(first, second);
+      const words = createSnapshotter(world)();
+      const [dx, dy] = measureOffset(world);
 
       expect(world.life.chatUntil[1], `${first} and ${second}`).toBeGreaterThan(0);
       expect([Math.abs(dx), Math.abs(dy)].sort((a, b) => a - b)).toEqual([0, 4_096]);
-      expect(facingOf(words[1])).toBe(facingBetween(world, 1, 2));
-      expect(facingOf(words[2])).toBe(facingBetween(world, 2, 1));
+      expect(facingOf(words[1])).toBe(findFacingBetween(world, 1, 2));
+      expect(facingOf(words[2])).toBe(findFacingBetween(world, 2, 1));
       expect(emoteOf(words[1])).toBe(EMOTE_SPEECH);
       expect(emoteOf(words[2])).toBe(EMOTE_SPEECH);
     }
     // Two already a tile apart stay where they stand.
-    const neighbours = sittersAt([20, 20], [21, 20]);
-    expect(offset(neighbours)).toEqual([4_096, 0]);
+    const neighbours = buildSittersAt([20, 20], [21, 20]);
+    expect(measureOffset(neighbours)).toEqual([4_096, 0]);
     expect(neighbours.agents.x[1]).toBe(centreOf(20));
   });
 
   it('keep a sitter sitting under its bubble while it chats, where a walker the chat stopped stands to talk', () => {
-    const world = sittersAt([20, 20], [21, 20]);
-    const wordsNow = snapshotter(world);
+    const world = buildSittersAt([20, 20], [21, 20]);
+    const wordsNow = createSnapshotter(world);
     const during = wordsNow();
     for (const blob of [1, 2]) {
       expect(actionOf(during[blob])).toBe(ACTION_SIT);
@@ -368,23 +368,23 @@ describe('the partners of a chat', () => {
 
   it('step no farther than two tiles from the tiles they hold, so sitters far from their seats do not chat', () => {
     // Two sit a corner apart. Held, a seat is where the blob sits, or tiles away, and beside the other it would be over 2 tiles from it.
-    const holding = (first: [number, number], second: [number, number]): World => {
-      const world = scene(EVENING - 100);
-      sitOut(world, 1, 20, 20, UNTIL);
-      sitOut(world, 2, 21, 21, UNTIL);
+    const buildHoldingScene = (first: [number, number], second: [number, number]): World => {
+      const world = buildScene(EVENING - 100);
+      seatOutside(world, 1, 20, 20, UNTIL);
+      seatOutside(world, 2, 21, 21, UNTIL);
       world.life.seat[1] = first[1] * GROUND.width + first[0] + 1;
       world.life.seat[2] = second[1] * GROUND.width + second[0] + 1;
-      untilTheyChat(world);
+      runUntilTheyChat(world);
       return world;
     };
 
-    expect(holding([17, 20], [25, 21]).life.chatUntil[1]).toBe(0);
-    expect(holding([20, 20], [21, 21]).life.chatUntil[1]).toBeGreaterThan(0);
+    expect(buildHoldingScene([17, 20], [25, 21]).life.chatUntil[1]).toBe(0);
+    expect(buildHoldingScene([20, 20], [21, 21]).life.chatUntil[1]).toBeGreaterThan(0);
   });
 
   it('are never a walker under a stall awning, which cannot step out from under it, where only its head would show', () => {
     // Two walkers a tile apart, and still, since only the chat system ticks. One stands in the tile the awning hides, or the scene has none.
-    const walkers = (hidden: { hiddenX?: number; hiddenY?: number; hiddenW?: number; hiddenH?: number }): World => {
+    const buildWalkerScene = (hidden: { hiddenX?: number; hiddenY?: number; hiddenW?: number; hiddenH?: number }): World => {
       const shops = createShops([
         { doorX: 8, doorY: 8, goods: 0xfe, stall: false, ...hidden },
         { doorX: 50, doorY: 10, goods: 0, stall: false, kind: SITE_PLAZA, x: 44, y: 6, w: 12, h: 8 },
@@ -402,14 +402,14 @@ describe('the partners of a chat', () => {
       return world;
     };
 
-    expect(walkers({ hiddenX: 20, hiddenY: 20, hiddenW: 1, hiddenH: 1 }).life.chatUntil[0]).toBe(0);
-    expect(walkers({}).life.chatUntil[0]).toBeGreaterThan(0);
+    expect(buildWalkerScene({ hiddenX: 20, hiddenY: 20, hiddenW: 1, hiddenH: 1 }).life.chatUntil[0]).toBe(0);
+    expect(buildWalkerScene({}).life.chatUntil[0]).toBeGreaterThan(0);
   });
 
   it('are a sitter stepping up to the walker it meets, who keeps to its way', () => {
-    const world = scene();
+    const world = buildScene();
     walkEast(world, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
-    sitOut(world, 1, 11, 11, UNTIL);
+    seatOutside(world, 1, 11, 11, UNTIL);
     while (world.life.chatUntil[0] === 0 && readCurrentTick(world) < NOON + 100) tickStreets(world);
 
     const dx = world.agents.x[1] - world.agents.x[0];
@@ -420,10 +420,10 @@ describe('the partners of a chat', () => {
   });
 
   it('are never two walkers on one point, who cannot step apart, and chat once they stand in the plaza, a tile apart', () => {
-    const together = scene();
+    const together = buildScene();
     walkEast(together, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
     walkEast(together, 1, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
-    const apart = walkersToThePlaza();
+    const apart = buildWalkersToPlaza();
     const arrival = NOON + TICKS_PER_CELL * 40;
 
     // On one point they walk the whole way without a chat; a tile and a half apart they chat on the road.
@@ -437,14 +437,14 @@ describe('the partners of a chat', () => {
 describe('the evening', () => {
   // Two blobs a tile apart on a doorstep until `until`, from index 1 and 2: blob 2 looks on the ticks that are 2 mod 4 and blob 1 on
   // those that are 3 mod 4, so a chat forms on the first tick of the second.
-  function doorstep(until: number): World {
-    const world = scene(EVENING);
-    sitOut(world, 1, 20, 20, until);
-    sitOut(world, 2, 21, 20, until);
+  function buildDoorstepScene(until: number): World {
+    const world = buildScene(EVENING);
+    seatOutside(world, 1, 20, 20, until);
+    seatOutside(world, 2, 21, 20, until);
     return world;
   }
 
-  function firstChat(world: World, from: number, to: number): number {
+  function findFirstChat(world: World, from: number, to: number): number {
     for (let at = from; at < to; at++) {
       world.globals[TICK] = at;
       pairChats(world);
@@ -455,27 +455,27 @@ describe('the evening', () => {
 
   it('starts no chat from 21:00, but starts one the minute before, and none while nobody is out', () => {
     expect(CHAT_LAST_MINUTE).toBe(1_260);
-    expect(firstChat(doorstep(1_275), 1_258, 1_260)).toBe(1_259);
-    expect(firstChat(doorstep(1_275), 1_260, 1_290)).toBe(-1);
-    expect(firstChat(doorstep(1_275), 1_262, 1_290)).toBe(-1);
-    expect(firstChat(doorstep(1_275), 300, 359)).toBe(-1);
+    expect(findFirstChat(buildDoorstepScene(1_275), 1_258, 1_260)).toBe(1_259);
+    expect(findFirstChat(buildDoorstepScene(1_275), 1_260, 1_290)).toBe(-1);
+    expect(findFirstChat(buildDoorstepScene(1_275), 1_262, 1_290)).toBe(-1);
+    expect(findFirstChat(buildDoorstepScene(1_275), 300, 359)).toBe(-1);
   });
 
   it('cuts a chat to what leaves both home by 22:00, and starts none shorter than the least', () => {
     // A doorstep stay that ends at 21:40 leaves 20 ticks to 22:00: the least chat, so exactly 20.
-    const tight = doorstep(1_300);
-    expect(firstChat(tight, 1_258, 1_260)).toBe(1_259);
+    const tight = buildDoorstepScene(1_300);
+    expect(findFirstChat(tight, 1_258, 1_260)).toBe(1_259);
     expect(tight.life.chatUntil[1] - 1_259).toBe(CHAT_MIN_TICKS);
     expect([tight.errands.endTick[1], tight.errands.endTick[2]]).toEqual([1_320, 1_320]);
 
     // One that ends at 21:45 leaves 15, so the two just stand there.
-    const full = doorstep(1_305);
-    expect(firstChat(full, 1_258, 1_260)).toBe(-1);
+    const full = buildDoorstepScene(1_305);
+    expect(findFirstChat(full, 1_258, 1_260)).toBe(-1);
     expect(full.errands.endTick[1]).toBe(1_305);
 
     // With room to spare the chat is a keyed length, within the room, and both stays move on by it.
-    const roomy = doorstep(1_275);
-    expect(firstChat(roomy, 1_258, 1_260)).toBe(1_259);
+    const roomy = buildDoorstepScene(1_275);
+    expect(findFirstChat(roomy, 1_258, 1_260)).toBe(1_259);
     const length = roomy.life.chatUntil[1] - 1_259;
     expect(length).toBeGreaterThanOrEqual(CHAT_MIN_TICKS);
     expect(length).toBeLessThanOrEqual(1_320 - 1_275);
@@ -483,7 +483,7 @@ describe('the evening', () => {
   });
 
   // Ticks two walkers on until they chat, or `ticks` pass, and returns the length of the chat, or 0.
-  function chatLengthOf(world: World, ticks: number): number {
+  function measureChatLength(world: World, ticks: number): number {
     for (let n = 0; n < ticks; n++) {
       const now = readCurrentTick(world);
       tickStreets(world);
@@ -496,16 +496,16 @@ describe('the evening', () => {
     // Two walkers a tile apart on a run of 20 cells, 80 ticks. Going out, they are due home after the rest of the run, a tick at
     // the plaza and the walk back: 161 ticks from the start. Coming home, the run is all that is left: 80.
     // Due home at 21:40, leaving 20 ticks to 22:00: exactly the least chat.
-    expect(chatLengthOf(walkersOut(1_139), 30)).toBe(CHAT_MIN_TICKS);
-    expect(chatLengthOf(walkersHome(1_220), 30)).toBe(CHAT_MIN_TICKS);
+    expect(measureChatLength(buildWalkersOut(1_139), 30)).toBe(CHAT_MIN_TICKS);
+    expect(measureChatLength(buildWalkersHome(1_220), 30)).toBe(CHAT_MIN_TICKS);
     // Five ticks later they would be home too late for the least chat, so they walk on.
-    expect(chatLengthOf(walkersOut(1_144), 30)).toBe(0);
-    expect(chatLengthOf(walkersHome(1_225), 30)).toBe(0);
+    expect(measureChatLength(buildWalkersOut(1_144), 30)).toBe(0);
+    expect(measureChatLength(buildWalkersHome(1_225), 30)).toBe(0);
 
     // With the evening before them, a chat moves their run's end tick on by its length.
-    const world = walkersHome(1_000);
+    const world = buildWalkersHome(1_000);
     const end = world.errands.endTick[0];
-    const length = chatLengthOf(world, 30);
+    const length = measureChatLength(world, 30);
     expect(length).toBeGreaterThanOrEqual(CHAT_MIN_TICKS);
     expect([world.errands.endTick[0], world.errands.endTick[1]]).toEqual([end + length, end + length]);
   });
@@ -514,8 +514,8 @@ describe('the evening', () => {
 describe('looking', () => {
   it('lets a quarter of the blobs look in a tick, each once every four ticks, and checks no one when each stands alone', () => {
     // 40 lonely blobs on their doorsteps, in cells of their own.
-    const world = scene(EVENING - 100);
-    for (let blob = 0; blob < 40; blob++) sitOut(world, blob, 2 + 5 * (blob % 8), 12 + 4 * Math.floor(blob / 8), NEVER);
+    const world = buildScene(EVENING - 100);
+    for (let blob = 0; blob < 40; blob++) seatOutside(world, blob, 2 + 5 * (blob % 8), 12 + 4 * Math.floor(blob / 8), NEVER);
     const looks: number[] = [];
     for (let n = 0; n < 8; n++) {
       pairChats(world);
@@ -527,8 +527,8 @@ describe('looking', () => {
   });
 
   it('checks the one blob waiting in a cell, never more than 16, when forty stand on one tile, and pairs each blob once', () => {
-    const world = scene(EVENING - 100);
-    for (let blob = 0; blob < 40; blob++) sitOut(world, blob, 20, 20, EVENING + 5);
+    const world = buildScene(EVENING - 100);
+    for (let blob = 0; blob < 40; blob++) seatOutside(world, blob, 20, 20, EVENING + 5);
     let checked = 0;
     for (let n = 0; n < 8; n++) {
       pairChats(world);
@@ -554,7 +554,7 @@ describe('looking', () => {
   });
 
   it('keeps the chat and the mailbox in the hash, and a twin restored from a checkpoint taken mid-chat ends at the same hash', () => {
-    const world = walkersToThePlaza();
+    const world = buildWalkersToPlaza();
     const before = stateHash(world);
     for (const column of [world.life.chatUntil, world.life.chatWith, world.life.mailBlob, world.life.mailTick]) {
       column[3] = 5;
@@ -579,8 +579,8 @@ describe('looking', () => {
 
 describe('what the snapshot shows of a blob at leisure', () => {
   // Blobs 0 to 3 stand in the plaza, 4 to 7 in the green and 8 to 11 by the water, and 12 on a doorstep, with nobody lonely.
-  function lounge(): World {
-    const world = scene();
+  function buildLounge(): World {
+    const world = buildScene();
     const { agents, errands } = world;
     const places: [number, number, number][] = [[PLAZA, ACTIVITY_PLAZA, 0], [GREEN, ACTIVITY_GREEN, 4], [WATER, ACTIVITY_GREEN, 8]];
     for (const [site, activity, first] of places) {
@@ -592,14 +592,14 @@ describe('what the snapshot shows of a blob at leisure', () => {
         errands.shop[blob] = site;
       }
     }
-    sitOut(world, 12, 40, 40, NEVER);
+    seatOutside(world, 12, 40, 40, NEVER);
     world.life.needs.fill(0);
     return world;
   }
 
   it('sits whoever stands out at a spot, and shows each outing its sign a quarter of the time, staggered by blob', () => {
-    const world = lounge();
-    const wordsNow = snapshotter(world);
+    const world = buildLounge();
+    const wordsNow = createSnapshotter(world);
     const shown: number[][] = Array.from({ length: 13 }, () => []);
     for (let n = 0; n < 128; n++) {
       const words = wordsNow();
@@ -642,7 +642,7 @@ interface DayOfChats {
 
 // Day 0's chats, found as the ticks that give a blob a new chatUntil, with where the two partners stood, and what the chat system
 // tallied of its looks.
-function chatsOfDay(world: World): DayOfChats {
+function collectDayOfChats(world: World): DayOfChats {
   const { life, errands, agents } = world;
   const blobs = agents.count[0];
   const seen = new Int32Array(blobs);
@@ -675,20 +675,20 @@ function chatsOfDay(world: World): DayOfChats {
 
 describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   it('has hundreds of chats on the doorsteps and the streets, some on the plaza before 14:00 and on the greens, none from 21:00', () => {
-    const day = chatsOfDay(buildHighcourt(town));
-    const at = (place: string): number => day.starts.filter((chat) => chat.places.includes(place)).length;
+    const day = collectDayOfChats(buildHighcourt(town));
+    const countChatsAt = (place: string): number => day.starts.filter((chat) => chat.places.includes(place)).length;
     const hours = Array.from({ length: 24 }, (_, hour) => day.starts.filter((chat) => Math.floor(chat.tick / 60) === hour).length);
     const firstPlaza = day.starts.find((chat) => chat.places.includes('plaza'))?.tick;
 
     console.info(
-      `Highcourt day 0 (seed 42): ${day.starts.length} chats: ${at('doorstep')} with a blob on its doorstep, ${at('plaza')} with one on the ` +
-        `plaza, ${at('green')} on a green, ${day.starts.filter((chat) => chat.places === 'street+street').length} between two walkers; the first ` +
+      `Highcourt day 0 (seed 42): ${day.starts.length} chats: ${countChatsAt('doorstep')} with a blob on its doorstep, ${countChatsAt('plaza')} with one on the ` +
+        `plaza, ${countChatsAt('green')} on a green, ${day.starts.filter((chat) => chat.places === 'street+street').length} between two walkers; the first ` +
         `plaza chat at tick ${firstPlaza}; by hour ${hours.join(' ')}`,
     );
     expect(day.starts.length).toBeGreaterThan(400);
-    expect(at('doorstep')).toBeGreaterThan(100);
+    expect(countChatsAt('doorstep')).toBeGreaterThan(100);
     expect(day.starts.filter((chat) => chat.places === 'street+street').length).toBeGreaterThan(10);
-    expect(at('green')).toBeGreaterThan(0);
+    expect(countChatsAt('green')).toBeGreaterThan(0);
     // Task 6's spec watches for a pair to chat on the plaza before 14:00.
     expect(firstPlaza).toBeLessThan(840);
     expect(day.starts.every((chat) => chat.length >= CHAT_MIN_TICKS && chat.length <= CHAT_MAX_TICKS)).toBe(true);
@@ -697,7 +697,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('stands the partners a tile apart when either stands, and never closer than half a tile when both walk', () => {
-    const day = chatsOfDay(buildHighcourt(town));
+    const day = collectDayOfChats(buildHighcourt(town));
     const walkers = day.starts.filter((chat) => chat.places === 'street+street');
     const standing = day.starts.filter((chat) => chat.places !== 'street+street');
     const median = (values: number[]): number => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -713,7 +713,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   });
 
   it('lets a quarter of its blobs look in a tick at most, and checks one blob a look', () => {
-    const day = chatsOfDay(buildHighcourt(town, 7));
+    const day = collectDayOfChats(buildHighcourt(town, 7));
     const blobs = 1_720;
     expect(day.mostLooked).toBeLessThanOrEqual(Math.ceil(blobs / 4));
     // Of the blobs free and out, a quarter are due to look and only the lonely ones do.
@@ -726,13 +726,13 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   it('replays from a checkpoint taken while two walkers stand talking', () => {
     const live = buildHighcourt(town);
     const { life, errands } = live;
-    const walkerTalking = (): boolean => {
+    const isWalkerTalking = (): boolean => {
       for (let blob = 0; blob < live.agents.count[0]; blob++) {
         if (errands.phase[blob] >= FIRST_WALKING && readCurrentTick(live) < life.chatUntil[blob]) return true;
       }
       return false;
     };
-    while (!walkerTalking()) step(live);
+    while (!isWalkerTalking()) step(live);
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 
@@ -749,14 +749,14 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
   it('replays from a checkpoint taken while a sitter stands a step off its seat for a chat, and goes back to it', () => {
     const live = buildHighcourt(town);
     const { life, errands, agents } = live;
-    const stepsOff = (): boolean => {
+    const hasStepOff = (): boolean => {
       for (let blob = 0; blob < agents.count[0]; blob++) {
         const cell = tileOf(agents.y[blob]) * live.ground.width + tileOf(agents.x[blob]);
         if (errands.phase[blob] === PHASE_STAYING && life.seat[blob] !== 0 && cell !== life.seat[blob] - 1) return true;
       }
       return false;
     };
-    while (!stepsOff()) step(live);
+    while (!hasStepOff()) step(live);
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 

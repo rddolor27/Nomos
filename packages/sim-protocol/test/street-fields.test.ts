@@ -6,14 +6,14 @@ import { loadTown } from './town.ts';
 
 const SEED = 42;
 
-function homeDoors(town: MapV1): Int32Array {
+function listHomeDoors(town: MapV1): Int32Array {
   const homes = town.entities.filter((entity) => entity.kind === ENTITY_HOME);
   return Int32Array.from(homes, (home) => home.doorY * town.width + home.doorX);
 }
 
 // Steps from a door over the walk grid by the four orthogonal moves alone, which an independent breadth-first search counts
 // without the field's diagonals.
-function distancesFrom(town: MapV1, door: number): Int32Array {
+function computeDistancesFrom(town: MapV1, door: number): Int32Array {
   const { width, height, walk } = town;
   const distance = new Int32Array(width * height).fill(-1);
   const queue = [door];
@@ -70,7 +70,7 @@ describe("Highcourt's premises fields", () => {
   it('give every home a way to every premises in at most 32 runs, the shortest, and back again', () => {
     const town = loadTown();
     const premises = premisesOf(town);
-    const homes = homeDoors(town);
+    const homes = listHomeDoors(town);
     const cells = town.width * town.height;
     const world = createTown(SEED, 'phone', town, createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME)));
     const hash = stateHash(world);
@@ -84,7 +84,7 @@ describe("Highcourt's premises fields", () => {
     const problems: string[] = [];
     let most = 0;
     for (let p = 0; p < premises.length; p++) {
-      const distance = distancesFrom(town, doors[p]);
+      const distance = computeDistancesFrom(town, doors[p]);
       for (let h = 0; h < homes.length; h++) {
         const count = findPathRuns(world.fields, p * cells, town.width, homes[h], runs, 0);
         most = Math.max(most, count);
@@ -107,7 +107,7 @@ describe("Highcourt's premises fields", () => {
 
   it('give a cell walled in no runs to any premises, and leave the homes their ways', () => {
     const town = loadTown();
-    const homes = homeDoors(town);
+    const homes = listHomeDoors(town);
     const premises = premisesOf(town);
     const cells = town.width * town.height;
     // A grass cell in the town's north-west corner, off every street, with eight open neighbours to wall up.

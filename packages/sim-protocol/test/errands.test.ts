@@ -50,7 +50,7 @@ const town: MapV1 = loadTown();
 const premises = premisesOf(town);
 
 // Built as the worker builds it, with the plaza, greens and water edges after the premises, where blobs spend their free time.
-function highcourt(ground: Ground = town): World {
+function buildErrandsTown(ground: Ground = town): World {
   const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
   const world = createTown(SEED, 'phone', ground, homes, createShops([...premises, ...leisureOf(town)]));
   // The streets never touch money, and the ledger's check would cost more than the rest of the tick.
@@ -59,7 +59,7 @@ function highcourt(ground: Ground = town): World {
 }
 
 // The first blob that has planned a trip and not yet set out, on the activity, and for a fetch whose good is food or is not.
-function firstLeaving(world: World, activity: number, food: boolean): number {
+function findFirstLeaving(world: World, activity: number, food: boolean): number {
   const { phase, activity: why, good } = world.errands;
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
     if (phase[blob] !== PHASE_LEAVING || why[blob] !== activity) continue;
@@ -100,14 +100,14 @@ function follow(world: World, blob: number, until: number): Stop[] {
   return stops;
 }
 
-function homeOf(world: World, blob: number): number {
+function findHome(world: World, blob: number): number {
   const { households } = world;
   let household = 0;
   while (firstMemberOf(households, household) + households.size[household] <= blob) household++;
   return households.home[household];
 }
 
-function peopleOf(world: World, home: number): number[] {
+function listPeople(world: World, home: number): number[] {
   const { households } = world;
   const people: number[] = [];
   for (let household = 0; household < households.count[0]; household++) {
@@ -134,30 +134,30 @@ const WHY: Readonly<Record<number, readonly number[]>> = {
 };
 
 // A blob eats food, fetches something, and works or sleeps with its hands empty.
-function holdsRightGood(activity: number, good: number): boolean {
+function isHoldingRightGood(activity: number, good: number): boolean {
   if (activity === ACTIVITY_EAT) return isFood(good);
   return activity === ACTIVITY_FETCH ? good !== 0 : good === 0;
 }
 
 // How many blobs have an activity or a good their phase cannot have, noting each activity seen.
-function strayBlobs(world: World, seen: Set<number>): number {
+function countStrayBlobs(world: World, seen: Set<number>): number {
   const { phase, activity, good } = world.errands;
   let stray = 0;
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
     seen.add(activity[blob]);
-    if (!WHY[phase[blob]].includes(activity[blob]) || !holdsRightGood(activity[blob], good[blob])) stray++;
+    if (!WHY[phase[blob]].includes(activity[blob]) || !isHoldingRightGood(activity[blob], good[blob])) stray++;
   }
   return stray;
 }
 
-function walkersIn(world: World): number {
+function countWalkers(world: World): number {
   let walkers = 0;
   for (let blob = 0; blob < world.agents.count[0]; blob++) walkers += world.errands.phase[blob] >= FIRST_WALKING ? 1 : 0;
   return walkers;
 }
 
 // The ticks from the world's tick to `until` at which a blob of `people` is on the move, summed over the blobs.
-function ticksWalking(world: World, people: number[], until: number): number {
+function countTicksWalking(world: World, people: number[], until: number): number {
   let ticks = 0;
   while (readCurrentTick(world) < until) {
     step(world);
@@ -167,16 +167,16 @@ function ticksWalking(world: World, people: number[], until: number): number {
 }
 
 // Whether a tile is a door's own or one of the eight round it, where a blob sits out on its doorstep.
-function withinOneTile(tile: number[], door: number[]): boolean {
+function isWithinOneTile(tile: number[], door: number[]): boolean {
   return Math.abs(tile[0] - door[0]) <= 1 && Math.abs(tile[1] - door[1]) <= 1;
 }
 
-function tilesOf(world: World, people: number[]): number[][] {
+function listTiles(world: World, people: number[]): number[][] {
   return people.map((person) => [tileOf(world.agents.x[person]), tileOf(world.agents.y[person])]);
 }
 
 // The town's ground with the eight cells round a door cell walled up, which cuts that cell off from every premises.
-function walledAround(tile: number[]): Ground {
+function buildWalledGround(tile: number[]): Ground {
   const walk = town.walk.slice();
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
@@ -188,9 +188,9 @@ function walledAround(tile: number[]): Ground {
 
 describe('Highcourt on its streets', { timeout: 60_000 }, () => {
   it('sends a buyer to its shop for its good, home with it, and out on its doorstep to eat it', () => {
-    const world = highcourt();
+    const world = buildErrandsTown();
     runTo(world, MORNING);
-    const buyer = firstLeaving(world, ACTIVITY_FETCH, true);
+    const buyer = findFirstLeaving(world, ACTIVITY_FETCH, true);
     const { errands, goods } = world;
     const { shop, good } = { shop: errands.shop[buyer], good: errands.good[buyer] };
     const home = stopOf(world, buyer).tile;
@@ -218,16 +218,16 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     expect(stops.slice(0, 5).map((stop) => stop.indoors)).toEqual([true, false, false, false, false]);
     // It eats on the door's own tile, and is next free at home or sitting out on the tiles round the door.
     expect(stops[4].tile).toEqual(home);
-    expect(withinOneTile(stops[5].tile, home)).toBe(true);
+    expect(isWithinOneTile(stops[5].tile, home)).toBe(true);
     expect(stops[5].tick - stops[4].tick).toBe(EAT_TICKS);
     expect(stops[1].tick).toBeGreaterThan(MORNING);
     expect(stops[5].tick).toBeLessThanOrEqual(NIGHT);
   });
 
   it('sends a worker to its employer, keeps it there through the workday and walks it home', () => {
-    const world = highcourt();
+    const world = buildErrandsTown();
     runTo(world, MORNING);
-    const worker = firstLeaving(world, ACTIVITY_WORK, false);
+    const worker = findFirstLeaving(world, ACTIVITY_WORK, false);
     const { errands, agents } = world;
     const shop = errands.firmShop[agents.employer[worker]] - 1;
     const home = stopOf(world, worker).tile;
@@ -250,18 +250,18 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     expect(stops[2].tick).toBeLessThanOrEqual(MORNING + 60 + 300);
     expect(stops[3].tick).toBeGreaterThanOrEqual(900);
     expect(stops[3].tick).toBeLessThanOrEqual(960);
-    expect(withinOneTile(stops[4].tile, home)).toBe(true);
+    expect(isWithinOneTile(stops[4].tile, home)).toBe(true);
     expect(stops[4].activity).not.toBe(ACTIVITY_WORK);
   });
 
   it("keeps every blob's activity and good in step with its phase through a day, and shows all nine activities", () => {
-    const world = highcourt();
+    const world = buildErrandsTown();
     const seen = new Set<number>();
     let stray = 0;
 
     for (let tick = 0; tick < 1_440; tick += 15) {
       runTo(world, tick);
-      stray += strayBlobs(world, seen);
+      stray += countStrayBlobs(world, seen);
     }
 
     expect(stray).toBe(0);
@@ -279,9 +279,9 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
   });
 
   it('replays to the same hash from a checkpoint taken while blobs are mid-trip', () => {
-    const live = highcourt();
+    const live = buildErrandsTown();
     runTo(live, MORNING + 90);
-    expect(walkersIn(live)).toBeGreaterThan(1_000);
+    expect(countWalkers(live)).toBeGreaterThan(1_000);
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
 
@@ -296,23 +296,23 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
   });
 
   it("keeps a walled-off home's blobs at home all day, free but never on a trip, while the same home's blobs walk in the open town", () => {
-    const open = highcourt();
+    const open = buildErrandsTown();
     runTo(open, MORNING);
-    const home = homeOf(open, firstLeaving(open, ACTIVITY_FETCH, true));
-    const people = peopleOf(open, home);
-    const [tileX, tileY] = tilesOf(open, people)[0];
-    const walkedOpen = ticksWalking(open, people, NIGHT);
+    const home = findHome(open, findFirstLeaving(open, ACTIVITY_FETCH, true));
+    const people = listPeople(open, home);
+    const [tileX, tileY] = listTiles(open, people)[0];
+    const walkedOpen = countTicksWalking(open, people, NIGHT);
 
-    const walled = highcourt(walledAround([tileX, tileY]));
-    expect(peopleOf(walled, home)).toEqual(people);
-    const started = tilesOf(walled, people);
-    const walkedByMorning = ticksWalking(walled, people, MORNING + 240);
-    const walkingElsewhere = walkersIn(walled);
-    const walkedAfter = ticksWalking(walled, people, NIGHT);
+    const walled = buildErrandsTown(buildWalledGround([tileX, tileY]));
+    expect(listPeople(walled, home)).toEqual(people);
+    const started = listTiles(walled, people);
+    const walkedByMorning = countTicksWalking(walled, people, MORNING + 240);
+    const walkingElsewhere = countWalkers(walled);
+    const walkedAfter = countTicksWalking(walled, people, NIGHT);
 
     expect(walkedOpen).toBeGreaterThan(0);
     expect([walkedByMorning, walkedAfter]).toEqual([0, 0]);
-    expect(tilesOf(walled, people)).toEqual(started);
+    expect(listTiles(walled, people)).toEqual(started);
     expect(walkingElsewhere).toBeGreaterThan(1_000);
   });
 });

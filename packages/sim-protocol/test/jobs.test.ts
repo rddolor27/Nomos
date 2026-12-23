@@ -9,7 +9,7 @@ interface Manifest {
   frames: Record<string, { job?: string }>;
 }
 
-function jobsTheManifestsDraw(): string[] {
+function listManifestJobs(): string[] {
   const jobs = new Set<string>();
   const files = readdirSync(spritesDir).filter((name) => name.endsWith('.json') && name !== MANIFEST_WITHOUT_FRAMES);
   for (const file of files) {
@@ -23,7 +23,7 @@ function jobsTheManifestsDraw(): string[] {
 
 describe('the job items', () => {
   it('names the job items the manifests draw', () => {
-    expect([...JOB_ITEMS].sort()).toEqual(jobsTheManifestsDraw());
+    expect([...JOB_ITEMS].sort()).toEqual(listManifestJobs());
   });
 
   it('keeps the ids interfaces.md fixes: index + 1, with 0 for none', () => {

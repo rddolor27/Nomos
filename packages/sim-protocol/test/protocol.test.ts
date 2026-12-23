@@ -50,7 +50,7 @@ function fieldsOf(word: number): number[] {
   return [lookOf(word), actionOf(word), emoteOf(word), jobOf(word), facingOf(word), isTrueOnly(word)];
 }
 
-function combinations(lists: number[][]): number[][] {
+function listCombinations(lists: number[][]): number[][] {
   return lists.reduce<number[][]>((rows, list) => rows.flatMap((row) => list.map((value) => [...row, value])), [[]]);
 }
 
@@ -70,7 +70,7 @@ describe('the sim protocol', () => {
     const jobs = [0, 255];
     const facings = [0, 1, 2, 3];
     const trueOnlyFlags = [0, 1];
-    const rows = combinations([looks, actions, emotes, jobs, facings, trueOnlyFlags]);
+    const rows = listCombinations([looks, actions, emotes, jobs, facings, trueOnlyFlags]);
     const words = rows.map(packRow);
 
     expect(rows).toHaveLength(512);

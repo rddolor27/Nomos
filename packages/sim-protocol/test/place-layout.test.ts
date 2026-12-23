@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NO_CODE, layoutBuffers, listPlaceBuffers, type PlaceLayout } from '../src/place/place-layout.ts';
 import { listViews } from './views.ts';
 
-function tinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
+function buildTinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
   const layout: PlaceLayout = {
     width: 2,
     height: 1,
@@ -28,7 +28,7 @@ function tinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
 
 describe('the place layout', () => {
   it('lists every column buffer and the ground once, so one transfer moves them all', () => {
-    const place = tinyPlace();
+    const place = buildTinyPlace();
     const buffers = listPlaceBuffers(place.layout, place.map);
     expect(new Set(buffers).size).toBe(buffers.length);
     expect(new Set(buffers)).toEqual(new Set([...listViews(place.layout).map((view) => view.buffer), place.map]));
@@ -40,7 +40,7 @@ describe('the place layout', () => {
   });
 
   it("lists the layout alone for a wonder's vista, which has no ground", () => {
-    const { layout } = tinyPlace();
+    const { layout } = buildTinyPlace();
     expect(listPlaceBuffers(layout, null)).toEqual(layoutBuffers(layout));
   });
 });

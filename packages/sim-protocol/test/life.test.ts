@@ -57,7 +57,7 @@ const sites = leisureOf(town);
 const [plaza, ...greens] = sites;
 
 // Built as the worker builds it: the premises, then the plaza, the greens and the water edges.
-function highcourt(seed = SEED): World {
+function buildLifeTown(seed = SEED): World {
   const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
   const world = createTown(seed, 'phone', town, homes, createShops([...premisesOf(town), ...sites]));
   // The streets never touch money, and the ledger's check would cost more than the rest of the tick.
@@ -65,7 +65,7 @@ function highcourt(seed = SEED): World {
   return world;
 }
 
-function blobsOf(world: World): number[] {
+function listBlobs(world: World): number[] {
   return Array.from({ length: world.agents.count[0] }, (_, blob) => blob);
 }
 
@@ -76,7 +76,7 @@ function groupBy(blobs: number[], keyOf: (blob: number) => number): Map<number, 
 }
 
 // Of the blobs grouped by tile: how many there are, how many stand on a tile with another, and the most on one tile.
-function sharingOf(groups: Map<number, number[]>): { sitters: number; sharing: number; most: number } {
+function measureSharing(groups: Map<number, number[]>): { sitters: number; sharing: number; most: number } {
   const counts = Array.from(groups.values(), (blobs) => blobs.length);
   return {
     sitters: counts.reduce((sum, count) => sum + count, 0),
@@ -86,7 +86,7 @@ function sharingOf(groups: Map<number, number[]>): { sitters: number; sharing: n
 }
 
 // The cells of the front of the blob's home that it can sit on: its door's tile and the walkable ones round it that no awning hides.
-function frontOf(world: World, blob: number): number[] {
+function listFrontCells(world: World, blob: number): number[] {
   const { width, height, walk } = world.ground;
   const door = world.errands.homeCell[blob];
   const cells: number[] = [];
@@ -100,7 +100,7 @@ function frontOf(world: World, blob: number): number[] {
 }
 
 // Whether the blob stands at its home's door, or on its doorstep: on a tile of its front, or a chat's step from one.
-function nearHome(world: World, blob: number): boolean {
+function isNearHome(world: World, blob: number): boolean {
   const door = world.errands.homeCell[blob];
   const cell = tileIndexOf(world, blob);
   const dx = Math.abs((cell % town.width) - (door % town.width));
@@ -108,22 +108,22 @@ function nearHome(world: World, blob: number): boolean {
   return dx <= 1 + STRAY_TILES && dy <= 1 + STRAY_TILES;
 }
 
-function covers(site: LeisureSite, cell: number): boolean {
+function isCovering(site: LeisureSite, cell: number): boolean {
   const x = cell % town.width;
   const y = (cell - x) / town.width;
   return x >= site.x && x < site.x + site.w && y >= site.y && y < site.y + site.h;
 }
 
-function onDoorstep(world: World, blob: number): boolean {
+function isOnDoorstep(world: World, blob: number): boolean {
   return world.errands.phase[blob] === PHASE_STAYING && world.errands.activity[blob] === ACTIVITY_DOORSTEP;
 }
 
 // The tile of each blob that has stood in the plaza and in a green by `until`, noted at every tick.
-function standers(world: World, until: number): { atPlaza: Map<number, number>; atGreen: Map<number, number> } {
+function collectStanders(world: World, until: number): { atPlaza: Map<number, number>; atGreen: Map<number, number> } {
   const found = { atPlaza: new Map<number, number>(), atGreen: new Map<number, number>() };
   while (readCurrentTick(world) < until) {
     step(world);
-    for (const blob of blobsOf(world)) {
+    for (const blob of listBlobs(world)) {
       if (world.errands.phase[blob] !== PHASE_STAYING) continue;
       if (world.errands.activity[blob] === ACTIVITY_PLAZA) found.atPlaza.set(blob, tileIndexOf(world, blob));
       if (world.errands.activity[blob] === ACTIVITY_GREEN) found.atGreen.set(blob, tileIndexOf(world, blob));
@@ -133,7 +133,7 @@ function standers(world: World, until: number): { atPlaza: Map<number, number>; 
 }
 
 // The cells of the rows a stall's awning hides, as the map's premises list them.
-function hiddenCells(): Set<number> {
+function listHiddenCells(): Set<number> {
   const cells = new Set<number>();
   for (const { hiddenX = 0, hiddenY = 0, hiddenW = 0, hiddenH = 0 } of premisesOf(town)) {
     for (let y = hiddenY; y < hiddenY + hiddenH; y++) {
@@ -144,11 +144,11 @@ function hiddenCells(): Set<number> {
 }
 
 // Every tile a blob stood on in the plaza or a green, noted at every tick up to `until`.
-function siteTiles(world: World, until: number): Set<number> {
+function collectSiteTiles(world: World, until: number): Set<number> {
   const tiles = new Set<number>();
   while (readCurrentTick(world) < until) {
     step(world);
-    for (const blob of blobsOf(world)) {
+    for (const blob of listBlobs(world)) {
       const { phase, activity } = world.errands;
       if (phase[blob] === PHASE_STAYING && (activity[blob] === ACTIVITY_PLAZA || activity[blob] === ACTIVITY_GREEN)) tiles.add(tileIndexOf(world, blob));
     }
@@ -157,10 +157,10 @@ function siteTiles(world: World, until: number): Set<number> {
 }
 
 // A blob on its doorstep at `tick` is freed again and chosen for, with the life system run for it alone.
-function chosenAt(tick: number): { world: World; blob: number } {
-  const world = highcourt();
+function findChoiceAt(tick: number): { world: World; blob: number } {
+  const world = buildLifeTown();
   runTo(world, tick);
-  const blob = blobsOf(world).find((each) => onDoorstep(world, each));
+  const blob = listBlobs(world).find((each) => isOnDoorstep(world, each));
   if (blob === undefined) throw new Error(`no blob is on its doorstep at tick ${tick}`);
   world.life.dueCount[0] = 0;
   parkFree(world, blob, tick);
@@ -168,58 +168,58 @@ function chosenAt(tick: number): { world: World; blob: number } {
   return { world, blob };
 }
 
-function meanLevel(world: World, need: number): number {
+function computeMeanLevel(world: World, need: number): number {
   const tick = readCurrentTick(world);
-  const levels = blobsOf(world).map((blob) => levelAt(world.life, world.errands, blob, need, tick));
+  const levels = listBlobs(world).map((blob) => levelAt(world.life, world.errands, blob, need, tick));
   return levels.reduce((sum, level) => sum + level, 0) / levels.length;
 }
 
 describe("Highcourt's free time", { timeout: 60_000 }, () => {
   it('has blobs free from the morning stand at keyed spots of the plaza and a green by 14:00', () => {
-    const { atPlaza, atGreen } = standers(highcourt(), TWO_PM);
+    const { atPlaza, atGreen } = collectStanders(buildLifeTown(), TWO_PM);
     const plazaTiles = new Set(atPlaza.values());
 
     console.info(`Highcourt by 14:00 on day 0: ${atPlaza.size} blobs stood at the plaza on ${plazaTiles.size} tiles, ${atGreen.size} at a green`);
     expect(atPlaza.size).toBeGreaterThanOrEqual(5);
-    expect(Array.from(plazaTiles).every((cell) => covers(plaza, cell))).toBe(true);
+    expect(Array.from(plazaTiles).every((cell) => isCovering(plaza, cell))).toBe(true);
     // Keyed spots on the plaza's ground near its door, in front of the fountain, and not its door tile alone.
-    const nearDoor = (cell: number): boolean =>
+    const isNearDoor = (cell: number): boolean =>
       Math.abs((cell % town.width) - plaza.doorX) <= CLUSTER_X && Math.abs(Math.floor(cell / town.width) - plaza.doorY) <= CLUSTER_Y;
-    expect(Array.from(plazaTiles).every(nearDoor)).toBe(true);
+    expect(Array.from(plazaTiles).every(isNearDoor)).toBe(true);
     expect(plazaTiles.size).toBeGreaterThanOrEqual(4);
     expect(atGreen.size).toBeGreaterThanOrEqual(1);
-    expect(Array.from(atGreen.values()).every((cell) => greens.some((green) => covers(green, cell)))).toBe(true);
+    expect(Array.from(atGreen.values()).every((cell) => greens.some((green) => isCovering(green, cell)))).toBe(true);
   });
 
   it("stands no blob in the rows a stall's awning hides, though the plaza's cluster has some", () => {
-    const hidden = hiddenCells();
-    const world = highcourt();
-    const inCluster = (cell: number): boolean =>
+    const hidden = listHiddenCells();
+    const world = buildLifeTown();
+    const isInCluster = (cell: number): boolean =>
       Math.abs((cell % town.width) - plaza.doorX) <= CLUSTER_X && Math.abs(Math.floor(cell / town.width) - plaza.doorY) <= CLUSTER_Y;
 
     // Six stalls of three columns, marked when the streets open, and some of them within reach of the plaza's spots.
     expect(hidden.size).toBe(18);
     expect(world.life.holds.filter((held) => held === CELL_HIDDEN)).toHaveLength(hidden.size);
-    expect(Array.from(hidden).filter(inCluster).length).toBeGreaterThan(0);
+    expect(Array.from(hidden).filter(isInCluster).length).toBeGreaterThan(0);
 
-    const tiles = siteTiles(world, TEN_PM);
+    const tiles = collectSiteTiles(world, TEN_PM);
     console.info(`Highcourt on day 0: blobs stood on ${tiles.size} tiles of the plaza and the greens, ${Array.from(tiles).filter((cell) => hidden.has(cell)).length} of them hidden`);
     expect(tiles.size).toBeGreaterThan(30);
     expect(Array.from(tiles).filter((cell) => hidden.has(cell))).toEqual([]);
   });
 
   it('holds a tile for each blob that sits out or walks out to a site, none sharing the plaza, and lets them all go by night', () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     const { errands, life } = world;
-    const holding = (): number => blobsOf(world).filter((blob) => life.seat[blob] !== 0).length;
-    const held = (): number => life.holds.reduce((sum, count) => sum + (count === CELL_HIDDEN ? 0 : count), 0);
+    const countHolding = (): number => listBlobs(world).filter((blob) => life.seat[blob] !== 0).length;
+    const countHeld = (): number => life.holds.reduce((sum, count) => sum + (count === CELL_HIDDEN ? 0 : count), 0);
     // A green has 24 tiles and holds every blob on its way too, so two blobs can share one when the green is full: 28 held at 18:20.
     const mostOnATile = { plaza: 0, green: 0 };
     let busiest = 0;
     while (readCurrentTick(world) <= TEN_PM) {
       step(world);
       const onTile = new Map<number, number>();
-      for (const blob of blobsOf(world)) {
+      for (const blob of listBlobs(world)) {
         if (errands.phase[blob] !== PHASE_STAYING || errands.activity[blob] === ACTIVITY_DOORSTEP) continue;
         // By the tile it holds, which a chat's step takes it off for a while.
         const key = errands.activity[blob] === ACTIVITY_PLAZA ? life.seat[blob] - 1 : -life.seat[blob];
@@ -231,26 +231,26 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
       }
       busiest = Math.max(busiest, onTile.size);
       // Every blob that holds a tile is counted once in the cells.
-      if (readCurrentTick(world) % 60 === 0) expect(held()).toBe(holding());
+      if (readCurrentTick(world) % 60 === 0) expect(countHeld()).toBe(countHolding());
     }
 
     console.info(`Highcourt on day 0: at most ${mostOnATile.plaza} blob to a plaza tile and ${mostOnATile.green} to a green tile, ${busiest} tiles in use at once`);
     expect(busiest).toBeGreaterThan(20);
     expect(mostOnATile.plaza).toBe(1);
     expect(mostOnATile.green).toBeLessThanOrEqual(2);
-    expect(held()).toBe(0);
-    expect(life.holds.filter((count) => count === CELL_HIDDEN)).toHaveLength(hiddenCells().size);
+    expect(countHeld()).toBe(0);
+    expect(life.holds.filter((count) => count === CELL_HIDDEN)).toHaveLength(listHiddenCells().size);
   });
 
   it("sits a blob on a tile of its home's front that a housemate holds only when the whole front is held", () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     let before = new Set<number>();
     let sits = 0;
     let stacked = 0;
     let evening = { sitters: 0, sharing: 0, most: 0 };
     while (readCurrentTick(world) < TEN_PM) {
       step(world);
-      const sitting = blobsOf(world).filter((blob) => onDoorstep(world, blob));
+      const sitting = listBlobs(world).filter((blob) => isOnDoorstep(world, blob));
       const bySeat = groupBy(sitting, (blob) => world.life.seat[blob] - 1);
       for (const blob of sitting.filter((each) => !before.has(each))) {
         sits++;
@@ -258,10 +258,10 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
         const sharesSeat = (bySeat.get(world.life.seat[blob] - 1) ?? []).some((other) => other !== blob && (before.has(other) || other < blob));
         if (!sharesSeat) continue;
         stacked++;
-        expect(frontOf(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${readCurrentTick(world)}`).toBe(true);
+        expect(listFrontCells(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${readCurrentTick(world)}`).toBe(true);
       }
       before = new Set(sitting);
-      if (readCurrentTick(world) === EVENING_PEAK) evening = sharingOf(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
+      if (readCurrentTick(world) === EVENING_PEAK) evening = measureSharing(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
     }
 
     console.info(
@@ -273,27 +273,27 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
   });
 
   it('has no free-time choice running past half past nine but for a chat, and everyone home in bed by 22:00', () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     runTo(world, LIFE_END_MINUTE + 1);
     // A choice ends by 21:30, and a chat that moves its end on takes up the half hour to 22:00, no more.
-    const late = blobsOf(world).filter((blob) => FREE_TIME.includes(world.errands.activity[blob]));
+    const late = listBlobs(world).filter((blob) => FREE_TIME.includes(world.errands.activity[blob]));
     expect(late.length).toBeGreaterThan(0);
     expect(late.filter((blob) => world.life.chatWith[blob] === 0 || world.life.chatUntil[blob] > TEN_PM)).toEqual([]);
 
     // At 22:00 a blob is at home, or on its doorstep for the last tick of its stay, near its door.
     runTo(world, TEN_PM);
-    expect(blobsOf(world).filter((blob) => !nearHome(world, blob))).toEqual([]);
+    expect(listBlobs(world).filter((blob) => !isNearHome(world, blob))).toEqual([]);
 
     runTo(world, TEN_PM + 1);
     const { phase, activity } = world.errands;
-    expect(blobsOf(world).filter((blob) => phase[blob] !== PHASE_ASLEEP || activity[blob] !== ACTIVITY_SLEEP)).toEqual([]);
-    expect(blobsOf(world).filter((blob) => tileIndexOf(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
+    expect(listBlobs(world).filter((blob) => phase[blob] !== PHASE_ASLEEP || activity[blob] !== ACTIVITY_SLEEP)).toEqual([]);
+    expect(listBlobs(world).filter((blob) => tileIndexOf(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
   });
 
   it('replays to the same hash from a checkpoint taken at 13:30, with blobs out on their outings', () => {
-    const live = highcourt();
+    const live = buildLifeTown();
     runTo(live, HALF_PAST_ONE);
-    const out = blobsOf(live).filter((blob) => [ACTIVITY_PLAZA, ACTIVITY_GREEN].includes(live.errands.activity[blob]));
+    const out = listBlobs(live).filter((blob) => [ACTIVITY_PLAZA, ACTIVITY_GREEN].includes(live.errands.activity[blob]));
     expect(out.length).toBeGreaterThan(0);
     const saved = checkpoint(live);
     const hashAtCheckpoint = stateHash(live);
@@ -309,7 +309,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
   });
 
   it('clears the reason of a blob that wakes with nothing planned, until it chooses again at 06:00', () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     const { errands, life } = world;
     runTo(world, LIFE_END_MINUTE);
     const lastNight = Uint8Array.from(life.reason.subarray(0, world.agents.count[0]));
@@ -319,7 +319,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     let stale = 0;
     for (let tick = TICKS_PER_DAY + 240; tick < TICKS_PER_DAY + 360; tick++) {
       runTo(world, tick + 1);
-      for (const blob of blobsOf(world)) {
+      for (const blob of listBlobs(world)) {
         if (errands.phase[blob] !== PHASE_ASLEEP || errands.activity[blob] !== ACTIVITY_STAY) continue;
         waiting.add(blob);
         if (life.reason[blob] !== REASON_NONE) stale++;
@@ -336,26 +336,26 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
 
   it('puts a blob with no time left to bed, as before, and stays a blob with a little in until half past nine', () => {
     // 21:15: 15 ticks are left, short of the least stay of 30.
-    const late = chosenAt(LIFE_END_MINUTE - 15);
+    const late = findChoiceAt(LIFE_END_MINUTE - 15);
     const { errands } = late.world;
     expect([errands.phase[late.blob], errands.activity[late.blob]]).toEqual([PHASE_ASLEEP, ACTIVITY_SLEEP]);
     expect(errands.endTick[late.blob]).toBeGreaterThanOrEqual(TICKS_PER_DAY + 240);
     expect(errands.endTick[late.blob]).toBeLessThan(TICKS_PER_DAY + 360);
 
     // 20:55: 35 ticks are left, enough for a stay but not for a way out to a site and home.
-    const early = chosenAt(LIFE_END_MINUTE - 35);
+    const early = findChoiceAt(LIFE_END_MINUTE - 35);
     expect([ACTIVITY_STAY, ACTIVITY_DOORSTEP]).toContain(early.world.errands.activity[early.blob]);
     expect(early.world.errands.endTick[early.blob]).toBeLessThanOrEqual(LIFE_END_MINUTE);
     expect(early.world.errands.endTick[early.blob]).toBeGreaterThan(LIFE_END_MINUTE - 35);
   });
 
   it('settles a need only when a blob changes state, and eases its fun and company at the plaza', () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     const { errands, life } = world;
     let blob: number | undefined;
     while (blob === undefined && readCurrentTick(world) < TICKS_PER_DAY) {
       step(world);
-      blob = blobsOf(world).find((each) => errands.phase[each] === PHASE_STAYING && errands.activity[each] === ACTIVITY_PLAZA);
+      blob = listBlobs(world).find((each) => errands.phase[each] === PHASE_STAYING && errands.activity[each] === ACTIVITY_PLAZA);
     }
     if (blob === undefined) throw new Error('no blob reached the plaza on day 0');
     const arrival = readCurrentTick(world) - 1;
@@ -382,18 +382,18 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
   });
 
   it('rests a blob in bed, and draws the same traits from a seed and other ones from another', () => {
-    const world = highcourt();
+    const world = buildLifeTown();
     runTo(world, TEN_PM - 1);
-    const evening = meanLevel(world, NEED_REST);
+    const evening = computeMeanLevel(world, NEED_REST);
     runTo(world, TICKS_PER_DAY + 180);
     expect(evening).toBeGreaterThan(20_000);
-    expect(meanLevel(world, NEED_REST)).toBeLessThan(evening / 4);
+    expect(computeMeanLevel(world, NEED_REST)).toBeLessThan(evening / 4);
 
     const blobs = world.agents.count[0];
     const traitsOf = (w: World): number[] => [w.life.sociable, w.life.homebody, w.life.restless].flatMap((column) => Array.from(column.subarray(0, blobs)));
     const traits = traitsOf(world);
-    expect(traitsOf(highcourt())).toEqual(traits);
-    expect(traitsOf(highcourt(SEED + 1))).not.toEqual(traits);
+    expect(traitsOf(buildLifeTown())).toEqual(traits);
+    expect(traitsOf(buildLifeTown(SEED + 1))).not.toEqual(traits);
     // Spread over the byte, and not one trait copied into another.
     expect([Math.min(...traits), Math.max(...traits)]).toEqual([0, 255]);
     expect(world.life.sociable.subarray(0, blobs)).not.toEqual(world.life.homebody.subarray(0, blobs));
@@ -406,7 +406,7 @@ const OPEN: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 64).fill
 const NOON = 720;
 const PLAZA_AT = 30;
 
-function plazaScene(across: number, rows: number): World {
+function buildPlazaScene(across: number, rows: number): World {
   const shops = createShops([
     { doorX: 8, doorY: 8, goods: 0xfe, stall: false },
     { doorX: PLAZA_AT, doorY: PLAZA_AT, goods: 0, stall: false, kind: SITE_PLAZA, x: PLAZA_AT, y: PLAZA_AT, w: across, h: rows },
@@ -419,7 +419,7 @@ function plazaScene(across: number, rows: number): World {
 
 describe('a site with little ground', () => {
   it('gives its tiles to the blobs that go there one each, then stacks the rest on the tiles with the fewest', () => {
-    const world = plazaScene(2, 1);
+    const world = buildPlazaScene(2, 1);
     const { agents, errands, life } = world;
     const sites = countSites(errands);
     const started: boolean[] = [];
@@ -454,7 +454,7 @@ describe('a house front', () => {
   }
 
   it('seats a household on different tiles of its door and the ground round it, then stacks the rest on the tiles with the fewest', () => {
-    const world = plazaScene(1, 1);
+    const world = buildPlazaScene(1, 1);
     const { agents, errands, life } = world;
     const seats = sitAll(world, 12);
 
