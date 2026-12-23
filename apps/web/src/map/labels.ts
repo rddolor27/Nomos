@@ -4,7 +4,7 @@ import { TIER_NAMES, type WorldMap } from '@nomos/sim-protocol/world-map';
 const CITY = TIER_NAMES.indexOf('city');
 
 // Every candidate label in R4's priority order: the countries, then settlements by tier and then id. name indexes
-// placeNames' list; anchors are in cells; width and height are CSS px, measured once by mountLabels.
+// listPlaceNames' list; anchors are in cells; width and height are CSS px, measured once by mountLabels.
 export interface LabelSet {
   readonly count: number;
   readonly name: Int32Array;

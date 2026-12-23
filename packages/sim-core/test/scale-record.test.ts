@@ -56,7 +56,7 @@ describe('scaleRecord', () => {
   });
 });
 
-describe('firmsFitTier', () => {
+describe('canTierHoldFirms', () => {
   it("holds for CITY's record at every tier, whose whole crowd then fills the firm rows exactly", () => {
     for (const tier of TIERS) {
       expect(canTierHoldFirms(CITY_RECORD, tier), tier).toBe(true);

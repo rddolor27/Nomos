@@ -15,7 +15,7 @@ function listIdentity(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-describe('keyedShuffle', () => {
+describe('shuffleByKey', () => {
   it('writes a permutation of 0..n-1', () => {
     for (const n of [0, 1, 2, 7, 100, 1_000]) {
       expect(

@@ -24,7 +24,7 @@ const CLOSE_CSS_PX = 64;
 const TAP_CELLS = 1.5;
 const TAP_CSS_PX = 12;
 
-// names is placeNames' list: the countries, then the settlements in id order. Each country lists its capital first,
+// names is listPlaceNames' list: the countries, then the settlements in id order. Each country lists its capital first,
 // then its other settlements by id, which is by size.
 export function goToGroups(map: WorldMap, names: readonly string[]): GoToGroup[] {
   const countries = map.countries.capital.length;
@@ -112,7 +112,7 @@ function getCountryName(names: readonly string[], country: number): string {
   return country > 0 ? names[country - 1] : '';
 }
 
-// A wonder goes by its kind, such as "Giant tree"; names holds placeNames' countries, then settlements.
+// A wonder goes by its kind, such as "Giant tree"; names holds listPlaceNames' countries, then settlements.
 export function placeInfo(map: WorldMap, names: readonly string[], place: number): PlaceInfo {
   const { settlements, wonders } = map;
   if (place < settlements.cell.length) {

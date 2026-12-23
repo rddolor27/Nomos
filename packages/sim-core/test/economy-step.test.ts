@@ -35,7 +35,7 @@ function booksOf(world: World): Record<string, number[]> {
 }
 
 describe('the economy in the step', () => {
-  it('equals economyDay on a twin after 21 days, in employers, wallets, firms and stats', () => {
+  it('equals runEconomyDay on a twin after 21 days, in employers, wallets, firms and stats', () => {
     const ticked = run(buildStandInTown(), DAYS_PER_MONTH * TICKS_PER_DAY);
     const twin = buildStandInTown();
     for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(twin, CITY, day);

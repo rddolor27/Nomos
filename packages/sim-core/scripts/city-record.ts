@@ -32,7 +32,7 @@ if (!process.argv.includes('--check')) {
   writeFileSync(FILE, text);
   console.log(`wrote ${NAME}`);
 } else if (readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n') === text) {
-  console.log(`${NAME} matches a fresh settledRecord(CITY)`);
+  console.log(`${NAME} matches a fresh computeSettledRecord(CITY)`);
 } else {
   console.error(`${NAME} is out of date: run node packages/sim-core/scripts/city-record.ts and commit the result`);
   process.exitCode = 1;

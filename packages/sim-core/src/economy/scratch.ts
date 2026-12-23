@@ -15,7 +15,7 @@ const RINGS = 2;
 // Reused working arrays, outside the state hash. No system holds order, weights or shares between days, so spawn/
 // borrows them.
 export interface EconomyScratch {
-  // Refilled by keyedShuffle just before each use.
+  // Refilled by shuffleByKey just before each use.
   readonly order: Int32Array;
   // wealth/ and money/fiat.ts.
   readonly weights: Float64Array;

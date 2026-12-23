@@ -30,7 +30,7 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('uncoveredChunks', () => {
+describe('findUncoveredChunks', () => {
   it('finds an ungated chunk', () => {
     const web = makeWeb([{ name: 'Initial JS', path: ['dist/assets/index-*.js'], limit: '35 kB' }], [
       'assets/index-a1.js',

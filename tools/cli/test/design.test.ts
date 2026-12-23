@@ -268,13 +268,13 @@ describe('the design command', { timeout: 300_000 }, () => {
     });
   });
 
-  it('writes the stats rows a plain economyDay loop gives, from a hand-built start', () => {
+  it('writes the stats rows a plain runEconomyDay loop gives, from a hand-built start', () => {
     const world = createWorld(1, 'phone', undefined, 1000);
     startEconomy(world, LENGNICK);
     expectColumns(join(work, 'hand-1', 'p000-n1000-x0-k1-s1'), runPlainRows(world, LENGNICK, 63, { day: 30, layoffs: 50 }));
   });
 
-  it("writes the stats rows a plain economyDay loop gives, from a spawn of R* scaled by the size", () => {
+  it("writes the stats rows a plain runEconomyDay loop gives, from a spawn of R* scaled by the size", () => {
     const record = buildSourceRecord();
     for (const size of [1000, 3000]) {
       const scaled = record.map((value, field) => (field === LEDGER_PRICE || field === LEDGER_WAGE ? value : (value * size) / 1000));

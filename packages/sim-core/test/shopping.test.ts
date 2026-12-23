@@ -404,7 +404,7 @@ function limitOutcome(world: World, c: number, stock: number): Omit<LimitCase, '
   return { units, cents: LIMIT_CASES[c].cash - readWalletCents(world, c), demand, shorts: countBits(world.agents.stockedOut[c]) };
 }
 
-describe('shopDay', () => {
+describe('runShopDay', () => {
   it('buys the A6 schedule each day, and the days of a month add up to the plan', () => {
     const households = 60;
     const world = buildMarketWorld(

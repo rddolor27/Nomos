@@ -11,7 +11,7 @@ export type MapView = 'country' | 'region';
 // tiles at cellPx / 8 and the Region view's 16-px tiles at cellPx / 16.
 export const MAP_CELL_PX: readonly number[] = [8, 16, 32, 48, 64, 96, 128];
 
-// Region art shows each art pixel at one CSS pixel or more from 16 CSS px a cell. As autoSkin does, a switch needs 15%
+// Region art shows each art pixel at one CSS pixel or more from 16 CSS px a cell. As pickAutoSkin does, a switch needs 15%
 // past that, so a camera resting on the limit never flickers (R4).
 const REGION_ENTER_CSS_PX = 18.4;
 const REGION_STAY_CSS_PX = 13.6;

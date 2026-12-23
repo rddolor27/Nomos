@@ -94,7 +94,7 @@ function capitalise(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-// interfaces.md's personName rule, applied to the table just built, since the module it reads may not exist yet.
+// interfaces.md's buildPersonName rule, applied to the table just built, since the module it reads may not exist yet.
 function buildFullName(table: readonly string[], nameKey: number): string {
   const given = (nameKey & 0xffff) % table.length;
   let family = (nameKey >>> 16) % table.length;

@@ -21,7 +21,7 @@ function readLines(file: string): string[] {
   return readFixture(file).replace(/\r?\n$/, '').split(/\r?\n/);
 }
 
-describe('nearRealWorld', () => {
+describe('findNearRealWorld', () => {
   const tiny: RealWorld = new Map<string, Category>([
     ['france', 'countries'],
     ['japan', 'countries'],

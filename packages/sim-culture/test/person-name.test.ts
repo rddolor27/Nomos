@@ -9,7 +9,7 @@ function cap(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-describe('personName', () => {
+describe('buildPersonName', () => {
   it('reads the given word from the low half of the key and the family word from the high half', () => {
     expect(buildPersonName(0x0003_0005)).toBe(`${cap(W[5])} ${cap(W[3])}`);
   });

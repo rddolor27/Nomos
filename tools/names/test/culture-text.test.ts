@@ -7,7 +7,7 @@ import { scanPaths } from '../src/lints/scan.ts';
 
 const VELAN = ['Velan'];
 
-describe('cultureTextHits', () => {
+describe('findCultureTextHits', () => {
   it.each([
     ['a bare plural', 'Velans love fish', ['velans']],
     ['a name before people', 'Velan people love fish', ['velan people']],
@@ -82,7 +82,7 @@ describe('cultureTextHits', () => {
   });
 });
 
-describe('cultureTableHits', () => {
+describe('findCultureTableHits', () => {
   it('reports each rule-breaking string with its line, and skips the keys', () => {
     const table = [
       '{',

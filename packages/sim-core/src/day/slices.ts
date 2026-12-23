@@ -47,7 +47,7 @@ export function fillDaySlice(
   }
 }
 
-// dayBoundary opens the window: the day's counts stay fixed until its last slice, and the back record starts empty.
+// runDayBoundary opens the window: the day's counts stay fixed until its last slice, and the back record starts empty.
 export function openDayWindow(world: World): void {
   const globals = world.globals;
   globals[DAY_AGENTS] = world.agents.count[0];

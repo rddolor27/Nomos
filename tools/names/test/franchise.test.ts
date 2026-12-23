@@ -36,7 +36,7 @@ describe('nameTokens', () => {
   });
 });
 
-describe('franchiseHits', () => {
+describe('findFranchiseHits', () => {
   it.each([
     ['composed', COMPOSED],
     ['decomposed', DECOMPOSED],

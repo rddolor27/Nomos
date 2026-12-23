@@ -102,7 +102,7 @@ function layoffsOf(world: World): number[] {
 }
 
 describe('the layoffs input', () => {
-  it("fires a logged 50 at the next day's start, as economyDay's shock does", () => {
+  it("fires a logged 50 at the next day's start, as runEconomyDay's shock does", () => {
     const world = run(buildStandInTown(), 300);
     const employed = countEmployed(world);
     expect(logLayoffs(world, LAID_OFF)).toBe(true);

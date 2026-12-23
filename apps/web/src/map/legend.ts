@@ -8,7 +8,7 @@ export interface LegendRow {
   settlements: number;
 }
 
-// names is placeNames' list: the countries, then the settlements in id order.
+// names is listPlaceNames' list: the countries, then the settlements in id order.
 export function buildLegendRows(map: WorldMap, names: readonly string[]): LegendRow[] {
   const countries = map.countries.capital.length;
   const held = new Int32Array(countries + 1);

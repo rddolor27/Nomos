@@ -196,7 +196,7 @@ describe('startEconomy', () => {
   });
 });
 
-describe('economyDay', () => {
+describe('runEconomyDay', () => {
   it("keeps the day's sales to the day", () => {
     const world = createStartedWorld(3);
     runDays(world, LENGNICK, 0, 5);

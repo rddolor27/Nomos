@@ -9,8 +9,8 @@ const SHARED = [
   'WALK_Y_Q8',
   'WANDER',
   'draw2',
-  'firstRedraw',
-  'offWall',
+  'findFirstRedraw',
+  'reflectOffWall',
   'wanderTo',
 ] as const;
 

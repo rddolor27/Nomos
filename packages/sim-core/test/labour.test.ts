@@ -507,7 +507,7 @@ describe('the slow searchers', () => {
   });
 });
 
-describe('sampledFirm', () => {
+describe('drawSampledFirm', () => {
   const listSampledFirms = (month: number, sample: number): number[] =>
     Array.from({ length: 300 }, (_, h) => drawSampledFirm(42, month, h, sample, 100));
 

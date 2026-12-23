@@ -57,7 +57,7 @@ function eatDaysPortions(world: World, household: number, day: number): void {
   stats[STAT_UNMET] += unmet;
 }
 
-// Runs before shopDay each day, so food comes first (M2.4 Ruling 2). A world with goods off eats nothing.
+// Runs before runShopDay each day, so food comes first (M2.4 Ruling 2). A world with goods off eats nothing.
 export function buyFood(world: World, day: number): void {
   if (world.globals[GOODS] !== 1) return;
   const households = world.agents.count[0];

@@ -39,7 +39,7 @@ function householdsOf(record: Float64Array): number[] {
   return Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_HOUSEHOLDS + SIZES));
 }
 
-describe('townRecord', () => {
+describe('fillTownRecord', () => {
   it("gives Highcourt's 2,688 beds 985 households in the mix, and scales the rest of CITY's record to them", () => {
     const record = recordFor(2_688, 24);
     const scaled = new Float64Array(LEDGER_FIELDS);

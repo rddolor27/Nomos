@@ -5,7 +5,7 @@ import type { World } from '../world/world.ts';
 import { DIRECTIONS } from './fields.ts';
 import { MAX_RUNS, RUN_BYTES } from './runs.ts';
 
-// A blob walks one straight run at a time and needs no wall check: pathRuns' ways lie over open cells and never cut a corner
+// A blob walks one straight run at a time and needs no wall check: findPathRuns' ways lie over open cells and never cut a corner
 // (M2.7 Ruling 4).
 const HEADING_SHIFT = 5;
 const HALF_TURN = 128;
@@ -73,7 +73,7 @@ export function halt(world: World, i: number, facing: number): void {
   agents.facing[i] = facing;
 }
 
-// So the next run starts from a cell's centre, as pathRuns counts them.
+// So the next run starts from a cell's centre, as findPathRuns counts them.
 export function snapToTile(world: World, i: number): void {
   const agents = world.agents;
   agents.x[i] = pointInTileQ8(tileOf(agents.x[i]), TILE_CENTRE_Q8);
