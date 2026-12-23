@@ -268,7 +268,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     const tick = readCurrentTick(world);
     const phase = world.globals[STREETS] === 1 ? world.errands.phase : undefined;
     const agent = findNearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8, phase);
-    post(agent < 0 ? noBlobReply(tick) : blobReply(world, tick, agent), noTransfer);
+    post(agent < 0 ? buildEmptyBlobReply(tick) : buildBlobReply(world, tick, agent), noTransfer);
   }
 
   // A row with no blob answers -1. A row below the count may be another blob after a switch, so the page drops its card
@@ -276,7 +276,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   function postAgentInspected(world: World, agent: number): void {
     const tick = readCurrentTick(world);
     const found = Number.isInteger(agent) && agent >= 0 && agent < world.agents.count[0];
-    post(found ? blobReply(world, tick, agent) : noBlobReply(tick), noTransfer);
+    post(found ? buildBlobReply(world, tick, agent) : buildEmptyBlobReply(tick), noTransfer);
   }
 
   // A switch lands at a day boundary (M2.2c Ruling 2), so the rest of the day runs here at once, even when paused. One turn,
@@ -324,14 +324,14 @@ function isStreetNight(world: World): boolean {
   return minute >= NIGHT_FROM_MINUTE || minute < NIGHT_TO_MINUTE;
 }
 
-function beforeFirstView(world: World): boolean {
+function isBeforeFirstView(world: World): boolean {
   return world.globals[STREETS] === 1 && minuteOf(readCurrentTick(world)) < FIRST_VIEW_MINUTE;
 }
 
 // Runs with no snapshots; returns whether a day ended, so the next turn posts the feed rather than a day later.
 function runToFirstView(world: World, feed: EconomyMessage): boolean {
   let fed = false;
-  while (beforeFirstView(world)) {
+  while (isBeforeFirstView(world)) {
     step(world);
     if (hasEconomyDayEnded(world)) {
       writeEconomyFeed(world, feed);
@@ -341,7 +341,7 @@ function runToFirstView(world: World, feed: EconomyMessage): boolean {
   return fed;
 }
 
-function noBlobReply(tick: number): InspectedMessage {
+function buildEmptyBlobReply(tick: number): InspectedMessage {
   return {
     type: 'inspected',
     tick,
@@ -356,11 +356,11 @@ function noBlobReply(tick: number): InspectedMessage {
     home: NO_HOME,
     members: [],
     bought: [],
-    ...noLife(),
+    ...buildEmptyLifeReply(),
   };
 }
 
-function noLife(): LifeReply {
+function buildEmptyLifeReply(): LifeReply {
   return {
     activity: NO_ACTIVITY,
     phase: 0,
@@ -394,7 +394,7 @@ function hostOf(world: World, agent: number): number {
 
 // Needs carried to now; partner only while the bubble shows, so card and bubble agree.
 function lifeOf(world: World, tick: number, agent: number): LifeReply {
-  if (world.globals[STREETS] !== 1) return noLife();
+  if (world.globals[STREETS] !== 1) return buildEmptyLifeReply();
   const { agents, errands, life } = world;
   const partner = isChattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
   const host = hostOf(world, agent);
@@ -415,7 +415,7 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
 }
 
 // Read-only between turns, so it may allocate. Only this and the snapshot writer read a look, to draw it.
-function blobReply(world: World, tick: number, agent: number): InspectedMessage {
+function buildBlobReply(world: World, tick: number, agent: number): InspectedMessage {
   const { blob, households } = world;
   blob.at(agent);
   const employer = blob.employer;
@@ -432,7 +432,7 @@ function blobReply(world: World, tick: number, agent: number): InspectedMessage 
     look: world.agents.look[agent],
     action: blob.action,
     home: household === NO_HOUSEHOLD ? NO_HOME : households.home[household],
-    members: housemateKeys(world, household, agent),
+    members: listHousemateKeys(world, household, agent),
     bought: purchasesOf(world, agent),
     ...lifeOf(world, tick, agent),
   };
@@ -442,17 +442,17 @@ function blobReply(world: World, tick: number, agent: number): InspectedMessage 
 function purchasesOf(world: World, agent: number): Purchase[] {
   const { dayFood, dayGoods } = world.errands;
   const bought: Purchase[] = [];
-  if (dayFood[agent] > 0) bought.push(purchaseFrom(world, dayFood[agent] - 1));
-  if (dayGoods[agent] > 0) bought.push(purchaseFrom(world, dayGoods[agent] - 1));
+  if (dayFood[agent] > 0) bought.push(buildPurchase(world, dayFood[agent] - 1));
+  if (dayGoods[agent] > 0) bought.push(buildPurchase(world, dayGoods[agent] - 1));
   return bought;
 }
 
-function purchaseFrom(world: World, firm: number): Purchase {
+function buildPurchase(world: World, firm: number): Purchase {
   return { good: world.goods.good[firm], firm };
 }
 
 // Household order; none when alone or homeless.
-function housemateKeys(world: World, household: number, agent: number): number[] {
+function listHousemateKeys(world: World, household: number, agent: number): number[] {
   const keys: number[] = [];
   if (household === NO_HOUSEHOLD) return keys;
   const first = firstMemberOf(world.households, household);

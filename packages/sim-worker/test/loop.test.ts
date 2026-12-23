@@ -51,7 +51,7 @@ afterEach(() => {
 
 type Posted<T extends WorkerMessage['type']> = Extract<WorkerMessage, { type: T }>;
 type FakeDoc = EventTarget & { visibilityState: string };
-type Page = ReturnType<typeof fakePage>;
+type Page = ReturnType<typeof createFakePage>;
 
 const TOWN_PEOPLE = 300;
 // The town an open message names has as many beds as its map has bytes, on a ground smaller than the first town's.
@@ -65,22 +65,22 @@ const STREET_SHOPS = createShops([{ doorX: 32, doorY: 32, goods: 0xfe, stall: fa
 // What an answer says of the street life of nobody, or of a blob in a town that wanders.
 const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
 
-function standInSite(map: ArrayBuffer): TownSite {
+function buildStandInSite(map: ArrayBuffer): TownSite {
   return { ground: SMALL_GROUND, homes: createStandInTownHomes(SMALL_GROUND, map.byteLength) };
 }
 
-function streetSite(map: ArrayBuffer): TownSite {
-  return { ...standInSite(map), shops: STREET_SHOPS };
+function buildStreetSite(map: ArrayBuffer): TownSite {
+  return { ...buildStandInSite(map), shops: STREET_SHOPS };
 }
 
-function streetTown(seed: number, tier: Tier, people: number): World {
+function buildStreetTown(seed: number, tier: Tier, people: number): World {
   return createTown(seed, tier, SMALL_GROUND, createStandInTownHomes(SMALL_GROUND, people), STREET_SHOPS);
 }
 
 // A manual clock and the loop's one pending callback. Scheduling a second turn while one is pending throws, so every
 // test also checks that only one loop ever runs. The world is a town of TOWN_PEOPLE when town is set, the same town with
 // streets when streets is set, and the plain world of createWorld otherwise.
-function fakePage({ init = true, town = false, streets = false } = {}) {
+function createFakePage({ init = true, town = false, streets = false } = {}) {
   let clock = 0;
   let pending: { at: number; fn: () => void } | null = null;
   let world: World | null = null;
@@ -105,13 +105,13 @@ function fakePage({ init = true, town = false, streets = false } = {}) {
     },
     // Cloned and transferred as postMessage would, so reused message objects and returned buffers behave as in a browser.
     post: (msg, transfer) => posted.push(structuredClone(msg, { transfer })),
-    makeWorld: (seed, tier, _map, agents) => (world = newWorld(seed, tier, agents)),
-    readTown: streets ? streetSite : standInSite,
+    makeWorld: (seed, tier, _map, agents) => (world = createPageWorld(seed, tier, agents)),
+    readTown: streets ? buildStreetSite : buildStandInSite,
   };
   const loop = createSimLoop(host);
 
-  function newWorld(seed: number, tier: Tier, agents?: number): World {
-    if (streets) return streetTown(seed, tier, agents ?? TOWN_PEOPLE);
+  function createPageWorld(seed: number, tier: Tier, agents?: number): World {
+    if (streets) return buildStreetTown(seed, tier, agents ?? TOWN_PEOPLE);
     if (town) return createStandInTown(seed, tier, standInGround(), agents ?? TOWN_PEOPLE);
     return createWorld(seed, tier, undefined, agents);
   }
@@ -133,7 +133,7 @@ function fakePage({ init = true, town = false, streets = false } = {}) {
     clock = Math.max(clock, end);
   }
 
-  function startedWorld(): World {
+  function readStartedWorld(): World {
     if (world === null) throw new Error('no world yet');
     return world;
   }
@@ -147,13 +147,13 @@ function fakePage({ init = true, town = false, streets = false } = {}) {
     posted,
     sleeps,
     yields: () => yields,
-    world: startedWorld,
-    tick: () => readCurrentTick(startedWorld()),
+    world: readStartedWorld,
+    tick: () => readCurrentTick(readStartedWorld()),
     ofType: <T extends WorkerMessage['type']>(type: T) => posted.filter((msg): msg is Posted<T> => msg.type === type),
   };
 }
 
-function fakeDoc(): FakeDoc {
+function createFakeDoc(): FakeDoc {
   return Object.assign(new EventTarget(), { visibilityState: 'visible' });
 }
 
@@ -164,7 +164,7 @@ function setVisibility(doc: FakeDoc, state: string): void {
 
 describe('the sim loop', () => {
   it('posts ready and waits', () => {
-    const page = fakePage({ init: false });
+    const page = createFakePage({ init: false });
     page.handle({ type: 'resume' });
     page.handle({ type: 'checkpoint' });
     page.advance(1_000);
@@ -179,18 +179,18 @@ describe('the sim loop', () => {
   });
 
   it('spawns the count init asks for, a tier smaller than its own', () => {
-    const page = fakePage({ init: false });
+    const page = createFakePage({ init: false });
     page.handle({ type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: true, agents: 300 });
     expect(page.posted[0]).toEqual({ type: 'ready', agents: 300 });
     expect(page.ofType('snapshot')[0].count).toBe(300);
 
-    const greedy = fakePage({ init: false });
+    const greedy = createFakePage({ init: false });
     const tooMany: AppMessage = { type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: true, agents: 10_001 };
     expect(() => greedy.handle(tooMany)).toThrow(RangeError);
   });
 
   it('posts the spawn after ready', () => {
-    const page = fakePage();
+    const page = createFakePage();
     const [ready, spawn] = page.posted;
     expect(ready).toEqual({ type: 'ready', agents: 10_000 });
     if (spawn.type !== 'snapshot') throw new Error(`expected a snapshot, not ${spawn.type}`);
@@ -206,7 +206,7 @@ describe('the sim loop', () => {
   });
 
   it('posts ready and the spawn before it warms up', () => {
-    const page = fakePage({ init: false });
+    const page = createFakePage({ init: false });
     const postedFirst: string[] = [];
     vi.mocked(warmUp).mockImplementationOnce(() => {
       for (const { type } of page.posted) postedFirst.push(type);
@@ -216,11 +216,11 @@ describe('the sim loop', () => {
   });
 
   it("sets the world's checks from init", () => {
-    const unchecked = fakePage({ init: false });
+    const unchecked = createFakePage({ init: false });
     unchecked.handle({ type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: false });
     expect(unchecked.world().checks).toBe(false);
 
-    const checked = fakePage({ init: false });
+    const checked = createFakePage({ init: false });
     checked.handle({ type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: true });
     expect(checked.world().checks).toBe(true);
   });
@@ -231,7 +231,7 @@ describe('the sim loop', () => {
     warmUp();
     const warmedFirst = createWorld(42, 'phone');
     while (readCurrentTick(warmedFirst) < 1_000) step(warmedFirst);
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(100_000);
     expect(page.tick()).toBe(1_000);
@@ -241,7 +241,7 @@ describe('the sim loop', () => {
   it('handles what the page sends during the warm-up once it ends', () => {
     // A worker runs one task at a time, so whatever the page sends while init warms up waits in its queue, in order.
     function initWhileSending(send: (page: Page) => AppMessage[]): Page {
-      const page = fakePage({ init: false });
+      const page = createFakePage({ init: false });
       let queued: AppMessage[] = [];
       vi.mocked(warmUp).mockImplementationOnce(() => {
         queued = send(page);
@@ -269,7 +269,7 @@ describe('the sim loop', () => {
   });
 
   it('runs 10 ticks per second of wall time', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
     expect(page.tick()).toBe(10);
@@ -278,8 +278,8 @@ describe('the sim loop', () => {
   });
 
   it('pauses while the page is hidden and resumes without catching up', () => {
-    const page = fakePage();
-    const doc = fakeDoc();
+    const page = createFakePage();
+    const doc = createFakeDoc();
     bindPageLifecycle(doc, new EventTarget(), page.handle);
     page.handle({ type: 'resume' });
     page.advance(1_000);
@@ -293,7 +293,7 @@ describe('the sim loop', () => {
   });
 
   it('never catches up after a stall', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
     for (const stallMs of [5_000, 3_600_000]) {
@@ -307,7 +307,7 @@ describe('the sim loop', () => {
   });
 
   it('sleeps between ticks at 1x', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
     expect(page.tick()).toBe(10);
@@ -320,7 +320,7 @@ describe('the sim loop', () => {
     const twin = createStandInTown(42, 'phone', standInGround(), TOWN_PEOPLE);
     while (readCurrentTick(twin) < 1_000) step(twin);
 
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'speed', speed: 16 });
     page.handle({ type: 'resume' });
     page.advance(62 * TICK_MS);
@@ -336,9 +336,9 @@ describe('the sim loop', () => {
   });
 
   it("passes a town's empty night at 8 times the speed and reaches the state plain stepping does", () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     page.handle({ type: 'resume' });
-    const twin = streetTown(42, 'phone', TOWN_PEOPLE);
+    const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
 
     // The town is first shown at 07:00 and the day's 900 ticks to 22:00 take a slot of 100 ms each. Then a slot holds 8 ticks, so
     // the night's 480 take 6 s, and the day goes on at 1×.
@@ -360,7 +360,7 @@ describe('the sim loop', () => {
   });
 
   it('ends a night slot at 06:00, where 16x would run on past it, and a town without streets has no fast night', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     page.handle({ type: 'speed', speed: 16 });
     page.handle({ type: 'resume' });
 
@@ -376,14 +376,14 @@ describe('the sim loop', () => {
     expect(page.tick()).toBe(TICKS_PER_DAY + DAWN_TICK + 16);
 
     // A town that wanders is at tick 0, in the night, and still runs a tick a slot at 1×.
-    const wandering = fakePage({ town: true });
+    const wandering = createFakePage({ town: true });
     wandering.handle({ type: 'resume' });
     wandering.advance(1_000);
     expect(wandering.tick()).toBe(10);
   });
 
   it('keeps a speed sent while paused for Play', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'speed', speed: 4 });
     page.advance(1_000);
     expect(page.tick()).toBe(0);
@@ -395,7 +395,7 @@ describe('the sim loop', () => {
 
   it("runs fewer ticks than the speed asks when a turn can't fit them, and never makes them up", async () => {
     const { step: realStep } = await vi.importActual<typeof import('@nomos/sim-core')>('@nomos/sim-core');
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     let tickMs = 40;
     vi.mocked(step).mockImplementation((world, timer) => {
       page.stall(tickMs);
@@ -414,9 +414,9 @@ describe('the sim loop', () => {
   });
 
   it('checkpoints on pagehide', () => {
-    const page = fakePage();
+    const page = createFakePage();
     const win = new EventTarget();
-    bindPageLifecycle(fakeDoc(), win, page.handle);
+    bindPageLifecycle(createFakeDoc(), win, page.handle);
     page.handle({ type: 'resume' });
     page.advance(1_000);
     win.dispatchEvent(new Event('pagehide'));
@@ -430,7 +430,7 @@ describe('the sim loop', () => {
   });
 
   it('posts snapshots only while a buffer is free', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
     const sent = page.ofType('snapshot');
@@ -449,7 +449,7 @@ describe('the sim loop', () => {
   });
 
   it('reports per-system milliseconds', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
     const stats = page.ofType('stats');
@@ -462,7 +462,7 @@ describe('the sim loop', () => {
   });
 
   it("posts a town's economy once after each day's last economy tick", () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'resume' });
     page.advance((ECONOMY_TICKS - 1) * TICK_MS);
     expect([page.tick(), page.ofType('economy')]).toEqual([ECONOMY_TICKS - 1, []]);
@@ -481,7 +481,7 @@ describe('the sim loop', () => {
   });
 
   it('posts no economy from a world that is not a town', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance((ECONOMY_TICKS + 2) * TICK_MS);
     expect(page.tick()).toBe(ECONOMY_TICKS + 2);
@@ -489,7 +489,7 @@ describe('the sim loop', () => {
   });
 
   it('runs the rest of the day on open, then posts opened with the new town, its blobs and a fresh economy', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'resume' });
     page.advance(700 * TICK_MS);
     expect(page.tick()).toBe(700);
@@ -509,7 +509,7 @@ describe('the sim loop', () => {
     expect(spawn).toMatchObject({ type: 'snapshot', tick: landedAt, count: OPENED_PEOPLE });
     expect(others).toEqual([]);
 
-    requestTown(twin, 1, SMALL_GROUND, standInSite(new ArrayBuffer(OPENED_PEOPLE)).homes);
+    requestTown(twin, 1, SMALL_GROUND, buildStandInSite(new ArrayBuffer(OPENED_PEOPLE)).homes);
     while (readCurrentTick(twin) < landedAt) step(twin);
     expect(stateHash(page.world())).toBe(stateHash(twin));
 
@@ -522,7 +522,7 @@ describe('the sim loop', () => {
   });
 
   it('switches on open while paused, and stays paused', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     const world = page.world();
     while (readCurrentTick(world) < 700) step(world);
 
@@ -545,7 +545,7 @@ describe('the sim loop', () => {
   });
 
   it('answers an open for the live town, or one the sim refuses, with the live town, and switches nothing', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     const world = page.world();
     while (readCurrentTick(world) < 700) step(world);
     const live = { type: 'opened', place: 0, agents: TOWN_PEOPLE, width: 256, height: 256, tick: 700 };
@@ -558,7 +558,7 @@ describe('the sim loop', () => {
   });
 
   it('opens a town with streets at 07:00, running its night at once and posting the economy day that fell in it on Play', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
 
     expect(page.tick()).toBe(OPENING_TICK);
     expect(page.posted.map(({ type }) => type)).toEqual(['ready', 'snapshot']);
@@ -567,7 +567,7 @@ describe('the sim loop', () => {
     const words = new Uint32Array(page.ofType('snapshot')[0].buffer);
     const outdoors = Array.from({ length: TOWN_PEOPLE }, (_, blob) => indoorsOf(words[3 * blob + 2])).filter((indoors) => indoors === 0);
     expect(outdoors.length).toBeGreaterThan(TOWN_PEOPLE / 2);
-    const twin = streetTown(42, 'phone', TOWN_PEOPLE);
+    const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
     while (readCurrentTick(twin) < OPENING_TICK) step(twin);
     expect(stateHash(page.world())).toBe(stateHash(twin));
 
@@ -580,9 +580,9 @@ describe('the sim loop', () => {
   });
 
   it('runs a switched town with streets up to its 07:00, but a request for the live town stays where it is', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const world = page.world();
-    const twin = streetTown(42, 'phone', TOWN_PEOPLE);
+    const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
     // 00:10 of day 1, when the live town's streets are asleep again.
     const restingAt = TICKS_PER_DAY + 10;
     for (const each of [world, twin]) while (readCurrentTick(each) < restingAt) step(each);
@@ -598,7 +598,7 @@ describe('the sim loop', () => {
     const [live, switched] = page.ofType('snapshot').slice(1);
     expect([live.tick, switched.tick, switched.count]).toEqual([restingAt, landedAt, OPENED_PEOPLE]);
 
-    requestTown(twin, 1, SMALL_GROUND, streetSite(new ArrayBuffer(OPENED_PEOPLE)).homes, STREET_SHOPS);
+    requestTown(twin, 1, SMALL_GROUND, buildStreetSite(new ArrayBuffer(OPENED_PEOPLE)).homes, STREET_SHOPS);
     while (readCurrentTick(twin) < landedAt) step(twin);
     expect(stateHash(world)).toBe(stateHash(twin));
 
@@ -610,7 +610,7 @@ describe('the sim loop', () => {
   });
 
   it('finds a blob out to 24 px from a click and none past it, and the nearer of two in reach wins', () => {
-    const page = fakePage();
+    const page = createFakePage();
     const { agents } = page.world();
     // Far from every blob of the town, so only the three placed here are within reach.
     const click = { x: -5_000, y: -5_000 };
@@ -618,7 +618,7 @@ describe('the sim loop', () => {
       agents.x[agent] = (click.x + dx) * SUBPIXELS;
       agents.y[agent] = (click.y + dy) * SUBPIXELS;
     };
-    const found = (): number => {
+    const countFound = (): number => {
       page.handle({ type: 'inspect', ...click });
       const replies = page.ofType('inspected');
       return replies[replies.length - 1].agent;
@@ -626,15 +626,15 @@ describe('the sim loop', () => {
     const [outside, edge, nearer] = [3, 5, 8];
 
     place(outside, 0, 25);
-    expect(found()).toBe(-1);
+    expect(countFound()).toBe(-1);
     place(edge, 24, 0);
-    expect(found()).toBe(edge);
+    expect(countFound()).toBe(edge);
     place(nearer, -14, 14);
-    expect(found()).toBe(nearer);
+    expect(countFound()).toBe(nearer);
   });
 
   it('answers inspect with the nearest blob within the click radius', () => {
-    const page = fakePage();
+    const page = createFakePage();
     const { agents, cash } = page.world();
     // A blob past the first, holding a balance no other wallet holds, so an answer from the wrong row or wallet shows.
     const agent = 7;
@@ -665,7 +665,7 @@ describe('the sim loop', () => {
   });
 
   it('finds no blob that is indoors in a town with streets, and finds it once it is out on a trip', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const { agents, errands } = page.world();
     const agent = 7;
     const at = { x: agents.x[agent] / 256, y: agents.y[agent] / 256 };
@@ -681,28 +681,28 @@ describe('the sim loop', () => {
   });
 
   it("answers a household's home and the name keys of its others, in order, and none for someone who lives alone", () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     const { agents, households } = page.world();
     // Households of 1, 3 and 2 people over agents 0 to 5, so the household of 3 holds agents 1 to 3; agent 6 is in none.
     households.count[0] = 3;
     households.size.set([1, 3, 2]);
     households.home.set([5, 9, 4]);
     // The agent the answer names, its home and the name keys of its others.
-    const answerFor = (agent: number) => {
+    const inspectAt = (agent: number) => {
       page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
       const answers = page.ofType('inspected');
       const { agent: named, home, members } = answers[answers.length - 1];
       return [named, home, members];
     };
 
-    expect(answerFor(2)).toEqual([2, 9, [agents.nameKey[1], agents.nameKey[3]]]);
-    expect(answerFor(0)).toEqual([0, 5, []]);
-    expect(answerFor(5)).toEqual([5, 4, [agents.nameKey[4]]]);
-    expect(answerFor(6)).toEqual([6, -1, []]);
+    expect(inspectAt(2)).toEqual([2, 9, [agents.nameKey[1], agents.nameKey[3]]]);
+    expect(inspectAt(0)).toEqual([0, 5, []]);
+    expect(inspectAt(5)).toEqual([5, 4, [agents.nameKey[4]]]);
+    expect(inspectAt(6)).toEqual([6, -1, []]);
   });
 
   it("answers an employed blob's firm row, that firm's good and its wage", () => {
-    const page = fakePage();
+    const page = createFakePage();
     const { agents, firms, goods } = page.world();
     // Neighbouring firms hold other wages and goods, so an answer from the wrong row or the wrong firm shows.
     const agent = 7;
@@ -729,7 +729,7 @@ describe('the sim loop', () => {
   });
 
   it("answers the good and firm row of a blob's food and goods bought today, food first, and none for a blob that bought nothing", () => {
-    const page = fakePage();
+    const page = createFakePage();
     const { errands, goods } = page.world();
     // Bread from firm row 4 and cloth from firm row 9, which the columns hold as the row + 1. The rows either side sell other
     // goods, so an answer from the wrong row shows.
@@ -737,23 +737,23 @@ describe('the sim loop', () => {
     const buyer = 7;
     errands.dayFood[buyer] = 4 + 1;
     errands.dayGoods[buyer] = 9 + 1;
-    const boughtBy = (agent: number) => {
+    const inspectPurchases = (agent: number) => {
       page.handle({ type: 'inspectAgent', agent });
       const replies = page.ofType('inspected');
       return replies[replies.length - 1].bought;
     };
 
-    expect(boughtBy(buyer)).toEqual([
+    expect(inspectPurchases(buyer)).toEqual([
       { good: 1, firm: 4 },
       { good: 5, firm: 9 },
     ]);
     errands.dayGoods[buyer] = 0;
-    expect(boughtBy(buyer)).toEqual([{ good: 1, firm: 4 }]);
-    expect(boughtBy(buyer + 1)).toEqual([]);
+    expect(inspectPurchases(buyer)).toEqual([{ good: 1, firm: 4 }]);
+    expect(inspectPurchases(buyer + 1)).toEqual([]);
   });
 
   it("answers a street blob's activity, phase, reason and traits, and its needs carried on to now", () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const { errands, life } = page.world();
     const agent = 7;
     // At the plaza for 10 ticks since the needs last settled: it eases fun by 260 a tick and company by 220, and hunger and rest rise
@@ -781,7 +781,7 @@ describe('the sim loop', () => {
   });
 
   it("lists a street blob's three strongest friends, strongest first with their name keys, and leaves out those it only knows", () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const { agents, life } = page.world();
     const agent = 7;
     const slots = agent * FRIENDS;
@@ -801,10 +801,10 @@ describe('the sim loop', () => {
   });
 
   it('names the host of a visit while the visitor is on it, and none once it starts home or when it is on no visit', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const { agents, errands, life } = page.world();
     const [agent, host] = [7, 12];
-    const hostOf = (): number[] => {
+    const inspectHost = (): number[] => {
       page.handle({ type: 'inspectAgent', agent });
       const replies = page.ofType('inspected');
       return [replies[replies.length - 1].host, replies[replies.length - 1].hostKey];
@@ -814,45 +814,45 @@ describe('the sim loop', () => {
     errands.activity[agent] = ACTIVITY_VISIT;
     errands.phase[agent] = PHASE_GOING;
     life.host[agent] = host + 1;
-    expect(hostOf()).toEqual([host, agents.nameKey[host]]);
+    expect(inspectHost()).toEqual([host, agents.nameKey[host]]);
     life.host[agent] = 0;
-    expect(hostOf()).toEqual([-1, 0]);
+    expect(inspectHost()).toEqual([-1, 0]);
     // A host that was left in the store is not read once the blob is on another outing.
     life.host[agent] = host + 1;
     errands.activity[agent] = ACTIVITY_PLAZA;
-    expect(hostOf()).toEqual([-1, 0]);
+    expect(inspectHost()).toEqual([-1, 0]);
   });
 
   it('names the chat partner while the snapshot shows the chat, and none before a chat or once it has ended', () => {
-    const page = fakePage({ streets: true });
+    const page = createFakePage({ streets: true });
     const { agents, life } = page.world();
     const [agent, partner] = [7, 12];
     const now = page.tick();
-    const partnerOf = (): number[] => {
+    const inspectPartner = (): number[] => {
       page.handle({ type: 'inspectAgent', agent });
       const replies = page.ofType('inspected');
       return [replies[replies.length - 1].partner, replies[replies.length - 1].partnerKey];
     };
 
-    expect(partnerOf()).toEqual([-1, 0]);
+    expect(inspectPartner()).toEqual([-1, 0]);
     // The partner is stored as the row + 1, and stays after the chat, so only the tick says whether the chat is on.
     life.chatWith[agent] = partner + 1;
     life.chatUntil[agent] = now + 5;
-    expect(partnerOf()).toEqual([partner, agents.nameKey[partner]]);
+    expect(inspectPartner()).toEqual([partner, agents.nameKey[partner]]);
     life.chatUntil[agent] = now;
-    expect(partnerOf()).toEqual([partner, agents.nameKey[partner]]);
+    expect(inspectPartner()).toEqual([partner, agents.nameKey[partner]]);
     life.chatUntil[agent] = now - 1;
-    expect(partnerOf()).toEqual([-1, 0]);
+    expect(inspectPartner()).toEqual([-1, 0]);
   });
 
   it('has no street life to report for a blob in a town that wanders', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'inspectAgent', agent: 3 });
     expect(page.ofType('inspected')[0]).toMatchObject({ agent: 3, ...NO_LIFE });
   });
 
   it('answers -1 off the map, with every other field empty', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'inspect', x: -1_000, y: -1_000 });
     expect(page.ofType('inspected')).toEqual([
       {
@@ -875,13 +875,13 @@ describe('the sim loop', () => {
   });
 
   it('ignores inspect before init', () => {
-    const page = fakePage({ init: false });
+    const page = createFakePage({ init: false });
     page.handle({ type: 'inspect', x: 0, y: 0 });
     expect(page.posted).toEqual([]);
   });
 
   it('answers while the run plays', () => {
-    const page = fakePage();
+    const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(500);
     const { agents } = page.world();
@@ -894,7 +894,7 @@ describe('the sim loop', () => {
   });
 
   it('answers inspectAgent with the fields inspect gives for that blob, while the run plays', () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     page.handle({ type: 'resume' });
     page.advance(500);
     const { agents, cash } = page.world();
@@ -915,7 +915,7 @@ describe('the sim loop', () => {
   });
 
   it("answers inspectAgent -1 for a row past the town's count, as an old town's rows are after a switch", () => {
-    const page = fakePage({ town: true });
+    const page = createFakePage({ town: true });
     const world = page.world();
     const oldRow = TOWN_PEOPLE - 1;
     page.handle({ type: 'inspectAgent', agent: oldRow });
@@ -946,8 +946,8 @@ describe('the sim loop', () => {
   });
 
   it('treats a repeated pause or resume as one', () => {
-    const page = fakePage();
-    const doc = fakeDoc();
+    const page = createFakePage();
+    const doc = createFakeDoc();
     const win = new EventTarget();
     bindPageLifecycle(doc, win, page.handle);
     page.handle({ type: 'resume' });
@@ -986,7 +986,7 @@ describe('the sim loop', () => {
           clock += WORK_MS;
           return createWorld(seed, tier);
         },
-        readTown: standInSite,
+        readTown: buildStandInSite,
       };
       vi.mocked(warmUp).mockImplementationOnce(() => {
         clock += WARM_MS;
