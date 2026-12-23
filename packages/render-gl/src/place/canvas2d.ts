@@ -3,7 +3,7 @@ import type { AtlasPage } from '../map/frames.ts';
 import { SOLID_COLOURS } from './solid.ts';
 import { INSTANCE_SHORTS, type PlaceSprites } from './sprites.ts';
 
-// left and top are the view's top-left in whole device px.
+// In whole device px.
 export interface Canvas2dPainter {
   setAtlas(page: AtlasPage): void;
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;
@@ -14,8 +14,7 @@ export interface Canvas2dPainter {
 const BACKGROUND = `#${OUTLINE.toString(16).padStart(6, '0')}`;
 const SOLIDS = SOLID_COLOURS.map((rgb) => `#${rgb.toString(16).padStart(6, '0')}`);
 
-// Sprites from..to of the list, in the WebGL2 pass's order, each one exact drawImage at whole device pixels, skipping
-// any that lies off the canvas, and each solid quad (solid.ts) one fillRect. camX and camY are the view's snapped top-left.
+// Each sprite is one exact drawImage at whole device pixels, in the WebGL2 pass's order.
 function drawSprites(
   context: CanvasRenderingContext2D,
   image: ImageBitmap,
@@ -43,8 +42,8 @@ function drawSprites(
   }
 }
 
-// The tiles and ground sprites never move, so they are drawn once at 1x over the background, and a frame then draws
-// them in one scaled drawImage: some 1,400 calls fewer for a capital, which keeps the fallback within the 2 ms bar.
+// The tiles and ground sprites never move: one scaled drawImage a frame replaces some 1,400 calls for a capital,
+// which keeps the fallback within the 2 ms bar.
 function paintFixed(fixed: HTMLCanvasElement, image: ImageBitmap, sprites: PlaceSprites): void {
   fixed.width = sprites.width;
   fixed.height = sprites.height;
@@ -60,7 +59,6 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement): Canvas2dPainte
   if (!context) return null;
   const fixed = document.createElement('canvas');
   let image: ImageBitmap | null = null;
-  // The sprites whose tiles and ground the fixed canvas holds.
   let painted: PlaceSprites | null = null;
   return {
     setAtlas(page) {

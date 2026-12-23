@@ -3,7 +3,7 @@ import type { AtlasPage } from '../map/frames.ts';
 import { buildPersonFrames, type PersonFrames } from './people.ts';
 import { INSTANCE_SHORTS, putPerson } from './sprites.ts';
 
-// Body, pattern and face: a person with no job item and no emote.
+// Body, pattern and face: no job item, no emote.
 const LAYERS = 3;
 const STAND = PLACE_POSES.indexOf('stand');
 const DOWN = PLACE_FACINGS.indexOf('down');
@@ -24,9 +24,8 @@ function createLonePerson(): PlacePeople {
   };
 }
 
-// One blob standing and facing down, drawn on a 2D canvas of its own from the layers the place pass stacks for a person of
-// that look, so a portrait is the blob as the street shows it (owner request, 11 October 2026). Made once, with the atlas
-// page, and drawn again for each look.
+// The blob as the street shows it, from the place pass's own layers (owner request, 11 October 2026). Made once and
+// drawn again for each look.
 export class BlobPortrait {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;
@@ -46,8 +45,7 @@ export class BlobPortrait {
     this.data = new Int16Array(INSTANCE_SHORTS * LAYERS);
   }
 
-  // Each art pixel takes the whole number of device pixels nearest cssScale CSS pixels, so the sprite stays crisp at a ratio
-  // such as 1.5, and the canvas's CSS size is its device size over the ratio.
+  // Whole device pixels per art pixel, so the sprite stays crisp at a ratio such as 1.5.
   draw(look: number, cssScale: number, dpr: number): void {
     this.person.look[0] = look;
     const layers = putPerson(this.data, 0, this.frames, this.person, 0) / INSTANCE_SHORTS;
@@ -66,7 +64,7 @@ export class BlobPortrait {
     }
   }
 
-  // The art-pixel box that holds every layer drawn: left, top, right and bottom.
+  // Left, top, right, bottom, in art px.
   private measureBounds(layers: number): [number, number, number, number] {
     const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let layer = 0; layer < layers; layer++) {

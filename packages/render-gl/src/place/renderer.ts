@@ -18,34 +18,30 @@ export interface PlaceRenderer {
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
   init(): PlaceBackend;
-  // Fixes the canvas's CSS size at device / dpr, so callers observe its container, never the canvas.
+  // Callers observe the canvas's container, never the canvas: this fixes its CSS size.
   resize(deviceWidth: number, deviceHeight: number, dpr: number): void;
   // Until both a page and a place are in, a draw shows only the background.
   setAtlas(page: AtlasPage): void;
-  // Every draw reads the people's columns again, so the caller moves people by rewriting x, y, pose, facing and step
-  // in place before it draws.
+  // Every draw reads the people's columns again, so the caller moves people by rewriting them in place.
   setPlace(layout: PlaceLayout): void;
-  // Puts the selection ring under person j of the place's people from the next draw, or takes it away with NO_MARK (−1). A person
-  // indoors has none, and the ring outlives setPlace and setAtlas.
+  // NO_MARK takes the ring away. A person indoors has none, and the ring outlives setPlace and setAtlas.
   setMarked(person: number): void;
-  // A camera is read only when it is not the last one drawn, so each move takes a new camera, as the helpers give.
+  // A camera is read only when it is not the last one drawn, so each move needs a new object.
   draw(camera: PlaceCamera): void;
   dispose(): void;
 }
 
-// left and top are the view's top-left in whole device px.
+// left and top are in whole device px.
 interface PlacePainter {
   setAtlas(page: AtlasPage): void;
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;
   dispose(): void;
 }
 
-// What the place keeps for any painter, made at init or after a lost context.
 interface PlaceState {
-  // The last camera draw received, which a painter made after a lost context draws at once: the app draws on demand.
+  // The app draws on demand, so a painter made after a lost context draws this at once.
   camera: PlaceCamera | null;
-  // That camera snapped to whole device px once, not once a frame: a fractional camera's x and y box into heap numbers
-  // whenever they are read and passed on.
+  // Snapped once, not once a frame: a fractional x and y box into heap numbers whenever read and passed on.
   scale: number;
   left: number;
   top: number;
@@ -53,7 +49,6 @@ interface PlaceState {
   people: PersonFrames | null;
   layout: PlaceLayout | null;
   sprites: PlaceSprites | null;
-  // The person in the selection ring, kept for the sprites each new page or place makes.
   marked: number;
 }
 
@@ -91,7 +86,7 @@ function spritesOf(state: PlaceState): PlaceSprites | null {
   return sprites;
 }
 
-// Drawn and read at whole device pixels, so a fractional scale would part the backends' pictures.
+// A fractional scale would part the backends' pictures.
 function checkScale(camera: PlaceCamera): void {
   if (Number.isInteger(camera.scale) && camera.scale >= 1) return;
   throw new Error(`a place draws at a whole scale of 1 or more, not ${camera.scale}`);
@@ -112,7 +107,6 @@ export function createPlaceRenderer(canvas: HTMLCanvasElement, options: PlaceRen
   const life = createLifecycle<PlacePainter>(canvas, options, {
     openGl: createGlPainter,
     open2d: createCanvas2dPainter,
-    // A new painter starts from the page the place kept; the sprites it draws come with each draw.
     adopt: (painter) => {
       if (state.page) painter.setAtlas(state.page);
     },

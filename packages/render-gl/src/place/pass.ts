@@ -8,7 +8,7 @@ const DST = 0;
 const SRC = 1;
 const ATLAS_UNIT = 0;
 
-// One instance a sprite, a quad over exactly its art pixels, drawn in instance order, so later sprites cover earlier.
+// Drawn in instance order, so later sprites cover earlier.
 const VERTEX = `#version 300 es
 precision highp float;
 precision highp int;
@@ -27,11 +27,11 @@ void main() {
   gl_Position = vec4(vec2(corner) / vec2(u_viewport) * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
 }`;
 
-// The solid quads' colours (solid.ts), each channel over 255, so the 8-bit colour comes back exactly.
+// Channels over 255, so the 8-bit colour comes back exactly.
 const SOLIDS = SOLID_COLOURS.map((rgb) => `vec3(${rgb >> 16}.0, ${(rgb >> 8) & 255}.0, ${rgb & 255}.0) / 255.0`).join(', ');
 
-// Each device pixel fetches the texel of its own art pixel. The sheets' alpha is 0 or 255, so discarding clear texels
-// matches alpha_composite exactly. A solid quad, whose atlas x is negative, is its colour and samples nothing.
+// The sheets' alpha is 0 or 255, so discarding clear texels matches alpha_composite exactly. A negative atlas x
+// marks a solid quad.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -66,8 +66,7 @@ const BACKGROUND = [OUTLINE >> 16, (OUTLINE >> 8) & 255, OUTLINE & 255].map((cha
 
 export interface PlacePass {
   setAtlas(page: AtlasPage): void;
-  // Clears to the background, then draws every sprite packed; without sprites or a page, only the background. left and
-  // top are the view's top-left in whole device px.
+  // left and top are in whole device px.
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;
   dispose(): void;
 }
@@ -102,7 +101,7 @@ export function createPlacePass(gl: WebGL2RenderingContext): PlacePass {
   // frame in Chromium's sampling heap profiler.
   gl.clearColor(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
   let paged = false;
-  // The sprites whose whole list the buffer holds; after them, a draw sends only the part that moves.
+  // After a whole list is in the buffer, a draw sends only the part that moves.
   let uploaded: PlaceSprites | null = null;
 
   function upload(sprites: PlaceSprites): void {

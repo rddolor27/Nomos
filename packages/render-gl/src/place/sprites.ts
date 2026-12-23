@@ -18,7 +18,7 @@ import {
 } from './people.ts';
 import { SOLID_X } from './solid.ts';
 
-// A sprite instance: its art-pixel corner, then its atlas x, y, w and h.
+// Art-pixel corner, then atlas x, y, w, h.
 export const INSTANCE_SHORTS = 6;
 // Body, pattern, face, job item, carried item and emote.
 const MOST_LAYERS = 6;
@@ -26,16 +26,14 @@ const UP = PLACE_FACINGS.indexOf('up');
 // placedraw.py's person_layers: an emote sits 7 px right of the anchor and 15 px above the face.
 const EMOTE_X = 7;
 const EMOTE_Y = -15;
-// The eating loop runs four steps, 0, 1, 2, 1, over the body frame's three eating steps for the item, and the mouth alternates
-// 0, 1, 0, 1 with the step's low bit. A person's eat column is 1 plus the loop's step, so 0 is not eating.
+// The eating loop's four steps over the body frame's three; the mouth alternates with the step's low bit. A person's
+// eat column is 1 plus the step, so 0 is not eating.
 const EAT_POINT = Uint8Array.of(0, 1, 2, 1);
-// A blob south of the marked one can draw over the ring until its highest layer is past the ring's last row, 5 below the marked anchor.
-// That layer is the bubble, whose top row is 26 above the blob's anchor: the emote's 15 above the face (EMOTE_Y) and its frame's 11
-// above its own anchor, where a body reaches 15 and a job item 18. So the ring's front half sorts that far south, and every blob that
-// could cover it has drawn first.
+// The highest layer is the bubble, 26 above the blob's anchor (the emote's 15 above the face and its 11 above its own
+// anchor). So the ring's front half sorts that far south, and every blob that could cover it has drawn first.
 const BUBBLE_TOP = 26;
 const FRONT_KEY = BUBBLE_TOP + RING_REACH;
-// The sort key of a ring that is not drawn, past every row, so its item stays last.
+// Past every row, so an undrawn ring stays last.
 const NO_KEY = 0x7fffffff;
 
 function putCorner(data: Int16Array, at: number, records: Int16Array, record: number, left: number, top: number): number {
@@ -54,7 +52,6 @@ function putAnchored(data: Int16Array, at: number, records: Int16Array, record: 
   return putCorner(data, at, records, record, x - records[r + 4], y - records[r + 5]);
 }
 
-// A solid quad of w by h art px with its top-left at (left, top), as solid.ts marks it.
 function putSolid(data: Int16Array, at: number, left: number, top: number, w: number, h: number, colour: number): number {
   data[at] = left;
   data[at + 1] = top;
@@ -65,7 +62,7 @@ function putSolid(data: Int16Array, at: number, left: number, top: number, w: nu
   return at + INSTANCE_SHORTS;
 }
 
-// One half of the selection ring round the anchor (x, y), its dark edge first and the cream runs over it.
+// The dark edge first, the cream over it.
 function putRing(data: Int16Array, at: number, half: Int8Array, x: number, y: number): number {
   for (let q = 0; q < half.length; q += QUAD_VALUES) {
     at = putSolid(data, at, x + half[q], y + half[q + 1], half[q + 2], half[q + 3], half[q + 4]);
@@ -102,8 +99,7 @@ function putGround(data: Int16Array, at: number, ground: Int32Array, records: In
   for (const i of rows) at = putAnchored(data, at, records, ground[3 * i], ground[3 * i + 1], ground[3 * i + 2]);
 }
 
-// The resting face, or the chewing one while the person eats, at (x, y), the body's anchor moved by its face offset. Facing
-// up shows none.
+// Facing up shows none.
 function putFace(
   data: Int16Array,
   at: number,
@@ -124,8 +120,8 @@ function putFace(
   return putAnchored(data, at, frames.records, face, x, y);
 }
 
-// The good a person carries, never mirrored: its top-left is the body frame's hold point, or one of its eating steps while
-// the person eats, on the body's own canvas. Facing up carries none, and neither does a frame with no hold, such as a sitter's.
+// Never mirrored. The point is on the body's own canvas. Facing up carries none, nor does a frame with no hold, such as
+// a sitter's.
 function putItem(
   data: Int16Array,
   at: number,
@@ -170,8 +166,8 @@ function putOverlays(
   return at;
 }
 
-// looks.py's layers from the person's look and pose, then placedraw.py's person_layers, with the carried item after the job
-// item. A look is hue look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24). A person indoors draws nothing.
+// looks.py's layers, then placedraw.py's person_layers, with the carried item after the job item. A look is hue
+// look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24).
 export function putPerson(data: Int16Array, at: number, frames: PersonFrames, people: PlacePeople, j: number): number {
   if (streetOf(people.indoors, j) === 1) return at;
   const look = people.look[j];
@@ -186,7 +182,7 @@ export function putPerson(data: Int16Array, at: number, frames: PersonFrames, pe
   return putOverlays(data, at, frames, people, j, body, Math.floor(look / HUES) % EYES, stem, x, y);
 }
 
-// Insertion sort by (y, index): in place, stable, and near linear when people moved little since the last pack.
+// Insertion sort by (y, index): in place, stable, and near linear when people moved little.
 function sortByRow(order: Int32Array, keys: Int32Array): void {
   for (let i = 1; i < order.length; i++) {
     const item = order[i];
@@ -200,19 +196,17 @@ function sortByRow(order: Int32Array, keys: Int32Array): void {
   }
 }
 
-// A place's sprites in placedraw.py's drawing order: the tiles row by row and the ground sprites by y, which never
-// change, then the standing sprites and people together by y and then index, standing sprites first. People move, so
-// pack() sorts and rewrites that last part in place.
+// placedraw.py's order: tiles row by row and ground sprites by y, which never change, then standing sprites and
+// people by y then index, standing first. pack() sorts and rewrites only that last part.
 //
-// The selection ring takes two places in that order. Its back half goes in just before its blob, so the body covers it, and its front
-// half goes in as an item of its own, FRONT_KEY rows south of the blob, after every blob that could hide it.
+// The ring's back half goes just before its blob, so the body covers it; its front half is an item of its own,
+// FRONT_KEY rows south, after every blob that could hide it.
 export class PlaceSprites {
-  // The place's size in art px.
+  // In art px.
   readonly width: number;
   readonly height: number;
-  // INSTANCE_SHORTS shorts a sprite, room for every person wearing all six layers and for one selection ring.
+  // Room for every person wearing all six layers and for one ring.
   readonly data: Int16Array;
-  // The tiles and ground sprites at the front of data.
   readonly fixed: number;
   private drawn: number;
   // The person in the selection ring, or NO_MARK.
@@ -221,8 +215,7 @@ export class PlaceSprites {
   private readonly standing: Int32Array;
   private readonly people: PlacePeople;
   private readonly frames: PersonFrames;
-  // Standing sprite i is item i, person j item firstPerson + j and the ring's front half the last item, ringItem; keys holds each
-  // item's y.
+  // Items are the standing sprites, then the people from firstPerson, then the ring's front half at ringItem.
   private readonly firstPerson: number;
   private readonly ringItem: number;
   private readonly order: Int32Array;
@@ -247,18 +240,15 @@ export class PlaceSprites {
     this.marked = NO_MARK;
   }
 
-  // Sprites in data as of the last pack.
   get count(): number {
     return this.drawn;
   }
 
-  // Puts the selection ring under person j from the next pack, or takes it away with NO_MARK. A person who is not in the place,
-  // or is indoors, has none.
+  // Takes effect at the next pack. A person who is indoors or not in the place gets no ring.
   mark(person: number): void {
     this.marked = person;
   }
 
-  // Reads every person's columns again, so the caller moves people by rewriting them before a draw.
   pack(): void {
     const { firstPerson, ringItem, standing, people, keys, order } = this;
     const ring = this.findRingedPerson();
@@ -281,7 +271,6 @@ export class PlaceSprites {
     this.drawn = at / INSTANCE_SHORTS;
   }
 
-  // The person the ring goes round: the marked one, if it is in the place and out of doors, else NO_MARK.
   private findRingedPerson(): number {
     const person = this.marked;
     return person >= 0 && person < this.people.y.length && streetOf(this.people.indoors, person) === 0 ? person : NO_MARK;

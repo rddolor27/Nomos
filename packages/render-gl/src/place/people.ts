@@ -13,26 +13,24 @@ import type { AtlasFrame, AtlasPage } from '../map/frames.ts';
 
 export type Frames = AtlasPage['frames'];
 
-// A frame's record: its atlas x, y, w and h, its anchor's x and y, its face offset's x and y (0 where it has none), its hold
-// point's x and y, and the x and y of each of its three eating steps. A frame that carries no item has NO_POINT for all eight.
+// Atlas x, y, w, h, anchor x, y, face offset x, y (0 where none), hold x, y, then x, y of each of three eating steps.
+// A frame that carries no item has NO_POINT for those eight.
 export const FACE_AT = 6;
 export const HOLD_AT = 8;
 export const EAT_AT = 10;
 const EAT_POINTS = 3;
 export const RECORD_SHORTS = EAT_AT + 2 * EAT_POINTS;
 export const NO_FRAME = -1;
-// A hold point can sit a pixel left of its frame, so the smallest short, which none reaches, marks no point.
+// A hold point can sit a pixel left of its frame, so only the smallest short, which none reaches, can mark none.
 export const NO_POINT = -32768;
 
 export const HUES = LOOK_HUES.length;
 export const EYES = LOOK_EYES.length;
 export const FACINGS = PLACE_FACINGS.length;
-// stemOf's index runs over every pose, facing and walk step.
 export const STEMS = PLACE_POSES.length * FACINGS * 2;
 export const CHEWS = 2;
 
-// The carried item's top-left on a frame: its hold point, then its eating steps. A frame with a hold and no steps, such as a
-// walking one, repeats the hold for each, so a blob that eats while it walks keeps its item.
+// A frame with a hold and no steps, such as a walking one, repeats the hold, so a blob eating as it walks keeps it.
 function getItemPoints(frame: AtlasFrame): number[] {
   if (!frame.hold) return Array.from({ length: RECORD_SHORTS - HOLD_AT }, () => NO_POINT);
   const steps = frame.eat ?? [frame.hold, frame.hold, frame.hold];
@@ -51,7 +49,7 @@ export function buildFrameRecords(names: readonly string[], frames: Frames): Int
   return out;
 }
 
-// place.py's stem: walk_<facing>_<step> for a walker, else <pose>_<facing>. A stander's or sitter's step is 0, and any
+// place.py's stem: walk_<facing>_<step> for a walker, else <pose>_<facing>. A stander's or sitter's step is 0; any
 // other step draws the same frame.
 export function stemOf(pose: number, facing: number, step: number): number {
   return (pose * FACINGS + facing) * 2 + step;
@@ -98,8 +96,8 @@ function carryName(code: number): string | null {
   return code === 0 ? null : `icons/carry_${ITEM_GOODS[code - 1]}`;
 }
 
-// Every sprite a person can wear, as frame records with tables of indices into them. Each table holds NO_FRAME where
-// the atlas has no sprite, such as for a sitter facing up, or where a person wears none, such as a plain pattern.
+// Tables of indices into the records. NO_FRAME where the atlas has no sprite, such as a sitter facing up, or none is
+// worn, such as a plain pattern.
 export interface PersonFrames {
   readonly records: Int16Array;
   // By hue * STEMS + stem.
@@ -113,7 +111,7 @@ export interface PersonFrames {
   readonly emote: Int16Array;
   // By mouth * FACINGS + facing, the chewing face of the eating loop.
   readonly chew: Int16Array;
-  // By item code, as the visual word gives it.
+  // By the visual word's item code.
   readonly carry: Int16Array;
 }
 
