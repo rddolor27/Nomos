@@ -9,7 +9,7 @@ function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom)));
 }
 
-// The largest whole zoom that shows the whole map, centred. A view smaller than the map still gets MIN_ZOOM.
+// A view smaller than the map still gets MIN_ZOOM.
 export function fitCamera(mapWidth: number, mapHeight: number, deviceWidth: number, deviceHeight: number): Camera {
   const mapPxWidth = mapWidth * TILE_PX;
   const mapPxHeight = mapHeight * TILE_PX;
@@ -21,7 +21,7 @@ export function worldAt(camera: Camera, deviceX: number, deviceY: number): [numb
   return [camera.x + deviceX / camera.zoom, camera.y + deviceY / camera.zoom];
 }
 
-// Keeps the world point under the device pixel where it was, so the texel there stays put.
+// The texel under the device pixel stays put.
 export function zoomAt(camera: Camera, zoom: number, deviceX: number, deviceY: number): Camera {
   const next = clampZoom(zoom);
   const [pointX, pointY] = worldAt(camera, deviceX, deviceY);
@@ -33,7 +33,7 @@ export function panBy(camera: Camera, dxDevice: number, dyDevice: number): Camer
   return { x: camera.x + dxDevice / camera.zoom, y: camera.y + dyDevice / camera.zoom, zoom: camera.zoom };
 }
 
-// The camera the renderer draws from: its draw rounds x·zoom and y·zoom the same way.
+// Rounds as the renderer's draw does.
 export function snapCamera(camera: Camera): Camera {
   const { zoom } = camera;
   return { x: Math.round(camera.x * zoom) / zoom, y: Math.round(camera.y * zoom) / zoom, zoom };
@@ -43,7 +43,7 @@ export function computeCssPxPerTile(zoom: number, dpr: number): number {
   return (TILE_PX * zoom) / dpr;
 }
 
-// The fraction of a map, sized in tiles, that a device-sized view shows.
+// The map is sized in tiles.
 export function mapShareInView(
   camera: Camera,
   deviceWidth: number,
