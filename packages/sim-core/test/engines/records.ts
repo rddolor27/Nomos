@@ -28,14 +28,14 @@ function pick(n: number, seed: number, index: number, field: number): number {
 }
 
 // Whole cents below 2^bits, for bits from 32 to 52: a draw for the high bits, then one for the low 32.
-function centsBelow(bits: number, seed: number, index: number, field: number): number {
+function drawCentsBelow(bits: number, seed: number, index: number, field: number): number {
   const high = pick(2 ** (bits - 32), seed, index, field);
   return high * TWO_32 + draw(seed, RECORD_STREAM, index, field, 1);
 }
 
 // A record spawn can fill: 0-60 households of each size, topped up with households of 1 to the 7 people that 7 firms
 // need, then employment, firms, cash, price, wage and stock drawn inside the ranges checkRecord allows.
-export function randomRecord(seed: number, index: number, out: Float64Array): void {
+export function fillRandomRecord(seed: number, index: number, out: Float64Array): void {
   for (let s = 1; s <= MAX_HOUSEHOLD; s++) {
     out[LEDGER_HOUSEHOLDS + s - 1] = pick(MOST_HOUSEHOLDS + 1, seed, index, LEDGER_HOUSEHOLDS + s - 1);
   }
@@ -44,8 +44,8 @@ export function randomRecord(seed: number, index: number, out: Float64Array): vo
   out[LEDGER_EMPLOYED] = pick(people + 1, seed, index, LEDGER_EMPLOYED);
   out[LEDGER_UNEMPLOYED] = people - out[LEDGER_EMPLOYED];
   out[LEDGER_FIRMS] = SUPPLIERS + pick(Math.min(MOST_FIRMS, people) - SUPPLIERS + 1, seed, index, LEDGER_FIRMS);
-  out[LEDGER_HOUSEHOLD_CASH] = centsBelow(40, seed, index, LEDGER_HOUSEHOLD_CASH);
-  out[LEDGER_FIRM_CASH] = centsBelow(34, seed, index, LEDGER_FIRM_CASH);
+  out[LEDGER_HOUSEHOLD_CASH] = drawCentsBelow(40, seed, index, LEDGER_HOUSEHOLD_CASH);
+  out[LEDGER_FIRM_CASH] = drawCentsBelow(34, seed, index, LEDGER_FIRM_CASH);
   out[LEDGER_PRICE] = LEAST_POSTED + pick(MOST_PRICE - LEAST_POSTED + 1, seed, index, LEDGER_PRICE);
   out[LEDGER_WAGE] = LEAST_POSTED + pick(MOST_WAGE - LEAST_POSTED + 1, seed, index, LEDGER_WAGE);
   out[LEDGER_STOCK] = pick(2 ** 24, seed, index, LEDGER_STOCK);

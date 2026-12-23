@@ -33,13 +33,13 @@ function isZeroed(column: ArrayBufferView): boolean {
   return new Uint8Array(column.buffer, column.byteOffset, column.byteLength).every((byte) => byte === 0);
 }
 
-function refuses(change: Partial<EconomyParams>, field: string, tier: Tier = 'phone'): void {
+function expectRefused(change: Partial<EconomyParams>, field: string, tier: Tier = 'phone'): void {
   const check = () => checkParams({ ...LENGNICK, ...change }, tier);
   expect(check, JSON.stringify(change)).toThrow(RangeError);
   expect(check, JSON.stringify(change)).toThrow(new RegExp(`^${field} `));
 }
 
-function accepts(change: Partial<EconomyParams>, tier: Tier = 'phone'): void {
+function expectAccepted(change: Partial<EconomyParams>, tier: Tier = 'phone'): void {
   expect(() => checkParams({ ...LENGNICK, ...change }, tier), JSON.stringify(change)).not.toThrow();
 }
 
@@ -109,22 +109,22 @@ describe('the economy parameters', () => {
   });
 
   it('pass the preset in every tier', () => {
-    for (const tier of TIERS) accepts({}, tier);
+    for (const tier of TIERS) expectAccepted({}, tier);
   });
 
   it('take a whole town of households and one firm to ten, in each tier', () => {
     for (const tier of TIERS) {
       expect(TIER_FIRMS[tier] * 10).toBe(TIER_AGENTS[tier]);
-      accepts({ households: TIER_AGENTS[tier], firms: TIER_FIRMS[tier] }, tier);
-      refuses({ households: TIER_AGENTS[tier] + 1 }, 'households', tier);
-      refuses({ firms: TIER_FIRMS[tier] + 1 }, 'firms', tier);
+      expectAccepted({ households: TIER_AGENTS[tier], firms: TIER_FIRMS[tier] }, tier);
+      expectRefused({ households: TIER_AGENTS[tier] + 1 }, 'households', tier);
+      expectRefused({ firms: TIER_FIRMS[tier] + 1 }, 'firms', tier);
     }
     expect(TIER_FIRMS).toEqual({ phone: 1_000, 'phone-plus': 2_500, desktop: 10_000 });
   });
 
   it('need at least as many firms as a household has suppliers', () => {
-    accepts({ firms: 7 });
-    refuses({ firms: 6 }, 'firms');
+    expectAccepted({ firms: 7 });
+    expectRefused({ firms: 6 }, 'firms');
   });
 
   it('keep every ppm field within 0 to 1,000,000 and fiat issue within 1% a month', () => {
@@ -133,59 +133,59 @@ describe('the economy parameters', () => {
     for (const field of ppm) {
       const most = field === 'fiatIssuePpm' ? 10_000 : 1_000_000;
       // A markup of 0 on top, or of 100% below, leaves the opening price outside its band, which is checked on its own.
-      if (field !== 'markupHighPpm') accepts({ [field]: 0 });
-      if (field !== 'markupLowPpm') accepts({ [field]: most });
-      refuses({ [field]: most + 1 }, field);
-      refuses({ [field]: -1 }, field);
+      if (field !== 'markupHighPpm') expectAccepted({ [field]: 0 });
+      if (field !== 'markupLowPpm') expectAccepted({ [field]: most });
+      expectRefused({ [field]: most + 1 }, field);
+      expectRefused({ [field]: -1 }, field);
     }
   });
 
   it('keep a month count within the byte that counts it', () => {
     for (const field of ['wageCutMonths', 'idleMonthsToExit'] as const) {
-      accepts({ [field]: 255 });
-      refuses({ [field]: 256 }, field);
+      expectAccepted({ [field]: 255 });
+      expectRefused({ [field]: 256 }, field);
     }
   });
 
   it("keep a slow searcher's visits from 1 up to everyone else's, and the markup clamp a switch", () => {
     const some = { slowSearcherPpm: 100_000 };
-    accepts({ ...some, slowJobSearches: 1 });
-    accepts({ ...some, slowJobSearches: 5 });
-    refuses({ ...some, slowJobSearches: 0 }, 'slowJobSearches');
-    refuses({ ...some, slowJobSearches: 6 }, 'slowJobSearches');
-    accepts({ ...some, jobSearches: 3, slowJobSearches: 3 });
-    refuses({ ...some, jobSearches: 3 }, 'slowJobSearches');
-    accepts({ markupClamp: 1 });
-    refuses({ markupClamp: 2 }, 'markupClamp');
-    refuses({ markupClamp: -1 }, 'markupClamp');
+    expectAccepted({ ...some, slowJobSearches: 1 });
+    expectAccepted({ ...some, slowJobSearches: 5 });
+    expectRefused({ ...some, slowJobSearches: 0 }, 'slowJobSearches');
+    expectRefused({ ...some, slowJobSearches: 6 }, 'slowJobSearches');
+    expectAccepted({ ...some, jobSearches: 3, slowJobSearches: 3 });
+    expectRefused({ ...some, jobSearches: 3 }, 'slowJobSearches');
+    expectAccepted({ markupClamp: 1 });
+    expectRefused({ markupClamp: 2 }, 'markupClamp');
+    expectRefused({ markupClamp: -1 }, 'markupClamp');
   });
 
   it("leave a slow searcher's visits unchecked where nobody is slow, so a grid can lower jobSearches alone", () => {
-    accepts({ jobSearches: 3 });
-    accepts({ slowJobSearches: 6 });
+    expectAccepted({ jobSearches: 3 });
+    expectAccepted({ slowJobSearches: 6 });
     // A single slow searcher in a million turns the check on.
-    refuses({ slowSearcherPpm: 1, jobSearches: 3 }, 'slowJobSearches');
+    expectRefused({ slowSearcherPpm: 1, jobSearches: 3 }, 'slowJobSearches');
   });
 
   it('refuse a fractional or negative field, since cents and counts are whole', () => {
-    refuses({ openingCash: 0.5 }, 'openingCash');
-    refuses({ openingWage: -1 }, 'openingWage');
-    refuses({ jobSearches: Number.NaN }, 'jobSearches');
-    refuses({ demandFloor: 1.5 }, 'demandFloor');
+    expectRefused({ openingCash: 0.5 }, 'openingCash');
+    expectRefused({ openingWage: -1 }, 'openingWage');
+    expectRefused({ jobSearches: Number.NaN }, 'jobSearches');
+    expectRefused({ demandFloor: 1.5 }, 'demandFloor');
   });
 
   it('price the opening goods inside the markup band over a month of one worker', () => {
     expect(DAYS_PER_MONTH * LENGNICK.unitsPerWorkerDay * LENGNICK.openingPrice).toBe(157_500);
     // At a wage of 63,000 the band is 64,575 to 72,450, which are 63 x 1,025 and 63 x 1,150 exactly.
-    accepts({ openingWage: 63_000, openingPrice: 1_025 });
-    accepts({ openingWage: 63_000, openingPrice: 1_150 });
-    refuses({ openingWage: 63_000, openingPrice: 1_024 }, 'openingPrice');
-    refuses({ openingWage: 63_000, openingPrice: 1_151 }, 'openingPrice');
+    expectAccepted({ openingWage: 63_000, openingPrice: 1_025 });
+    expectAccepted({ openingWage: 63_000, openingPrice: 1_150 });
+    expectRefused({ openingWage: 63_000, openingPrice: 1_024 }, 'openingPrice');
+    expectRefused({ openingWage: 63_000, openingPrice: 1_151 }, 'openingPrice');
     // At the preset's wage the band is 146,370 to 164,220, which no whole price meets exactly.
-    accepts({ openingPrice: 2_324 });
-    accepts({ openingPrice: 2_606 });
-    refuses({ openingPrice: 2_323 }, 'openingPrice');
-    refuses({ openingPrice: 2_607 }, 'openingPrice');
+    expectAccepted({ openingPrice: 2_324 });
+    expectAccepted({ openingPrice: 2_606 });
+    expectRefused({ openingPrice: 2_323 }, 'openingPrice');
+    expectRefused({ openingPrice: 2_607 }, 'openingPrice');
     expect(() => checkParams({ ...LENGNICK, openingPrice: 2_323 }, 'phone')).toThrow(
       "openingPrice prices a month's output at 146349 cents, outside the band 146370 to 164220",
     );
@@ -240,9 +240,9 @@ describe('the economy statistics', () => {
     STAT_SPOILED: 'spoiled',
   };
   const GOOD_KEYS = ['generic', 'bread', 'vegetables', 'fish', 'milk', 'cloth', 'tools', 'fuel'];
-  const perGood = (column: string): string[] => GOOD_KEYS.map((key) => `${column}_${key}`);
+  const listPerGood = (column: string): string[] => GOOD_KEYS.map((key) => `${column}_${key}`);
 
-  const slotConstants = (): [string, number][] => {
+  const listSlotConstants = (): [string, number][] => {
     const found: [string, number][] = [];
     for (const [name, value] of Object.entries(stats)) {
       if (name.startsWith('STAT_') && typeof value === 'number') found.push([name, value]);
@@ -251,7 +251,7 @@ describe('the economy statistics', () => {
   };
 
   it('number their slots from 0 without a gap or a repeat', () => {
-    const slots = slotConstants().flatMap(([name, slot]) =>
+    const slots = listSlotConstants().flatMap(([name, slot]) =>
       name in PER_GOOD ? GOOD_KEYS.map((_, good) => slot + good) : [slot],
     );
     expect(slots.sort((a, b) => a - b)).toEqual(Array.from({ length: stats.STATS }, (_, slot) => slot));
@@ -262,15 +262,15 @@ describe('the economy statistics', () => {
     expect(stats.FLOW_LOG_SCHEMA).toBe(2);
     expect(stats.STAT_NAMES).toEqual([
       'unemployed', 'vacancies', 'price_mean', 'wage_mean', 'household_cash', 'firm_cash', 'stock', 'size_squares',
-      'size_cubes', ...perGood('stock'), ...perGood('price'),
+      'size_cubes', ...listPerGood('stock'), ...listPerGood('price'),
       'sales_units', 'sales_cents', 'price_changes', 'price_change_ppm', 'hires', 'switches', 'firings',
       'wage_bill', 'profits_paid', 'exits', 'issued', 'produced', 'write_off', 'job_visits', 'above_markup',
       'spell_months', 'long_spells', 'stayers', 'stayer_cuts', 'taxes',
-      ...perGood('sold'), ...perGood('sold_cents'), ...perGood('made'), ...perGood('spoiled'), 'eaten', 'unmet',
+      ...listPerGood('sold'), ...listPerGood('sold_cents'), ...listPerGood('made'), ...listPerGood('spoiled'), 'eaten', 'unmet',
     ]);
-    for (const [constant, slot] of slotConstants()) {
+    for (const [constant, slot] of listSlotConstants()) {
       if (constant in PER_GOOD) {
-        expect(stats.STAT_NAMES.slice(slot, slot + GOOD_KEYS.length), constant).toEqual(perGood(PER_GOOD[constant]));
+        expect(stats.STAT_NAMES.slice(slot, slot + GOOD_KEYS.length), constant).toEqual(listPerGood(PER_GOOD[constant]));
       } else {
         expect(stats.STAT_NAMES[slot], constant).toBe(constant.slice('STAT_'.length).toLowerCase());
       }

@@ -2,13 +2,13 @@
 import { writeFileSync } from 'node:fs';
 import { TIER_AGENTS, type Tier } from '../src/memory/tiers.ts';
 import {
-  awayRow,
-  economyHash,
-  replayHash,
+  computeAwayRow,
+  computeEconomyHash,
+  computeReplayHash,
   spawnHash,
-  streetsHash,
+  computeStreetsHash,
   switchHash,
-  townHash,
+  computeTownHash,
   visitHash,
   type Goldens,
 } from '../test/engines/checks.ts';
@@ -40,8 +40,8 @@ const SPAWN_RECORDS = 20;
 const goldens: Goldens = {
   ticks: TICKS,
   hashes: {},
-  economy: { seed: SEED, tier: ECONOMY_TIER, months: ECONOMY_MONTHS, hash: economyHash(SEED, ECONOMY_TIER, ECONOMY_MONTHS) },
-  town: { seed: SEED, tier: ECONOMY_TIER, people: TOWN_PEOPLE, ticks: TICKS, hash: townHash(SEED, ECONOMY_TIER, TOWN_PEOPLE, TICKS) },
+  economy: { seed: SEED, tier: ECONOMY_TIER, months: ECONOMY_MONTHS, hash: computeEconomyHash(SEED, ECONOMY_TIER, ECONOMY_MONTHS) },
+  town: { seed: SEED, tier: ECONOMY_TIER, people: TOWN_PEOPLE, ticks: TICKS, hash: computeTownHash(SEED, ECONOMY_TIER, TOWN_PEOPLE, TICKS) },
   switch: {
     seed: SEED,
     tier: ECONOMY_TIER,
@@ -55,7 +55,7 @@ const goldens: Goldens = {
     people: AWAY_PEOPLE,
     largestHome: AWAY_LARGEST_HOME,
     months: AWAY_MONTHS,
-    row: awayRow(SEED, AWAY_PEOPLE, AWAY_LARGEST_HOME, AWAY_MONTHS),
+    row: computeAwayRow(SEED, AWAY_PEOPLE, AWAY_LARGEST_HOME, AWAY_MONTHS),
   },
   visit: {
     seed: SEED,
@@ -70,12 +70,12 @@ const goldens: Goldens = {
     people: STREETS_PEOPLE,
     saved: STREETS_SAVED,
     ticks: TICKS,
-    hash: streetsHash(SEED, ECONOMY_TIER, STREETS_PEOPLE, TICKS),
+    hash: computeStreetsHash(SEED, ECONOMY_TIER, STREETS_PEOPLE, TICKS),
   },
   spawn: { seed: SPAWN_SEED, hashes: [] },
 };
 for (const tier of Object.keys(TIER_AGENTS) as Tier[]) {
-  goldens.hashes[`${SEED}/${tier}`] = replayHash(SEED, tier, TICKS);
+  goldens.hashes[`${SEED}/${tier}`] = computeReplayHash(SEED, tier, TICKS);
 }
 for (let index = 0; index < SPAWN_RECORDS; index++) goldens.spawn.hashes.push(spawnHash(SPAWN_SEED, index));
 

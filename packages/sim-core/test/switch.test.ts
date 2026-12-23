@@ -46,34 +46,34 @@ const SMALL_GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 
 // The stand-in homes have 6 beds each.
 const LARGEST_HOME = 6;
 
-function groundFor(place: number): Ground {
+function pickGround(place: number): Ground {
   return place === 1 ? SMALL_GROUND : GROUND;
 }
 
-function homesFor(place: number): Homes {
-  return createStandInTownHomes(groundFor(place), PEOPLE[place] ?? OTHER_PEOPLE);
+function buildHomes(place: number): Homes {
+  return createStandInTownHomes(pickGround(place), PEOPLE[place] ?? OTHER_PEOPLE);
 }
 
-function townWorld(): World {
+function buildTownWorld(): World {
   return createStandInTown(SEED, 'phone', GROUND, PEOPLE[0]);
 }
 
-function request(world: World, place: number, homes: Homes = homesFor(place)): void {
-  expect(requestTown(world, place, groundFor(place), homes), `a request for place ${place}`).toBe(true);
+function request(world: World, place: number, homes: Homes = buildHomes(place)): void {
+  expect(requestTown(world, place, pickGround(place), homes), `a request for place ${place}`).toBe(true);
 }
 
 function rowOf(world: World, town: number): number[] {
   return Array.from(world.townRecords.subarray(town * LEDGER_FIELDS, (town + 1) * LEDGER_FIELDS));
 }
 
-function firstRecord(beds: number): number[] {
+function buildFirstRecord(beds: number): number[] {
   const record = new Float64Array(LEDGER_FIELDS);
   fillTownRecord(beds, LARGEST_HOME, record);
   return Array.from(record);
 }
 
 // What `months` summary months make of a row at `town`, as a table of one row would.
-function lived(row: readonly number[], town: number, months: number[]): number[] {
+function liveMonths(row: readonly number[], town: number, months: number[]): number[] {
   const rows = new Float64Array((town + 1) * LEDGER_FIELDS);
   rows.set(row, town * LEDGER_FIELDS);
   for (const month of months) stepAwayTown(rows, town, SEED, month, new Float64Array(LEDGER_FIELDS));
@@ -82,27 +82,27 @@ function lived(row: readonly number[], town: number, months: number[]): number[]
 
 // The day boundary of `day`, as a step runs it at the day's tick 0. The days between touch no row, so a test of the table
 // can skip them.
-function boundary(world: World, day: number): void {
+function crossBoundary(world: World, day: number): void {
   world.globals[TICK] = day * TICKS_PER_DAY;
   runDayBoundary(world);
 }
 
 function enter(world: World, place: number, day: number, homes?: Homes): void {
   request(world, place, homes);
-  boundary(world, day);
+  crossBoundary(world, day);
 }
 
 const PAYROLL_DAY = 20;
 const PLAYED_DAYS = 62;
 
-function wageBill(world: World): number {
+function sumWageBill(world: World): number {
   const { firms } = world;
   let owed = 0;
   for (let f = 0; f < firms.count[0]; f++) owed += firms.employees[f] * firms.wage[f];
   return owed;
 }
 
-function unemployment(world: World): number {
+function computeUnemployment(world: World): number {
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
   return record[LEDGER_UNEMPLOYED] / populationOf(record);
@@ -111,19 +111,19 @@ function unemployment(world: World): number {
 // Place 1 entered by the step on `day` and played to day 62: the wage bill the first payroll owed and what it paid, and the
 // highest share out of work on a day's end. The ledger is checked once at the end, since the phone tier's 10,000 wallets make
 // a check a tick slow.
-function playedFrom(day: number): { owed: number; paid: number; peak: number } {
-  const world = townWorld();
+function playFrom(day: number): { owed: number; paid: number; peak: number } {
+  const world = buildTownWorld();
   world.checks = false;
   world.globals[TICK] = day * TICKS_PER_DAY;
   request(world, 1);
   const payTick = PAYROLL_DAY * TICKS_PER_DAY;
   const played = { owed: 0, paid: 0, peak: 0 };
   while (readCurrentTick(world) < PLAYED_DAYS * TICKS_PER_DAY) {
-    if (readCurrentTick(world) === payTick) played.owed = wageBill(world);
+    if (readCurrentTick(world) === payTick) played.owed = sumWageBill(world);
     step(world);
     const tick = readCurrentTick(world);
     if (tick === payTick + ECONOMY_TICKS) played.paid = world.economyScratch.stats[STAT_WAGE_BILL];
-    if (tick % TICKS_PER_DAY === 0) played.peak = Math.max(played.peak, unemployment(world));
+    if (tick % TICKS_PER_DAY === 0) played.peak = Math.max(played.peak, computeUnemployment(world));
   }
   expectOnlyTheLiveTownsMoney(world);
   return played;
@@ -138,13 +138,13 @@ function drive(world: World, requests: readonly (readonly [number, number])[], t
   return world;
 }
 
-function firstDifference(got: Uint8Array, want: Uint8Array): number {
+function findFirstDifference(got: Uint8Array, want: Uint8Array): number {
   for (let i = 0; i < got.length; i++) if (got[i] !== want[i]) return i;
   return got.length === want.length ? -1 : Math.min(got.length, want.length);
 }
 
 // A record without how its cash splits between households and firms, which a spawn off a month's first day moves.
-function withoutCashSplit(record: readonly number[]): number[] {
+function dropCashSplit(record: readonly number[]): number[] {
   return record.map((value, field) => (field === LEDGER_HOUSEHOLD_CASH || field === LEDGER_FIRM_CASH ? 0 : value));
 }
 
@@ -156,7 +156,7 @@ function expectOnlyTheLiveTownsMoney(world: World): void {
 
 describe('switchTown', () => {
   it("folds the live town into its row on the day's tick 0 and re-enters it within the month with every count and cent exact", () => {
-    const world = run(townWorld(), 2 * TICKS_PER_DAY);
+    const world = run(buildTownWorld(), 2 * TICKS_PER_DAY);
     const left = Array.from(createFoldedRecord(world));
     request(world, 1);
 
@@ -167,7 +167,7 @@ describe('switchTown', () => {
     expect([world.focus[0], world.agents.count[0]]).toEqual([1, PEOPLE[1]]);
     expect(world.ground).toBe(SMALL_GROUND);
     expect(rowOf(world, 0)).toEqual(left);
-    expect(rowOf(world, 1)).toEqual(firstRecord(PEOPLE[1]));
+    expect(rowOf(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
     expectOnlyTheLiveTownsMoney(world);
 
     run(world, 4 * TICKS_PER_DAY);
@@ -177,7 +177,7 @@ describe('switchTown', () => {
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
     expect(world.ground).toBe(GROUND);
     // Day 4's firms hold the cash a live town has by then, which the fold on day 2 did not yet: only the split moves.
-    expect(withoutCashSplit(Array.from(createFoldedRecord(world)))).toEqual(withoutCashSplit(left));
+    expect(dropCashSplit(Array.from(createFoldedRecord(world)))).toEqual(dropCashSplit(left));
     expect(sumRecordCashCents(Array.from(createFoldedRecord(world)))).toBe(sumRecordCashCents(left));
     expect(Array.from(createFoldedRecord(world))[LEDGER_FIRM_CASH]).toBeGreaterThan(left[LEDGER_FIRM_CASH]);
     expect(world.cash.balance[MINT]).toBe(-sumRecordCashCents(left));
@@ -185,39 +185,39 @@ describe('switchTown', () => {
   });
 
   it('steps a town that is away over a month start by one summary month, and spawns it from that row', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     enter(world, 1, 20);
     const left = rowOf(world, 0);
-    const stepped = lived(left, 0, [1]);
-    boundary(world, 21);
+    const stepped = liveMonths(left, 0, [1]);
+    crossBoundary(world, 21);
 
     expect(rowOf(world, 0)).toEqual(stepped);
     expect(stepped).not.toEqual(left);
     // The live town runs its own economy, so its row waits.
-    expect(rowOf(world, 1)).toEqual(firstRecord(PEOPLE[1]));
+    expect(rowOf(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
 
     enter(world, 0, 22);
-    expect(withoutCashSplit(Array.from(createFoldedRecord(world)))).toEqual(withoutCashSplit(stepped));
+    expect(dropCashSplit(Array.from(createFoldedRecord(world)))).toEqual(dropCashSplit(stepped));
     expect(sumRecordCashCents(Array.from(createFoldedRecord(world)))).toBe(sumRecordCashCents(stepped));
     expectOnlyTheLiveTownsMoney(world);
   });
 
   it('lets a town first entered later live the months that began before that day, and steps the one just left on a month start', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     enter(world, 2, 50);
     // Months 1 (day 21) and 2 (day 42) began before day 50.
-    expect(rowOf(world, 2)).toEqual(lived(firstRecord(OTHER_PEOPLE), 2, [1, 2]));
+    expect(rowOf(world, 2)).toEqual(liveMonths(buildFirstRecord(OTHER_PEOPLE), 2, [1, 2]));
 
     const left = Array.from(createFoldedRecord(world));
     enter(world, 3, 63);
     // Month 3 begins on day 63, so place 3 meets it as the live town, and place 2, just folded, takes its step at once.
-    expect(rowOf(world, 3)).toEqual(lived(firstRecord(OTHER_PEOPLE), 3, [1, 2]));
-    expect(rowOf(world, 2)).toEqual(lived(left, 2, [3]));
+    expect(rowOf(world, 3)).toEqual(liveMonths(buildFirstRecord(OTHER_PEOPLE), 3, [1, 2]));
+    expect(rowOf(world, 2)).toEqual(liveMonths(left, 2, [3]));
     expectOnlyTheLiveTownsMoney(world);
   });
 
   it('steps no town on day 0, which begins month 0', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     const left = Array.from(createFoldedRecord(world));
     enter(world, 1, 0);
 
@@ -225,27 +225,27 @@ describe('switchTown', () => {
   });
 
   it("makes the month's plans and the firms' demand so far at once off a month's first day, and leaves both to the economy on one", () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     const sum = (column: Int32Array, count: number): number => column.subarray(0, count).reduce((total, value) => total + value, 0);
-    const planned = (): number => sum(world.agents.plannedUnits, world.agents.count[0]);
-    const demanded = (): number => sum(world.firms.demand, world.firms.count[0]);
-    expect([planned(), demanded()]).toEqual([0, 0]);
+    const sumPlannedUnits = (): number => sum(world.agents.plannedUnits, world.agents.count[0]);
+    const sumDemand = (): number => sum(world.firms.demand, world.firms.count[0]);
+    expect([sumPlannedUnits(), sumDemand()]).toEqual([0, 0]);
 
     enter(world, 1, 5);
     const { firms } = world;
     const wrong: number[] = [];
     for (let f = 0; f < firms.count[0]; f++) if (firms.demand[f] !== Math.floor((firms.lastDemand[f] * 5) / 21)) wrong.push(f);
-    expect(planned()).toBeGreaterThan(0);
-    expect(demanded()).toBeGreaterThan(0);
+    expect(sumPlannedUnits()).toBeGreaterThan(0);
+    expect(sumDemand()).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
 
     enter(world, 0, 21);
-    expect([planned(), demanded()]).toEqual([0, 0]);
+    expect([sumPlannedUnits(), sumDemand()]).toEqual([0, 0]);
   });
 
   it("moves the month so far's share of the wage bill from the households to the firms of a town that spawns mid-month", () => {
-    const world = townWorld();
-    const first = firstRecord(PEOPLE[1]);
+    const world = buildTownWorld();
+    const first = buildFirstRecord(PEOPLE[1]);
     const moved = Math.floor((first[LEDGER_EMPLOYED] * first[LEDGER_WAGE] * 15) / 21);
     enter(world, 1, 15);
     const got = Array.from(createFoldedRecord(world));
@@ -253,30 +253,30 @@ describe('switchTown', () => {
     expect(moved).toBeGreaterThan(0);
     expect(got[LEDGER_FIRM_CASH]).toBe(first[LEDGER_FIRM_CASH] + moved);
     expect(got[LEDGER_HOUSEHOLD_CASH]).toBe(first[LEDGER_HOUSEHOLD_CASH] - moved);
-    expect(withoutCashSplit(got)).toEqual(withoutCashSplit(first));
+    expect(dropCashSplit(got)).toEqual(dropCashSplit(first));
     expectOnlyTheLiveTownsMoney(world);
   });
 
   it('stops at the cash a town holds, and leaves firms that already hold more as they are', () => {
-    const poor = firstRecord(OTHER_PEOPLE);
+    const poor = buildFirstRecord(OTHER_PEOPLE);
     [poor[LEDGER_HOUSEHOLD_CASH], poor[LEDGER_FIRM_CASH]] = [1_000, 5_000];
-    const flush = firstRecord(OTHER_PEOPLE);
+    const flush = buildFirstRecord(OTHER_PEOPLE);
     [flush[LEDGER_HOUSEHOLD_CASH], flush[LEDGER_FIRM_CASH]] = [30_000_000, 60_000_000];
-    const world = townWorld();
+    const world = buildTownWorld();
     world.townRecords.set(poor, 2 * LEDGER_FIELDS);
     world.townRecords.set(flush, 3 * LEDGER_FIELDS);
-    const cashes = (): number[] => [Array.from(createFoldedRecord(world))[LEDGER_HOUSEHOLD_CASH], Array.from(createFoldedRecord(world))[LEDGER_FIRM_CASH]];
+    const listCash = (): number[] => [Array.from(createFoldedRecord(world))[LEDGER_HOUSEHOLD_CASH], Array.from(createFoldedRecord(world))[LEDGER_FIRM_CASH]];
 
     enter(world, 2, 15);
-    expect(cashes()).toEqual([0, 6_000]);
+    expect(listCash()).toEqual([0, 6_000]);
     enter(world, 3, 16);
-    expect(cashes()).toEqual([30_000_000, 60_000_000]);
+    expect(listCash()).toEqual([30_000_000, 60_000_000]);
     expectOnlyTheLiveTownsMoney(world);
   });
 
   it("covers a mid-month spawn's first payroll, and holds its unemployment under a day-0 spawn's peak", () => {
-    const early = playedFrom(0);
-    const late = playedFrom(15);
+    const early = playFrom(0);
+    const late = playFrom(15);
 
     expect(early.paid / early.owed).toBeGreaterThan(0.99);
     expect(late.paid / late.owed).toBeGreaterThan(0.99);
@@ -284,14 +284,14 @@ describe('switchTown', () => {
   });
 
   it('empties a town to a new world\'s layout, so a switched-in town is the one a fresh world spawns', () => {
-    const world = run(townWorld(), 3 * TICKS_PER_DAY);
+    const world = run(buildTownWorld(), 3 * TICKS_PER_DAY);
     enter(world, 1, 21);
 
     const fresh = layoutWorld(SEED, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone, SMALL_GROUND);
-    seatTown(fresh, Float64Array.from(firstRecord(PEOPLE[1])), homesFor(1), 1, 21);
+    seatTown(fresh, Float64Array.from(buildFirstRecord(PEOPLE[1])), buildHomes(1), 1, 21);
 
-    expect(firstDifference(world.agentBytes, fresh.agentBytes)).toBe(-1);
-    expect(firstDifference(world.economyBytes, fresh.economyBytes)).toBe(-1);
+    expect(findFirstDifference(world.agentBytes, fresh.agentBytes)).toBe(-1);
+    expect(findFirstDifference(world.economyBytes, fresh.economyBytes)).toBe(-1);
     expect(Array.from(world.cash.balance)).toEqual(Array.from(fresh.cash.balance));
   });
 
@@ -309,26 +309,26 @@ describe('switchTown', () => {
     } while (trimmed.join() === row.join() && ++day < 200);
     expect(day).toBeLessThan(200);
 
-    const world = townWorld();
+    const world = buildTownWorld();
     world.townRecords.set(row, LEDGER_FIELDS);
     enter(world, 1, day, village);
 
     const got = Array.from(createFoldedRecord(world));
     expect(populationOf(Float64Array.from(got))).toBe(26);
-    expect(withoutCashSplit(got)).toEqual(withoutCashSplit(Array.from(trimmed)));
+    expect(dropCashSplit(got)).toEqual(dropCashSplit(Array.from(trimmed)));
   });
 
   it("checks the request's homes before it folds, so beds that fall short throw with the live town and every row as they were", () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     enter(world, 1, 3);
     request(world, 0);
     // Place 0 folded 1,000 people, and these homes have 300 beds.
-    world.request.homes = homesFor(2);
+    world.request.homes = buildHomes(2);
     world.globals[TICK] = 4 * TICKS_PER_DAY;
     const hash = stateHash(world);
     const table = Array.from(world.townRecords);
 
-    expect(() => boundary(world, 4)).toThrow(RangeError);
+    expect(() => crossBoundary(world, 4)).toThrow(RangeError);
     expect(stateHash(world)).toBe(hash);
     expect(Array.from(world.townRecords)).toEqual(table);
     expect([world.focus[0], world.agents.count[0], world.focus[1]]).toEqual([1, PEOPLE[1], NO_PLACE]);
@@ -340,7 +340,7 @@ describe('switchTown', () => {
       [5, 1],
       [2_000, 0],
     ];
-    const world = townWorld();
+    const world = buildTownWorld();
     drive(world, requests, TICKS_PER_DAY);
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
     drive(world, requests, TICKS_PER_DAY + 1);
@@ -350,23 +350,23 @@ describe('switchTown', () => {
     const log = world.inputs;
     const logged = Array.from({ length: log.cursor[0] }, (_, n): [number, number] => [log.tick[n], log.a[n]]);
     expect(logged).toEqual(requests);
-    const twin = drive(townWorld(), logged, 3_000);
+    const twin = drive(buildTownWorld(), logged, 3_000);
     expect(stateHash(twin)).toBe(stateHash(world));
-    expect(stateHash(drive(townWorld(), [], 3_000))).not.toBe(stateHash(world));
+    expect(stateHash(drive(buildTownWorld(), [], 3_000))).not.toBe(stateHash(world));
   });
 });
 
 describe('requestTown', () => {
   it('refuses what a switch could not spawn, logs nothing, and lets a request for the live town switch nothing', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     const tiny = createHomes([{ doorX: 1, doorY: 1, capacity: SUPPLIERS - 1 }]);
     const plain = createWorld(SEED, 'phone');
     const refused = [
-      requestTown(world, MAX_TOWNS, GROUND, homesFor(2)),
-      requestTown(world, -1, GROUND, homesFor(2)),
-      requestTown(world, 1.5, GROUND, homesFor(2)),
+      requestTown(world, MAX_TOWNS, GROUND, buildHomes(2)),
+      requestTown(world, -1, GROUND, buildHomes(2)),
+      requestTown(world, 1.5, GROUND, buildHomes(2)),
       requestTown(world, 1, GROUND, tiny),
-      requestTown(plain, 1, GROUND, homesFor(2)),
+      requestTown(plain, 1, GROUND, buildHomes(2)),
     ];
     expect(refused).toEqual([false, false, false, false, false]);
     expect([world.inputs.cursor[0], plain.inputs.cursor[0]]).toEqual([0, 0]);
@@ -379,7 +379,7 @@ describe('requestTown', () => {
   });
 
   it('refuses a return into fewer beds than the town folded people, which would fold the live town and then throw', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     enter(world, 1, 3);
     const left = rowOf(world, 0);
     const hash = stateHash(world);
@@ -387,10 +387,10 @@ describe('requestTown', () => {
     const logged = world.inputs.cursor[0];
 
     // Place 0 holds 1,000 people, as a ?tier= start's crowd would in the homes of Highcourt's 2,688 beds.
-    expect(requestTown(world, 0, GROUND, homesFor(2))).toBe(false);
+    expect(requestTown(world, 0, GROUND, buildHomes(2))).toBe(false);
     expect([stateHash(world), world.inputs.cursor[0], world.focus[1]]).toEqual([hash, logged, NO_PLACE]);
     expect(Array.from(world.townRecords)).toEqual(table);
-    boundary(world, 4);
+    crossBoundary(world, 4);
     expect([world.focus[0], world.agents.count[0]]).toEqual([1, PEOPLE[1]]);
 
     enter(world, 0, 5);
@@ -401,7 +401,7 @@ describe('requestTown', () => {
 
 describe('the ledger table in the state', () => {
   it('is hashed once a town has switched, with its live place, and a checkpoint carries it', () => {
-    const world = townWorld();
+    const world = buildTownWorld();
     enter(world, 1, 3);
     const hash = stateHash(world);
     const bytes = new Uint8Array(world.arena.memory.buffer);
@@ -427,16 +427,16 @@ describe('the ledger table in the state', () => {
 
 describe('the pending switch in the arena', () => {
   // A request waits at tick 300, and a checkpoint of the world is restored, with the live town's ground as a restore has it.
-  function restoredWithRequest(): { original: World; restored: World } {
-    const original = run(townWorld(), 300);
+  function buildRestoredWithRequest(): { original: World; restored: World } {
+    const original = run(buildTownWorld(), 300);
     request(original, 1);
     return { original, restored: restoreWorld(SEED, 'phone', checkpoint(original), original.ground) };
   }
 
   it('is carried by a checkpoint, and a restored world with its ground and homes attached reaches the same hash at the boundary', () => {
-    const { original, restored } = restoredWithRequest();
+    const { original, restored } = buildRestoredWithRequest();
     expect([original.focus[1], restored.focus[1]]).toEqual([1, 1]);
-    attachTown(restored, 1, SMALL_GROUND, homesFor(1), NO_SHOPS);
+    attachTown(restored, 1, SMALL_GROUND, buildHomes(1), NO_SHOPS);
 
     run(original, TICKS_PER_DAY + 1);
     run(restored, TICKS_PER_DAY + 1);
@@ -446,7 +446,7 @@ describe('the pending switch in the arena', () => {
   });
 
   it('makes a boundary throw when nothing is attached for the pending place, with the live town as it was', () => {
-    const { restored } = restoredWithRequest();
+    const { restored } = buildRestoredWithRequest();
     run(restored, TICKS_PER_DAY);
     const hash = stateHash(restored);
 

@@ -25,7 +25,7 @@ const vectors: Vectors = JSON.parse(readFileSync(new URL('./fixtures/kernels.jso
 const MILLION = 1_000_000;
 const CHI2_CRITICAL = 37.7; // 15 degrees of freedom, p = 0.001
 
-function fixedArityDraw({ seed, stream, keys }: DrawCase): number {
+function drawByArity({ seed, stream, keys }: DrawCase): number {
   switch (keys.length) {
     case 1:
       return draw1(seed, stream, keys[0]);
@@ -47,7 +47,7 @@ describe('the keyed draw', () => {
 
   it('gives the fixed-arity draws the same values', () => {
     for (const c of vectors.draw.filter(({ keys }) => keys.length >= 1 && keys.length <= 4)) {
-      expect(fixedArityDraw(c), JSON.stringify(c)).toBe(draw(c.seed, c.stream, ...c.keys));
+      expect(drawByArity(c), JSON.stringify(c)).toBe(draw(c.seed, c.stream, ...c.keys));
     }
   });
 

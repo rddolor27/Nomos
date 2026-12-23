@@ -29,7 +29,7 @@ const PLANTED_READS = [
   'draw2(seed, CULTURE, i, 0)',
 ];
 
-async function cultureMessages(code: string, filePath: string): Promise<string[]> {
+async function lintCultureMessages(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((message) => message.ruleId?.startsWith('culture/')).map((message) => message.message);
 }
@@ -38,7 +38,7 @@ async function cultureMessages(code: string, filePath: string): Promise<string[]
 describe('the culture wall', { timeout: 30_000 }, () => {
   it('catches every planted read', async () => {
     for (const code of [IMPORT, ...PLANTED_READS]) {
-      const messages = await cultureMessages(code, 'packages/sim-core/src/crime/planted.ts');
+      const messages = await lintCultureMessages(code, 'packages/sim-core/src/crime/planted.ts');
       expect(messages.length, code).toBeGreaterThan(0);
       expect(messages.every((message) => message.includes('R8')), code).toBe(true);
     }
@@ -52,8 +52,8 @@ describe('the culture wall', { timeout: 30_000 }, () => {
       'packages/sim-protocol/src/migration/planted.ts',
     ];
     for (const filePath of files) {
-      expect(await cultureMessages(IMPORT, filePath), filePath).not.toEqual([]);
-      expect(await cultureMessages('s.culture[i]', filePath), filePath).not.toEqual([]);
+      expect(await lintCultureMessages(IMPORT, filePath), filePath).not.toEqual([]);
+      expect(await lintCultureMessages('s.culture[i]', filePath), filePath).not.toEqual([]);
     }
   });
 
@@ -70,7 +70,7 @@ describe('the culture wall', { timeout: 30_000 }, () => {
 
   it('lets consumption read culture', async () => {
     for (const code of [IMPORT, ...PLANTED_READS]) {
-      expect(await cultureMessages(code, 'packages/sim-core/src/consumption/planted.ts'), code).toEqual([]);
+      expect(await lintCultureMessages(code, 'packages/sim-core/src/consumption/planted.ts'), code).toEqual([]);
     }
     const [standIn] = await eslint.lintFiles(['packages/sim-core/src/consumption/stand-in.ts']);
     expect(standIn.messages.filter((message) => message.ruleId?.startsWith('culture/'))).toEqual([]);
@@ -79,7 +79,7 @@ describe('the culture wall', { timeout: 30_000 }, () => {
   it('flags only the culture names, whole', async () => {
     const innocent = ['s.population', "'cultivate'", 's.customsDuty', "'culture-free'", 'const { population } = s'];
     for (const code of innocent) {
-      expect(await cultureMessages(code, 'packages/sim-core/src/crime/planted.ts'), code).toEqual([]);
+      expect(await lintCultureMessages(code, 'packages/sim-core/src/crime/planted.ts'), code).toEqual([]);
     }
   });
 
@@ -92,8 +92,8 @@ describe('the culture wall', { timeout: 30_000 }, () => {
       'packages/sim-core/scripts/crime/planted.ts',
     ];
     for (const filePath of files) {
-      expect(await cultureMessages(IMPORT, filePath), filePath).toEqual([]);
-      expect(await cultureMessages('s.customs[i]', filePath), filePath).toEqual([]);
+      expect(await lintCultureMessages(IMPORT, filePath), filePath).toEqual([]);
+      expect(await lintCultureMessages('s.customs[i]', filePath), filePath).toEqual([]);
     }
   });
 });

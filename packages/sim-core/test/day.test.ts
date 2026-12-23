@@ -90,7 +90,7 @@ function employersOf(world: World): number[] {
   return Array.from(world.agents.employer.subarray(0, world.agents.count[0]));
 }
 
-function employedCount(world: World): number {
+function countEmployed(world: World): number {
   let employed = 0;
   for (const employer of employersOf(world)) if (employer >= 0) employed++;
   return employed;
@@ -104,16 +104,16 @@ function layoffsOf(world: World): number[] {
 describe('the layoffs input', () => {
   it("fires a logged 50 at the next day's start, as economyDay's shock does", () => {
     const world = run(buildStandInTown(), 300);
-    const employed = employedCount(world);
+    const employed = countEmployed(world);
     expect(logLayoffs(world, LAID_OFF)).toBe(true);
 
     run(world, TICKS_PER_DAY);
     expect(layoffsOf(world)).toEqual([0, 0]);
-    expect(employedCount(world)).toBe(employed);
+    expect(countEmployed(world)).toBe(employed);
 
     step(world);
     expect(layoffsOf(world)).toEqual([LAID_OFF, LAID_OFF]);
-    expect(employedCount(world)).toBe(employed - LAID_OFF);
+    expect(countEmployed(world)).toBe(employed - LAID_OFF);
 
     run(world, TICKS_PER_DAY + ECONOMY_TICKS);
     const twin = buildStandInTown();
@@ -127,18 +127,18 @@ describe('the layoffs input', () => {
 
   it("holds layoffs logged inside a day's economy window for the next day, and adds them up", () => {
     const world = run(buildStandInTown(), TICKS_PER_DAY + 5);
-    const employed = employedCount(world);
+    const employed = countEmployed(world);
     expect(logLayoffs(world, 30)).toBe(true);
     run(world, TICKS_PER_DAY + 700);
     expect(logLayoffs(world, 20)).toBe(true);
 
     run(world, 2 * TICKS_PER_DAY);
     expect(layoffsOf(world)).toEqual([0, 0]);
-    expect(employedCount(world)).toBe(employed);
+    expect(countEmployed(world)).toBe(employed);
 
     step(world);
     expect(layoffsOf(world)).toEqual([LAID_OFF, LAID_OFF]);
-    expect(employedCount(world)).toBe(employed - LAID_OFF);
+    expect(countEmployed(world)).toBe(employed - LAID_OFF);
   });
 
   it('refuses a count under 1 or past the int32 range, and clamps a day\'s sum at the largest int32', () => {

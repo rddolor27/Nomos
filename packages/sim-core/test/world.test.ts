@@ -27,7 +27,7 @@ const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
 const TILE_Q8 = 16 * 256;
 const WALK_Q8 = 1_024;
 
-function agentsOffMap(world: World): number[] {
+function listAgentsOffMap(world: World): number[] {
   const { count, x, y } = world.agents;
   const widthQ8 = world.ground.width * TILE_Q8;
   const heightQ8 = world.ground.height * TILE_Q8;
@@ -39,7 +39,7 @@ function agentsOffMap(world: World): number[] {
 }
 
 // An idler stands still, a walker takes its heading's step, and both face the way their heading points.
-function agentsMovingWrongly(world: World): number[] {
+function listAgentsMovingWrongly(world: World): number[] {
   const { count, vx, vy, action, facing, heading } = world.agents;
   const ids: number[] = [];
   for (let i = 0; i < count[0]; i++) {
@@ -51,12 +51,12 @@ function agentsMovingWrongly(world: World): number[] {
   return ids;
 }
 
-function walkingShare(world: World): number {
+function computeWalkingShare(world: World): number {
   const { count, action } = world.agents;
   return action.subarray(0, count[0]).filter((a) => a === ACTION_WALK).length / count[0];
 }
 
-function walletsOffOpening(world: World): number[] {
+function listWalletsOffOpening(world: World): number[] {
   const slots: number[] = [];
   for (let i = 0; i < world.agents.count[0]; i++) {
     if (world.cash.balance[walletAccount(world.cash, i)] !== OPENING_CENTS) slots.push(i);
@@ -79,8 +79,8 @@ describe('the world step', () => {
     expect(world.ground.width * TILE_Q8).toBe(2 ** 20);
     expect(x).toBeInstanceOf(Int32Array);
     expect(y).toBeInstanceOf(Int32Array);
-    expect(agentsOffMap(world)).toEqual([]);
-    expect(agentsMovingWrongly(world)).toEqual([]);
+    expect(listAgentsOffMap(world)).toEqual([]);
+    expect(listAgentsMovingWrongly(world)).toEqual([]);
     const walkerShare = action.subarray(0, count[0]).filter((a) => a === ACTION_WALK).length / count[0];
     expect(walkerShare).toBeGreaterThanOrEqual(0.65);
     expect(walkerShare).toBeLessThanOrEqual(0.85);
@@ -89,7 +89,7 @@ describe('the world step', () => {
   it('spawns three in four blobs walking, each on its keyed heading, and the rest idle facing down', () => {
     const world = createWorld(42, 'phone');
     const { count, action, heading } = world.agents;
-    expect(agentsMovingWrongly(world)).toEqual([]);
+    expect(listAgentsMovingWrongly(world)).toEqual([]);
     const wrong: number[] = [];
     const walkingHeadings: number[] = [];
     for (let i = 0; i < count[0]; i++) {
@@ -99,8 +99,8 @@ describe('the world step', () => {
       if (action[i] !== (walks ? ACTION_WALK : ACTION_IDLE) || heading[i] !== (walks ? roll >>> 24 : 0)) wrong.push(i);
     }
     expect(wrong).toEqual([]);
-    expect(walkingShare(world)).toBeGreaterThan(0.73);
-    expect(walkingShare(world)).toBeLessThan(0.77);
+    expect(computeWalkingShare(world)).toBeGreaterThan(0.73);
+    expect(computeWalkingShare(world)).toBeLessThan(0.77);
     expect(new Set(walkingHeadings.map((h) => h >> 6)).size).toBe(4);
   });
 
@@ -108,7 +108,7 @@ describe('the world step', () => {
     const world = createWorld(42, 'phone');
     const shares: Record<number, number> = {};
     for (let tick = 0; tick <= 64; tick++) {
-      if (tick === 0 || tick === 16 || tick === 64) shares[tick] = walkingShare(world);
+      if (tick === 0 || tick === 16 || tick === 64) shares[tick] = computeWalkingShare(world);
       step(world);
     }
     for (const tick of [0, 16, 64]) {
@@ -182,7 +182,7 @@ describe('the world step', () => {
       expect(world.agents.count[0], tier).toBe(agents);
       expect(world.arena.top, tier).toBeLessThanOrEqual(TIER_MEMORY_BYTES[tier]);
       expect(balance[MINT], tier).toBe(-OPENING_CENTS * agents);
-      expect(walletsOffOpening(world), tier).toEqual([]);
+      expect(listWalletsOffOpening(world), tier).toEqual([]);
       expect(balance[sectorAccount(0, HOUSEHOLDS)], tier).toBe(0);
       expect(balance.filter((cents) => cents !== 0), tier).toHaveLength(agents + 1);
       expect(checkInvariants(world.cash, world.claims), tier).toBe(OK);
@@ -192,7 +192,7 @@ describe('the world step', () => {
 
   it('leaves every wallet as it opened after two days', () => {
     const world = run(createWorld(42, 'phone'), 2 * TICKS_PER_DAY);
-    expect(walletsOffOpening(world)).toEqual([]);
+    expect(listWalletsOffOpening(world)).toEqual([]);
   });
 
   it('laps the timer once per system per tick', () => {

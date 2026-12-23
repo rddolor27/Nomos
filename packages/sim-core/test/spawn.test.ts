@@ -26,7 +26,7 @@ import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { standInGround, tileOf } from '../src/world/ground.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
-import { randomRecord } from './engines/records.ts';
+import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 import { linksOf } from './books.ts';
 import { copyWithFields } from './records.ts';
@@ -44,33 +44,33 @@ const CITY = Float64Array.of(350, 150, 50, 30, 10, 5, 950, 50, 100, 300_000_000,
 const CITY_CASH = 310_000_000;
 const RUN_DAYS = 2_000;
 
-function smallWorld(seed: number): World {
+function buildSmallWorld(seed: number): World {
   return layoutWorld(seed, 'phone', SMALL_AGENTS, SMALL_BYTES);
 }
 
-function phoneWorld(seed: number): World {
+function buildPhoneWorld(seed: number): World {
   return layoutWorld(seed, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
 }
 
 // Beds for twice the people, which always seat a mix of sizes (homes.test.ts).
-function homesFor(record: Float64Array): Homes {
+function buildHomes(record: Float64Array): Homes {
   return createStandInHomes(standInGround(), Math.ceil(populationOf(record) / 3));
 }
 
 function recordAt(index: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
-  randomRecord(SEED, index, record);
+  fillRandomRecord(SEED, index, record);
   return record;
 }
 
-function spawnedSmall(record: Float64Array, seed: number, settlement: number, day: number): World {
-  const world = smallWorld(seed);
+function spawnSmallWorld(record: Float64Array, seed: number, settlement: number, day: number): World {
+  const world = buildSmallWorld(seed);
   spawnFromLedger(world, record, SMALL_HOMES, LENGNICK, settlement, day);
   return world;
 }
 
 // people households of 1, all at work in the 7 firms, at the lowest price and wage a record may hold.
-function singles(people: number): Float64Array {
+function buildSinglesRecord(people: number): Float64Array {
   return copyWithFields(new Float64Array(LEDGER_FIELDS), {
     [LEDGER_HOUSEHOLDS]: people,
     [LEDGER_EMPLOYED]: people,
@@ -82,7 +82,7 @@ function singles(people: number): Float64Array {
 
 // Walks the households in order, member p following household h - 1's, and lists each blob that is not standing idle
 // in its household's door tile.
-function misplaced(world: World, homes: Homes): number[] {
+function listMisplaced(world: World, homes: Homes): number[] {
   const { agents, households } = world;
   const wrong: number[] = [];
   let p = 0;
@@ -97,20 +97,20 @@ function misplaced(world: World, homes: Homes): number[] {
   return wrong;
 }
 
-function membersOf(world: World): number {
+function countMembers(world: World): number {
   let members = 0;
   for (let h = 0; h < world.households.count[0]; h++) members += world.households.size[h];
   return members;
 }
 
-function overfull(world: World, homes: Homes): number[] {
+function listOverfull(world: World, homes: Homes): number[] {
   const used = new Int32Array(homes.count);
   for (let h = 0; h < world.households.count[0]; h++) used[world.households.home[h]] += world.households.size[h];
   return Array.from(used.keys()).filter((i) => used[i] > homes.capacity[i]);
 }
 
 // Each blob whose links repeat a firm or name no firm.
-function badLinks(world: World): number[] {
+function listBadLinks(world: World): number[] {
   const firms = world.firms.count[0];
   const bad: number[] = [];
   for (let p = 0; p < world.agents.count[0]; p++) {
@@ -140,7 +140,7 @@ describe('spawnFromLedger', () => {
     const out = new Float64Array(LEDGER_FIELDS);
     for (let index = 0; index < RECORDS; index++) {
       const record = recordAt(index);
-      const world = spawnedSmall(record, index + 1, index % 4, index);
+      const world = spawnSmallWorld(record, index + 1, index % 4, index);
       foldToLedger(world, out);
       expect(Array.from(out), `record ${index}`).toEqual(Array.from(record));
       expect(checkCash(world.cash), `record ${index}`).toBe(OK);
@@ -164,7 +164,7 @@ describe('spawnFromLedger', () => {
       [2 ** 32 - 1, 2 ** 32 - 1, 0],
     ];
     for (const [seed, settlement, day] of edges) {
-      const world = spawnedSmall(largest, seed, settlement, day);
+      const world = spawnSmallWorld(largest, seed, settlement, day);
       expect(Array.from(createFoldedRecord(world)), `seed ${seed}`).toEqual(Array.from(largest));
       expect(checkCash(world.cash), `seed ${seed}`).toBe(OK);
     }
@@ -172,7 +172,7 @@ describe('spawnFromLedger', () => {
 
   it('issues exactly the record cash from MINT', () => {
     const record = recordAt(3);
-    const world = spawnedSmall(record, 1, 0, 0);
+    const world = spawnSmallWorld(record, 1, 0, 0);
     expect(world.cash.balance[MINT]).toBe(-(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]));
   });
 });
@@ -180,16 +180,16 @@ describe('spawnFromLedger', () => {
 describe('spawned households', () => {
   it('keep their members side by side, standing idle in their home door tile', () => {
     for (let index = 0; index < 20; index++) {
-      const world = spawnedSmall(recordAt(index), index + 1, 0, index);
-      expect(membersOf(world), `record ${index}`).toBe(world.agents.count[0]);
-      expect(misplaced(world, SMALL_HOMES), `record ${index}`).toEqual([]);
-      expect(overfull(world, SMALL_HOMES), `record ${index}`).toEqual([]);
+      const world = spawnSmallWorld(recordAt(index), index + 1, 0, index);
+      expect(countMembers(world), `record ${index}`).toBe(world.agents.count[0]);
+      expect(listMisplaced(world, SMALL_HOMES), `record ${index}`).toEqual([]);
+      expect(listOverfull(world, SMALL_HOMES), `record ${index}`).toEqual([]);
     }
   });
 
   it('come in a shuffled order of sizes, not smallest first', () => {
-    const world = phoneWorld(1);
-    spawnFromLedger(world, TOWN, homesFor(TOWN), LENGNICK, 0, 0);
+    const world = buildPhoneWorld(1);
+    spawnFromLedger(world, TOWN, buildHomes(TOWN), LENGNICK, 0, 0);
     const sizes = Array.from(world.households.size.subarray(0, world.households.count[0]));
     expect(sizes.some((size, h) => h > 0 && size < sizes[h - 1])).toBe(true);
   });
@@ -199,7 +199,7 @@ describe('spawned firms', () => {
   it('post prices summing to exactly F x price, none under 1 cent, and the record wage', () => {
     for (let index = 0; index < 100; index++) {
       const record = recordAt(index);
-      const { firms } = spawnedSmall(record, index + 1, 0, index);
+      const { firms } = spawnSmallWorld(record, index + 1, 0, index);
       const prices = Array.from(firms.price.subarray(0, firms.count[0]));
       const wages = Array.from(firms.wage.subarray(0, firms.count[0]));
       expect(prices.reduce((total, price) => total + price, 0), `record ${index}`).toBe(
@@ -213,7 +213,7 @@ describe('spawned firms', () => {
   it('hold the workers that name them, and last month as their output', () => {
     for (let index = 0; index < 20; index++) {
       const record = recordAt(index);
-      const { agents, firms } = spawnedSmall(record, index + 1, 0, index);
+      const { agents, firms } = spawnSmallWorld(record, index + 1, 0, index);
       const staff = new Int32Array(firms.count[0]);
       for (let p = 0; p < agents.count[0]; p++) if (agents.employer[p] >= 0) staff[agents.employer[p]]++;
       expect(Array.from(firms.employees.subarray(0, firms.count[0])), `record ${index}`).toEqual(Array.from(staff));
@@ -226,19 +226,19 @@ describe('spawned firms', () => {
 
   it('are each linked by a blob at most once', () => {
     for (let index = 0; index < 100; index++) {
-      expect(badLinks(spawnedSmall(recordAt(index), index + 1, 0, index)), `record ${index}`).toEqual([]);
+      expect(listBadLinks(spawnSmallWorld(recordAt(index), index + 1, 0, index)), `record ${index}`).toEqual([]);
     }
   });
 
   it('draw links in step with workers + 1, on 10,000 people and 1,000 firms', () => {
-    const world = phoneWorld(1);
-    spawnFromLedger(world, TOWN, homesFor(TOWN), LENGNICK, 0, 0);
+    const world = buildPhoneWorld(1);
+    spawnFromLedger(world, TOWN, buildHomes(TOWN), LENGNICK, 0, 0);
     const { agents, firms } = world;
     const links = new Array<number>(firms.count[0]).fill(0);
     for (let k = 0; k < agents.count[0] * SUPPLIERS; k++) links[agents.suppliers[k]]++;
     const workersPlusOne = Array.from(firms.employees.subarray(0, firms.count[0]), (workers) => workers + 1);
 
-    expect(badLinks(world)).toEqual([]);
+    expect(listBadLinks(world)).toEqual([]);
     expect(correlation(links, workersPlusOne)).toBeGreaterThan(0.9);
   });
 });
@@ -246,15 +246,15 @@ describe('spawned firms', () => {
 describe('spawn replays', () => {
   it('gives one state hash for the same inputs, and another for another day or settlement', () => {
     const record = recordAt(7);
-    const hash = stateHash(spawnedSmall(record, 9, 2, 40));
+    const hash = stateHash(spawnSmallWorld(record, 9, 2, 40));
 
-    expect(stateHash(spawnedSmall(record, 9, 2, 40))).toBe(hash);
-    const fresh = smallWorld(9);
+    expect(stateHash(spawnSmallWorld(record, 9, 2, 40))).toBe(hash);
+    const fresh = buildSmallWorld(9);
     spawnFromLedger(fresh, record, createStandInHomes(standInGround(), SMALL_HOMES.count), LENGNICK, 2, 40);
     expect(stateHash(fresh)).toBe(hash);
-    expect(stateHash(spawnedSmall(record, 9, 2, 41))).not.toBe(hash);
-    expect(stateHash(spawnedSmall(record, 9, 3, 40))).not.toBe(hash);
-    expect(stateHash(spawnedSmall(record, 10, 2, 40))).not.toBe(hash);
+    expect(stateHash(spawnSmallWorld(record, 9, 2, 41))).not.toBe(hash);
+    expect(stateHash(spawnSmallWorld(record, 9, 3, 40))).not.toBe(hash);
+    expect(stateHash(spawnSmallWorld(record, 10, 2, 40))).not.toBe(hash);
   });
 });
 
@@ -262,13 +262,13 @@ describe('spawn guards', () => {
   const record = recordAt(1);
 
   it('refuses a world that already holds agents, households or firms', () => {
-    const peopled = smallWorld(1);
+    const peopled = buildSmallWorld(1);
     populate(peopled, 10);
-    const housed = smallWorld(1);
+    const housed = buildSmallWorld(1);
     housed.households.count[0] = 1;
-    const staffed = smallWorld(1);
+    const staffed = buildSmallWorld(1);
     staffed.firms.count[0] = SUPPLIERS;
-    const spawned = spawnedSmall(record, 1, 0, 0);
+    const spawned = spawnSmallWorld(record, 1, 0, 0);
 
     for (const world of [peopled, housed, staffed, spawned]) {
       expect(() => spawnFromLedger(world, record, SMALL_HOMES, LENGNICK, 0, 0)).toThrow(RangeError);
@@ -280,10 +280,10 @@ describe('spawn guards', () => {
       copyWithFields(record, { [LEDGER_HOUSEHOLDS + 1]: 0.5 }),
       copyWithFields(record, { [LEDGER_STOCK]: -1 }),
       copyWithFields(record, { [LEDGER_UNEMPLOYED]: record[LEDGER_UNEMPLOYED] + 1 }),
-      singles(0),
-      singles(SMALL_AGENTS + 1),
-      copyWithFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS - 1 }),
-      copyWithFields(singles(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS + 1 }),
+      buildSinglesRecord(0),
+      buildSinglesRecord(SMALL_AGENTS + 1),
+      copyWithFields(buildSinglesRecord(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS - 1 }),
+      copyWithFields(buildSinglesRecord(SUPPLIERS), { [LEDGER_FIRMS]: SUPPLIERS + 1 }),
       copyWithFields(record, { [LEDGER_PRICE]: 99 }),
       copyWithFields(record, { [LEDGER_WAGE]: 99 }),
       copyWithFields(record, { [LEDGER_STOCK]: 2 ** 31 }),
@@ -293,27 +293,27 @@ describe('spawn guards', () => {
       copyWithFields(record, { [LEDGER_PRICE]: Math.floor(Number.MAX_SAFE_INTEGER / record[LEDGER_FIRMS]) + 1 }),
     ];
     for (const fields of bad) {
-      const world = smallWorld(1);
+      const world = buildSmallWorld(1);
       const hash = stateHash(world);
       expect(() => spawnFromLedger(world, fields, SMALL_HOMES, LENGNICK, 0, 0), String(fields)).toThrow(RangeError);
       expect(stateHash(world), String(fields)).toBe(hash);
     }
-    expect(() => spawnFromLedger(smallWorld(1), singles(SUPPLIERS), SMALL_HOMES, LENGNICK, 0, 0)).not.toThrow();
+    expect(() => spawnFromLedger(buildSmallWorld(1), buildSinglesRecord(SUPPLIERS), SMALL_HOMES, LENGNICK, 0, 0)).not.toThrow();
   });
 
   it('throws a RangeError naming the size when the homes run out of room', () => {
-    const fours = copyWithFields(singles(0), { [LEDGER_HOUSEHOLDS + 3]: 2, [LEDGER_EMPLOYED]: 8 });
+    const fours = copyWithFields(buildSinglesRecord(0), { [LEDGER_HOUSEHOLDS + 3]: 2, [LEDGER_EMPLOYED]: 8 });
     const oneHome = createStandInHomes(standInGround(), 1);
 
-    expect(() => spawnFromLedger(smallWorld(1), fours, oneHome, LENGNICK, 0, 0)).toThrow(RangeError);
-    expect(() => spawnFromLedger(smallWorld(1), fours, oneHome, LENGNICK, 0, 0)).toThrow(/household of 4/);
+    expect(() => spawnFromLedger(buildSmallWorld(1), fours, oneHome, LENGNICK, 0, 0)).toThrow(RangeError);
+    expect(() => spawnFromLedger(buildSmallWorld(1), fours, oneHome, LENGNICK, 0, 0)).toThrow(/household of 4/);
   });
 });
 
 describe('a spawned city', () => {
   it('runs 2,000 days of the LENGNICK economy with its money and people intact', () => {
-    const world = phoneWorld(SEED);
-    spawnFromLedger(world, CITY, homesFor(CITY), LENGNICK, 0, 0);
+    const world = buildPhoneWorld(SEED);
+    spawnFromLedger(world, CITY, buildHomes(CITY), LENGNICK, 0, 0);
     expect(world.checks).toBe(true);
 
     // runEconomyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.

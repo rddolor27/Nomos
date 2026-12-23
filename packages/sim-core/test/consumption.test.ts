@@ -4,7 +4,7 @@ import { countFestivalShoppers } from '../src/consumption/stand-in.ts';
 import { CUSTOM_FESTIVAL, customOf } from '../src/agents/store.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 
-function shoppersByHand(world: World, day: number): number {
+function countShoppersByHand(world: World, day: number): number {
   const { count, customs } = world.agents;
   let shoppers = 0;
   for (let i = 0; i < count[0]; i++) {
@@ -19,8 +19,8 @@ describe('the consumption stand-in', () => {
     const world = createWorld(42, 'phone');
     expect([...world.cultureUid]).toEqual([1, 2, 3, 4, 0, 0, 0, 0]);
     // Seed 42 holds no festival on day 3, and uids 1, 3 and 4 hold one on day 27 (tools/worldgen/rng.py).
-    expect(countFestivalShoppers(world, 3)).toBe(shoppersByHand(world, 3));
-    expect(countFestivalShoppers(world, 27)).toBe(shoppersByHand(world, 27));
+    expect(countFestivalShoppers(world, 3)).toBe(countShoppersByHand(world, 3));
+    expect(countFestivalShoppers(world, 27)).toBe(countShoppersByHand(world, 27));
     expect([countFestivalShoppers(world, 3), countFestivalShoppers(world, 27)]).toEqual([0, 7_460]);
   });
 });

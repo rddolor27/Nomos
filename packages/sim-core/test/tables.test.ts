@@ -19,7 +19,7 @@ const {
   WALK_SINE_Q8,
 } = tables;
 
-function ranks(values: ArrayLike<number>): number[] {
+function computeRanks(values: ArrayLike<number>): number[] {
   const order = Array.from(values, (_, k) => k).sort((a, b) => values[a] - values[b]);
   const ranked = new Array<number>(order.length);
   let first = 0;
@@ -47,10 +47,10 @@ function pearson(x: number[], y: number[]): number {
 }
 
 function spearman(x: ArrayLike<number>, y: ArrayLike<number>): number {
-  return pearson(ranks(x), ranks(y));
+  return pearson(computeRanks(x), computeRanks(y));
 }
 
-function sdOfLogs(values: ArrayLike<number>): number {
+function computeSdOfLogs(values: ArrayLike<number>): number {
   const logs = Array.from(values, (value) => Math.log(value));
   const mean = logs.reduce((sum, v) => sum + v, 0) / logs.length;
   return Math.sqrt(logs.reduce((sum, v) => sum + (v - mean) ** 2, 0) / logs.length);
@@ -106,7 +106,7 @@ describe('the build-time tables', () => {
         weights.every((value, i) => i === 0 || value >= weights[i - 1]),
         `${name} never falls`,
       ).toBe(true);
-      expect(Math.abs(sdOfLogs(weights) / sigma - 1), `${name}'s SD of ln within 3% of sigma`).toBeLessThanOrEqual(0.03);
+      expect(Math.abs(computeSdOfLogs(weights) / sigma - 1), `${name}'s SD of ln within 3% of sigma`).toBeLessThanOrEqual(0.03);
     }
   });
 
@@ -165,19 +165,19 @@ describe('the build-time tables', () => {
   });
 
   it('sums every band-share row to a million ppm', () => {
-    const band = (row: number, k: number): number => BAND_SHARE_PPM[row * 5 + k];
+    const readBandShare = (row: number, k: number): number => BAND_SHARE_PPM[row * 5 + k];
     const badSums: number[] = [];
     const wobbling: number[] = [];
     for (let row = 0; row <= 200; row++) {
-      if ([0, 1, 2, 3, 4].reduce((sum, k) => sum + band(row, k), 0) !== 1_000_000) badSums.push(row);
+      if ([0, 1, 2, 3, 4].reduce((sum, k) => sum + readBandShare(row, k), 0) !== 1_000_000) badSums.push(row);
       // Rounding can move a share by at most 1 ppm between neighbouring means.
-      if (row < 200 && (band(row + 1, 4) < band(row, 4) - 1 || band(row + 1, 0) > band(row, 0) + 1)) wobbling.push(row);
+      if (row < 200 && (readBandShare(row + 1, 4) < readBandShare(row, 4) - 1 || readBandShare(row + 1, 0) > readBandShare(row, 0) + 1)) wobbling.push(row);
     }
     expect(badSums).toEqual([]);
     expect(wobbling).toEqual([]);
-    expect(Math.abs(band(140, 2) - band(140, 3))).toBeLessThanOrEqual(1);
+    expect(Math.abs(readBandShare(140, 2) - readBandShare(140, 3))).toBeLessThanOrEqual(1);
     // 285,082.4 ppm is N(7, 1.9) between 5.5 and 7.0, from Python's statistics.NormalDist; it pins the SD.
-    expect(Math.abs(band(140, 2) - 285_082.4)).toBeLessThanOrEqual(1);
+    expect(Math.abs(readBandShare(140, 2) - 285_082.4)).toBeLessThanOrEqual(1);
   });
 
   it('correlates wealth with income rank at Spearman 0.6', () => {

@@ -7,21 +7,21 @@ const TWO_TO = [1];
 for (let bits = 1; bits <= 53; bits++) TWO_TO.push(TWO_TO[bits - 1] * 2);
 
 // BigInt division truncates toward zero, so an inexact negative quotient steps down to the floor.
-function referenceMulPpm(cents: number, ppm: number): number {
+function computeReferenceMulPpm(cents: number, ppm: number): number {
   const product = BigInt(cents) * BigInt(ppm);
   const quotient = product / BigInt(PPM);
   return Number(product % BigInt(PPM) < 0n ? quotient - 1n : quotient);
 }
 
 // BigInt division truncates toward zero, which is already the ceiling of a negative quotient.
-function referenceMulPpmUp(cents: number, ppm: number): number {
+function computeReferenceMulPpmUp(cents: number, ppm: number): number {
   const product = BigInt(cents) * BigInt(ppm);
   const quotient = product / BigInt(PPM);
   return Number(product % BigInt(PPM) > 0n ? quotient + 1n : quotient);
 }
 
 // Magnitudes of 1 to 53 bits, so small balances and balances near 2^53 both appear.
-function keyedCents(i: number): number {
+function drawCents(i: number): number {
   const bits = 1 + (draw2(7, 1, i, 0) % 53);
   const wide = (draw2(7, 1, i, 1) >>> 11) * 4_294_967_296 + draw2(7, 1, i, 2);
   const magnitude = Math.floor(wide / TWO_TO[53 - bits]);
@@ -31,9 +31,9 @@ function keyedCents(i: number): number {
 describe('mulPpm', () => {
   it('floors cents times ppm exactly', () => {
     for (let i = 0; i < 100_000; i++) {
-      const cents = keyedCents(i);
+      const cents = drawCents(i);
       const ppm = draw2(7, 2, i, 0) % (PPM + 1);
-      expect(mulPpm(cents, ppm), `mulPpm(${cents}, ${ppm})`).toBe(referenceMulPpm(cents, ppm));
+      expect(mulPpm(cents, ppm), `mulPpm(${cents}, ${ppm})`).toBe(computeReferenceMulPpm(cents, ppm));
     }
     expect(mulPpm(MAX_SAFE_CENTS, PPM)).toBe(MAX_SAFE_CENTS);
     expect(mulPpm(-MAX_SAFE_CENTS, PPM)).toBe(-MAX_SAFE_CENTS);
@@ -51,7 +51,7 @@ describe('mulPpm', () => {
     for (const magnitude of cases) {
       for (const cents of [magnitude, 0 - magnitude]) {
         for (const ppm of [0, 1, 2, 74_100, PPM / 2, PPM - 1, PPM]) {
-          expect(mulPpm(cents, ppm), `mulPpm(${cents}, ${ppm})`).toBe(referenceMulPpm(cents, ppm));
+          expect(mulPpm(cents, ppm), `mulPpm(${cents}, ${ppm})`).toBe(computeReferenceMulPpm(cents, ppm));
         }
       }
     }
@@ -61,9 +61,9 @@ describe('mulPpm', () => {
 describe('mulPpmUp', () => {
   it('ceils cents times ppm exactly', () => {
     for (let i = 0; i < 100_000; i++) {
-      const cents = keyedCents(i);
+      const cents = drawCents(i);
       const ppm = draw2(7, 2, i, 0) % (PPM + 1);
-      expect(mulPpmUp(cents, ppm), `mulPpmUp(${cents}, ${ppm})`).toBe(referenceMulPpmUp(cents, ppm));
+      expect(mulPpmUp(cents, ppm), `mulPpmUp(${cents}, ${ppm})`).toBe(computeReferenceMulPpmUp(cents, ppm));
     }
     expect(mulPpmUp(MAX_SAFE_CENTS, PPM)).toBe(MAX_SAFE_CENTS);
     expect(mulPpmUp(-MAX_SAFE_CENTS, PPM)).toBe(-MAX_SAFE_CENTS);
@@ -77,7 +77,7 @@ describe('mulPpmUp', () => {
     for (const magnitude of magnitudes) {
       for (const cents of [magnitude, 0 - magnitude]) {
         for (const ppm of [0, 1, 74_100, PPM / 2, PPM - 1, PPM]) {
-          expect(mulPpmUp(cents, ppm), `mulPpmUp(${cents}, ${ppm})`).toBe(referenceMulPpmUp(cents, ppm));
+          expect(mulPpmUp(cents, ppm), `mulPpmUp(${cents}, ${ppm})`).toBe(computeReferenceMulPpmUp(cents, ppm));
         }
       }
     }

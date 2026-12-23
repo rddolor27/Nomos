@@ -11,7 +11,7 @@ const TWO_45 = 2 ** 45;
 const TWO_53 = 2 ** 53;
 const BIG_PATH_FLOOR = Math.ceil(TWO_53 / 4_095);
 
-function hamilton(total: number, weights: number[]): { floors: number[]; seats: number[] } {
+function apportionByHamilton(total: number, weights: number[]): { floors: number[]; seats: number[] } {
   const bigTotal = BigInt(total);
   const sum = weights.reduce((acc, w) => acc + BigInt(w), 0n);
   const floors = weights.map((w) => (bigTotal * BigInt(w)) / sum);
@@ -43,7 +43,7 @@ function totalFor(c: number): number {
   }
 }
 
-function weightsFor(c: number): number[] {
+function buildWeights(c: number): number[] {
   const count = 1 + (draw2(42, STREAM, c, 3) % MAX_WEIGHTS);
   return Array.from({ length: count }, (_, i) => 1 + (draw2(42, STREAM, c, 100 + i) % 4_095));
 }
@@ -62,9 +62,9 @@ describe('exact apportionment', () => {
     let bigPathCases = 0;
     for (let c = 0; c < CASES; c++) {
       const total = totalFor(c);
-      const weights = weightsFor(c);
+      const weights = buildWeights(c);
       const n = weights.length;
-      const reference = hamilton(total, weights);
+      const reference = apportionByHamilton(total, weights);
       apportion(total, weights, n, seats, scratch);
       apportionByStride(total, weights, n, strided, draw2(42, STREAM, c, 4));
       expect(Array.from(seats.subarray(0, n)), `case ${c}`).toEqual(reference.seats);

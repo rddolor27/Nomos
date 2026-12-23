@@ -14,14 +14,14 @@ const SIDE = 8;
 const MIDDLE_Q8 = (SIDE / 2) * TILE_Q8 + TILE_Q8 / 2;
 
 // An 8 x 8 ground, open but for the listed tiles.
-function groundWith(blocked: readonly (readonly [number, number])[]): Ground {
+function buildGroundWith(blocked: readonly (readonly [number, number])[]): Ground {
   const walk = new Uint8Array(SIDE * SIDE).fill(1);
   for (const [tx, ty] of blocked) walk[ty * SIDE + tx] = 0;
   return { width: SIDE, height: SIDE, walk };
 }
 
-const row = (ty: number): [number, number][] => Array.from({ length: SIDE }, (_, tx) => [tx, ty]);
-const column = (tx: number): [number, number][] => Array.from({ length: SIDE }, (_, ty) => [tx, ty]);
+const listRow = (ty: number): [number, number][] => Array.from({ length: SIDE }, (_, tx) => [tx, ty]);
+const listColumn = (tx: number): [number, number][] => Array.from({ length: SIDE }, (_, ty) => [tx, ty]);
 
 function setWalker(world: World, i: number, xQ8: number, yQ8: number, heading: number): void {
   const agents = world.agents;
@@ -35,7 +35,7 @@ function setWalker(world: World, i: number, xQ8: number, yQ8: number, heading: n
 }
 
 // One blob walking on the heading from the point; blob 0 redraws only on ticks divisible by 16.
-function walkerAt(ground: Ground, xQ8: number, yQ8: number, heading: number, tick = 1): World {
+function buildWalker(ground: Ground, xQ8: number, yQ8: number, heading: number, tick = 1): World {
   const world = layoutWorld(42, 'phone', 1, 1_048_576, ground);
   populate(world);
   setWalker(world, 0, xQ8, yQ8, heading);
@@ -43,18 +43,18 @@ function walkerAt(ground: Ground, xQ8: number, yQ8: number, heading: number, tic
   return world;
 }
 
-function motion(world: World, i = 0): number[] {
+function readMotion(world: World, i = 0): number[] {
   const { x, y, heading, vx, vy, facing, action } = world.agents;
   return [x[i], y[i], heading[i], vx[i], vy[i], facing[i], action[i]];
 }
 
-function walking(xQ8: number, yQ8: number, heading: number): number[] {
+function buildWalkingMotion(xQ8: number, yQ8: number, heading: number): number[] {
   const vx = WALK_X_Q8[heading];
   const vy = WALK_Y_Q8[heading];
   return [xQ8 + vx, yQ8 + vy, heading, vx, vy, facingFor(heading), ACTION_WALK];
 }
 
-function signedTurn(from: number, to: number): number {
+function computeSignedTurn(from: number, to: number): number {
   return ((to - from + 128) & 255) - 128;
 }
 
@@ -66,7 +66,7 @@ function stepOf(heading: number): [number, number] {
 // Walks a blob into a wall on every heading whose step has a positive part across it, from one sub-pixel off the wall
 // (across is that part's table, and the wall runs along headings alongA and alongB). Each must leave at half its
 // angle to the wall, rounded up, pointing away, and not straight back.
-function badWallExits(
+function listBadWallExits(
   ground: Ground,
   xQ8: number,
   yQ8: number,
@@ -77,11 +77,11 @@ function badWallExits(
   const bad: string[] = [];
   for (let h = 0; h < 256; h++) {
     if (across[h] <= 0) continue;
-    const world = walkerAt(ground, xQ8, yQ8, h);
+    const world = buildWalker(ground, xQ8, yQ8, h);
     step(world);
     const turned = world.agents.heading[0];
-    const intoWall = Math.min(Math.abs(signedTurn(alongA, h)), Math.abs(signedTurn(alongB, h)));
-    const offWall = Math.min(Math.abs(signedTurn(alongA, turned)), Math.abs(signedTurn(alongB, turned)));
+    const intoWall = Math.min(Math.abs(computeSignedTurn(alongA, h)), Math.abs(computeSignedTurn(alongB, h)));
+    const offWall = Math.min(Math.abs(computeSignedTurn(alongA, turned)), Math.abs(computeSignedTurn(alongB, turned)));
     if (across[turned] >= 0 || offWall !== Math.ceil(intoWall / 2) || turned === ((h + 128) & 255)) {
       bad.push(`heading ${h} turned to ${turned}`);
     }
@@ -153,10 +153,10 @@ describe('free-heading movement', () => {
   });
 
   it('walks a blob one step on its heading between redraws', () => {
-    const world = walkerAt(groundWith([]), MIDDLE_Q8, MIDDLE_Q8, 40);
+    const world = buildWalker(buildGroundWith([]), MIDDLE_Q8, MIDDLE_Q8, 40);
     step(world);
     step(world);
-    expect(motion(world)).toEqual([MIDDLE_Q8 - 2 * 851, MIDDLE_Q8 + 2 * 569, 40, -851, 569, FACING_LEFT, ACTION_WALK]);
+    expect(readMotion(world)).toEqual([MIDDLE_Q8 - 2 * 851, MIDDLE_Q8 + 2 * 569, 40, -851, 569, FACING_LEFT, ACTION_WALK]);
   });
 
   it('turns a walker by a keyed turn of at most 15 headings every 16 ticks, or stops it', () => {
@@ -164,17 +164,17 @@ describe('free-heading movement', () => {
     let stops = 0;
     for (let k = 0; k < 256; k++) {
       const tick = 16 * k;
-      const world = walkerAt(groundWith([]), MIDDLE_Q8, MIDDLE_Q8, 100, tick);
+      const world = buildWalker(buildGroundWith([]), MIDDLE_Q8, MIDDLE_Q8, 100, tick);
       step(world);
       const w = draw2(42, WANDER, 0, tick);
       if ((w & 15) === 0) {
         stops++;
-        expect(motion(world)).toEqual([MIDDLE_Q8, MIDDLE_Q8, 100, 0, 0, FACING_UP, ACTION_IDLE]);
+        expect(readMotion(world)).toEqual([MIDDLE_Q8, MIDDLE_Q8, 100, 0, 0, FACING_UP, ACTION_IDLE]);
         continue;
       }
       const turned = (100 + ((w >>> 4) & 15) - ((w >>> 8) & 15)) & 255;
-      expect(motion(world)).toEqual(walking(MIDDLE_Q8, MIDDLE_Q8, turned));
-      turns.push(signedTurn(100, turned));
+      expect(readMotion(world)).toEqual(buildWalkingMotion(MIDDLE_Q8, MIDDLE_Q8, turned));
+      turns.push(computeSignedTurn(100, turned));
     }
     expect(stops).toBeGreaterThan(8);
     expect(stops).toBeLessThan(24);
@@ -188,7 +188,7 @@ describe('free-heading movement', () => {
     const headings: number[] = [];
     for (let k = 0; k < 256; k++) {
       const tick = 16 * k;
-      const world = walkerAt(groundWith([]), MIDDLE_Q8, MIDDLE_Q8, 100, tick);
+      const world = buildWalker(buildGroundWith([]), MIDDLE_Q8, MIDDLE_Q8, 100, tick);
       const agents = world.agents;
       agents.action[0] = ACTION_IDLE;
       agents.vx[0] = 0;
@@ -196,10 +196,10 @@ describe('free-heading movement', () => {
       step(world);
       const w = draw2(42, WANDER, 0, tick);
       if ((w & 15) >= 3) {
-        expect(motion(world)).toEqual([MIDDLE_Q8, MIDDLE_Q8, 100, 0, 0, FACING_UP, ACTION_IDLE]);
+        expect(readMotion(world)).toEqual([MIDDLE_Q8, MIDDLE_Q8, 100, 0, 0, FACING_UP, ACTION_IDLE]);
         continue;
       }
-      expect(motion(world)).toEqual(walking(MIDDLE_Q8, MIDDLE_Q8, w >>> 24));
+      expect(readMotion(world)).toEqual(buildWalkingMotion(MIDDLE_Q8, MIDDLE_Q8, w >>> 24));
       headings.push(w >>> 24);
     }
     expect(headings.length).toBeGreaterThan(32);
@@ -218,7 +218,7 @@ describe('free-heading movement', () => {
       world.globals[TICK] = tick;
       step(world);
       for (let i = 0; i < blobs; i++) {
-        if (motion(world, i).join() === walking(centreQ8, centreQ8, 100).join()) continue;
+        if (readMotion(world, i).join() === buildWalkingMotion(centreQ8, centreQ8, 100).join()) continue;
         expect((tick + i) % 16, `blob ${i} on tick ${tick}`).toBe(0);
         redrawn.push(i);
       }
@@ -227,37 +227,37 @@ describe('free-heading movement', () => {
   });
 
   it('slides along a wall met through a row edge and leaves at half its angle', () => {
-    const world = walkerAt(groundWith(row(4)), 3 * TILE_Q8 + 2_048, 4 * TILE_Q8 - 100, 16);
+    const world = buildWalker(buildGroundWith(listRow(4)), 3 * TILE_Q8 + 2_048, 4 * TILE_Q8 - 100, 16);
     step(world);
-    expect(motion(world)).toEqual([3 * TILE_Q8 + 2_048 - 392, 4 * TILE_Q8 - 100, 88, -851, -569, FACING_LEFT, ACTION_WALK]);
+    expect(readMotion(world)).toEqual([3 * TILE_Q8 + 2_048 - 392, 4 * TILE_Q8 - 100, 88, -851, -569, FACING_LEFT, ACTION_WALK]);
     step(world);
-    expect(motion(world).slice(0, 2)).toEqual([3 * TILE_Q8 + 2_048 - 392 - 851, 4 * TILE_Q8 - 100 - 569]);
+    expect(readMotion(world).slice(0, 2)).toEqual([3 * TILE_Q8 + 2_048 - 392 - 851, 4 * TILE_Q8 - 100 - 569]);
   });
 
   it('slides along a wall met through a column edge and leaves at half its angle', () => {
-    const world = walkerAt(groundWith(column(2)), 3 * TILE_Q8 + 100, 4 * TILE_Q8 + 2_048, 48);
+    const world = buildWalker(buildGroundWith(listColumn(2)), 3 * TILE_Q8 + 100, 4 * TILE_Q8 + 2_048, 48);
     step(world);
-    expect(motion(world)).toEqual([3 * TILE_Q8 + 100, 4 * TILE_Q8 + 2_048 + 392, 232, 569, 851, FACING_DOWN, ACTION_WALK]);
+    expect(readMotion(world)).toEqual([3 * TILE_Q8 + 100, 4 * TILE_Q8 + 2_048 + 392, 232, 569, 851, FACING_DOWN, ACTION_WALK]);
   });
 
   it('stays put at a corner and turns off it as off a wall along y', () => {
-    const world = walkerAt(groundWith([[4, 4]]), 4 * TILE_Q8 - 100, 4 * TILE_Q8 - 100, 224);
+    const world = buildWalker(buildGroundWith([[4, 4]]), 4 * TILE_Q8 - 100, 4 * TILE_Q8 - 100, 224);
     step(world);
-    expect(motion(world)).toEqual([4 * TILE_Q8 - 100, 4 * TILE_Q8 - 100, 16, -392, 946, FACING_DOWN, ACTION_WALK]);
+    expect(readMotion(world)).toEqual([4 * TILE_Q8 - 100, 4 * TILE_Q8 - 100, 16, -392, 946, FACING_DOWN, ACTION_WALK]);
   });
 
   it('turns off the map edge as off a wall', () => {
     const edgeQ8 = SIDE * TILE_Q8 - 1;
-    const world = walkerAt(groundWith([]), edgeQ8, MIDDLE_Q8, 192);
+    const world = buildWalker(buildGroundWith([]), edgeQ8, MIDDLE_Q8, 192);
     step(world);
-    expect(motion(world)).toEqual([edgeQ8, MIDDLE_Q8, 96, -724, -724, FACING_UP, ACTION_WALK]);
+    expect(readMotion(world)).toEqual([edgeQ8, MIDDLE_Q8, 96, -724, -724, FACING_UP, ACTION_WALK]);
   });
 
   it('turns a whole crowd off the map edge, across the walking chunks', () => {
     const blobs = 2_048;
     const tick = 1;
     const edgeQ8 = SIDE * TILE_Q8 - 1;
-    const world = layoutWorld(42, 'phone', blobs, 1_048_576, groundWith([]));
+    const world = layoutWorld(42, 'phone', blobs, 1_048_576, buildGroundWith([]));
     populate(world);
     for (let i = 0; i < blobs; i++) setWalker(world, i, edgeQ8, 16 * i, 192);
     world.globals[TICK] = tick;
@@ -271,11 +271,11 @@ describe('free-heading movement', () => {
   });
 
   it('leaves every row wall it meets, never straight back and never along it', () => {
-    expect(badWallExits(groundWith(row(4)), 3 * TILE_Q8 + 2_048, 4 * TILE_Q8 - 1, WALK_Y_Q8, 64, 192)).toEqual([]);
+    expect(listBadWallExits(buildGroundWith(listRow(4)), 3 * TILE_Q8 + 2_048, 4 * TILE_Q8 - 1, WALK_Y_Q8, 64, 192)).toEqual([]);
   });
 
   it('leaves every column wall it meets, never straight back and never along it', () => {
-    expect(badWallExits(groundWith(column(4)), 4 * TILE_Q8 - 1, 3 * TILE_Q8 + 2_048, WALK_X_Q8, 0, 128)).toEqual([]);
+    expect(listBadWallExits(buildGroundWith(listColumn(4)), 4 * TILE_Q8 - 1, 3 * TILE_Q8 + 2_048, WALK_X_Q8, 0, 128)).toEqual([]);
   });
 
   it('keeps every blob on open ground among scattered walls', () => {

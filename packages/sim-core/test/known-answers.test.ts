@@ -31,7 +31,7 @@ function expectWithin(actual: number, expected: number, margin: number): void {
 
 // Each keeps savingPpm of its cash and a takes sharePpm of the pooled rest. The one transfer from a to b is negative
 // when b pays a.
-function exchange(cash: Ledger, a: number, b: number, sharePpm: number, savingPpm: number): void {
+function exchangeCash(cash: Ledger, a: number, b: number, sharePpm: number, savingPpm: number): void {
   const keptA = mulPpm(cash.balance[a], savingPpm);
   const keptB = mulPpm(cash.balance[b], savingPpm);
   const pool = cash.balance[a] - keptA + (cash.balance[b] - keptB);
@@ -39,7 +39,7 @@ function exchange(cash: Ledger, a: number, b: number, sharePpm: number, savingPp
 }
 
 // Each round, every wallet starts one exchange with a keyed partner other than itself.
-function giniAfterExchanges(savingPpm: number): number {
+function computeGiniAfterExchanges(savingPpm: number): number {
   const arena = reserveArena(131_072);
   const cash = createLedger(arena, 0, WALLETS);
   for (let i = 0; i < WALLETS; i++) issue(cash, walletAccount(cash, i), START_CENTS);
@@ -47,7 +47,7 @@ function giniAfterExchanges(savingPpm: number): number {
     for (let a = 0; a < WALLETS; a++) {
       const b = (a + 1 + (draw2(SEED, PARTNER_STREAM, round, a) % (WALLETS - 1))) % WALLETS;
       const sharePpm = draw2(SEED, SHARE_STREAM, round, a) % (PPM + 1);
-      exchange(cash, walletAccount(cash, a), walletAccount(cash, b), sharePpm, savingPpm);
+      exchangeCash(cash, walletAccount(cash, a), walletAccount(cash, b), sharePpm, savingPpm);
     }
     expect(checkCash(cash), `round ${round}`).toBe(OK);
   }
@@ -57,14 +57,14 @@ function giniAfterExchanges(savingPpm: number): number {
 }
 
 // Y = C + G with C = α₁(1 - θ)Y + α₂H₋₁ solves to Y = (G + α₂H₋₁) / (1 - α₁(1 - θ)).
-function outputCents(householdsCents: number): number {
+function computeOutputCents(householdsCents: number): number {
   const leakagePpm = PPM - mulPpm(ALPHA1_PPM, PPM - THETA_PPM);
   return Math.floor(((G_CENTS + mulPpm(householdsCents, ALPHA2_PPM)) * PPM) / leakagePpm);
 }
 
 // Wages are C + G, so the firm nets zero. SIM's flows are simultaneous, so the firm pays wages before its sales land.
-function simPeriod(cash: Ledger, households: number, firms: number): number {
-  const yCents = outputCents(cash.balance[households]);
+function simulatePeriod(cash: Ledger, households: number, firms: number): number {
+  const yCents = computeOutputCents(cash.balance[households]);
   const taxesCents = mulPpm(yCents, THETA_PPM);
   const consumptionCents = mulPpm(yCents - taxesCents, ALPHA1_PPM) + mulPpm(cash.balance[households], ALPHA2_PPM);
   issue(cash, firms, G_CENTS);
@@ -76,11 +76,11 @@ function simPeriod(cash: Ledger, households: number, firms: number): number {
 
 describe('the known-answer economies', () => {
   it('random exchange spreads equal cash to a Gini of 0.5', () => {
-    expectWithin(giniAfterExchanges(0), 500_000, GINI_MARGIN_PPM);
+    expectWithin(computeGiniAfterExchanges(0), 500_000, GINI_MARGIN_PPM);
   });
 
   it('saving half before each exchange holds the Gini near 0.27', () => {
-    expectWithin(giniAfterExchanges(SAVE_HALF_PPM), 270_000, GINI_MARGIN_PPM);
+    expectWithin(computeGiniAfterExchanges(SAVE_HALF_PPM), 270_000, GINI_MARGIN_PPM);
   });
 
   it('Godley-Lavoie SIM follows its closed form to Y = 100 and household money of 80', () => {
@@ -89,7 +89,7 @@ describe('the known-answer economies', () => {
     const firms = walletAccount(cash, 1);
     const yCents: number[] = [];
     for (let period = 0; period < PERIODS; period++) {
-      yCents.push(simPeriod(cash, households, firms));
+      yCents.push(simulatePeriod(cash, households, firms));
       expect(cash.balance[firms], `period ${period}`).toBe(0);
       expect(checkCash(cash), `period ${period}`).toBe(OK);
     }

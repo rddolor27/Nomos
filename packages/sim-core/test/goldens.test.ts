@@ -4,19 +4,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { FIRST_WALKING, PHASE_KEEPING } from '../src/street/errands.ts';
 import {
-  awayRow,
+  computeAwayRow,
   checkGoldens,
   checkKernels,
-  economyHash,
+  computeEconomyHash,
   spawnHash,
-  streetsHash,
+  computeStreetsHash,
   switchHash,
-  townHash,
+  computeTownHash,
   visitHash,
   type Goldens,
   type KernelFixture,
 } from './engines/checks.ts';
-import { streetTown } from './engines/street-town.ts';
+import { buildStreetTown } from './engines/street-town.ts';
 import { run } from './run.ts';
 
 const kernels: KernelFixture = JSON.parse(readFileSync(new URL('./fixtures/kernels.json', import.meta.url), 'utf8'));
@@ -40,7 +40,7 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     const { failures } = checkGoldens(wrong);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('economy');
-    expect(new Set([goldens.economy.hash, economyHash(seed + 1, tier, months), economyHash(seed, tier, months + 1)]).size).toBe(3);
+    expect(new Set([goldens.economy.hash, computeEconomyHash(seed + 1, tier, months), computeEconomyHash(seed, tier, months + 1)]).size).toBe(3);
   });
 
   it('reports a wrong town hash, and a town that depends on its seed and its crowd', () => {
@@ -54,7 +54,7 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     const { failures } = checkGoldens(wrong);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('town');
-    expect(new Set([goldens.town.hash, townHash(seed + 1, tier, people, ticks), townHash(seed, tier, people + 1, ticks)]).size).toBe(3);
+    expect(new Set([goldens.town.hash, computeTownHash(seed + 1, tier, people, ticks), computeTownHash(seed, tier, people + 1, ticks)]).size).toBe(3);
   });
 
   it('reports a wrong switch hash, and a switch that depends on its seed and its requests', () => {
@@ -84,7 +84,7 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     const { failures } = checkGoldens(wrong);
     expect(failures).toHaveLength(1);
     expect(failures[0]).toContain('away');
-    const rows = [row, awayRow(seed + 1, people, largestHome, months), awayRow(seed, people, largestHome, months + 1)];
+    const rows = [row, computeAwayRow(seed + 1, people, largestHome, months), computeAwayRow(seed, people, largestHome, months + 1)];
     expect(new Set(rows.map((each) => each.join())).size).toBe(3);
   });
 
@@ -115,13 +115,13 @@ describe('the engine checks', { timeout: 30_000 }, () => {
     expect(failures).toHaveLength(2);
     expect(failures[0]).toContain('streets');
     expect(failures[1]).toContain('streets restored');
-    const hashes = [goldens.streets.hash, streetsHash(seed + 1, tier, people, ticks), streetsHash(seed, tier, people + 1, ticks)];
+    const hashes = [goldens.streets.hash, computeStreetsHash(seed + 1, tier, people, ticks), computeStreetsHash(seed, tier, people + 1, ticks)];
     expect(new Set(hashes).size).toBe(3);
   });
 
   it('checkpoints the street town while most blobs walk to work and a stall has its keeper', () => {
     const { seed, tier, people, saved } = goldens.streets;
-    const { agents, errands } = run(streetTown(seed, tier, people), saved);
+    const { agents, errands } = run(buildStreetTown(seed, tier, people), saved);
     let walking = 0;
     for (let blob = 0; blob < agents.count[0]; blob++) walking += errands.phase[blob] >= FIRST_WALKING ? 1 : 0;
     expect(walking).toBeGreaterThan(people / 2);

@@ -14,14 +14,14 @@ const TILE_Q8 = 16 * 256;
 const ROOM = { x: 4, y: 10, width: 12, height: 6 };
 
 // A 32 × 32 ground, open only in the room's 12 × 6 cells.
-function roomGround(): Ground {
+function buildRoomGround(): Ground {
   const width = 32;
   const walk = new Uint8Array(width * 32);
   for (let ty = ROOM.y; ty < ROOM.y + ROOM.height; ty++) walk.fill(1, ty * width + ROOM.x, ty * width + ROOM.x + ROOM.width);
   return { width, height: 32, walk };
 }
 
-function agentsOutsideRoom(world: World): number {
+function countAgentsOutsideRoom(world: World): number {
   const { count, x, y } = world.agents;
   let outside = 0;
   for (let i = 0; i < count[0]; i++) {
@@ -32,7 +32,7 @@ function agentsOutsideRoom(world: World): number {
   return outside;
 }
 
-function agentsSharingASpot(world: World): number {
+function countAgentsSharingASpot(world: World): number {
   const { count, x, y } = world.agents;
   const spots = new Set<string>();
   for (let i = 0; i < count[0]; i++) spots.add(`${x[i]},${y[i]}`);
@@ -41,19 +41,19 @@ function agentsSharingASpot(world: World): number {
 
 describe('the ground', () => {
   it('keeps agents on walkable cells', () => {
-    const world = createWorld(42, 'phone', roomGround());
+    const world = createWorld(42, 'phone', buildRoomGround());
     const { count, x, y } = world.agents;
     expect(count[0]).toBe(10_000);
-    expect(agentsOutsideRoom(world)).toBe(0);
+    expect(countAgentsOutsideRoom(world)).toBe(0);
     // For seed 42, 139 agents a tile still spawn at keyed points of their own, so none stack.
-    expect(agentsSharingASpot(world)).toBe(0);
+    expect(countAgentsSharingASpot(world)).toBe(0);
     const spawnX = x.slice();
     const spawnY = y.slice();
 
     let mostOutside = 0;
     for (let tick = 0; tick < 1_000; tick++) {
       step(world);
-      mostOutside = Math.max(mostOutside, agentsOutsideRoom(world));
+      mostOutside = Math.max(mostOutside, countAgentsOutsideRoom(world));
     }
     expect(mostOutside).toBe(0);
     const moved = spawnX.filter((spawn, i) => spawn !== x[i] || spawnY[i] !== y[i]).length;
@@ -71,7 +71,7 @@ describe('the ground', () => {
     const crowded = layoutWorld(42, 'phone', 10_000, PHONE_MEMORY_BYTES, { width: 32, height: 32, walk });
     populate(crowded);
     const offsets = new Set(Array.from(crowded.agents.x, (q8) => q8 % TILE_Q8));
-    expect(agentsSharingASpot(crowded)).toBe(0);
+    expect(countAgentsSharingASpot(crowded)).toBe(0);
     expect(offsets.size).toBeGreaterThan(3_500);
   });
 
@@ -84,7 +84,7 @@ describe('the ground', () => {
   });
 
   it('restores onto the same ground', () => {
-    const ground = roomGround();
+    const ground = buildRoomGround();
     const original = run(createWorld(42, 'phone', ground), 500);
     const state = checkpoint(original);
     const restored = restoreWorld(42, 'phone', state, ground);
@@ -102,12 +102,12 @@ describe('the ground', () => {
 
 describe('a town of blobs', () => {
   it('counts the walkable tiles', () => {
-    expect(countWalkableTiles(roomGround())).toBe(ROOM.width * ROOM.height);
+    expect(countWalkableTiles(buildRoomGround())).toBe(ROOM.width * ROOM.height);
     expect(countWalkableTiles(standInGround())).toBe(65_536);
   });
 
   it('spawns a town smaller than its tier in the places the full tier would use', () => {
-    const ground = roomGround();
+    const ground = buildRoomGround();
     const full = createWorld(42, 'phone', ground);
     const town = createWorld(42, 'phone', ground, 300);
     const { count, capacity, x, y, look } = town.agents;
@@ -118,18 +118,18 @@ describe('a town of blobs', () => {
     }
     expect([x[300], y[300], look[300]]).toEqual([0, 0, 0]);
     expect(town.cash.balance[MINT]).toBe(-OPENING_CENTS * 300);
-    expect(agentsOutsideRoom(town)).toBe(0);
+    expect(countAgentsOutsideRoom(town)).toBe(0);
     expect(checkInvariants(town.cash, town.claims)).toBe(OK);
   });
 
   it('refuses a count the tier cannot hold', () => {
     for (const agents of [0, -1, 1.5, 10_001]) {
-      expect(() => createWorld(42, 'phone', roomGround(), agents), String(agents)).toThrow(RangeError);
+      expect(() => createWorld(42, 'phone', buildRoomGround(), agents), String(agents)).toThrow(RangeError);
     }
   });
 
   it('replays a smaller town from its seed and restores it from a checkpoint', () => {
-    const ground = roomGround();
+    const ground = buildRoomGround();
     const original = run(createWorld(42, 'phone', ground, 300), 500);
     const restored = restoreWorld(42, 'phone', checkpoint(original), ground);
     expect(restored.agents.count[0]).toBe(300);

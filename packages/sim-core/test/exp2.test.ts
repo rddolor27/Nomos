@@ -13,7 +13,7 @@ const TWO_TO = [1];
 for (let bits = 1; bits <= MAX_EXPONENT; bits++) TWO_TO.push(TWO_TO[bits - 1] * 2);
 
 // A whole number of 1 to maxBits bits, so small and huge arguments both appear.
-function keyedWhole(i: number, maxBits: number): number {
+function drawWhole(i: number, maxBits: number): number {
   const bits = 1 + (draw2(9, 0x7c, i, 0) % maxBits);
   const wide = (draw2(9, 0x7c, i, 1) >>> 11) * TWO_POW_32 + draw2(9, 0x7c, i, 2);
   return Math.max(1, Math.floor(wide / TWO_TO[53 - bits]));
@@ -23,7 +23,7 @@ describe('log2Q16Wide', () => {
   it('equals log2Q16 below 2^32', () => {
     const different: string[] = [];
     for (let i = 0; i < 10_000; i++) {
-      const x = keyedWhole(i, 32);
+      const x = drawWhole(i, 32);
       if (log2Q16Wide(x) !== log2Q16(x)) different.push(`x ${x}`);
     }
     expect(different).toEqual([]);
@@ -35,7 +35,7 @@ describe('log2Q16Wide', () => {
     expect(log2Q16Wide(TWO_TO[33])).toBe(33 * Q16);
     const off: string[] = [];
     for (let i = 0; i < 10_000; i++) {
-      const x = keyedWhole(i, 52);
+      const x = drawWhole(i, 52);
       if (log2Q16Wide(2 * x) !== log2Q16Wide(x) + Q16) off.push(`x ${x}`);
     }
     expect(off).toEqual([]);
@@ -44,7 +44,7 @@ describe('log2Q16Wide', () => {
   it('stays within the 8-bit mantissa bound of the exact log2', () => {
     const outside: string[] = [];
     for (let i = 0; i < 10_000; i++) {
-      const x = keyedWhole(i, 53);
+      const x = drawWhole(i, 53);
       const exact = Q16 * Math.log2(x);
       const got = log2Q16Wide(x);
       if (got < exact - LOG2_BELOW || got > exact + LOG2_ABOVE) outside.push(`x ${x}: got ${got}, exact ${exact}`);

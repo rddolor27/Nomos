@@ -8,7 +8,7 @@ import { addHolding, createRegistry, holdingValue, revalue, transferHolding, typ
 
 const GROUPS = 3;
 
-function groupValue(reg: Registry, group: number): number {
+function sumGroupValue(reg: Registry, group: number): number {
   let value = 0;
   for (let holding = 0; holding < reg.count[0]; holding++) {
     if (reg.group[holding] === group) value += holdingValue(reg, holding);
@@ -32,7 +32,7 @@ describe('the registry', () => {
     reg.price.set([25_000_000, 4_000_000, 12_500]);
 
     const balances = Array.from(cash.balance);
-    const startValue = [0, 1, 2].map((group) => groupValue(reg, group));
+    const startValue = [0, 1, 2].map((group) => sumGroupValue(reg, group));
     const lines = [0, 0, 0];
     for (let day = 0; day < 400; day++) {
       for (let group = 0; group < GROUPS; group++) {
@@ -47,7 +47,7 @@ describe('the registry', () => {
     expect(cash.balance[MINT]).toBe(balances[MINT]);
     expect(checkCash(cash)).toBe(OK);
     for (let group = 0; group < GROUPS; group++) {
-      expect(lines[group], `group ${group}`).toBe(groupValue(reg, group) - startValue[group]);
+      expect(lines[group], `group ${group}`).toBe(sumGroupValue(reg, group) - startValue[group]);
     }
     expect(lines.every((line) => line !== 0)).toBe(true);
   });

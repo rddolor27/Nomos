@@ -107,13 +107,13 @@ describe('checkRecord', () => {
   const world = createStartedWorld(1);
   const base = createFoldedRecord(world);
 
-  function refuses(edits: Record<number, number>, message: RegExp): void {
+  function expectRefused(edits: Record<number, number>, message: RegExp): void {
     const record = copyWithFields(base, edits);
     expect(() => checkRecord(record, world), JSON.stringify(edits)).toThrow(RangeError);
     expect(() => checkRecord(record, world), JSON.stringify(edits)).toThrow(message);
   }
 
-  function accepts(edits: Record<number, number>): void {
+  function expectAccepted(edits: Record<number, number>): void {
     expect(() => checkRecord(copyWithFields(base, edits), world), JSON.stringify(edits)).not.toThrow();
   }
 
@@ -122,11 +122,11 @@ describe('checkRecord', () => {
   });
 
   it('refuses a field that is not a whole number of 0 or more, naming it', () => {
-    refuses({ [LEDGER_PRICE]: 2_500.5 }, /^price must be a whole number of 0 or more, not 2500\.5/);
-    refuses({ [LEDGER_FIRM_CASH]: -1 }, /^firmCash must be a whole number of 0 or more, not -1/);
-    refuses({ [LEDGER_STOCK]: Number.NaN }, /^stock must be a whole number of 0 or more, not NaN/);
-    refuses({ [LEDGER_HOUSEHOLDS + 2]: 1.5 }, /^householdsOf3 must be a whole number/);
-    refuses({ [LEDGER_UNEMPLOYED]: Number.POSITIVE_INFINITY }, /^unemployed must be a whole number/);
+    expectRefused({ [LEDGER_PRICE]: 2_500.5 }, /^price must be a whole number of 0 or more, not 2500\.5/);
+    expectRefused({ [LEDGER_FIRM_CASH]: -1 }, /^firmCash must be a whole number of 0 or more, not -1/);
+    expectRefused({ [LEDGER_STOCK]: Number.NaN }, /^stock must be a whole number of 0 or more, not NaN/);
+    expectRefused({ [LEDGER_HOUSEHOLDS + 2]: 1.5 }, /^householdsOf3 must be a whole number/);
+    expectRefused({ [LEDGER_UNEMPLOYED]: Number.POSITIVE_INFINITY }, /^unemployed must be a whole number/);
   });
 
   it('refuses a short record, naming its first missing field', () => {
@@ -134,54 +134,54 @@ describe('checkRecord', () => {
   });
 
   it('refuses a population of 0 or past the agent slots', () => {
-    refuses({ [LEDGER_HOUSEHOLDS]: 0, [LEDGER_EMPLOYED]: 0 }, /^population must be 1 to 10000, not 0/);
-    refuses({ [LEDGER_HOUSEHOLDS]: 10_001, [LEDGER_EMPLOYED]: 10_001 }, /^population must be 1 to 10000, not 10001/);
-    accepts({ [LEDGER_HOUSEHOLDS]: 10_000, [LEDGER_EMPLOYED]: 10_000 });
-    accepts({ [LEDGER_HOUSEHOLDS]: 7, [LEDGER_EMPLOYED]: 7, [LEDGER_FIRMS]: 7 });
+    expectRefused({ [LEDGER_HOUSEHOLDS]: 0, [LEDGER_EMPLOYED]: 0 }, /^population must be 1 to 10000, not 0/);
+    expectRefused({ [LEDGER_HOUSEHOLDS]: 10_001, [LEDGER_EMPLOYED]: 10_001 }, /^population must be 1 to 10000, not 10001/);
+    expectAccepted({ [LEDGER_HOUSEHOLDS]: 10_000, [LEDGER_EMPLOYED]: 10_000 });
+    expectAccepted({ [LEDGER_HOUSEHOLDS]: 7, [LEDGER_EMPLOYED]: 7, [LEDGER_FIRMS]: 7 });
   });
 
   it('refuses employed and unemployed that do not add up to the population', () => {
-    refuses({ [LEDGER_UNEMPLOYED]: 1 }, /^employed \+ unemployed must equal the population 1000, not 1001/);
-    refuses({ [LEDGER_EMPLOYED]: 999 }, /^employed \+ unemployed must equal the population 1000, not 999/);
-    accepts({ [LEDGER_EMPLOYED]: 400, [LEDGER_UNEMPLOYED]: 600 });
+    expectRefused({ [LEDGER_UNEMPLOYED]: 1 }, /^employed \+ unemployed must equal the population 1000, not 1001/);
+    expectRefused({ [LEDGER_EMPLOYED]: 999 }, /^employed \+ unemployed must equal the population 1000, not 999/);
+    expectAccepted({ [LEDGER_EMPLOYED]: 400, [LEDGER_UNEMPLOYED]: 600 });
   });
 
   it('refuses fewer firms than suppliers, and more than the people or the firm slots', () => {
-    refuses({ [LEDGER_FIRMS]: 6 }, /^firms must be 7 to 1000, not 6/);
-    accepts({ [LEDGER_FIRMS]: 7 });
+    expectRefused({ [LEDGER_FIRMS]: 6 }, /^firms must be 7 to 1000, not 6/);
+    expectAccepted({ [LEDGER_FIRMS]: 7 });
     const small = { [LEDGER_HOUSEHOLDS]: 500, [LEDGER_EMPLOYED]: 500 };
-    refuses({ ...small, [LEDGER_FIRMS]: 501 }, /^firms must be 7 to 500, not 501/);
-    accepts({ ...small, [LEDGER_FIRMS]: 500 });
+    expectRefused({ ...small, [LEDGER_FIRMS]: 501 }, /^firms must be 7 to 500, not 501/);
+    expectAccepted({ ...small, [LEDGER_FIRMS]: 500 });
     const large = { [LEDGER_HOUSEHOLDS]: 2_000, [LEDGER_EMPLOYED]: 2_000 };
-    refuses({ ...large, [LEDGER_FIRMS]: 1_001 }, /^firms must be 7 to 1000, not 1001/);
-    accepts({ ...large, [LEDGER_FIRMS]: 1_000 });
+    expectRefused({ ...large, [LEDGER_FIRMS]: 1_001 }, /^firms must be 7 to 1000, not 1001/);
+    expectAccepted({ ...large, [LEDGER_FIRMS]: 1_000 });
   });
 
   it('refuses a price or a wage under 100 cents, which would draw a price of 0', () => {
-    refuses({ [LEDGER_PRICE]: 99 }, /^price must be 100 or more, not 99/);
-    refuses({ [LEDGER_WAGE]: 99 }, /^wage must be 100 or more, not 99/);
-    accepts({ [LEDGER_PRICE]: 100, [LEDGER_WAGE]: 100 });
+    expectRefused({ [LEDGER_PRICE]: 99 }, /^price must be 100 or more, not 99/);
+    expectRefused({ [LEDGER_WAGE]: 99 }, /^wage must be 100 or more, not 99/);
+    expectAccepted({ [LEDGER_PRICE]: 100, [LEDGER_WAGE]: 100 });
   });
 
   it('refuses stock past an Int32 and cash past the exact cents, counting both cash fields together', () => {
-    refuses({ [LEDGER_STOCK]: 2 ** 31 }, /^stock must be 2147483647 or less, not 2147483648/);
-    accepts({ [LEDGER_STOCK]: 2 ** 31 - 1 });
+    expectRefused({ [LEDGER_STOCK]: 2 ** 31 }, /^stock must be 2147483647 or less, not 2147483648/);
+    expectAccepted({ [LEDGER_STOCK]: 2 ** 31 - 1 });
     const exact = Number.MAX_SAFE_INTEGER;
     const pastExact = /^householdCash \+ firmCash must be 9007199254740991 or less/;
-    refuses({ [LEDGER_HOUSEHOLD_CASH]: exact + 1, [LEDGER_FIRM_CASH]: 0 }, pastExact);
-    refuses({ [LEDGER_HOUSEHOLD_CASH]: 0, [LEDGER_FIRM_CASH]: exact + 1 }, pastExact);
-    refuses({ [LEDGER_HOUSEHOLD_CASH]: 2 ** 52, [LEDGER_FIRM_CASH]: 2 ** 52 }, /not 4503599627370496 \+ 4503599627370496/);
-    refuses({ [LEDGER_HOUSEHOLD_CASH]: exact - 4, [LEDGER_FIRM_CASH]: 5 }, pastExact);
-    accepts({ [LEDGER_HOUSEHOLD_CASH]: exact - 5, [LEDGER_FIRM_CASH]: 5 });
+    expectRefused({ [LEDGER_HOUSEHOLD_CASH]: exact + 1, [LEDGER_FIRM_CASH]: 0 }, pastExact);
+    expectRefused({ [LEDGER_HOUSEHOLD_CASH]: 0, [LEDGER_FIRM_CASH]: exact + 1 }, pastExact);
+    expectRefused({ [LEDGER_HOUSEHOLD_CASH]: 2 ** 52, [LEDGER_FIRM_CASH]: 2 ** 52 }, /not 4503599627370496 \+ 4503599627370496/);
+    expectRefused({ [LEDGER_HOUSEHOLD_CASH]: exact - 4, [LEDGER_FIRM_CASH]: 5 }, pastExact);
+    expectAccepted({ [LEDGER_HOUSEHOLD_CASH]: exact - 5, [LEDGER_FIRM_CASH]: 5 });
   });
 
   it('refuses a price or a wage whose total over the firms passes the exact cents', () => {
     // floor((2^53 - 1) / 100), the most either may be across the record's 100 firms.
     const most = 90_071_992_547_409;
-    accepts({ [LEDGER_PRICE]: most });
-    accepts({ [LEDGER_WAGE]: most });
-    refuses({ [LEDGER_PRICE]: most + 1 }, /^price x firms must be 9007199254740991 or less, not 90071992547410 x 100$/);
-    refuses({ [LEDGER_WAGE]: most + 1 }, /^wage x firms must be 9007199254740991 or less, not 90071992547410 x 100$/);
+    expectAccepted({ [LEDGER_PRICE]: most });
+    expectAccepted({ [LEDGER_WAGE]: most });
+    expectRefused({ [LEDGER_PRICE]: most + 1 }, /^price x firms must be 9007199254740991 or less, not 90071992547410 x 100$/);
+    expectRefused({ [LEDGER_WAGE]: most + 1 }, /^wage x firms must be 9007199254740991 or less, not 90071992547410 x 100$/);
   });
 
   it('refuses a record folded from a household row of the wrong size', () => {

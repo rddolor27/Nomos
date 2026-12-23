@@ -16,21 +16,21 @@ const TOP_TENTH_PPM = 100_000;
 const SAMPLES = 100_000;
 
 // A keyed uniform in (0, 1).
-function uniform(stream: number, i: number, k: number): number {
+function drawUniform(stream: number, i: number, k: number): number {
   return (draw2(42, stream, i, k) + 0.5) / 4_294_967_296;
 }
 
 // Box-Muller, with a median of 10^6 cents.
-function lognormalCents(i: number): number {
-  const z = Math.sqrt(-2 * Math.log(uniform(1, i, 0))) * Math.cos(2 * Math.PI * uniform(1, i, 1));
+function drawLognormalCents(i: number): number {
+  const z = Math.sqrt(-2 * Math.log(drawUniform(1, i, 0))) * Math.cos(2 * Math.PI * drawUniform(1, i, 1));
   return Math.round(1_000_000 * Math.exp(1.2 * z));
 }
 
-function paretoCents(i: number): number {
-  return Math.floor(1_000_000 * Math.exp(-Math.log(uniform(2, i, 0)) / 1.5));
+function drawParetoCents(i: number): number {
+  return Math.floor(1_000_000 * Math.exp(-Math.log(drawUniform(2, i, 0)) / 1.5));
 }
 
-function sortedSharePpm(values: number[], topPpm: number): number {
+function computeSortedSharePpm(values: number[], topPpm: number): number {
   const sorted = [...values].sort((a, b) => b - a);
   const topCount = Math.floor((values.length * topPpm) / 1_000_000);
   const sum = (part: number[]) => part.reduce((total, v) => total + v, 0);
@@ -44,14 +44,14 @@ function giniOf(values: number[]): number {
 }
 
 // One holder among N, padded with N - 1 zeros.
-function oneHolderAmong(n: number): number[] {
+function buildOneHolder(n: number): number[] {
   const values = new Array<number>(n).fill(0);
   values[n - 1] = 100_000;
   return values;
 }
 
 // The bin read straight from the binary digits: the leading one's place, then the four digits below it.
-function binByDigits(v: number): number {
+function findBinByDigits(v: number): number {
   if (v === 0) return 0;
   const digits = BigInt(v).toString(2);
   return 1 + (digits.length - 1) * 16 + parseInt(digits.slice(1, 5).padEnd(4, '0'), 2);
@@ -76,7 +76,7 @@ describe('the log2 histogram', () => {
       const wide = (draw2(7, 1, i, 0) % 2_097_152) * 4_294_967_296 + draw2(7, 1, i, 1);
       values.push(Math.floor(wide / 2 ** (draw2(7, 1, i, 2) % 53)));
     }
-    for (const v of values) expect(binOf(v), `${v}`).toBe(binByDigits(v));
+    for (const v of values) expect(binOf(v), `${v}`).toBe(findBinByDigits(v));
   });
 
   it('tallies count and sum per bin, keeps zeros in bin 0 and clears', () => {
@@ -101,11 +101,11 @@ describe('the log2 histogram', () => {
   });
 
   it('takes the top-10% share within 0.03 points of a sort', () => {
-    for (const make of [lognormalCents, paretoCents]) {
+    for (const make of [drawLognormalCents, drawParetoCents]) {
       const values = Array.from({ length: SAMPLES }, (_, i) => make(i));
       const histogram = createHistogram(reserveArena(65_536));
       for (const v of values) addValue(histogram, v);
-      const gap = Math.abs(computeTopShare(histogram, TOP_TENTH_PPM) - sortedSharePpm(values, TOP_TENTH_PPM));
+      const gap = Math.abs(computeTopShare(histogram, TOP_TENTH_PPM) - computeSortedSharePpm(values, TOP_TENTH_PPM));
       expect(gap, make.name).toBeLessThanOrEqual(300);
     }
   });
@@ -117,9 +117,9 @@ describe('the log2 histogram', () => {
   });
 
   it('gives (N - 1) / N when one holder among N has everything', () => {
-    expect(giniOf(oneHolderAmong(2))).toBe(500_000);
-    expect(giniOf(oneHolderAmong(10))).toBe(900_000);
-    expect(giniOf(oneHolderAmong(10_000))).toBe(999_900);
+    expect(giniOf(buildOneHolder(2))).toBe(500_000);
+    expect(giniOf(buildOneHolder(10))).toBe(900_000);
+    expect(giniOf(buildOneHolder(10_000))).toBe(999_900);
   });
 
   it('gives the exact Gini, to the nearest ppm, when no two holdings share a bin', () => {

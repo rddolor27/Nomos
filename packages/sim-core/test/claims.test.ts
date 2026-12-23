@@ -5,7 +5,7 @@ import { CENTS_NOT_EXACT, CLAIMS_UNBALANCED, MAX_SAFE_CENTS, OK, checkInvariants
 import { NATIONAL_ACCOUNTS, createLedger, issue } from '../src/money/ledger.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 
-function exactSum(values: Float64Array): bigint {
+function sumExactly(values: Float64Array): bigint {
   return values.reduce((total, cents) => total + BigInt(cents), 0n);
 }
 
@@ -58,11 +58,11 @@ describe('the claims ledger', () => {
       expect(checkInvariants(cash, claims), `day ${day}`).toBe(OK);
     }
 
-    const outstanding = exactSum(claims.principal.subarray(0, claims.count[0]));
+    const outstanding = sumExactly(claims.principal.subarray(0, claims.count[0]));
     expect(claims.count[0]).toBeGreaterThan(800);
     expect(outstanding).toBeGreaterThan(0n);
-    expect(exactSum(claims.debt)).toBe(outstanding);
-    expect(exactSum(claims.lent)).toBe(outstanding);
+    expect(sumExactly(claims.debt)).toBe(outstanding);
+    expect(sumExactly(claims.lent)).toBe(outstanding);
 
     for (const [column, index] of [[claims.debt, 17], [claims.lent, 16], [claims.principal, 0]] as const) {
       column[index] += 1;

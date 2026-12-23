@@ -8,7 +8,7 @@ import { closeStreets, canFitStreets } from '../src/street/open.ts';
 import { NO_SITE, SITE_GREEN, SITE_PLAZA, SITE_SHOP, SITE_WATER, createShops, type ShopSite } from '../src/street/shops.ts';
 import { stateHash } from '../src/world/checkpoint.ts';
 import { STREETS, createWorld, readCurrentTick } from '../src/world/world.ts';
-import { streetGround } from './engines/street-town.ts';
+import { buildStreetGround } from './engines/street-town.ts';
 
 const SEED = 7;
 const PEOPLE = 200;
@@ -21,8 +21,8 @@ const PLAZA: ShopSite = { doorX: 23, doorY: 31, goods: 0, stall: false, kind: SI
 const GREEN: ShopSite = { doorX: 7, doorY: 14, goods: 0, stall: false, kind: SITE_GREEN };
 const WATER: ShopSite = { doorX: 40, doorY: 1, goods: 0, stall: false, kind: SITE_WATER };
 
-function townOf(sites: readonly ShopSite[]) {
-  const ground = streetGround();
+function buildTownWorld(sites: readonly ShopSite[]) {
+  const ground = buildStreetGround();
   const world = createTown(SEED, 'phone', ground, createStandInTownHomes(ground, PEOPLE), createShops(sites));
   world.checks = false;
   return world;
@@ -30,8 +30,8 @@ function townOf(sites: readonly ShopSite[]) {
 
 describe('the sites of a town', () => {
   it('give the premises their indexes, the leisure sites the fields after them, and the blobs somewhere to spend their free time', () => {
-    const premisesOnly = townOf([BAKERY, STALL]);
-    const world = townOf([BAKERY, STALL, PLAZA, GREEN, WATER]);
+    const premisesOnly = buildTownWorld([BAKERY, STALL]);
+    const world = buildTownWorld([BAKERY, STALL, PLAZA, GREEN, WATER]);
     const { errands, ground } = world;
     const cells = ground.width * ground.height;
 
@@ -57,16 +57,16 @@ describe('the sites of a town', () => {
   it('refuse a premises behind a leisure site, a town of 33 sites, and open no streets for leisure sites alone', () => {
     expect(() => createShops([PLAZA, BAKERY])).toThrow(/site 1 is a premises that follows a leisure site/);
 
-    const world = createWorld(SEED, 'phone', streetGround(), 10);
-    const premises = (count: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...BAKERY, doorX: 8 * (i % 8) }));
-    const water = (count: number, from: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...WATER, doorX: 8 * ((from + i) % 8) }));
+    const world = createWorld(SEED, 'phone', buildStreetGround(), 10);
+    const buildPremises = (count: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...BAKERY, doorX: 8 * (i % 8) }));
+    const buildWaterSites = (count: number, from: number): ShopSite[] => Array.from({ length: count }, (_, i) => ({ ...WATER, doorX: 8 * ((from + i) % 8) }));
     const ground = world.ground;
-    expect(canFitStreets(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES, 0)]))).toBe(true);
-    expect(canFitStreets(world, ground, createShops([...premises(MAX_PREMISES), ...water(MAX_SITES - MAX_PREMISES + 1, 0)]))).toBe(false);
-    expect(canFitStreets(world, ground, createShops(premises(MAX_PREMISES + 1)))).toBe(false);
+    expect(canFitStreets(world, ground, createShops([...buildPremises(MAX_PREMISES), ...buildWaterSites(MAX_SITES - MAX_PREMISES, 0)]))).toBe(true);
+    expect(canFitStreets(world, ground, createShops([...buildPremises(MAX_PREMISES), ...buildWaterSites(MAX_SITES - MAX_PREMISES + 1, 0)]))).toBe(false);
+    expect(canFitStreets(world, ground, createShops(buildPremises(MAX_PREMISES + 1)))).toBe(false);
     expect(canFitStreets(world, ground, createShops([PLAZA, GREEN]))).toBe(true);
 
-    const alone = townOf([PLAZA, GREEN, WATER]);
+    const alone = buildTownWorld([PLAZA, GREEN, WATER]);
     expect(alone.globals[STREETS]).toBe(0);
     expect(alone.errands.siteKind.every((kind) => kind === NO_SITE)).toBe(true);
   });
@@ -75,17 +75,17 @@ describe('the sites of a town', () => {
     const awning: ShopSite = { ...STALL, hiddenX: 58, hiddenY: 36, hiddenW: 3, hiddenH: 1 };
     // Hangs over the ground's top left corner: only the two cells in the ground are marked.
     const corner: ShopSite = { ...BAKERY, hiddenX: -1, hiddenY: -1, hiddenW: 3, hiddenH: 2 };
-    const world = townOf([corner, awning, PLAZA]);
+    const world = buildTownWorld([corner, awning, PLAZA]);
     const { holds } = world.life;
     const { width } = world.ground;
 
     expect(Array.from(holds.keys()).filter((cell) => holds[cell] === CELL_HIDDEN)).toEqual([0, 1, 36 * width + 58, 36 * width + 59, 36 * width + 60]);
     // Sites that hide nothing mark nothing.
-    expect(townOf([BAKERY, STALL, PLAZA]).life.holds.every((held) => held === 0)).toBe(true);
+    expect(buildTownWorld([BAKERY, STALL, PLAZA]).life.holds.every((held) => held === 0)).toBe(true);
   });
 
   it('go with the town: closing its streets clears every site, home tile and blob life', () => {
-    const world = townOf([BAKERY, STALL, PLAZA]);
+    const world = buildTownWorld([BAKERY, STALL, PLAZA]);
     const { errands, life } = world;
     expect(errands.homeCell.some((cell) => cell !== 0)).toBe(true);
     expect(errands.siteKind.some((kind) => kind !== NO_SITE)).toBe(true);

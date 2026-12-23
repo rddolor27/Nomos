@@ -10,7 +10,7 @@ const ENTITIES = 10_000;
 const DAYS = 30;
 const SETTLEMENTS = 2_496; // 16 national accounts + 4 sectors x 2,496 settlements = 10,000 accounts
 
-function startingBalance(i: number): number {
+function drawStartingBalance(i: number): number {
   return draw1(42, STREAM, i) % 1_000_000;
 }
 
@@ -36,7 +36,7 @@ function move(balances: Float64Array, from: number, to: number, amount: number):
   balances[to] += amount;
 }
 
-function keyedFisherYates(n: number): Int32Array {
+function shuffleByFisherYates(n: number): Int32Array {
   const order = Int32Array.from({ length: n }, (_, i) => i);
   for (let i = n - 1; i > 0; i--) {
     const j = draw2(42, STREAM, i, 1) % (i + 1);
@@ -51,9 +51,9 @@ describe('plan, then apply', () => {
   it('gives the same balances in any planning order', () => {
     const arena = reserveArena(4_194_304);
     const forward = Int32Array.from({ length: ENTITIES }, (_, i) => i);
-    const runs = [forward, forward.slice().reverse(), keyedFisherYates(ENTITIES)].map((order) => ({
+    const runs = [forward, forward.slice().reverse(), shuffleByFisherYates(ENTITIES)].map((order) => ({
       order,
-      balances: Float64Array.from({ length: ENTITIES }, (_, i) => startingBalance(i)),
+      balances: Float64Array.from({ length: ENTITIES }, (_, i) => drawStartingBalance(i)),
       plan: createFlowPlan(arena, 2 * ENTITIES),
     }));
     for (let day = 0; day < DAYS; day++) {
@@ -65,7 +65,7 @@ describe('plan, then apply', () => {
       expect(runs[2].balances, `keyed, day ${day}`).toEqual(runs[0].balances);
     }
 
-    const visitedForward = Float64Array.from({ length: ENTITIES }, (_, i) => startingBalance(i));
+    const visitedForward = Float64Array.from({ length: ENTITIES }, (_, i) => drawStartingBalance(i));
     const visitedBackward = visitedForward.slice();
     for (let day = 0; day < DAYS; day++) {
       writeDuringVisit(visitedForward, ENTITIES, runs[0].order);
@@ -74,7 +74,7 @@ describe('plan, then apply', () => {
     expect(visitedBackward).not.toEqual(visitedForward);
 
     const ledger = createLedger(arena, SETTLEMENTS, 0);
-    for (let account = 1; account < ledger.accounts; account++) issue(ledger, account, startingBalance(account));
+    for (let account = 1; account < ledger.accounts; account++) issue(ledger, account, drawStartingBalance(account));
     const plan = createFlowPlan(arena, 2 * ledger.accounts);
     for (let day = 0; day < DAYS; day++) {
       planDay(plan, ledger.balance, ledger.accounts, forward);

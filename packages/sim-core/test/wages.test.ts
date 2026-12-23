@@ -135,7 +135,7 @@ interface Shop {
 }
 
 // Wallets start at OPENING_CENTS each. Firm cash is issued from MINT, so the ledger sums to zero before the first pay.
-function payrollWorld(households: number, shops: Shop[]): World {
+function buildPayrollWorld(households: number, shops: Shop[]): World {
   const world = createWorld(42, 'phone', undefined, households);
   world.firms.count[0] = shops.length;
   shops.forEach((shop, f) => {
@@ -162,7 +162,7 @@ describe('payWages', () => {
   ];
 
   it('pays the wage where the cash covers the payroll, and an equal share of the cash where it does not', () => {
-    const world = payrollWorld(8, SHOPS);
+    const world = buildPayrollWorld(8, SHOPS);
     const mintBefore = world.cash.balance[MINT];
 
     payWages(world);
@@ -181,7 +181,7 @@ describe('payWages', () => {
   });
 
   it("adds each call to the month's wage bill", () => {
-    const world = payrollWorld(8, SHOPS);
+    const world = buildPayrollWorld(8, SHOPS);
     payWages(world);
     // Firm 0 holds 2,000 for a 3,000 payroll now, so it pays 666 each; firms 1 and 2 are down to 1 and 0 cents.
     payWages(world);
@@ -191,7 +191,7 @@ describe('payWages', () => {
   });
 
   it('pays nothing from a firm with no cash', () => {
-    const world = payrollWorld(2, [{ wage: 500, cash: 0, workers: [0, 1] }]);
+    const world = buildPayrollWorld(2, [{ wage: 500, cash: 0, workers: [0, 1] }]);
     payWages(world);
     expect([readWalletCents(world, 0), readWalletCents(world, 1)]).toEqual([OPENING_CENTS, OPENING_CENTS]);
     expect(world.economyScratch.pay[0]).toBe(0);
@@ -203,8 +203,8 @@ describe('payWages', () => {
     const world = createWorld(42, 'phone', undefined, TRIAL_HOUSEHOLDS);
     world.firms.count[0] = TRIAL_FIRMS;
     for (let trial = 0; trial < 200; trial++) {
-      scatterPayroll(world, trial);
-      const before = holdings(world);
+      fillScatteredPayroll(world, trial);
+      const before = readHoldings(world);
 
       payWages(world);
 
@@ -220,7 +220,7 @@ const TRIAL_HOUSEHOLDS = 40;
 const TRIAL_FIRMS = 8;
 
 // Keyed random employers, wages and firm cash for one trial, on a ledger that sums to zero.
-function scatterPayroll(world: World, trial: number): void {
+function fillScatteredPayroll(world: World, trial: number): void {
   world.cash.balance.fill(0);
   world.firms.employees.fill(0);
   world.economyScratch.stats.fill(0);
@@ -236,7 +236,7 @@ function scatterPayroll(world: World, trial: number): void {
   }
 }
 
-function holdings(world: World): { wallets: number[]; firmCash: number[] } {
+function readHoldings(world: World): { wallets: number[]; firmCash: number[] } {
   return {
     wallets: Array.from({ length: TRIAL_HOUSEHOLDS }, (_, h) => readWalletCents(world, h)),
     firmCash: Array.from({ length: TRIAL_FIRMS }, (_, f) => firmCashOf(world, f)),
@@ -244,7 +244,7 @@ function holdings(world: World): { wallets: number[]; firmCash: number[] } {
 }
 
 // A15 in the test's own words: the wage if the cash covers the payroll, else an equal share of the cash, rounded down.
-function expectedPay(wage: number, cash: number, workers: number): number {
+function computeExpectedPay(wage: number, cash: number, workers: number): number {
   return cash >= wage * workers ? wage : Math.floor(cash / workers);
 }
 
@@ -252,7 +252,7 @@ function expectFirmsPaid(world: World, cashBefore: number[], trial: number): num
   let bill = 0;
   for (let f = 0; f < TRIAL_FIRMS; f++) {
     const workers = world.firms.employees[f];
-    const pay = expectedPay(world.firms.wage[f], cashBefore[f], workers);
+    const pay = computeExpectedPay(world.firms.wage[f], cashBefore[f], workers);
     if (workers > 0) expect(world.economyScratch.pay[f], `trial ${trial} firm ${f}`).toBe(pay);
     expect(firmCashOf(world, f), `trial ${trial} firm ${f}`).toBe(cashBefore[f] - pay * workers);
     // A short firm keeps less than one cent a worker.

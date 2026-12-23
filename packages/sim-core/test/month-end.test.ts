@@ -40,13 +40,13 @@ function setBalance(cash: Ledger, account: number, cents: number): void {
 }
 
 // Half the cases issue fiat money; the buffer runs from none to a whole wage bill.
-function paramsFor(c: number): EconomyParams {
+function buildParams(c: number): EconomyParams {
   const fiatIssuePpm = c % 2 === 0 ? 0 : pick(c, 0, FIAT, 10_001);
   return { ...LENGNICK, fiatIssuePpm, bufferPpm: pick(c, 0, BUFFER, 1_000_001) };
 }
 
 // Firms may be short of their wage bill, idle, on notice or about to exit.
-function randomFirms(world: World, c: number, count: number): void {
+function fillRandomFirms(world: World, c: number, count: number): void {
   const { firms, cash } = world;
   firms.count[0] = count;
   for (let f = 0; f < count; f++) {
@@ -60,7 +60,7 @@ function randomFirms(world: World, c: number, count: number): void {
 }
 
 // About one household in nine is out of work, and some hold no cash at all.
-function randomHouseholds(world: World, c: number, count: number, firmCount: number): void {
+function fillRandomHouseholds(world: World, c: number, count: number, firmCount: number): void {
   const { agents, firms, cash } = world;
   for (let h = 0; h < count; h++) {
     const employer = pick(c, h, EMPLOYER, firmCount + 1) - 1;
@@ -71,17 +71,17 @@ function randomHouseholds(world: World, c: number, count: number, firmCount: num
   }
 }
 
-function randomWorld(c: number): World {
+function buildRandomWorld(c: number): World {
   const households = 1 + pick(c, 0, HOUSEHOLDS, MAX_HOUSEHOLDS);
   const firmCount = 1 + pick(c, 0, FIRMS, MAX_FIRMS);
   const world = layoutWorld(SEED, 'phone', MAX_HOUSEHOLDS, ARENA_BYTES);
   populate(world, households);
-  randomFirms(world, c, firmCount);
-  randomHouseholds(world, c, households, firmCount);
+  fillRandomFirms(world, c, firmCount);
+  fillRandomHouseholds(world, c, households, firmCount);
   return world;
 }
 
-function heldCash(world: World): number {
+function sumHeldCash(world: World): number {
   const { cash } = world;
   let total = 0;
   for (let h = 0; h < world.agents.count[0]; h++) total += cash.balance[walletAccount(cash, h)];
@@ -89,7 +89,7 @@ function heldCash(world: World): number {
   return total;
 }
 
-function negativeBalances(world: World): number {
+function countNegativeBalances(world: World): number {
   const { cash } = world;
   let negative = cash.balance[PROFITS] < 0 ? 1 : 0;
   for (let h = 0; h < world.agents.count[0]; h++) if (cash.balance[walletAccount(cash, h)] < 0) negative++;
@@ -97,7 +97,7 @@ function negativeBalances(world: World): number {
   return negative;
 }
 
-function workersMatchJobs(world: World): boolean {
+function doWorkersMatchJobs(world: World): boolean {
   let employed = 0;
   let workers = 0;
   for (let h = 0; h < world.agents.count[0]; h++) if (world.agents.employer[h] >= 0) employed++;
@@ -109,17 +109,17 @@ describe('endMonth', () => {
   it('10,000 random month-ends conserve cents exactly', { timeout: 60_000 }, () => {
     let issuing = 0;
     for (let c = 0; c < CASES; c++) {
-      const world = randomWorld(c);
-      const held = heldCash(world);
-      endMonth(world, paramsFor(c), c);
+      const world = buildRandomWorld(c);
+      const held = sumHeldCash(world);
+      endMonth(world, buildParams(c), c);
       const issued = world.economyScratch.stats[STAT_ISSUED];
       if (issued > 0) issuing++;
       const where = `case ${c}`;
       expect(checkCash(world.cash), where).toBe(OK);
-      expect(heldCash(world), where).toBe(held + issued);
+      expect(sumHeldCash(world), where).toBe(held + issued);
       expect(world.cash.balance[PROFITS], where).toBe(0);
-      expect(negativeBalances(world), where).toBe(0);
-      expect(workersMatchJobs(world), where).toBe(true);
+      expect(countNegativeBalances(world), where).toBe(0);
+      expect(doWorkersMatchJobs(world), where).toBe(true);
     }
     expect(issuing).toBeGreaterThan(CASES / 3);
   });

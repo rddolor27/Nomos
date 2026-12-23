@@ -6,20 +6,20 @@ const eslint = new ESLint({ cwd: fileURLToPath(new URL('../../../', import.meta.
 // Profiles run their own copies of the core rules, such as hot/no-restricted-syntax.
 const PROFILE_RULE = /no-restricted-(syntax|properties)$/;
 
-async function ruleIds(code: string, filePath: string): Promise<string[]> {
+async function lintRuleIds(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.map((message) => message.ruleId ?? '');
 }
 
-async function profileMessageCount(code: string, filePath: string): Promise<number> {
-  return (await ruleIds(code, filePath)).filter((id) => PROFILE_RULE.test(id)).length;
+async function countProfileMessages(code: string, filePath: string): Promise<number> {
+  return (await lintRuleIds(code, filePath)).filter((id) => PROFILE_RULE.test(id)).length;
 }
 
-async function hotMessageCount(code: string, filePath: string): Promise<number> {
-  return (await ruleIds(code, filePath)).filter((id) => id.startsWith('hot/')).length;
+async function countHotMessages(code: string, filePath: string): Promise<number> {
+  return (await lintRuleIds(code, filePath)).filter((id) => id.startsWith('hot/')).length;
 }
 
-async function genMessages(code: string, filePath: string): Promise<string[]> {
+async function lintGeneratorMessages(code: string, filePath: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   return result.messages.filter((message) => message.ruleId?.startsWith('gen/')).map((message) => message.message);
 }
@@ -44,52 +44,52 @@ describe('the sim-core lint profile', { timeout: 30_000 }, () => {
       'new BigInt64Array(1)',
     ];
     for (const code of planted) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
     }
   });
 
   it('allows the same maths in build scripts', async () => {
-    expect(await profileMessageCount('export const x = Math.cos(1)', 'packages/sim-core/scripts/planted.ts')).toBe(0);
+    expect(await countProfileMessages('export const x = Math.cos(1)', 'packages/sim-core/scripts/planted.ts')).toBe(0);
   });
 
   it('rejects reading the look column outside the store', async () => {
     for (const code of ['s.look[0]', 'const { look } = s', "s['look'][0]"]) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
-      expect(await profileMessageCount(code, 'packages/sim-core/src/agents/store.ts'), code).toBe(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/agents/store.ts'), code).toBe(0);
     }
     for (const code of ['2 ** 3', 'BigInt(1)']) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/agents/store.ts'), code).toBeGreaterThan(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/agents/store.ts'), code).toBeGreaterThan(0);
     }
   });
 
   it('rejects multiplying by a raw rate outside money.ts', async () => {
     for (const code of ['c * ratePpm', 'c * l.ratePpm[0]', 'c * ratePpm[i]', 'c *= dailyRate']) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/memory/planted.ts'), code).toBeGreaterThan(0);
     }
     for (const code of ['units * price', 'mulPpm(a, b) * 2']) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/memory/planted.ts'), code).toBe(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/memory/planted.ts'), code).toBe(0);
     }
-    expect(await profileMessageCount('c * ratePpm', 'packages/sim-core/src/money/ppm.ts')).toBe(0);
+    expect(await countProfileMessages('c * ratePpm', 'packages/sim-core/src/money/ppm.ts')).toBe(0);
   });
 
   it('allows BigInt only in the apportionment module', async () => {
     const bigint = 'export const z = BigInt(1) + 2n';
-    expect(await profileMessageCount(bigint, 'packages/sim-core/src/maths/apportion.ts')).toBe(0);
+    expect(await countProfileMessages(bigint, 'packages/sim-core/src/maths/apportion.ts')).toBe(0);
     for (const filePath of ['src/maths/split.ts', 'src/maths/apportion-big.ts', 'src/maths/apportion/inner.ts']) {
-      expect(await profileMessageCount(bigint, `packages/sim-core/${filePath}`), filePath).toBeGreaterThan(0);
+      expect(await countProfileMessages(bigint, `packages/sim-core/${filePath}`), filePath).toBeGreaterThan(0);
     }
     for (const code of ['Math.exp(1)', 'c * ratePpm', 's.look[0]']) {
-      expect(await profileMessageCount(code, 'packages/sim-core/src/maths/apportion.ts'), code).toBeGreaterThan(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/src/maths/apportion.ts'), code).toBeGreaterThan(0);
     }
   });
 
   it('applies the sim profile to sim-protocol and sim-worker', async () => {
     for (const filePath of ['packages/sim-protocol/src/messages/planted.ts', 'packages/sim-worker/src/loop/planted.ts']) {
       for (const code of ['Math.sin(1)', '2 ** 3', 'BigInt(1)', 'c * ratePpm']) {
-        expect(await profileMessageCount(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
+        expect(await countProfileMessages(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
       }
     }
-    expect(await profileMessageCount('s.look[0]', 'packages/sim-protocol/src/messages/planted.ts')).toBe(0);
+    expect(await countProfileMessages('s.look[0]', 'packages/sim-protocol/src/messages/planted.ts')).toBe(0);
   });
 
   it('bans transcendental maths in every sim package', async () => {
@@ -101,11 +101,11 @@ describe('the sim-core lint profile', { timeout: 30_000 }, () => {
     ];
     for (const filePath of files) {
       for (const code of ['export const a = Math.sin(1)', 'BigInt(1)']) {
-        expect(await profileMessageCount(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
+        expect(await countProfileMessages(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
       }
     }
-    expect(await profileMessageCount('s.look[0]', 'packages/sim-culture/src/festivals/planted.ts')).toBeGreaterThan(0);
-    expect(await profileMessageCount('s.look[0]', 'packages/sim-protocol/src/map/map.ts')).toBe(0);
+    expect(await countProfileMessages('s.look[0]', 'packages/sim-culture/src/festivals/planted.ts')).toBeGreaterThan(0);
+    expect(await countProfileMessages('s.look[0]', 'packages/sim-protocol/src/map/map.ts')).toBe(0);
   });
 
   it('rejects sorting in sim code', async () => {
@@ -118,9 +118,9 @@ describe('the sim-core lint profile', { timeout: 30_000 }, () => {
     ];
     for (const code of ['v.sort()', 'v.toSorted()']) {
       for (const filePath of simFiles) {
-        expect(await profileMessageCount(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
+        expect(await countProfileMessages(code, filePath), `${filePath}: ${code}`).toBeGreaterThan(0);
       }
-      expect(await profileMessageCount(code, 'packages/sim-core/scripts/planted.ts'), code).toBe(0);
+      expect(await countProfileMessages(code, 'packages/sim-core/scripts/planted.ts'), code).toBe(0);
     }
   });
 });
@@ -163,63 +163,63 @@ const HOT_FILE_PLANTS = [
   'sys.tick = function (a) { return [a]; };\n',
 ];
 
-function inTick(statement: string): string {
+function wrapInTick(statement: string): string {
   return `export function tick(a: Int32Array): void {\n  ${statement};\n}\n`;
 }
 
 const HOT_CLASS = 'packages/sim-core/src/agents/planted.ts';
 
-function inMethod(statement: string): string {
+function wrapInMethod(statement: string): string {
   return `export class Planted {\n  tick(a: Int32Array): void {\n    ${statement};\n  }\n}\n`;
 }
 
-function inClass(members: string): string {
+function wrapInClass(members: string): string {
   return `export class Planted {\n  ${members}\n}\n`;
 }
 
 describe('the hot-path lint', { timeout: 30_000 }, () => {
   it('rejects every allocation and clock in a hot function', async () => {
     for (const plant of HOT_PLANTS) {
-      expect(await profileMessageCount(inTick(plant), HOT_FILE), plant).toBeGreaterThan(0);
+      expect(await countProfileMessages(wrapInTick(plant), HOT_FILE), plant).toBeGreaterThan(0);
     }
   });
 
   it('rejects the shapes a statement cannot show', async () => {
     for (const code of HOT_FILE_PLANTS) {
-      expect(await hotMessageCount(code, HOT_FILE), code).toBeGreaterThan(0);
+      expect(await countHotMessages(code, HOT_FILE), code).toBeGreaterThan(0);
     }
   });
 
   it('allows creation, errors and constants', async () => {
     const allowed = [
       'export function createThing(): Int32Array {\n  return new Int32Array(4);\n}\n',
-      inTick('throw new RangeError(`bad ${a.length}`)'),
-      inTick("throw new RangeError('bad ' + a.length)"),
-      inTick('throw new RangeError(String(a.length))'),
+      wrapInTick('throw new RangeError(`bad ${a.length}`)'),
+      wrapInTick("throw new RangeError('bad ' + a.length)"),
+      wrapInTick('throw new RangeError(String(a.length))'),
       'export const TABLE = [1, 2, 3];\n',
-      inTick('a[0] = a[1] + 2'),
+      wrapInTick('a[0] = a[1] + 2'),
     ];
     for (const code of allowed) {
-      expect(await profileMessageCount(code, HOT_FILE), code).toBe(0);
+      expect(await countProfileMessages(code, HOT_FILE), code).toBe(0);
     }
   });
 
   it('sees every hot function', async () => {
-    expect(await profileMessageCount('export const tick = (a) => a[0];\n', HOT_FILE)).toBeGreaterThan(0);
+    expect(await countProfileMessages('export const tick = (a) => a[0];\n', HOT_FILE)).toBeGreaterThan(0);
   });
 
   it('leaves other files alone', async () => {
     for (const plant of HOT_PLANTS) {
-      expect(await hotMessageCount(inTick(plant), 'packages/sim-core/src/step/warm.ts'), plant).toBe(0);
+      expect(await countHotMessages(wrapInTick(plant), 'packages/sim-core/src/step/warm.ts'), plant).toBe(0);
     }
     for (const code of HOT_FILE_PLANTS) {
-      expect(await hotMessageCount(code, 'packages/sim-core/src/step/warm.ts'), code).toBe(0);
+      expect(await countHotMessages(code, 'packages/sim-core/src/step/warm.ts'), code).toBe(0);
     }
   });
 
   it('checks every method, getter and setter in a hot folder', async () => {
     for (const plant of HOT_PLANTS) {
-      expect(await profileMessageCount(inMethod(plant), HOT_CLASS), plant).toBeGreaterThan(0);
+      expect(await countProfileMessages(wrapInMethod(plant), HOT_CLASS), plant).toBeGreaterThan(0);
     }
     const members = [
       'get value(): number {\n    return [1].length;\n  }',
@@ -227,7 +227,7 @@ describe('the hot-path lint', { timeout: 30_000 }, () => {
       'static tick(): void {\n    g([1]);\n  }',
     ];
     for (const member of members) {
-      expect(await hotMessageCount(inClass(member), HOT_CLASS), member).toBeGreaterThan(0);
+      expect(await countHotMessages(wrapInClass(member), HOT_CLASS), member).toBeGreaterThan(0);
     }
   });
 
@@ -238,13 +238,13 @@ describe('the hot-path lint', { timeout: 30_000 }, () => {
       'private row = 0;\n  private readonly s = new Int32Array(4);',
     ];
     for (const member of members) {
-      expect(await hotMessageCount(inClass(member), HOT_CLASS), member).toBe(0);
+      expect(await countHotMessages(wrapInClass(member), HOT_CLASS), member).toBe(0);
     }
   });
 
   it('rejects function-valued fields', async () => {
     for (const member of ['tick = (a: Int32Array) => a[0];', 'tick = function (a: Int32Array) {\n    return a[0];\n  };']) {
-      expect(await hotMessageCount(inClass(member), HOT_CLASS), member).toBeGreaterThan(0);
+      expect(await countHotMessages(wrapInClass(member), HOT_CLASS), member).toBeGreaterThan(0);
     }
   });
 
@@ -257,10 +257,10 @@ describe('the hot-path lint', { timeout: 30_000 }, () => {
       'packages/sim-protocol/src/economy/planted.ts',
     ];
     for (const filePath of hot) {
-      expect(await hotMessageCount(inTick('g([1])'), filePath), filePath).toBeGreaterThan(0);
+      expect(await countHotMessages(wrapInTick('g([1])'), filePath), filePath).toBeGreaterThan(0);
     }
     const feedCreator = 'export function createFeed(): { a: Int32Array } {\n  return { a: new Int32Array(4) };\n}\n';
-    expect(await hotMessageCount(feedCreator, 'packages/sim-protocol/src/economy/planted.ts')).toBe(0);
+    expect(await countHotMessages(feedCreator, 'packages/sim-protocol/src/economy/planted.ts')).toBe(0);
     const cold = [
       'packages/sim-core/src/random/planted.ts',
       'packages/sim-core/src/memory/planted.ts',
@@ -269,7 +269,7 @@ describe('the hot-path lint', { timeout: 30_000 }, () => {
       'packages/sim-protocol/src/messages/planted.ts',
     ];
     for (const filePath of cold) {
-      expect(await hotMessageCount(inTick('g([1])'), filePath), filePath).toBe(0);
+      expect(await countHotMessages(wrapInTick('g([1])'), filePath), filePath).toBe(0);
     }
   });
 });
@@ -286,12 +286,12 @@ describe('the generator lint', { timeout: 30_000 }, () => {
   it('bans bare division in generator code', async () => {
     for (const filePath of GENERATOR_FILES) {
       for (const code of BARE_DIVISIONS) {
-        expect(await genMessages(code, filePath), `${filePath}: ${code}`).toEqual([expect.stringContaining('floorDiv')]);
+        expect(await lintGeneratorMessages(code, filePath), `${filePath}: ${code}`).toEqual([expect.stringContaining('floorDiv')]);
       }
       for (const code of BARE_REMAINDERS) {
-        expect(await genMessages(code, filePath), `${filePath}: ${code}`).toEqual([expect.stringContaining('floorMod')]);
+        expect(await lintGeneratorMessages(code, filePath), `${filePath}: ${code}`).toEqual([expect.stringContaining('floorMod')]);
       }
-      expect(await genMessages('(h >>> 0) % n', filePath), filePath).toEqual([]);
+      expect(await lintGeneratorMessages('(h >>> 0) % n', filePath), filePath).toEqual([]);
     }
   });
 
@@ -303,10 +303,10 @@ describe('the generator lint', { timeout: 30_000 }, () => {
     ];
     for (const filePath of files) {
       for (const code of [...BARE_DIVISIONS, ...BARE_REMAINDERS]) {
-        expect(await genMessages(code, filePath), `${filePath}: ${code}`).toEqual([]);
+        expect(await lintGeneratorMessages(code, filePath), `${filePath}: ${code}`).toEqual([]);
       }
       for (const code of ['a / b', 'a % b']) {
-        expect(await profileMessageCount(code, filePath), `${filePath}: ${code}`).toBe(0);
+        expect(await countProfileMessages(code, filePath), `${filePath}: ${code}`).toBe(0);
       }
     }
   });

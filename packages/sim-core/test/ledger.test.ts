@@ -23,12 +23,12 @@ import { reserveArena } from '../src/memory/arena.ts';
 
 const TRILLION = 1_000_000_000_000;
 
-function newLedger(settlements: number) {
+function buildLedger(settlements: number) {
   return createLedger(reserveArena(65_536), settlements, 0);
 }
 
 // A keyed amount in 0..10^12 - 1 cents, built from two 32-bit draws.
-function keyedCents(tick: number, op: number): number {
+function drawCents(tick: number, op: number): number {
   return (draw3(42, 1, tick, op, 3) % 1_000) * 1_000_000_000 + (draw3(42, 1, tick, op, 4) % 1_000_000_000);
 }
 
@@ -71,13 +71,13 @@ describe('the cash ledger', () => {
   });
 
   it('sums to zero after every tick of random transfers', () => {
-    const cash = newLedger(10);
+    const cash = buildLedger(10);
     for (let tick = 0; tick < 1_000; tick++) {
       for (let op = 0; op < 100; op++) {
         const kind = draw3(42, 1, tick, op, 0) % 3;
         const from = draw3(42, 1, tick, op, 1) % cash.accounts;
         const to = draw3(42, 1, tick, op, 2) % cash.accounts;
-        const cents = keyedCents(tick, op);
+        const cents = drawCents(tick, op);
         if (kind === 0) issue(cash, to, cents);
         else if (kind === 1) retire(cash, from, cents);
         else transfer(cash, from, to, cents);
@@ -89,20 +89,20 @@ describe('the cash ledger', () => {
   });
 
   it('catches money made outside MINT and inexact cents', () => {
-    const outsideMint = newLedger(1);
+    const outsideMint = buildLedger(1);
     outsideMint.balance[16] += 1;
     expect(checkCash(outsideMint)).toBe(CASH_NOT_ZERO);
 
-    const halfCent = newLedger(1);
+    const halfCent = buildLedger(1);
     transfer(halfCent, 16, 17, 0.5);
     expect(checkCash(halfCent)).toBe(CENTS_NOT_EXACT);
 
-    const notANumber = newLedger(1);
+    const notANumber = buildLedger(1);
     notANumber.balance[17] = NaN;
     expect(checkCash(notANumber)).toBe(CENTS_NOT_EXACT);
 
     for (const beyond of [MAX_SAFE_CENTS + 1, Infinity]) {
-      const pair = newLedger(1);
+      const pair = buildLedger(1);
       pair.balance[16] = beyond;
       pair.balance[17] = -beyond;
       expect(checkCash(pair), `${beyond}`).toBe(CENTS_NOT_EXACT);
@@ -110,12 +110,12 @@ describe('the cash ledger', () => {
   });
 
   it('sums without rounding near 2^53', () => {
-    const oneCentOff = newLedger(1);
+    const oneCentOff = buildLedger(1);
     oneCentOff.balance.set([MAX_SAFE_CENTS, 2, -MAX_SAFE_CENTS, -1], MINT);
     expect(Array.from(oneCentOff.balance).reduce((sum, cents) => sum + cents, 0)).toBe(0);
     expect(checkCash(oneCentOff)).toBe(CASH_NOT_ZERO);
 
-    const balanced = newLedger(1);
+    const balanced = buildLedger(1);
     balanced.balance.set([MAX_SAFE_CENTS, 1, -MAX_SAFE_CENTS, -1], MINT);
     expect(checkCash(balanced)).toBe(OK);
   });

@@ -30,7 +30,7 @@ const FOODS = [BREAD, BREAD + 1, BREAD + 2, MILK];
 // A food firm posts a sixth of the preset's 3,200 at the start, floored.
 const OPENING_PORTION_CENTS = 533;
 
-function foodStock(world: World): number[] {
+function listFoodStock(world: World): number[] {
   const stock: number[] = [];
   for (const good of FOODS) {
     let total = 0;
@@ -51,7 +51,7 @@ describe('eating', () => {
   it('keeps every food exact for 63 days: made = sold + spoiled + the change in stock, and eaten = sold', () => {
     const world = createStartedWorld(42, GOODS_CITY);
     const stats = world.economyScratch.stats;
-    const stock = foodStock(world);
+    const stock = listFoodStock(world);
     const totals = { eaten: 0, spoiled: 0, unmet: 0, cents: 0 };
     for (let day = 0; day < DAYS; day++) {
       runEconomyDay(world, GOODS_CITY, day);
@@ -122,17 +122,17 @@ describe('planning and searching with goods', () => {
 
   it('sets aside a month of food at the food links before it plans a unit, to the cent', () => {
     const world = createStartedWorld(42, SEVEN);
-    function planned(cents: number): number {
+    function planUnits(cents: number): number {
       setWallet(world, 0, cents);
       planConsumption(world, SEVEN);
       return world.agents.plannedUnits[0];
     }
     expect(SET_ASIDE_CENTS).toBe(33_579);
-    expect([planned(SET_ASIDE_CENTS), planned(SET_ASIDE_CENTS + GOODS_PRICE_CENTS - 1)]).toEqual([0, 0]);
-    expect(planned(SET_ASIDE_CENTS + GOODS_PRICE_CENTS)).toBe(1);
+    expect([planUnits(SET_ASIDE_CENTS), planUnits(SET_ASIDE_CENTS + GOODS_PRICE_CENTS - 1)]).toEqual([0, 0]);
+    expect(planUnits(SET_ASIDE_CENTS + GOODS_PRICE_CENTS)).toBe(1);
     // 310,000 cents leave 276,421 for goods at 3,200: (86.4)^0.9 is 55.3.
-    expect(planned(SEVEN.openingCash)).toBe(55);
-    expect(planned(0)).toBe(0);
+    expect(planUnits(SEVEN.openingCash)).toBe(55);
+    expect(planUnits(0)).toBe(0);
   });
 
   it('replaces a link only with a firm of its own good, and moves links all the same', () => {

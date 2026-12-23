@@ -80,10 +80,10 @@ describe('the culture wall in dependency-cruiser', { timeout: 30_000 }, () => {
   it('passes the real tree', async () => {
     const result = await cruiseFrom(REPO);
     expect(result.summary.violations).toEqual([]);
-    const resolvedBy = (source: string): string[] =>
+    const listResolvedBy = (source: string): string[] =>
       result.modules.find((module) => module.source === source)?.dependencies.map((edge) => edge.resolved) ?? [];
     // Workspace names must resolve through pnpm's symlinks and exports to src, or the wall would see nothing.
-    expect(resolvedBy('packages/sim-core/src/consumption/stand-in.ts')).toContain('packages/sim-culture/src/index.ts');
-    expect(resolvedBy('packages/sim-core/src/index.ts')).toContain('packages/sim-core/src/consumption/stand-in.ts');
+    expect(listResolvedBy('packages/sim-core/src/consumption/stand-in.ts')).toContain('packages/sim-culture/src/index.ts');
+    expect(listResolvedBy('packages/sim-core/src/index.ts')).toContain('packages/sim-core/src/consumption/stand-in.ts');
   });
 });

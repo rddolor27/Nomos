@@ -50,32 +50,32 @@ function runDays(world: World, params: EconomyParams, from: number, to: number):
   for (let day = from; day < to; day++) runEconomyDay(world, params, day);
 }
 
-function householdCash(world: World): number {
+function sumHouseholdCash(world: World): number {
   let total = 0;
   for (let h = 0; h < world.agents.count[0]; h++) total += world.cash.balance[walletAccount(world.cash, h)];
   return total;
 }
 
-function firmCash(world: World): number {
+function sumFirmCash(world: World): number {
   let total = 0;
   for (let f = 0; f < world.firms.count[0]; f++) total += world.cash.balance[firmAccount(world.cash, f)];
   return total;
 }
 
-function employedHouseholds(world: World): number {
+function countEmployedHouseholds(world: World): number {
   let employed = 0;
   for (let h = 0; h < world.agents.count[0]; h++) if (world.agents.employer[h] >= 0) employed++;
   return employed;
 }
 
-function workers(world: World): number {
+function countWorkers(world: World): number {
   let total = 0;
   for (let f = 0; f < world.firms.count[0]; f++) total += world.firms.employees[f];
   return total;
 }
 
 // Every Float64Array column and balance in the books, named, that holds a NaN or an infinity.
-function nonFinite(world: World): string[] {
+function listNonFinite(world: World): string[] {
   const parts = { agents: world.agents, firms: world.firms, cash: world.cash, claims: world.claims };
   const bad: string[] = [];
   for (const [part, store] of Object.entries(parts)) {
@@ -87,23 +87,23 @@ function nonFinite(world: World): string[] {
 }
 
 function openBooks(world: World): Books {
-  return { mint: world.cash.balance[MINT], households: householdCash(world), firms: firmCash(world) };
+  return { mint: world.cash.balance[MINT], households: sumHouseholdCash(world), firms: sumFirmCash(world) };
 }
 
 // In closed money MINT never moves after the start, so what households gain over a month, firms lose (Ruling 10).
 function expectCleanMonthEnd(world: World, books: Books, where: string): void {
-  expect(nonFinite(world), where).toEqual([]);
+  expect(listNonFinite(world), where).toEqual([]);
   expect(world.cash.balance[MINT], where).toBe(books.mint);
   expect(world.cash.balance[PROFITS], where).toBe(0);
-  const households = householdCash(world);
-  const firms = firmCash(world);
+  const households = sumHouseholdCash(world);
+  const firms = sumFirmCash(world);
   expect(households - books.households + (firms - books.firms), where).toBe(0);
-  expect(workers(world), where).toBe(employedHouseholds(world));
+  expect(countWorkers(world), where).toBe(countEmployedHouseholds(world));
   books.households = households;
   books.firms = firms;
 }
 
-function monthIncome(world: World): number {
+function sumMonthIncome(world: World): number {
   const stats = world.economyScratch.stats;
   return stats[STAT_WAGE_BILL] + stats[STAT_PROFITS_PAID] + stats[STAT_ISSUED];
 }
@@ -122,7 +122,7 @@ function runCleanly(seed: number, days: number): number {
     expectCleanMonthEnd(world, books, `seed ${seed}, day ${day}`);
     if (day < LENGNICK.burnInDays) continue;
     if (Number.isNaN(savedFrom)) savedFrom = books.households;
-    else income += monthIncome(world);
+    else income += sumMonthIncome(world);
   }
   return (books.households - savedFrom) / income;
 }
@@ -144,7 +144,7 @@ describe('startEconomy', () => {
     const world = createStartedWorld(1);
     const { agents, firms } = world;
     expect(Array.from(firms.employees.subarray(0, FIRMS))).toEqual(new Array(FIRMS).fill(10));
-    expect(employedHouseholds(world)).toBe(HOUSEHOLDS);
+    expect(countEmployedHouseholds(world)).toBe(HOUSEHOLDS);
     expect(agents.reservationWage.subarray(0, HOUSEHOLDS).every((wage) => wage === 142_800)).toBe(true);
     const inIndexOrder = Array.from({ length: HOUSEHOLDS }, (_, h) => h % FIRMS);
     const employers = Array.from(agents.employer.subarray(0, HOUSEHOLDS));
@@ -202,15 +202,15 @@ describe('economyDay', () => {
     runDays(world, LENGNICK, 0, 5);
     const { firms, economyScratch } = world;
     const stocks = Array.from(firms.stock.subarray(0, FIRMS));
-    const households = householdCash(world);
-    const firmsCash = firmCash(world);
+    const households = sumHouseholdCash(world);
+    const firmsCash = sumFirmCash(world);
     runEconomyDay(world, LENGNICK, 5);
     let sold = 0;
     for (let f = 0; f < FIRMS; f++) sold += stocks[f] + LENGNICK.unitsPerWorkerDay * firms.employees[f] - firms.stock[f];
     expect(sold).toBeGreaterThan(0);
     expect(economyScratch.stats[STAT_SALES_UNITS]).toBe(sold);
-    expect(economyScratch.stats[STAT_SALES_CENTS]).toBe(households - householdCash(world));
-    expect(economyScratch.stats[STAT_SALES_CENTS]).toBe(firmCash(world) - firmsCash);
+    expect(economyScratch.stats[STAT_SALES_CENTS]).toBe(households - sumHouseholdCash(world));
+    expect(economyScratch.stats[STAT_SALES_CENTS]).toBe(sumFirmCash(world) - firmsCash);
   });
 
   it('clears every flow each morning, and leaves the levels', () => {
@@ -230,20 +230,20 @@ describe('economyDay', () => {
     expect(searches.map((slot) => stats[slot])).toEqual([0, 0, 0, 0]);
     // Sales are the day's own, and the levels still read the state.
     expect(stats[STAT_SALES_UNITS]).toBeGreaterThan(0);
-    expect(stats[STAT_HOUSEHOLD_CASH]).toBe(householdCash(world));
-    expect(stats[STAT_FIRM_CASH]).toBe(firmCash(world));
+    expect(stats[STAT_HOUSEHOLD_CASH]).toBe(sumHouseholdCash(world));
+    expect(stats[STAT_FIRM_CASH]).toBe(sumFirmCash(world));
   });
 
   it('lays off the number of people it is given at the start of the day, as firings, and only that day', () => {
     const world = createStartedWorld(7);
     const stats = world.economyScratch.stats;
     runDays(world, LENGNICK, 0, 10);
-    const employed = employedHouseholds(world);
+    const employed = countEmployedHouseholds(world);
     // Day 10 has no search and no notice in it, so the shock is all that moves jobs.
     runEconomyDay(world, LENGNICK, 10, 25);
     expect(stats[STAT_FIRINGS]).toBe(25);
-    expect(employedHouseholds(world)).toBe(employed - 25);
-    expect(workers(world)).toBe(employed - 25);
+    expect(countEmployedHouseholds(world)).toBe(employed - 25);
+    expect(countWorkers(world)).toBe(employed - 25);
     expect(stats[STAT_UNEMPLOYED]).toBe(HOUSEHOLDS - employed + 25);
     runEconomyDay(world, LENGNICK, 11);
     expect(stats[STAT_FIRINGS]).toBe(0);
@@ -255,12 +255,12 @@ describe('economyDay', () => {
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
     // No stock opens a vacancy at every firm on the month's first day.
     world.firms.stock.fill(0, 0, FIRMS);
-    const unemployed = HOUSEHOLDS - employedHouseholds(world);
+    const unemployed = HOUSEHOLDS - countEmployedHouseholds(world);
     runEconomyDay(world, LENGNICK, DAYS_PER_MONTH, 40);
     expect(stats[STAT_FIRINGS]).toBe(40);
     expect(stats[STAT_HIRES]).toBeGreaterThan(0);
     expect(stats[STAT_UNEMPLOYED]).toBe(unemployed + 40 - stats[STAT_HIRES]);
-    expect(workers(world)).toBe(employedHouseholds(world));
+    expect(countWorkers(world)).toBe(countEmployedHouseholds(world));
   });
 
   it("records the day's end from the state", () => {
@@ -282,12 +282,12 @@ describe('economyDay', () => {
       cubes += firms.employees[f] * firms.employees[f] * firms.employees[f];
     }
     const stats = economyScratch.stats;
-    expect(stats[STAT_UNEMPLOYED]).toBe(HOUSEHOLDS - employedHouseholds(world));
+    expect(stats[STAT_UNEMPLOYED]).toBe(HOUSEHOLDS - countEmployedHouseholds(world));
     expect(stats[STAT_VACANCIES]).toBe(vacancies);
     expect(stats[STAT_PRICE_MEAN]).toBe(prices / FIRMS);
     expect(stats[STAT_WAGE_MEAN]).toBe(wages / FIRMS);
-    expect(stats[STAT_HOUSEHOLD_CASH]).toBe(householdCash(world));
-    expect(stats[STAT_FIRM_CASH]).toBe(firmCash(world));
+    expect(stats[STAT_HOUSEHOLD_CASH]).toBe(sumHouseholdCash(world));
+    expect(stats[STAT_FIRM_CASH]).toBe(sumFirmCash(world));
     expect(stats[STAT_STOCK]).toBe(stock);
     expect(stats[STAT_SIZE_SQUARES]).toBe(squares);
     expect(stats[STAT_SIZE_CUBES]).toBe(cubes);

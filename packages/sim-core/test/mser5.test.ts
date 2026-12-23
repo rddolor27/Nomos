@@ -7,22 +7,22 @@ const RAMP_DAYS = 500;
 const TWO_POW_32 = 4_294_967_296;
 
 // Uniform noise of +-5 around 100, keyed by day.
-function noise(day: number): number {
+function drawNoise(day: number): number {
   return 10 * (draw2(5, 0x50, day, 0) / TWO_POW_32 - 0.5);
 }
 
 // Climbs from 0 to 100 over the first 500 days, then holds at 100.
-function rampThenNoise(length: number): Float64Array {
+function buildRampThenNoise(length: number): Float64Array {
   const series = new Float64Array(length);
   for (let day = 0; day < length; day++) {
-    series[day] = (day < RAMP_DAYS ? (100 * day) / RAMP_DAYS : 100) + noise(day);
+    series[day] = (day < RAMP_DAYS ? (100 * day) / RAMP_DAYS : 100) + drawNoise(day);
   }
   return series;
 }
 
 describe('mser5', () => {
   it('truncates a ramp within 10% of where it ends', () => {
-    const truncation = mser5(rampThenNoise(LENGTH), LENGTH);
+    const truncation = mser5(buildRampThenNoise(LENGTH), LENGTH);
     expect(truncation % 5).toBe(0);
     expect(truncation).toBeGreaterThanOrEqual(450);
     expect(truncation).toBeLessThanOrEqual(550);
@@ -42,8 +42,8 @@ describe('mser5', () => {
 
   it('reads only the whole batches inside length', () => {
     const padded = new Float64Array(5_000).fill(1e9);
-    padded.set(rampThenNoise(LENGTH));
-    const clean = mser5(rampThenNoise(LENGTH), LENGTH);
+    padded.set(buildRampThenNoise(LENGTH));
+    const clean = mser5(buildRampThenNoise(LENGTH), LENGTH);
     expect(mser5(padded, LENGTH)).toBe(clean);
     expect(mser5(padded, LENGTH + 3)).toBe(clean);
   });

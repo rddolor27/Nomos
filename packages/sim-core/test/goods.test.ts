@@ -43,7 +43,7 @@ import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { checkpoint, restoreWorld, stateHash, stateHashExcept } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { DAY_LAYOFFS, GOODS, createWorld, layoutWorld, type World } from '../src/world/world.ts';
-import { randomRecord } from './engines/records.ts';
+import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 
 // Goods 1 to 7 of a split.
@@ -218,7 +218,7 @@ describe('the goods flag and the state hash', () => {
 });
 
 describe('EconomyParams.goods', () => {
-  const withGoods = (goods: number): EconomyParams => ({ ...CITY, goods });
+  const buildGoodsParams = (goods: number): EconomyParams => ({ ...CITY, goods });
 
   it('is 0 in LENGNICK, so it runs as before, and 1 in CITY', () => {
     expect([LENGNICK.goods, CITY.goods]).toEqual([0, 1]);
@@ -226,12 +226,12 @@ describe('EconomyParams.goods', () => {
 
   it('is a switch of 0 or 1, and passes in every tier', () => {
     for (const tier of ['phone', 'phone-plus', 'desktop'] as const) {
-      expect(() => checkParams(withGoods(1), tier), tier).not.toThrow();
+      expect(() => checkParams(buildGoodsParams(1), tier), tier).not.toThrow();
     }
     for (const bad of [2, -1, 0.5]) {
-      expect(() => checkParams(withGoods(bad), 'phone'), String(bad)).toThrow(RangeError);
+      expect(() => checkParams(buildGoodsParams(bad), 'phone'), String(bad)).toThrow(RangeError);
     }
-    expect(() => checkParams(withGoods(2), 'phone')).toThrow(/^goods must be 0 to 1, not 2/);
+    expect(() => checkParams(buildGoodsParams(2), 'phone')).toThrow(/^goods must be 0 to 1, not 2/);
   });
 
   // M2.3's CITY_RECORD, as commit 1d8e5f0 wrote it from 18,428 days of the city without goods. With goods 0 the 20-system
@@ -246,22 +246,22 @@ const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
 // A day of food from 18 portions a worker, and a month of it as last month's demand.
 const FOOD_PER_WORKER = computeOutputPerWorkerDay(BREAD, CITY.unitsPerWorkerDay);
 
-function startedGoods(seed: number, params: EconomyParams = GOODS_CITY): World {
+function buildStartedGoodsWorld(seed: number, params: EconomyParams = GOODS_CITY): World {
   const world = createWorld(seed, 'phone', undefined, params.households);
   startEconomy(world, params);
   return world;
 }
 
 // Each blob's links, and the good of the firm each names.
-function goodsLinked(world: World, blob: number): number[] {
+function listLinkedGoods(world: World, blob: number): number[] {
   const links = Array.from(world.agents.suppliers.subarray(blob * SUPPLIERS, (blob + 1) * SUPPLIERS));
   return links.map((firm) => world.goods.good[firm]);
 }
 
-function blobsWithWrongLinks(world: World): number[] {
+function listBlobsWithWrongLinks(world: World): number[] {
   const wrong: number[] = [];
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
-    if (goodsLinked(world, blob).some((good, link) => good !== goodOfLink(link))) wrong.push(blob);
+    if (listLinkedGoods(world, blob).some((good, link) => good !== goodOfLink(link))) wrong.push(blob);
   }
   return wrong;
 }
@@ -269,16 +269,16 @@ function blobsWithWrongLinks(world: World): number[] {
 describe('a goods world at start', () => {
   it("gives each good its exact share of the rows, and link k of every blob a firm of good k + 1", () => {
     for (const seed of [1, 2]) {
-      const world = startedGoods(seed);
+      const world = buildStartedGoodsWorld(seed);
       expect(world.globals[GOODS]).toBe(1);
       expect(Array.from(world.goods.rowCount.subarray(BREAD))).toEqual([5, 5, 5, 4, 27, 27, 27]);
-      expect(blobsWithWrongLinks(world), `seed ${seed}`).toEqual([]);
+      expect(listBlobsWithWrongLinks(world), `seed ${seed}`).toEqual([]);
       expect(checkCash(world.cash)).toBe(OK);
     }
   });
 
   it('opens a food shop at a sixth of the unit price, with a day of food made the day before', () => {
-    const { firms, goods } = startedGoods(1);
+    const { firms, goods } = buildStartedGoodsWorld(1);
     const foodRows = goods.firstRow[CLOTH];
     expect(foodRows).toBe(19);
     for (let f = 0; f < 100; f++) {
@@ -300,7 +300,7 @@ describe('a goods world at start', () => {
   });
 
   it('is as startEconomy always was with goods 0, which leaves the store and the flag at zero', () => {
-    const world = startedGoods(1, { ...CITY, goods: 0 });
+    const world = buildStartedGoodsWorld(1, { ...CITY, goods: 0 });
     expect(world.globals[GOODS]).toBe(0);
     expect(world.goods.good.every((good) => good === 0)).toBe(true);
     expect(world.goods.ring.every((portions) => portions === 0)).toBe(true);
@@ -317,10 +317,10 @@ describe('a goods world at start', () => {
   });
 
   it('replays to one hash for a seed, and another for a seed or a goods flag that differs', () => {
-    const hash = stateHash(startedGoods(1));
-    expect(stateHash(startedGoods(1))).toBe(hash);
-    expect(stateHash(startedGoods(2))).not.toBe(hash);
-    expect(stateHash(startedGoods(1, { ...CITY, goods: 0 }))).not.toBe(hash);
+    const hash = stateHash(buildStartedGoodsWorld(1));
+    expect(stateHash(buildStartedGoodsWorld(1))).toBe(hash);
+    expect(stateHash(buildStartedGoodsWorld(2))).not.toBe(hash);
+    expect(stateHash(buildStartedGoodsWorld(1, { ...CITY, goods: 0 }))).not.toBe(hash);
   });
 });
 
@@ -330,32 +330,32 @@ const SMALL_HOMES = createStandInHomes(standInGround(), 500);
 
 function recordAt(index: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
-  randomRecord(2026, index, record);
+  fillRandomRecord(2026, index, record);
   return record;
 }
 
-function spawnedGoods(record: Float64Array, seed: number, day: number): World {
+function spawnGoodsWorld(record: Float64Array, seed: number, day: number): World {
   const world = layoutWorld(seed, 'phone', SMALL_AGENTS, SMALL_BYTES);
   spawnFromLedger(world, record, SMALL_HOMES, GOODS_CITY, seed % 4, day);
   return world;
 }
 
 // 20 one-person households, 14 of them at work, in the 7 firms the fewest a record may hold.
-function sevenFirms(): Float64Array {
+function buildSevenFirmRecord(): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set([20, 0, 0, 0, 0, 0, 14, 6, 7, 1_000_000, 70_000, 3_200, 142_800, 90]);
   return record;
 }
 
 // CITY's record scaled to a town of `people`, as spawnTown scales it.
-function townOf(people: number): Float64Array {
+function buildTownRecord(people: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   scaleRecord(CITY_RECORD, people, record);
   return record;
 }
 
 // The portions the food firms of a spawned world make in a day.
-function foodMadeADay(world: World): number {
+function sumFoodMadeADay(world: World): number {
   let workers = 0;
   for (let f = 0; f < world.goods.firstRow[CLOTH]; f++) workers += world.firms.employees[f];
   return workers * FOOD_PER_WORKER;
@@ -365,7 +365,7 @@ describe('a goods world spawned from a record', () => {
   it('folds back into each of 100 random records field for field, the money exact', () => {
     for (let index = 0; index < 100; index++) {
       const record = recordAt(index);
-      const world = spawnedGoods(record, index + 1, index);
+      const world = spawnGoodsWorld(record, index + 1, index);
       expect(Array.from(createFoldedRecord(world)), `record ${index}`).toEqual(Array.from(record));
       expect(checkCash(world.cash), `record ${index}`).toBe(OK);
       expect(world.cash.balance[MINT], `record ${index}`).toBe(-(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]));
@@ -375,9 +375,9 @@ describe('a goods world spawned from a record', () => {
   it('links every blob at firms of good k + 1, and splits the jobs over the goods as splitJobs does', () => {
     for (let index = 0; index < 20; index++) {
       const record = recordAt(index);
-      const world = spawnedGoods(record, index + 1, index);
+      const world = spawnGoodsWorld(record, index + 1, index);
       const { agents, firms, goods } = world;
-      expect(blobsWithWrongLinks(world), `record ${index}`).toEqual([]);
+      expect(listBlobsWithWrongLinks(world), `record ${index}`).toEqual([]);
       const rows = new Int32Array(GOOD_COUNT);
       splitByGood(record[LEDGER_FIRMS], 1, rows);
       const jobs = new Int32Array(GOOD_COUNT);
@@ -397,7 +397,7 @@ describe('a goods world spawned from a record', () => {
   it('opens food fresh, a day of output made the day before the spawn, and the goods firms at the record price', () => {
     const record = recordAt(5);
     const day = 40;
-    const { firms, goods } = spawnedGoods(record, 6, day);
+    const { firms, goods } = spawnGoodsWorld(record, 6, day);
     const foodRows = goods.firstRow[CLOTH];
     for (let f = 0; f < firms.count[0]; f++) {
       const ring = Array.from(goods.ring.subarray(f * FOOD_RING, (f + 1) * FOOD_RING));
@@ -419,31 +419,31 @@ describe('a goods world spawned from a record', () => {
   it('spawns the food workers a town eats: 5 of the 28 employed in a town of 30, where the shares gave 4', () => {
     const record = new Float64Array(LEDGER_FIELDS);
     record.set([30, 0, 0, 0, 0, 0, 28, 2, 7, 1_000_000, 70_000, 3_200, 142_800, 90]);
-    const world = spawnedGoods(record, 1, 0);
-    expect(foodMadeADay(world)).toBe(30 * PORTIONS_PER_DAY);
+    const world = spawnGoodsWorld(record, 1, 0);
+    expect(sumFoodMadeADay(world)).toBe(30 * PORTIONS_PER_DAY);
     expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
   });
 
   it("feeds the towns CITY's record scales to, whatever the record's employment", () => {
     for (const people of [30, 150, 1_000]) {
-      expect(foodMadeADay(spawnedGoods(townOf(people), 1, 0)), `${people} people`).toBeGreaterThanOrEqual(people * PORTIONS_PER_DAY);
+      expect(sumFoodMadeADay(spawnGoodsWorld(buildTownRecord(people), 1, 0)), `${people} people`).toBeGreaterThanOrEqual(people * PORTIONS_PER_DAY);
     }
   });
 
   it('puts every worker in food when a town has fewer than its people need, and folds back exactly', () => {
     const record = new Float64Array(LEDGER_FIELDS);
     record.set([20, 0, 0, 0, 0, 0, 3, 17, 7, 1_000_000, 70_000, 3_200, 142_800, 90]);
-    const world = spawnedGoods(record, 1, 0);
-    expect(foodMadeADay(world)).toBe(3 * FOOD_PER_WORKER);
+    const world = spawnGoodsWorld(record, 1, 0);
+    expect(sumFoodMadeADay(world)).toBe(3 * FOOD_PER_WORKER);
     expect(Array.from(world.firms.employees.subarray(4, 7))).toEqual([0, 0, 0]);
     expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
   });
 
   it('holds one firm of each good in the fewest firms a record may have, and folds back exactly', () => {
-    const record = sevenFirms();
-    const world = spawnedGoods(record, 1, 0);
+    const record = buildSevenFirmRecord();
+    const world = spawnGoodsWorld(record, 1, 0);
     expect(Array.from(world.goods.good.subarray(0, 7))).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    expect(blobsWithWrongLinks(world)).toEqual([]);
+    expect(listBlobsWithWrongLinks(world)).toEqual([]);
     expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
     // The 3 goods firms hold the record's 90 units.
     expect(Array.from(world.firms.stock.subarray(4, 7)).reduce((total, units) => total + units, 0)).toBe(90);
@@ -451,9 +451,9 @@ describe('a goods world spawned from a record', () => {
 
   it('replays to one hash for the same inputs, and another with goods off', () => {
     const record = recordAt(7);
-    const hash = stateHash(spawnedGoods(record, 9, 40));
-    expect(stateHash(spawnedGoods(record, 9, 40))).toBe(hash);
-    expect(stateHash(spawnedGoods(record, 9, 41))).not.toBe(hash);
+    const hash = stateHash(spawnGoodsWorld(record, 9, 40));
+    expect(stateHash(spawnGoodsWorld(record, 9, 40))).toBe(hash);
+    expect(stateHash(spawnGoodsWorld(record, 9, 41))).not.toBe(hash);
     const plain = layoutWorld(9, 'phone', SMALL_AGENTS, SMALL_BYTES);
     spawnFromLedger(plain, record, SMALL_HOMES, { ...CITY, goods: 0 }, 1, 40);
     expect(stateHash(plain)).not.toBe(hash);

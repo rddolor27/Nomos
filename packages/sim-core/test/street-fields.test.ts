@@ -9,7 +9,7 @@ import { createWorld, layoutWorld } from '../src/world/world.ts';
 const NONE = new Array<number>(RUN_BYTES).fill(0);
 
 // '#' is a wall and any other character is open.
-function groundOf(rows: string[]): Ground {
+function buildGround(rows: string[]): Ground {
   const width = rows[0].length;
   const walk = new Uint8Array(width * rows.length);
   rows.forEach((row, y) => {
@@ -19,17 +19,17 @@ function groundOf(rows: string[]): Ground {
 }
 
 function open(width: number, height: number): Ground {
-  return groundOf(new Array<string>(height).fill('.'.repeat(width)));
+  return buildGround(new Array<string>(height).fill('.'.repeat(width)));
 }
 
-function fieldsOf(ground: Ground, doors: number[]): Uint8Array {
+function buildSiteFields(ground: Ground, doors: number[]): Uint8Array {
   const out = new Uint8Array(doors.length * ground.width * ground.height);
   buildFields(ground, Int32Array.from(doors), out);
   return out;
 }
 
 // The answer for the premises p, with the run bytes findPathRuns left in a buffer that held 0xaa.
-function runsFrom(ground: Ground, fields: Uint8Array, p: number, from: number): { count: number; bytes: number[] } {
+function findRunsFrom(ground: Ground, fields: Uint8Array, p: number, from: number): { count: number; bytes: number[] } {
   const bytes = new Uint8Array(RUN_BYTES).fill(0xaa);
   const count = findPathRuns(fields, p * ground.width * ground.height, ground.width, from, bytes, 0);
   return { count, bytes: Array.from(bytes) };
@@ -50,9 +50,9 @@ describe('a premises field and its runs', () => {
   it('walk from home to the door in the fewest straight runs, widest first, and back again', () => {
     const ground = open(12, 4);
     const door = 3 * 12 + 10;
-    const fields = fieldsOf(ground, [door]);
+    const fields = buildSiteFields(ground, [door]);
 
-    const { count, bytes } = runsFrom(ground, fields, 0, 0);
+    const { count, bytes } = findRunsFrom(ground, fields, 0, 0);
 
     // Along the top row 10 cells to the door's column, then 3 down. 3 diagonals and 7 along ties with it, and the wider run goes
     // first. A heading is 32 * k, so 192 is right and 0 is down.
@@ -60,20 +60,20 @@ describe('a premises field and its runs', () => {
     expect(bytes.slice(4).every((byte) => byte === 0)).toBe(true);
     expect(endOf(12, bytes, count, 0, false)).toBe(door);
     expect(endOf(12, bytes, count, door, true)).toBe(0);
-    expect(runsFrom(ground, fields, 0, door)).toEqual({ count: 0, bytes: NONE });
+    expect(findRunsFrom(ground, fields, 0, door)).toEqual({ count: 0, bytes: NONE });
   });
 
   it('take a diagonal step where it closes in the most, and give no runs to a cell cut off or at a corner', () => {
-    const walled = groundOf(['..#..', '..#..', '..#..']);
-    const fields = fieldsOf(walled, [1 * 5 + 4]);
+    const walled = buildGround(['..#..', '..#..', '..#..']);
+    const fields = buildSiteFields(walled, [1 * 5 + 4]);
 
-    expect(runsFrom(walled, fields, 0, 2 * 5 + 3)).toEqual({ count: 1, bytes: [160, 1, ...NONE.slice(2)] });
-    expect(runsFrom(walled, fields, 0, 1 * 5 + 0)).toEqual({ count: NO_PATH, bytes: NONE });
-    expect(runsFrom(walled, fields, 0, 0 * 5 + 2)).toEqual({ count: NO_PATH, bytes: NONE });
+    expect(findRunsFrom(walled, fields, 0, 2 * 5 + 3)).toEqual({ count: 1, bytes: [160, 1, ...NONE.slice(2)] });
+    expect(findRunsFrom(walled, fields, 0, 1 * 5 + 0)).toEqual({ count: NO_PATH, bytes: NONE });
+    expect(findRunsFrom(walled, fields, 0, 0 * 5 + 2)).toEqual({ count: NO_PATH, bytes: NONE });
 
     // Two walls touching at a corner do not let a blob through between them.
-    const corner = groundOf(['.#', '#.']);
-    expect(runsFrom(corner, fieldsOf(corner, [3]), 0, 0)).toEqual({ count: NO_PATH, bytes: NONE });
+    const corner = buildGround(['.#', '#.']);
+    expect(findRunsFrom(corner, buildSiteFields(corner, [3]), 0, 0)).toEqual({ count: NO_PATH, bytes: NONE });
   });
 
   it('give up on a way of more than 32 runs, and take one of exactly 32', () => {
@@ -88,13 +88,13 @@ describe('a premises field and its runs', () => {
     }
     rows[0][0] = '.';
     rows[half][half + 1] = '.';
-    const ground = groundOf(rows.map((row) => row.join('')));
-    const fields = fieldsOf(ground, [half * size + half, half * size + half + 1]);
+    const ground = buildGround(rows.map((row) => row.join('')));
+    const fields = buildSiteFields(ground, [half * size + half, half * size + half + 1]);
 
     const steps = Array.from({ length: MAX_RUNS }, (_, i) => [i % 2 === 0 ? 192 : 0, 1]).flat();
     expect(MAX_RUNS).toBe(32);
-    expect(runsFrom(ground, fields, 0, 0)).toEqual({ count: MAX_RUNS, bytes: steps });
-    expect(runsFrom(ground, fields, 1, 0)).toEqual({ count: TOO_FAR, bytes: NONE });
+    expect(findRunsFrom(ground, fields, 0, 0)).toEqual({ count: MAX_RUNS, bytes: steps });
+    expect(findRunsFrom(ground, fields, 1, 0)).toEqual({ count: TOO_FAR, bytes: NONE });
   });
 
   it('step on the headings the walk table walks', () => {
@@ -106,7 +106,7 @@ describe('a premises field and its runs', () => {
 
 describe('the fields in a world', () => {
   it('sit outside the hash and build the same bytes whatever was built before', () => {
-    const ground = groundOf(['......#...', '..##..#...', '..##......', '..........']);
+    const ground = buildGround(['......#...', '..##..#...', '..##......', '..........']);
     const doors = Int32Array.of(3, 24, 39);
     const bytes = doors.length * ground.width * ground.height;
     const world = createWorld(7, 'phone', ground, 10);

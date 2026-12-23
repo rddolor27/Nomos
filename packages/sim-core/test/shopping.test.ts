@@ -38,7 +38,7 @@ interface FirmSpec {
   employees?: number;
 }
 
-function marketWorld(households: number, firms: readonly FirmSpec[]): World {
+function buildMarketWorld(households: number, firms: readonly FirmSpec[]): World {
   const world = createWorld(SEED, 'phone', undefined, households);
   world.firms.count[0] = firms.length;
   firms.forEach(({ price, stock, employees = 0 }, row) => {
@@ -60,7 +60,7 @@ function linkTo(world: World, household: number, firms: readonly number[]): void
   });
 }
 
-function holders(world: World, households: number, firm: number): number {
+function countHolders(world: World, households: number, firm: number): number {
   let count = 0;
   for (let i = 0; i < households; i++) if (linksOf(world, i).includes(firm)) count++;
   return count;
@@ -75,12 +75,12 @@ function expectShare(count: number, trials: number, share: number): void {
 // Seven linked firms at linkedPrice with no workers, then the candidates at rows 7 and up.
 function searchWorld(households: number, candidates: readonly FirmSpec[], linkedPrice = PRICE): World {
   const linked = FIRST_SEVEN.map(() => ({ price: linkedPrice, stock: 100 }));
-  const world = marketWorld(households, [...linked, ...candidates]);
+  const world = buildMarketWorld(households, [...linked, ...candidates]);
   for (let i = 0; i < households; i++) linkTo(world, i, FIRST_SEVEN);
   return world;
 }
 
-function onePlan(world: World, cash: number, price: number): number {
+function planOneMonth(world: World, cash: number, price: number): number {
   for (const row of FIRST_SEVEN) world.firms.price[row] = price;
   setCash(world, 0, cash);
   planConsumption(world, LENGNICK);
@@ -88,7 +88,7 @@ function onePlan(world: World, cash: number, price: number): number {
 }
 
 // The plan is floor(min((cash / price)^0.9, cash / price)) to within the log table's 0.35%, and the floor.
-function nearPlan(plan: number, cash: number, price: number): boolean {
+function isNearPlan(plan: number, cash: number, price: number): boolean {
   const ratio = cash / price;
   const exact = Math.min(Math.pow(ratio, 0.9), ratio);
   return plan <= exact * 1.004 && plan >= exact * 0.996 - 1;
@@ -114,7 +114,7 @@ describe('the draw purposes on the shop stream', () => {
 
 describe('planConsumption', () => {
   it('plans 76 units for the preset start, 310,000 cents at a price of 2,500', () => {
-    const world = marketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
+    const world = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
     linkTo(world, 0, FIRST_SEVEN);
     setCash(world, 0, LENGNICK.openingCash);
     planConsumption(world, LENGNICK);
@@ -123,7 +123,7 @@ describe('planConsumption', () => {
 
   it("prices the plan at the floor of the mean of the 7 suppliers' prices", () => {
     const prices = [2_500, 2_500, 2_500, 2_501, 2_501, 2_501, 2_501];
-    const world = marketWorld(1, prices.map((price) => ({ price, stock: 0 })));
+    const world = buildMarketWorld(1, prices.map((price) => ({ price, stock: 0 })));
     linkTo(world, 0, FIRST_SEVEN);
     // The mean is 2,500.57, so 2,500 cents buy a unit at 2,500 and none at the rounded 2,501.
     setCash(world, 0, 2_500);
@@ -135,15 +135,15 @@ describe('planConsumption', () => {
   });
 
   it('plans floor(cash / price) while the cash does not pass the price, and none for no cash', () => {
-    const world = marketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
+    const world = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
     linkTo(world, 0, FIRST_SEVEN);
-    const plans = [0, 1, 2_499, 2_500].map((cash) => onePlan(world, cash, PRICE));
+    const plans = [0, 1, 2_499, 2_500].map((cash) => planOneMonth(world, cash, PRICE));
     expect(plans).toEqual([0, 0, 0, 1]);
   });
 
   it("reads each household's own suppliers and cash", () => {
     const firms = [...FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })), ...FIRST_SEVEN.map(() => ({ price: 5_000, stock: 0 }))];
-    const world = marketWorld(2, firms);
+    const world = buildMarketWorld(2, firms);
     linkTo(world, 0, FIRST_SEVEN);
     linkTo(world, 1, FIRST_SEVEN.map((row) => row + SUPPLIERS));
     setCash(world, 0, 310_000);
@@ -151,11 +151,11 @@ describe('planConsumption', () => {
     planConsumption(world, LENGNICK);
     const [cheap, dear] = [world.agents.plannedUnits[0], world.agents.plannedUnits[1]];
     expect([cheap, dear]).toEqual([76, 41]);
-    expect(nearPlan(dear, 310_000, 5_000)).toBe(true);
+    expect(isNearPlan(dear, 310_000, 5_000)).toBe(true);
   });
 
   it('matches floor(min((m / P)^0.9, m / P)) from Math.pow within 0.4%, from 1 cent to 2^45', () => {
-    const world = marketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
+    const world = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: PRICE, stock: 0 })));
     linkTo(world, 0, FIRST_SEVEN);
     const outside: string[] = [];
     const pairs = Array.from({ length: 3_000 }, (_, i) => {
@@ -167,8 +167,8 @@ describe('planConsumption', () => {
     });
     pairs.push({ price: PRICE, cash: 2 ** 40 }, { price: 1_000_000, cash: 2 ** 45 });
     for (const { price, cash } of pairs) {
-      const plan = onePlan(world, cash, price);
-      if (!nearPlan(plan, cash, price)) outside.push(`cash ${cash} at ${price}: planned ${plan}`);
+      const plan = planOneMonth(world, cash, price);
+      if (!isNearPlan(plan, cash, price)) outside.push(`cash ${cash} at ${price}: planned ${plan}`);
     }
     expect(outside).toEqual([]);
   });
@@ -177,7 +177,7 @@ describe('planConsumption', () => {
 describe('searchShops', () => {
   it('fills firmPrefix with the running sum of employees', () => {
     const employees = [3, 0, 2, 5, 0, 1, 4, 2];
-    const world = marketWorld(1, employees.map((count) => ({ price: PRICE, stock: 0, employees: count })));
+    const world = buildMarketWorld(1, employees.map((count) => ({ price: PRICE, stock: 0, employees: count })));
     searchShops(world, NO_SEARCH, 0);
     expect(Array.from(world.economyScratch.firmPrefix.subarray(0, 8))).toEqual([3, 3, 5, 10, 10, 11, 15, 17]);
   });
@@ -196,20 +196,20 @@ describe('searchShops', () => {
     it('switches at a price 1% under the link and not a cent above', () => {
       const edge = searchWorld(HOUSEHOLDS, [{ price: 2_475, stock: 100, employees: 10 }]);
       searchShops(edge, PRICE_ONLY, 0);
-      expect(holders(edge, HOUSEHOLDS, 7)).toBe(HOUSEHOLDS);
+      expect(countHolders(edge, HOUSEHOLDS, 7)).toBe(HOUSEHOLDS);
       const over = searchWorld(HOUSEHOLDS, [{ price: 2_476, stock: 100, employees: 10 }]);
       searchShops(over, PRICE_ONLY, 0);
-      expect(holders(over, HOUSEHOLDS, 7)).toBe(0);
+      expect(countHolders(over, HOUSEHOLDS, 7)).toBe(0);
     });
 
     it('floors the 1% against the link, as every price step does', () => {
       // floor(0.01 * 2,550) is 25.
       const edge = searchWorld(HOUSEHOLDS, [{ price: 2_525, stock: 100, employees: 10 }], 2_550);
       searchShops(edge, PRICE_ONLY, 0);
-      expect(holders(edge, HOUSEHOLDS, 7)).toBe(HOUSEHOLDS);
+      expect(countHolders(edge, HOUSEHOLDS, 7)).toBe(HOUSEHOLDS);
       const over = searchWorld(HOUSEHOLDS, [{ price: 2_526, stock: 100, employees: 10 }], 2_550);
       searchShops(over, PRICE_ONLY, 0);
-      expect(holders(over, HOUSEHOLDS, 7)).toBe(0);
+      expect(countHolders(over, HOUSEHOLDS, 7)).toBe(0);
     });
 
     it('never duplicates a link, however often the same cheap firm is drawn', () => {
@@ -232,7 +232,7 @@ describe('searchShops', () => {
       // The link to firm 0 is under the newcomer's price, so it never moves, and the others always do.
       const kept = Array.from({ length: households }, (_, i) => linksOf(world, i)[0]);
       expect(kept.every((firm) => firm === 0)).toBe(true);
-      expectShare(holders(world, households, 7), households, 6 / 7);
+      expectShare(countHolders(world, households, 7), households, 6 / 7);
     });
 
     it('runs with the chance of its ppm', () => {
@@ -240,7 +240,7 @@ describe('searchShops', () => {
       const world = searchWorld(households, [{ price: 1, stock: 100, employees: 10 }]);
       searchShops(world, LENGNICK, 0);
       // LENGNICK also runs the stock-out search, which has no bits to act on here.
-      expectShare(holders(world, households, 7), households, 0.25);
+      expectShare(countHolders(world, households, 7), households, 0.25);
     });
 
     it('draws the new firm by its share of workers', () => {
@@ -251,7 +251,7 @@ describe('searchShops', () => {
         shares.map((employees) => ({ price: 1, stock: 100, employees })),
       );
       searchShops(world, PRICE_ONLY, 0);
-      const picks = shares.map((_, k) => holders(world, households, 7 + k));
+      const picks = shares.map((_, k) => countHolders(world, households, 7 + k));
       expect(picks[1]).toBe(0);
       expectShare(picks[0], households, 0.1);
       expectShare(picks[2], households, 0.3);
@@ -265,7 +265,7 @@ describe('searchShops', () => {
         Array.from({ length: 10 }, () => ({ price: 1, stock: 100 })),
       );
       searchShops(world, PRICE_ONLY, 0);
-      for (let firm = 7; firm < 17; firm++) expectShare(holders(world, households, firm), households, 1 / 17);
+      for (let firm = 7; firm < 17; firm++) expectShare(countHolders(world, households, firm), households, 1 / 17);
     });
   });
 
@@ -293,7 +293,7 @@ describe('searchShops', () => {
     it('leaves the links alone when nothing ran short', () => {
       const world = searchWorld(HOUSEHOLDS, [{ price: 1, stock: 100, employees: 10 }]);
       searchShops(world, STOCKOUT_ONLY, 0);
-      expect(holders(world, HOUSEHOLDS, 7)).toBe(0);
+      expect(countHolders(world, HOUSEHOLDS, 7)).toBe(0);
     });
 
     it('counts a firm that is already linked as a miss', () => {
@@ -310,7 +310,7 @@ describe('searchShops', () => {
     const HOUSEHOLDS = 200;
 
     // Two cheap firms with equal workers: the price search always switches, and the two searches' draws can differ.
-    function market(): World {
+    function buildSearchMarket(): World {
       return searchWorld(HOUSEHOLDS, [
         { price: 1, stock: 100, employees: 1 },
         { price: 1, stock: 100, employees: 1 },
@@ -319,7 +319,7 @@ describe('searchShops', () => {
 
     // The price search alone on one market, and the link it switches in each household.
     function priceSearch(): { alone: World; slots: number[] } {
-      const alone = market();
+      const alone = buildSearchMarket();
       searchShops(alone, PRICE_ONLY, 0);
       const slots = Array.from({ length: HOUSEHOLDS }, (_, i) => linksOf(alone, i).findIndex((firm, k) => firm !== k));
       expect(slots.every((slot) => slot >= 0)).toBe(true);
@@ -328,7 +328,7 @@ describe('searchShops', () => {
 
     it('leaves the firm the price search just found, though the link it replaced had run short', () => {
       const { alone, slots } = priceSearch();
-      const both = market();
+      const both = buildSearchMarket();
       slots.forEach((slot, i) => {
         both.agents.stockedOut[i] = 1 << slot;
       });
@@ -339,7 +339,7 @@ describe('searchShops', () => {
 
     it('clears only the switched link, so the other short links can still be replaced', () => {
       const { alone, slots } = priceSearch();
-      const both = market();
+      const both = buildSearchMarket();
       both.agents.stockedOut.fill(0b1111111, 0, HOUSEHOLDS);
       searchShops(both, BOTH_SEARCHES, 0);
       const lost: number[] = [];
@@ -378,13 +378,13 @@ const LIMIT_CASES: readonly LimitCase[] = [
   { name: 'cash for two units, one on every shelf', cash: 250, stock: 1, units: 2, cents: 200, demand: 3, shorts: 1 },
 ];
 
-function bitCount(bits: number): number {
+function countBits(bits: number): number {
   return FIRST_SEVEN.filter((k) => (bits >> k) & 1).length;
 }
 
 function limitWorld(): World {
   const firms = LIMIT_CASES.flatMap(({ stock }) => FIRST_SEVEN.map(() => ({ price: 100, stock })));
-  const world = marketWorld(LIMIT_CASES.length, firms);
+  const world = buildMarketWorld(LIMIT_CASES.length, firms);
   LIMIT_CASES.forEach(({ cash }, c) => {
     linkTo(world, c, FIRST_SEVEN.map((k) => c * SUPPLIERS + k));
     setCash(world, c, cash);
@@ -401,13 +401,13 @@ function limitOutcome(world: World, c: number, stock: number): Omit<LimitCase, '
     units += stock - world.firms.stock[row];
     demand += world.firms.demand[row];
   }
-  return { units, cents: LIMIT_CASES[c].cash - readWalletCents(world, c), demand, shorts: bitCount(world.agents.stockedOut[c]) };
+  return { units, cents: LIMIT_CASES[c].cash - readWalletCents(world, c), demand, shorts: countBits(world.agents.stockedOut[c]) };
 }
 
 describe('shopDay', () => {
   it('buys the A6 schedule each day, and the days of a month add up to the plan', () => {
     const households = 60;
-    const world = marketWorld(
+    const world = buildMarketWorld(
       households,
       Array.from({ length: 10 }, () => ({ price: PRICE, stock: 100_000, employees: 10 })),
     );
@@ -464,7 +464,7 @@ describe('shopDay', () => {
 
   it('gives the last unit to a different shopper as the day changes, so the lower index does not always win', () => {
     const days = 60;
-    const world = marketWorld(2, [{ price: 100, stock: 0 }, ...FIRST_SEVEN.slice(1).map(() => ({ price: 100, stock: 0 }))]);
+    const world = buildMarketWorld(2, [{ price: 100, stock: 0 }, ...FIRST_SEVEN.slice(1).map(() => ({ price: 100, stock: 0 }))]);
     for (let i = 0; i < 2; i++) {
       linkTo(world, i, FIRST_SEVEN);
       world.agents.plannedUnits[i] = DAYS_PER_MONTH;
@@ -485,7 +485,7 @@ describe('shopDay', () => {
   });
 
   it('stops at 95% met and goes on below it', () => {
-    const world = marketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 19 })));
+    const world = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 19 })));
     linkTo(world, 0, FIRST_SEVEN);
     setCash(world, 0, 100_000);
     world.agents.plannedUnits[0] = 20 * DAYS_PER_MONTH;
@@ -494,7 +494,7 @@ describe('shopDay', () => {
     expect(Array.from(world.firms.stock.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 19, 19, 19, 19, 19, 19]);
     expect(Array.from(world.firms.demand.subarray(0, 7)).sort((a, b) => a - b)).toEqual([0, 0, 0, 0, 0, 0, 20]);
 
-    const again = marketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 19 })));
+    const again = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 19 })));
     linkTo(again, 0, FIRST_SEVEN);
     setCash(again, 0, 100_000);
     again.agents.plannedUnits[0] = 21 * DAYS_PER_MONTH;
@@ -506,7 +506,7 @@ describe('shopDay', () => {
 
   it('finds the one supplier with stock, wherever its link sits', () => {
     for (const k of FIRST_SEVEN) {
-      const world = marketWorld(1, FIRST_SEVEN.map((row) => ({ price: 100, stock: row === k ? 5 : 0 })));
+      const world = buildMarketWorld(1, FIRST_SEVEN.map((row) => ({ price: 100, stock: row === k ? 5 : 0 })));
       linkTo(world, 0, FIRST_SEVEN);
       world.agents.plannedUnits[0] = DAYS_PER_MONTH;
       for (let day = 0; day < 20; day++) {
@@ -520,7 +520,7 @@ describe('shopDay', () => {
 
   it('visits the 7 links in each of 42 orders', () => {
     const days = 2_100;
-    const world = marketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 1 })));
+    const world = buildMarketWorld(1, FIRST_SEVEN.map(() => ({ price: 100, stock: 1 })));
     linkTo(world, 0, FIRST_SEVEN);
     world.agents.plannedUnits[0] = 2 * DAYS_PER_MONTH;
     const orders = new Map<number, number>();
@@ -542,26 +542,26 @@ describe('shopDay', () => {
 const REPLAY_HOUSEHOLDS = 200;
 const REPLAY_FIRMS = 40;
 
-function shelfOf(firm: number): number {
+function computeShelf(firm: number): number {
   return 14 + (firm % 17);
 }
 
 // Three months in a market a little short of the households' wants: wages are put back each month and the shelves each
 // day, so some suppliers run short and both searches move links.
-function replayWorld(): World {
+function buildReplayWorld(): World {
   const firms = Array.from({ length: REPLAY_FIRMS }, (_, f) => ({
     price: 2_300 + 10 * (f % 41),
-    stock: shelfOf(f),
+    stock: computeShelf(f),
     employees: 1 + (f % 5),
   }));
-  const world = marketWorld(REPLAY_HOUSEHOLDS, firms);
+  const world = buildMarketWorld(REPLAY_HOUSEHOLDS, firms);
   for (let i = 0; i < REPLAY_HOUSEHOLDS; i++) linkTo(world, i, FIRST_SEVEN.map((k) => (3 * i + 5 * k) % REPLAY_FIRMS));
   for (let month = 0; month < 3; month++) {
     for (let i = 0; i < REPLAY_HOUSEHOLDS; i++) setCash(world, i, LENGNICK.openingCash);
     searchShops(world, LENGNICK, month);
     planConsumption(world, LENGNICK);
     for (let j = 0; j < DAYS_PER_MONTH; j++) {
-      for (let f = 0; f < REPLAY_FIRMS; f++) world.firms.stock[f] = shelfOf(f);
+      for (let f = 0; f < REPLAY_FIRMS; f++) world.firms.stock[f] = computeShelf(f);
       runShopDay(world, LENGNICK, month * DAYS_PER_MONTH + j);
     }
     expect(checkCash(world.cash)).toBe(OK);
@@ -569,7 +569,7 @@ function replayWorld(): World {
   return world;
 }
 
-function checksum(values: ArrayLike<number>, from: number, count: number): number {
+function computeChecksum(values: ArrayLike<number>, from: number, count: number): number {
   let sum = 0;
   for (let i = from; i < from + count; i++) sum = (Math.imul(sum, 31) + values[i]) >>> 0;
   return sum;
@@ -577,7 +577,7 @@ function checksum(values: ArrayLike<number>, from: number, count: number): numbe
 
 describe('the consumption replay', () => {
   it('repeats to the same hash, and pins three months at seed 42', () => {
-    const [first, second] = [replayWorld(), replayWorld()];
+    const [first, second] = [buildReplayWorld(), buildReplayWorld()];
     expect(stateHash(second)).toBe(stateHash(first));
     const { stats } = first.economyScratch;
     const { suppliers } = first.agents;
@@ -585,9 +585,9 @@ describe('the consumption replay', () => {
     expect([
       stats[STAT_SALES_UNITS],
       stats[STAT_SALES_CENTS],
-      checksum(suppliers, 0, REPLAY_HOUSEHOLDS * SUPPLIERS),
-      checksum(first.cash.balance, first.cash.firstWallet, REPLAY_HOUSEHOLDS),
-      checksum(first.firms.demand, 0, REPLAY_FIRMS),
+      computeChecksum(suppliers, 0, REPLAY_HOUSEHOLDS * SUPPLIERS),
+      computeChecksum(first.cash.balance, first.cash.firstWallet, REPLAY_HOUSEHOLDS),
+      computeChecksum(first.firms.demand, 0, REPLAY_FIRMS),
     ]).toEqual([45_586, 113_788_270, 2_799_348_955, 1_504_025_232, 3_839_084_245]);
   });
 });

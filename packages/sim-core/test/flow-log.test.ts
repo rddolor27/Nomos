@@ -161,7 +161,7 @@ describe('the flow log', () => {
   });
 });
 
-function smallWorld(people: number): World {
+function buildSmallWorld(people: number): World {
   const world = createWorld(42, 'phone', undefined, people);
   world.firms.count[0] = 2;
   return world;
@@ -169,7 +169,7 @@ function smallWorld(people: number): World {
 
 describe('recordMonth', () => {
   it('sums the whole months out so far, counts those out six or more, and zeroes the employed', () => {
-    const world = smallWorld(6);
+    const world = buildSmallWorld(6);
     const { agents, economyScratch } = world;
     const stats = economyScratch.stats;
     agents.employer.fill(NO_FIRM);
@@ -183,7 +183,7 @@ describe('recordMonth', () => {
   });
 
   it('walks one spell through its months, then ends it with a job', () => {
-    const world = smallWorld(3);
+    const world = buildSmallWorld(3);
     const { agents, economyScratch } = world;
     const stats = economyScratch.stats;
     agents.employer.fill(1);
@@ -203,7 +203,7 @@ describe('recordMonth', () => {
 
 describe('recordYear', () => {
   it('counts nobody at the first year end, then those who kept an employer, and those whose wage fell', () => {
-    const world = smallWorld(5);
+    const world = buildSmallWorld(5);
     const { agents, firms, economyScratch } = world;
     const stats = economyScratch.stats;
     agents.employer.set([0, 0, 1, NO_FIRM, 1]);
@@ -230,7 +230,7 @@ describe('recordYear', () => {
   });
 
   it('drops a worker who lost the job from the count, though the same firm hires them again later', () => {
-    const world = smallWorld(5);
+    const world = buildSmallWorld(5);
     const { agents, firms, economyScratch } = world;
     const stats = economyScratch.stats;
     agents.employer.fill(0);

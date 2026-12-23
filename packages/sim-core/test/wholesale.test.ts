@@ -42,12 +42,12 @@ interface SideView {
   count: number;
 }
 
-function newAuction(capacity: number): CallAuction {
+function createAuction(capacity: number): CallAuction {
   return new CallAuction(reserveArena(65_536), capacity);
 }
 
 // Half the books quote limits in steps of 5, so equal limits are common and ranks decide often.
-function keyedOrder(book: number, side: number, index: number): Order {
+function drawOrder(book: number, side: number, index: number): Order {
   const step = book % 2 === 0 ? 5 : 1;
   const limitDraw = draw4(SEED, BOOK_STREAM, book, side, index, 0) % 61;
   return {
@@ -57,10 +57,10 @@ function keyedOrder(book: number, side: number, index: number): Order {
   };
 }
 
-function keyedBook(book: number, size: BookSize): Book {
+function drawBook(book: number, size: BookSize): Book {
   const [bids, asks] = [BID, ASK].map((side) => {
     const count = size.min + (draw3(SEED, BOOK_STREAM, book, side, size.max) % (size.max - size.min + 1));
-    return Array.from({ length: count }, (_, index) => keyedOrder(book, side, index));
+    return Array.from({ length: count }, (_, index) => drawOrder(book, side, index));
   });
   return { bids, asks };
 }
@@ -71,7 +71,7 @@ function load(auction: CallAuction, book: Book): void {
   book.asks.forEach((order, trader) => auction.ask(trader, order.units, order.limit));
 }
 
-function sidesOf(auction: CallAuction): SideView[] {
+function listSides(auction: CallAuction): SideView[] {
   return [
     {
       name: 'bid',
@@ -94,12 +94,12 @@ function sidesOf(auction: CallAuction): SideView[] {
   ];
 }
 
-function filledOf(filled: Int32Array, count: number): number[] {
+function listFilled(filled: Int32Array, count: number): number[] {
   return Array.from(filled.subarray(0, count));
 }
 
 function total(filled: Int32Array, count: number): number {
-  return filledOf(filled, count).reduce((sum, units) => sum + units, 0);
+  return listFilled(filled, count).reduce((sum, units) => sum + units, 0);
 }
 
 function bidProblems(auction: CallAuction, book: Book, price: number): string[] {
@@ -123,7 +123,7 @@ function askProblems(auction: CallAuction, price: number): string[] {
   return found;
 }
 
-function crossingProblems(auction: CallAuction): string[] {
+function listCrossingProblems(auction: CallAuction): string[] {
   const found: string[] = [];
   for (let b = 0; b < auction.bidCount; b++) {
     for (let a = 0; a < auction.askCount; a++) {
@@ -134,7 +134,7 @@ function crossingProblems(auction: CallAuction): string[] {
   return found;
 }
 
-function unitLimits(side: SideView): number[] {
+function listUnitLimits(side: SideView): number[] {
   const all: number[] = [];
   for (let i = 0; i < side.count; i++) {
     for (let unit = 0; unit < side.units[i]; unit++) all.push(side.limit[i]);
@@ -144,20 +144,20 @@ function unitLimits(side: SideView): number[] {
 
 // Expanded to one entry per unit, the best bid pairs with the best ask until a bid falls below its ask: the last pair
 // is the marginal one, whatever order the orders came in.
-function marginalClearing(auction: CallAuction): { volume: number; price: number } {
-  const [bidSide, askSide] = sidesOf(auction);
-  const bids = unitLimits(bidSide).sort((x, y) => y - x);
-  const asks = unitLimits(askSide).sort((x, y) => x - y);
+function computeMarginalClearing(auction: CallAuction): { volume: number; price: number } {
+  const [bidSide, askSide] = listSides(auction);
+  const bids = listUnitLimits(bidSide).sort((x, y) => y - x);
+  const asks = listUnitLimits(askSide).sort((x, y) => x - y);
   let volume = 0;
   while (volume < bids.length && volume < asks.length && bids[volume] >= asks[volume]) volume++;
   return { volume, price: volume === 0 ? 0 : Math.floor((bids[volume - 1] + asks[volume - 1]) / 2) };
 }
 
-function volumeProblems(auction: CallAuction, price: number): string[] {
+function listVolumeProblems(auction: CallAuction, price: number): string[] {
   const found: string[] = [];
   const bought = total(auction.bidFilled, auction.bidCount);
   const sold = total(auction.askFilled, auction.askCount);
-  const expected = marginalClearing(auction);
+  const expected = computeMarginalClearing(auction);
   if (bought !== sold) found.push(`${bought} units bought but ${sold} sold`);
   if (bought !== expected.volume) found.push(`volume ${bought}, expected ${expected.volume}`);
   if (price !== expected.price) found.push(`price ${price}, expected ${expected.price}`);
@@ -171,7 +171,7 @@ function isAhead(side: SideView, key: number, x: number, y: number): boolean {
 }
 
 // Fills run down the queue, so nothing may be partly filled while an order behind it has a fill.
-function queueProblems(side: SideView, key: number): string[] {
+function listQueueProblems(side: SideView, key: number): string[] {
   const found: string[] = [];
   for (let x = 0; x < side.count; x++) {
     for (let y = 0; y < side.count; y++) {
@@ -183,29 +183,29 @@ function queueProblems(side: SideView, key: number): string[] {
   return found;
 }
 
-function problems(auction: CallAuction, book: Book, price: number, key: number): string[] {
+function listProblems(auction: CallAuction, book: Book, price: number, key: number): string[] {
   return [
     ...bidProblems(auction, book, price),
     ...askProblems(auction, price),
-    ...crossingProblems(auction),
-    ...volumeProblems(auction, price),
-    ...sidesOf(auction).flatMap((side) => queueProblems(side, key)),
+    ...listCrossingProblems(auction),
+    ...listVolumeProblems(auction, price),
+    ...listSides(auction).flatMap((side) => listQueueProblems(side, key)),
   ];
 }
 
 function clearBook(auction: CallAuction, book: number, size: BookSize): { book: Book; price: number } {
-  const loaded = keyedBook(book, size);
+  const loaded = drawBook(book, size);
   load(auction, loaded);
   return { book: loaded, price: auction.clear(SEED, RANK_STREAM, book) };
 }
 
 function hasPartialFill(auction: CallAuction): boolean {
-  return sidesOf(auction).some((side) =>
-    filledOf(side.filled, side.count).some((units, order) => units > 0 && units < side.units[order]),
+  return listSides(auction).some((side) =>
+    listFilled(side.filled, side.count).some((units, order) => units > 0 && units < side.units[order]),
   );
 }
 
-function digestOf(auction: CallAuction, price: number, digest: number): number {
+function foldDigest(auction: CallAuction, price: number, digest: number): number {
   let h = mix(digest ^ price);
   for (let i = 0; i < auction.bidCount; i++) h = mix(h ^ auction.bidFilled[i]);
   for (let i = 0; i < auction.askCount; i++) h = mix(h ^ auction.askFilled[i]);
@@ -213,19 +213,19 @@ function digestOf(auction: CallAuction, price: number, digest: number): number {
 }
 
 // Indices of the orders with a fill, in the order the book holds them.
-function fillers(filled: Int32Array, count: number): number[] {
-  return filledOf(filled, count).flatMap((units, index) => (units > 0 ? [index] : []));
+function listFillers(filled: Int32Array, count: number): number[] {
+  return listFilled(filled, count).flatMap((units, index) => (units > 0 ? [index] : []));
 }
 
 // The two lowest ranks among the tied orders, by the draw the plan names: draw3(seed, stream, key, side, index).
-function lowestRanks(key: number, side: number): number[] {
+function listLowestRanks(key: number, side: number): number[] {
   const tied = Array.from({ length: TIED }, (_, index) => index);
   const byRank = tied.sort((x, y) => draw3(SEED, RANK_STREAM, key, side, x) - draw3(SEED, RANK_STREAM, key, side, y));
   return byRank.slice(0, 2).sort((x, y) => x - y);
 }
 
 // Six one-unit orders at one limit on a side, against a single two-unit order at that limit on the other.
-function tieWinners(auction: CallAuction, side: number, key: number): number[] {
+function listTieWinners(auction: CallAuction, side: number, key: number): number[] {
   auction.reset();
   for (let i = 0; i < TIED; i++) {
     if (side === BID) auction.bid(i, 1, 100, 1_000);
@@ -234,12 +234,12 @@ function tieWinners(auction: CallAuction, side: number, key: number): number[] {
   if (side === BID) auction.ask(0, 2, 100);
   else auction.bid(0, 2, 100, 1_000);
   auction.clear(SEED, RANK_STREAM, key);
-  const view = sidesOf(auction)[side];
-  return fillers(view.filled, view.count);
+  const view = listSides(auction)[side];
+  return listFillers(view.filled, view.count);
 }
 
 // Cash within a million cents of 2^53 over a limit of 2^22 to 2^23, so the quotient sits just under 2^31.
-function keyedCashCase(index: number): number[] {
+function drawCashCase(index: number): number[] {
   return [
     Number.MAX_SAFE_INTEGER - (draw3(SEED, BOOK_STREAM, index, 0, 7) % 1_000_000),
     4_194_305 + (draw3(SEED, BOOK_STREAM, index, 1, 7) % 4_194_303),
@@ -248,7 +248,7 @@ function keyedCashCase(index: number): number[] {
 
 describe('the call auction', () => {
   it('clears the worked example at 115, and again to the same answer', () => {
-    const auction = newAuction(4);
+    const auction = createAuction(4);
     auction.bid(10, 10, 120, 10_000);
     auction.bid(11, 5, 100, 10_000);
     auction.bid(12, 5, 80, 10_000);
@@ -256,14 +256,14 @@ describe('the call auction', () => {
     auction.ask(21, 10, 110);
     for (let again = 0; again < 2; again++) {
       expect(auction.clear(SEED, RANK_STREAM, 0)).toBe(115);
-      expect(filledOf(auction.bidFilled, auction.bidCount)).toEqual([10, 0, 0]);
-      expect(filledOf(auction.askFilled, auction.askCount)).toEqual([8, 2]);
+      expect(listFilled(auction.bidFilled, auction.bidCount)).toEqual([10, 0, 0]);
+      expect(listFilled(auction.askFilled, auction.askCount)).toEqual([8, 2]);
     }
     expect([auction.bidTrader[0], auction.askTrader[1]]).toEqual([10, 21]);
   });
 
   it('rounds the midpoint down and matches a bid equal to an ask', () => {
-    const auction = newAuction(2);
+    const auction = createAuction(2);
     auction.bid(0, 1, 101, 1_000);
     auction.ask(0, 1, 100);
     expect(auction.clear(SEED, RANK_STREAM, 0)).toBe(100);
@@ -275,7 +275,7 @@ describe('the call auction', () => {
   });
 
   it('returns 0 and fills nothing when no bid meets an ask', () => {
-    const auction = newAuction(2);
+    const auction = createAuction(2);
     expect(auction.clear(SEED, RANK_STREAM, 0)).toBe(0);
     auction.bid(0, 5, 99, 1_000);
     expect(auction.clear(SEED, RANK_STREAM, 0)).toBe(0);
@@ -285,7 +285,7 @@ describe('the call auction', () => {
   });
 
   it('keeps min(units, floor(cash / limit)) units of a bid, and no order that keeps none', () => {
-    const auction = newAuction(4);
+    const auction = createAuction(4);
     auction.bid(7, 10, 120, 500);
     auction.bid(8, 3, 120, 10_000);
     auction.bid(9, 5, 120, 119);
@@ -297,10 +297,10 @@ describe('the call auction', () => {
   });
 
   it('floors cash over a limit exactly for cash up to 2^53', () => {
-    const auction = newAuction(1);
+    const auction = createAuction(1);
     const worstLimit = 8_388_607;
     const worstCash = Math.floor(Number.MAX_SAFE_INTEGER / worstLimit) * worstLimit - 1;
-    const cases = [[worstCash, worstLimit], ...Array.from({ length: 200 }, (_, index) => keyedCashCase(index))];
+    const cases = [[worstCash, worstLimit], ...Array.from({ length: 200 }, (_, index) => drawCashCase(index))];
     for (const [cash, limit] of cases) {
       auction.reset();
       auction.bid(0, INT32_MAX, limit, cash);
@@ -309,12 +309,12 @@ describe('the call auction', () => {
   });
 
   it('keeps the market invariants over 1,000 keyed random books', () => {
-    const auction = newAuction(SMALL.max);
+    const auction = createAuction(SMALL.max);
     let traded = 0;
     let partial = 0;
     for (let k = 0; k < BOOKS; k++) {
       const { book, price } = clearBook(auction, k, SMALL);
-      expect(problems(auction, book, price, k), `book ${k}`).toEqual([]);
+      expect(listProblems(auction, book, price, k), `book ${k}`).toEqual([]);
       if (price > 0) traded++;
       if (hasPartialFill(auction)) partial++;
     }
@@ -323,30 +323,30 @@ describe('the call auction', () => {
   });
 
   it('keeps the same invariants on books of hundreds of orders, where the heaps run deep', () => {
-    const auction = newAuction(LARGE.max);
+    const auction = createAuction(LARGE.max);
     for (let k = BOOKS; k < BOOKS + LARGE_BOOKS; k++) {
       const { book, price } = clearBook(auction, k, LARGE);
       expect(price, `book ${k}`).toBeGreaterThan(0);
       expect(auction.bidCount, `book ${k}`).toBeGreaterThan(SMALL.max);
-      expect(problems(auction, book, price, k), `book ${k}`).toEqual([]);
+      expect(listProblems(auction, book, price, k), `book ${k}`).toEqual([]);
     }
   });
 
   it('replays 1,000 books to the same digest', () => {
-    const auction = newAuction(SMALL.max);
+    const auction = createAuction(SMALL.max);
     let digest = 0;
-    for (let k = 0; k < BOOKS; k++) digest = digestOf(auction, clearBook(auction, k, SMALL).price, digest);
+    for (let k = 0; k < BOOKS; k++) digest = foldDigest(auction, clearBook(auction, k, SMALL).price, digest);
     expect(digest).toBe(552_923_653);
   });
 
   it('fills equal limits by rank, the same for one key and differently for another', () => {
-    const auction = newAuction(TIED);
+    const auction = createAuction(TIED);
     for (const side of [BID, ASK]) {
       const seen = new Set<string>();
       for (let key = 0; key < 20; key++) {
-        const winners = tieWinners(auction, side, key);
-        expect(winners, `side ${side}, key ${key}`).toEqual(lowestRanks(key, side));
-        expect(tieWinners(auction, side, key)).toEqual(winners);
+        const winners = listTieWinners(auction, side, key);
+        expect(winners, `side ${side}, key ${key}`).toEqual(listLowestRanks(key, side));
+        expect(listTieWinners(auction, side, key)).toEqual(winners);
         seen.add(winners.join());
       }
       expect(seen.size, `side ${side}`).toBeGreaterThan(1);
@@ -354,7 +354,7 @@ describe('the call auction', () => {
   });
 
   it('throws RangeError when a side is full, and reset reopens it', () => {
-    const auction = newAuction(2);
+    const auction = createAuction(2);
     auction.bid(0, 1, 100, 1_000);
     auction.bid(1, 1, 100, 1_000);
     expect(() => auction.bid(2, 1, 100, 1_000)).toThrow(RangeError);

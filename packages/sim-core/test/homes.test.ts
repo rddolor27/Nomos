@@ -26,7 +26,7 @@ const TRIALS = 30;
 const ROOM = { x: 4, y: 10, width: 12, height: 6 };
 
 // A 32 × 32 ground, open only in the room's 12 × 6 cells.
-function roomGround(): Ground {
+function buildRoomGround(): Ground {
   const width = 32;
   const walk = new Uint8Array(width * 32);
   for (let ty = ROOM.y; ty < ROOM.y + ROOM.height; ty++) {
@@ -35,24 +35,24 @@ function roomGround(): Ground {
   return { width, height: 32, walk };
 }
 
-function site(capacity: number): HomeSite {
+function buildSite(capacity: number): HomeSite {
   return { doorX: 0, doorY: 0, capacity };
 }
 
-function randomSizes(trial: number, households: number): Uint8Array {
+function drawSizes(trial: number, households: number): Uint8Array {
   const size = new Uint8Array(households);
   for (let h = 0; h < households; h++) size[h] = 1 + (draw2(SEED, SIZES, trial, h) % MAX_HOUSEHOLD);
   return size;
 }
 
-function peopleIn(size: Uint8Array): number {
+function countPeople(size: Uint8Array): number {
   return size.reduce((total, people) => total + people, 0);
 }
 
 // ceil(people ÷ 3) homes of 6 beds or more hold twice the people and always seat a mix, so a throw here is a bug.
-function randomHomes(trial: number, count: number): Homes {
+function drawHomes(trial: number, count: number): Homes {
   const sites: HomeSite[] = [];
-  for (let i = 0; i < count; i++) sites.push(site(MAX_HOUSEHOLD + (draw2(SEED, CAPACITIES, trial, i) % 19)));
+  for (let i = 0; i < count; i++) sites.push(buildSite(MAX_HOUSEHOLD + (draw2(SEED, CAPACITIES, trial, i) % 19)));
   return createHomes(sites);
 }
 
@@ -81,11 +81,11 @@ function seatSlowly(size: Uint8Array, homes: Homes, key: number): Int32Array {
   return home;
 }
 
-function unseated(home: Int32Array, homes: Homes): number[] {
+function listUnseated(home: Int32Array, homes: Homes): number[] {
   return Array.from(home.keys()).filter((h) => home[h] < 0 || home[h] >= homes.count);
 }
 
-function overfull(size: Uint8Array, home: Int32Array, homes: Homes): number[] {
+function listOverfull(size: Uint8Array, home: Int32Array, homes: Homes): number[] {
   const used = new Int32Array(homes.count);
   for (let h = 0; h < size.length; h++) used[home[h]] += size[h];
   return Array.from(used.keys()).filter((i) => used[i] > homes.capacity[i]);
@@ -117,7 +117,7 @@ describe('createHomes', () => {
 
 describe('createStandInHomes', () => {
   it('puts the i-th door on open cell floor(i × open ÷ count), in homes of 6 beds', () => {
-    const homes = createStandInHomes(roomGround(), 10);
+    const homes = createStandInHomes(buildRoomGround(), 10);
 
     expect(homes.count).toBe(10);
     expect(Array.from(homes.doorX)).toEqual([4, 11, 6, 13, 8, 4, 11, 6, 13, 8]);
@@ -126,7 +126,7 @@ describe('createStandInHomes', () => {
   });
 
   it('keeps every door on an open cell, even with more homes than cells', () => {
-    const ground = roomGround();
+    const ground = buildRoomGround();
     for (const count of [1, 2, 71, 72, 73, 500]) {
       const homes = createStandInHomes(ground, count);
       const cellOf = (i: number) => homes.doorY[i] * ground.width + homes.doorX[i];
@@ -164,26 +164,26 @@ describe('createStandInTownHomes', () => {
 describe('seatHouseholds', () => {
   it('seats keyed random mixes in full, none over capacity, in homes holding twice their people', () => {
     for (let trial = 0; trial < TRIALS; trial++) {
-      const size = randomSizes(trial, 20 + 40 * trial);
-      const homes = createStandInHomes(standInGround(), Math.ceil(peopleIn(size) / 3));
+      const size = drawSizes(trial, 20 + 40 * trial);
+      const homes = createStandInHomes(standInGround(), Math.ceil(countPeople(size) / 3));
       const home = seat(size, homes, trial);
 
-      expect(unseated(home, homes), `trial ${trial}`).toEqual([]);
-      expect(overfull(size, home, homes), `trial ${trial}`).toEqual([]);
+      expect(listUnseated(home, homes), `trial ${trial}`).toEqual([]);
+      expect(listOverfull(size, home, homes), `trial ${trial}`).toEqual([]);
     }
   });
 
   it('matches the rule spelled out the slow way, in homes of 6 to 24 beds', () => {
     for (let trial = 0; trial < TRIALS; trial++) {
-      const size = randomSizes(trial, 20 + 40 * trial);
-      const homes = randomHomes(trial, Math.ceil(peopleIn(size) / 3));
+      const size = drawSizes(trial, 20 + 40 * trial);
+      const homes = drawHomes(trial, Math.ceil(countPeople(size) / 3));
 
       expect(seat(size, homes, trial), `trial ${trial}`).toEqual(seatSlowly(size, homes, trial));
     }
   });
 
   it('seats a small mix to fixed homes, the largest households first', () => {
-    const homes = createHomes([site(4), site(6), site(4), site(2)]);
+    const homes = createHomes([buildSite(4), buildSite(6), buildSite(4), buildSite(2)]);
     const home = seat(Uint8Array.of(1, 4, 2, 3, 2, 1), homes, 9);
 
     expect(Array.from(homes.order)).toEqual([2, 1, 0, 3]);
@@ -191,7 +191,7 @@ describe('seatHouseholds', () => {
   });
 
   it('never lets a small household block a large one', () => {
-    const homes = createHomes([site(6), site(6)]);
+    const homes = createHomes([buildSite(6), buildSite(6)]);
     for (let key = 0; key < 10; key++) {
       const home = seat(Uint8Array.of(1, 1, 5, 5), homes, key);
 
@@ -201,8 +201,8 @@ describe('seatHouseholds', () => {
   });
 
   it('seats the same way for the same key and differently for another', () => {
-    const size = randomSizes(0, 200);
-    const count = Math.ceil(peopleIn(size) / 3);
+    const size = drawSizes(0, 200);
+    const count = Math.ceil(countPeople(size) / 3);
     const homes = createStandInHomes(standInGround(), count);
 
     const first = seat(size, homes, 7);
@@ -218,17 +218,17 @@ describe('seatHouseholds', () => {
 
     seatHouseholds(Uint8Array.of(2, 3, 1, 1, 4, 4, 4, 4), 4, home, homes, SEED, 3);
 
-    expect(unseated(home.subarray(0, 4), homes)).toEqual([]);
+    expect(listUnseated(home.subarray(0, 4), homes)).toEqual([]);
     expect(Array.from(home.subarray(4))).toEqual([NO_HOME, NO_HOME, NO_HOME, NO_HOME]);
   });
 
   it('throws a RangeError naming the size when no home has room', () => {
-    const fours = createHomes([site(4), site(4), site(4)]);
+    const fours = createHomes([buildSite(4), buildSite(4), buildSite(4)]);
 
     expect(() => seat(Uint8Array.of(5), fours, 1)).toThrow(RangeError);
     expect(() => seat(Uint8Array.of(5), fours, 1)).toThrow(/household of 5/);
     expect(() => seat(Uint8Array.of(4, 4, 4, 4), fours, 1)).toThrow(/household of 4/);
-    expect(() => seat(Uint8Array.of(1, 6), createHomes([site(4), site(4)]), 1)).toThrow(/household of 6/);
+    expect(() => seat(Uint8Array.of(1, 6), createHomes([buildSite(4), buildSite(4)]), 1)).toThrow(/household of 6/);
     expect(() => seat(Uint8Array.of(1), createHomes([]), 1)).toThrow(/household of 1/);
     expect(() => seat(new Uint8Array(0), createHomes([]), 1)).not.toThrow();
   });
@@ -255,7 +255,7 @@ function sizesOf(record: Float64Array): Uint8Array {
 describe('fitHouseholds', () => {
   it('trims the households no home can seat, largest first, and makes them one-person households', () => {
     // 16 beds: a household of 5 needs one of the two homes of 6, so the third has none.
-    const homes = createHomes([site(6), site(6), site(4)]);
+    const homes = createHomes([buildSite(6), buildSite(6), buildSite(4)]);
     const record = recordOf([1, 0, 0, 0, 3, 0]);
 
     fitHouseholds(record, homes, SEED, 5);
@@ -269,7 +269,7 @@ describe('fitHouseholds', () => {
   });
 
   it('leaves a record the homes seat as it was', () => {
-    const homes = createHomes([site(4), site(4), site(4)]);
+    const homes = createHomes([buildSite(4), buildSite(4), buildSite(4)]);
     const record = recordOf([4, 2, 0, 1, 0, 0]);
 
     fitHouseholds(record, homes, SEED, 5);

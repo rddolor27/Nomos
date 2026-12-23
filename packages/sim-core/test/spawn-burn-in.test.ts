@@ -39,13 +39,13 @@ interface Arm {
 }
 
 // Laid out as createWorld lays out a phone world, then spawned in place of populate and startEconomy.
-function spawnedWorld(seed: number, record: Float64Array, homes: Homes): World {
+function spawnWorld(seed: number, record: Float64Array, homes: Homes): World {
   const world = layoutWorld(seed, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
   spawnFromLedger(world, record, homes, LENGNICK, 0, 0);
   return world;
 }
 
-function sourceRecord(): Float64Array {
+function buildSourceRecord(): Float64Array {
   const world = createStartedWorld(SOURCE_SEED);
   for (let day = 0; day < SOURCE_DAYS; day++) runEconomyDay(world, LENGNICK, day);
   const record = new Float64Array(LEDGER_FIELDS);
@@ -68,14 +68,14 @@ function runDays(world: World): Run {
 }
 
 // A truncation that is not found counts as the whole run.
-function truncationDays(series: Float64Array): number {
+function findTruncationDays(series: Float64Array): number {
   const days = mser5(series, RUN_DAYS);
   return days === NOT_FOUND ? RUN_DAYS : days;
 }
 
 // M2.1 Ruling 9, per seed: the larger of the price and unemployment truncations.
 function seedBurnInDays(run: Run): number {
-  return Math.max(truncationDays(run.price), truncationDays(run.unemployment));
+  return Math.max(findTruncationDays(run.price), findTruncationDays(run.unemployment));
 }
 
 function median(values: readonly number[]): number {
@@ -141,10 +141,10 @@ describe.runIf(LONG)('the spawn burn-in comparison (ECONOMY_LONG=1)', () => {
   // the spreads never retuned without a plan edit. Vitest hides a passing test's log when an AI agent runs it, so add
   // --silent=false to read the numbers.
   it('burns a spawned city in no slower than the hand-built start', { timeout: 1_800_000 }, () => {
-    const source = sourceRecord();
+    const source = buildSourceRecord();
     const homes = createStandInHomes(standInGround(), HOME_COUNT);
     const hand = measureArm(createStartedWorld);
-    const spawn = measureArm((seed) => spawnedWorld(seed, source, homes));
+    const spawn = measureArm((seed) => spawnWorld(seed, source, homes));
 
     console.log(report(source, hand, spawn));
 

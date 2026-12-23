@@ -27,7 +27,7 @@ import { chiSquaredIndependence } from './chi-squared.ts';
 
 const NO_FIRM = -1;
 
-function labourWorld(households: number, firms: number, wageCents = 100): World {
+function buildLabourWorld(households: number, firms: number, wageCents = 100): World {
   const world = createWorld(42, 'phone', undefined, households);
   world.firms.count[0] = firms;
   world.firms.wage.fill(wageCents, 0, firms);
@@ -43,12 +43,12 @@ function clearJobs(world: World): void {
   world.economyScratch.stats.fill(0);
 }
 
-function employ(world: World, household: number, firm: number): void {
+function employAt(world: World, household: number, firm: number): void {
   world.agents.employer[household] = firm;
   world.firms.employees[firm]++;
 }
 
-function headcounts(world: World): number[] {
+function countHeadsByFirm(world: World): number[] {
   const counts = new Array<number>(world.firms.count[0]).fill(0);
   for (let h = 0; h < world.agents.count[0]; h++) {
     const firm = world.agents.employer[h];
@@ -59,7 +59,7 @@ function headcounts(world: World): number[] {
 
 // Every firm's employees column against the households that name it, which is the sum rule firm by firm.
 function expectCounted(world: World, label: string): void {
-  expect(Array.from(world.firms.employees.subarray(0, world.firms.count[0])), label).toEqual(headcounts(world));
+  expect(Array.from(world.firms.employees.subarray(0, world.firms.count[0])), label).toEqual(countHeadsByFirm(world));
 }
 
 function reservationWagesOf(world: World, households: number): number[] {
@@ -68,9 +68,9 @@ function reservationWagesOf(world: World, households: number): number[] {
 
 describe('updateReservationWages', () => {
   it('raises a reservation wage to the pay received, and lowers it only for the unemployed', () => {
-    const world = labourWorld(4, 1);
+    const world = buildLabourWorld(4, 1);
     [100, 150, 200].forEach((wage, h) => {
-      employ(world, h, 0);
+      employAt(world, h, 0);
       world.agents.reservationWage[h] = wage;
     });
     world.agents.reservationWage[3] = 100;
@@ -83,7 +83,7 @@ describe('updateReservationWages', () => {
   });
 
   it('cuts an unemployed reservation wage by 10% a month, rounded down', () => {
-    const world = labourWorld(1, 1);
+    const world = buildLabourWorld(1, 1);
     world.agents.reservationWage[0] = 142_800;
     const months: number[] = [];
     for (let month = 0; month < 3; month++) {
@@ -95,7 +95,7 @@ describe('updateReservationWages', () => {
   });
 
   it('leaves a reservation wage as it is when the cut would be under a cent', () => {
-    const world = labourWorld(3, 1);
+    const world = buildLabourWorld(3, 1);
     [10, 9, 0].forEach((wage, h) => {
       world.agents.reservationWage[h] = wage;
     });
@@ -105,7 +105,7 @@ describe('updateReservationWages', () => {
   });
 
   it('cuts by the parameter', () => {
-    const world = labourWorld(1, 1);
+    const world = buildLabourWorld(1, 1);
     world.agents.reservationWage[0] = 100;
     updateReservationWages(world, { ...LENGNICK, reservationCutPpm: 250_000 });
     expect(world.agents.reservationWage[0]).toBe(75);
@@ -115,26 +115,26 @@ describe('updateReservationWages', () => {
 // Firm 0 has five workers (households 0-4) and a notice, firm 1 four workers (5-8) and none, firm 2 a notice and nobody.
 function seatNoticeWorld(world: World): void {
   clearJobs(world);
-  for (let h = 0; h < 5; h++) employ(world, h, 0);
-  for (let h = 5; h < 9; h++) employ(world, h, 1);
+  for (let h = 0; h < 5; h++) employAt(world, h, 0);
+  for (let h = 5; h < 9; h++) employAt(world, h, 1);
   world.firms.notice[0] = 1;
   world.firms.notice[2] = 1;
 }
 
-function laidOff(world: World, households: number): number[] {
+function listLaidOff(world: World, households: number): number[] {
   return Array.from({ length: households }, (_, h) => h).filter((h) => world.agents.employer[h] === NO_FIRM);
 }
 
 describe('fireOnNotice', () => {
   it('lays off one worker of a firm with a notice, and clears every notice', () => {
-    const world = labourWorld(12, 3);
+    const world = buildLabourWorld(12, 3);
     seatNoticeWorld(world);
     // A tally left over from an earlier call must not matter.
     world.economyScratch.firmTally.fill(7);
 
     fireOnNotice(world, 0);
 
-    const gone = laidOff(world, 9);
+    const gone = listLaidOff(world, 9);
     expect(gone).toHaveLength(1);
     expect(gone[0]).toBeLessThan(5);
     expect(Array.from(world.firms.employees.subarray(0, 3))).toEqual([4, 4, 0]);
@@ -144,9 +144,9 @@ describe('fireOnNotice', () => {
   });
 
   it('lays off one worker from each firm that has a notice, and only from those', () => {
-    const world = labourWorld(100, 20);
+    const world = buildLabourWorld(100, 20);
     clearJobs(world);
-    for (let h = 0; h < 100; h++) employ(world, h, h % 20);
+    for (let h = 0; h < 100; h++) employAt(world, h, h % 20);
     for (let f = 0; f < 20; f += 2) world.firms.notice[f] = 1;
 
     fireOnNotice(world, 3);
@@ -157,9 +157,9 @@ describe('fireOnNotice', () => {
   });
 
   it('lays off the only worker of a small firm', () => {
-    const world = labourWorld(2, 1);
+    const world = buildLabourWorld(2, 1);
     clearJobs(world);
-    employ(world, 1, 0);
+    employAt(world, 1, 0);
     world.firms.notice[0] = 1;
     fireOnNotice(world, 0);
     expect(world.agents.employer[1]).toBe(NO_FIRM);
@@ -167,15 +167,15 @@ describe('fireOnNotice', () => {
   });
 
   it('picks the same worker for the same keys, and each worker about equally often across months', () => {
-    const world = labourWorld(12, 3);
+    const world = buildLabourWorld(12, 3);
     const picks = new Array<number>(5).fill(0);
     for (let month = 0; month < 500; month++) {
       seatNoticeWorld(world);
       fireOnNotice(world, month);
-      const first = laidOff(world, 9);
+      const first = listLaidOff(world, 9);
       seatNoticeWorld(world);
       fireOnNotice(world, month);
-      expect(laidOff(world, 9), `month ${month}`).toEqual(first);
+      expect(listLaidOff(world, 9), `month ${month}`).toEqual(first);
       picks[first[0]]++;
     }
     // 100 expected from each of five, with an SD of 8.9, so within 45 either side.
@@ -190,11 +190,11 @@ describe('searchJobs', () => {
   const FIRMS = 6;
 
   it('hires an unemployed household at the first sampled vacancy that pays its reservation wage', () => {
-    const world = labourWorld(1, FIRMS);
+    const world = buildLabourWorld(1, FIRMS);
     // Firm f pays 80 + 10 f and the household wants 100. Firms 1, 2, 4 and 5 are hiring, and 2, 4 and 5 pay enough.
     for (let f = 0; f < FIRMS; f++) world.firms.wage[f] = 80 + 10 * f;
     const hiring = [1, 2, 4, 5];
-    const qualifies = (f: number): boolean => hiring.includes(f) && world.firms.wage[f] >= 100;
+    const isQualified = (f: number): boolean => hiring.includes(f) && world.firms.wage[f] >= 100;
     let hired = 0;
     for (const searches of [1, 5]) {
       for (let month = 0; month < 300; month++) {
@@ -205,7 +205,7 @@ describe('searchJobs', () => {
         searchJobs(world, { ...LENGNICK, jobSearches: searches }, month);
 
         const sampled = Array.from({ length: searches }, (_, k) => drawSampledFirm(42, month, 0, k, FIRMS));
-        const expected = sampled.find(qualifies) ?? NO_FIRM;
+        const expected = sampled.find(isQualified) ?? NO_FIRM;
         const label = `searches ${searches}, month ${month}`;
         expect(world.agents.employer[0], label).toBe(expected);
         expect(world.economyScratch.stats[STAT_HIRES], label).toBe(expected === NO_FIRM ? 0 : 1);
@@ -224,7 +224,7 @@ describe('searchJobs', () => {
   });
 
   it('accepts a wage equal to its reservation wage, and refuses one cent less', () => {
-    const world = labourWorld(1, FIRMS);
+    const world = buildLabourWorld(1, FIRMS);
     world.firms.vacancy.fill(1, 0, FIRMS);
     world.agents.reservationWage[0] = 101;
     searchJobs(world, LENGNICK, 0);
@@ -238,14 +238,14 @@ describe('searchJobs', () => {
   });
 
   it('makes every searcher look at all its sampled firms when none will hire it', () => {
-    const world = labourWorld(3, FIRMS);
+    const world = buildLabourWorld(3, FIRMS);
     searchJobs(world, LENGNICK, 0);
     expect(world.economyScratch.stats[STAT_JOB_VISITS]).toBe(3 * LENGNICK.jobSearches);
     expect(world.economyScratch.stats[STAT_HIRES]).toBe(0);
   });
 
   it('fills each vacancy once, however many households ask', () => {
-    const world = labourWorld(60, 3);
+    const world = buildLabourWorld(60, 3);
     world.firms.vacancy.fill(1, 0, 3);
 
     searchJobs(world, LENGNICK, 0);
@@ -257,7 +257,7 @@ describe('searchJobs', () => {
   });
 
   it('serves households in a different order each month, never by index', () => {
-    const world = labourWorld(20, 1);
+    const world = buildLabourWorld(20, 1);
     const wins = new Array<number>(20).fill(0);
     for (let month = 0; month < 400; month++) {
       clearJobs(world);
@@ -271,7 +271,7 @@ describe('searchJobs', () => {
   });
 
   it('moves an employed household only to a strictly higher wage', () => {
-    const world = labourWorld(1, 4);
+    const world = buildLabourWorld(1, 4);
     // Firm 0 pays 100 and the household wants 150, so it looks every month. The others pay 90, 100 and 120.
     [100, 90, 100, 120].forEach((wage, f) => {
       world.firms.wage[f] = wage;
@@ -280,7 +280,7 @@ describe('searchJobs', () => {
     let moved = 0;
     for (let month = 0; month < 100; month++) {
       clearJobs(world);
-      employ(world, 0, 0);
+      employAt(world, 0, 0);
       world.agents.reservationWage[0] = 150;
       world.firms.vacancy.fill(1, 0, 4);
 
@@ -301,13 +301,13 @@ describe('searchJobs', () => {
   });
 
   it('does not look for a job while paid its reservation wage, unless the chance says so', () => {
-    const world = labourWorld(1, 4);
+    const world = buildLabourWorld(1, 4);
     [100, 120, 120, 120].forEach((wage, f) => {
       world.firms.wage[f] = wage;
     });
-    const movedAt = (onJobSearchPpm: number, month: number): boolean => {
+    const hasMoved = (onJobSearchPpm: number, month: number): boolean => {
       clearJobs(world);
-      employ(world, 0, 0);
+      employAt(world, 0, 0);
       world.agents.reservationWage[0] = 100;
       world.firms.vacancy.fill(1, 0, 4);
       searchJobs(world, { ...LENGNICK, onJobSearchPpm }, month);
@@ -315,9 +315,9 @@ describe('searchJobs', () => {
     };
     let movedWhenAlwaysLooking = 0;
     for (let month = 0; month < 60; month++) {
-      expect(movedAt(0, month), `month ${month} at chance 0`).toBe(false);
+      expect(hasMoved(0, month), `month ${month} at chance 0`).toBe(false);
       // At a chance of 1 it looks every month, and moves whenever the one firm it samples is not its own.
-      const moved = movedAt(PPM, month);
+      const moved = hasMoved(PPM, month);
       expect(moved, `month ${month} at chance 1`).toBe(drawSampledFirm(42, month, 0, 0, 4) !== 0);
       if (moved) movedWhenAlwaysLooking++;
     }
@@ -326,12 +326,12 @@ describe('searchJobs', () => {
 
   it('looks on the job with the chance π, a tenth by default', () => {
     // 2,000 workers paid exactly their reservation wage at firm 0, and 999 other firms each with a vacancy at a higher wage.
-    const switchesAt = (params: EconomyParams): number => {
-      const world = labourWorld(2_000, 1_000, 100);
+    const countSwitches = (params: EconomyParams): number => {
+      const world = buildLabourWorld(2_000, 1_000, 100);
       world.firms.wage.fill(120, 1, 1_000);
       world.firms.vacancy.fill(1, 1, 1_000);
       for (let h = 0; h < 2_000; h++) {
-        employ(world, h, 0);
+        employAt(world, h, 0);
         world.agents.reservationWage[h] = 100;
       }
       searchJobs(world, params, 0);
@@ -339,19 +339,19 @@ describe('searchJobs', () => {
       return world.economyScratch.stats[STAT_SWITCHES];
     };
 
-    expect(switchesAt({ ...LENGNICK, onJobSearchPpm: 0 })).toBe(0);
+    expect(countSwitches({ ...LENGNICK, onJobSearchPpm: 0 })).toBe(0);
     // About 200 look, and the 999 vacancies take 999 x (1 - e^-0.2) = 181 of them, with an SD near 14.
-    const tenth = switchesAt(LENGNICK);
+    const tenth = countSwitches(LENGNICK);
     expect(tenth).toBeGreaterThan(130);
     expect(tenth).toBeLessThan(235);
     // All 2,000 look, and 999 x (1 - e^-2) = 864 vacancies are hit, with an SD near 11.
-    const all = switchesAt({ ...LENGNICK, onJobSearchPpm: PPM });
+    const all = countSwitches({ ...LENGNICK, onJobSearchPpm: PPM });
     expect(all).toBeGreaterThan(800);
     expect(all).toBeLessThan(930);
   });
 
   it('zeroes the spell count of each person it hires, and leaves one it does not hire as it was', () => {
-    const world = labourWorld(2, FIRMS);
+    const world = buildLabourWorld(2, FIRMS);
     world.firms.vacancy.fill(1, 0, FIRMS);
     // Every firm pays 100, so only the first person, who wants no more, is hired.
     world.agents.reservationWage[0] = 100;
@@ -365,7 +365,7 @@ describe('searchJobs', () => {
   });
 
   it('starts a new spell for someone hired and laid off within the same month', () => {
-    const world = labourWorld(1, FIRMS);
+    const world = buildLabourWorld(1, FIRMS);
     world.firms.vacancy.fill(1, 0, FIRMS);
     world.economyScratch.spellMonths[0] = 9;
 
@@ -380,35 +380,35 @@ describe('searchJobs', () => {
 });
 
 // The unemployed searcher's visits when nobody is hiring: all of them, whatever its reach.
-function visitsOf(world: World, person: number, params: EconomyParams, month = 0): number {
+function countVisits(world: World, person: number, params: EconomyParams, month = 0): number {
   world.agents.employer[person] = NO_FIRM;
   world.firms.employees[0]--;
   world.economyScratch.stats.fill(0);
   searchJobs(world, params, month);
   const visits = world.economyScratch.stats[STAT_JOB_VISITS];
-  employ(world, person, 0);
+  employAt(world, person, 0);
   return visits;
 }
 
 // People 0 to people - 1 all work at firm 0, so a person who loses the job is the only unemployed searcher.
-function workingWorld(people: number): World {
-  const world = labourWorld(people, 6);
+function buildWorkingWorld(people: number): World {
+  const world = buildLabourWorld(people, 6);
   clearJobs(world);
-  for (let h = 0; h < people; h++) employ(world, h, 0);
+  for (let h = 0; h < people; h++) employAt(world, h, 0);
   return world;
 }
 
 describe('the slow searchers', () => {
   const PEOPLE = 300;
   const SLOW: EconomyParams = { ...LENGNICK, slowSearcherPpm: 300_000, slowJobSearches: 1 };
-  const slowByDraw = (person: number, share: number): boolean => draw2(42, LABOUR_DRAW, person, 4) % PPM < share;
+  const isSlowByDraw = (person: number, share: number): boolean => draw2(42, LABOUR_DRAW, person, 4) % PPM < share;
 
   it('visit at most slowJobSearches firms while everyone else visits jobSearches', () => {
-    const world = workingWorld(PEOPLE);
+    const world = buildWorkingWorld(PEOPLE);
     let slow = 0;
     for (let person = 0; person < PEOPLE; person++) {
-      const visits = visitsOf(world, person, SLOW);
-      expect(visits, `person ${person}`).toBe(slowByDraw(person, SLOW.slowSearcherPpm) ? SLOW.slowJobSearches : SLOW.jobSearches);
+      const visits = countVisits(world, person, SLOW);
+      expect(visits, `person ${person}`).toBe(isSlowByDraw(person, SLOW.slowSearcherPpm) ? SLOW.slowJobSearches : SLOW.jobSearches);
       if (visits === SLOW.slowJobSearches) slow++;
     }
     // A share of 300,000 ppm is 90 of 300, with an SD of 8.
@@ -417,16 +417,16 @@ describe('the slow searchers', () => {
   });
 
   it('are nobody at a share of 0 and everybody at a share of 1,000,000', () => {
-    const world = workingWorld(50);
+    const world = buildWorkingWorld(50);
     for (let person = 0; person < 50; person++) {
-      expect(visitsOf(world, person, { ...SLOW, slowSearcherPpm: 0 }), `person ${person}`).toBe(SLOW.jobSearches);
-      expect(visitsOf(world, person, { ...SLOW, slowSearcherPpm: PPM }), `person ${person}`).toBe(SLOW.slowJobSearches);
+      expect(countVisits(world, person, { ...SLOW, slowSearcherPpm: 0 }), `person ${person}`).toBe(SLOW.jobSearches);
+      expect(countVisits(world, person, { ...SLOW, slowSearcherPpm: PPM }), `person ${person}`).toBe(SLOW.slowJobSearches);
     }
   });
 
   it('keep their reach for life, month after month', () => {
-    const world = workingWorld(100);
-    const reach = (month: number): number[] => Array.from({ length: 100 }, (_, person) => visitsOf(world, person, SLOW, month));
+    const world = buildWorkingWorld(100);
+    const reach = (month: number): number[] => Array.from({ length: 100 }, (_, person) => countVisits(world, person, SLOW, month));
     const first = reach(0);
     expect(first).toContain(SLOW.slowJobSearches);
     for (const month of [1, 2, 17, 400]) expect(reach(month), `month ${month}`).toEqual(first);
@@ -445,9 +445,9 @@ describe('the slow searchers', () => {
   });
 
   it("do not depend on a look, a culture, a home, a wallet or a reservation wage", () => {
-    const world = workingWorld(PEOPLE);
+    const world = buildWorkingWorld(PEOPLE);
     const { agents, households, cash } = world;
-    const reach = (): number[] => Array.from({ length: PEOPLE }, (_, person) => visitsOf(world, person, SLOW));
+    const reach = (): number[] => Array.from({ length: PEOPLE }, (_, person) => countVisits(world, person, SLOW));
     const before = reach();
     for (let person = 0; person < PEOPLE; person++) {
       agents.look[person] = (person * 37 + 11) % 96;
@@ -508,16 +508,16 @@ describe('the slow searchers', () => {
 });
 
 describe('sampledFirm', () => {
-  const firmsAt = (month: number, sample: number): number[] =>
+  const listSampledFirms = (month: number, sample: number): number[] =>
     Array.from({ length: 300 }, (_, h) => drawSampledFirm(42, month, h, sample, 100));
 
   it('is a firm row, drawn from the month, the household and the sample', () => {
-    const draws = firmsAt(7, 0);
+    const draws = listSampledFirms(7, 0);
     expect(draws.every((f) => f >= 0 && f < 100)).toBe(true);
     expect(new Set(draws).size).toBeGreaterThan(60);
-    expect(firmsAt(7, 0)).toEqual(draws);
-    expect(firmsAt(8, 0)).not.toEqual(draws);
-    expect(firmsAt(7, 1)).not.toEqual(draws);
+    expect(listSampledFirms(7, 0)).toEqual(draws);
+    expect(listSampledFirms(8, 0)).not.toEqual(draws);
+    expect(listSampledFirms(7, 1)).not.toEqual(draws);
   });
 
   it('keys the draw on (month, household, sample, purpose 1) of LABOUR_DRAW, which a replay depends on', () => {
@@ -531,24 +531,24 @@ describe('layOff', () => {
   const PEOPLE = 200;
   const FIRMS = 20;
 
-  function crowdedWorld(): World {
-    const world = labourWorld(PEOPLE, FIRMS);
+  function buildCrowdedWorld(): World {
+    const world = buildLabourWorld(PEOPLE, FIRMS);
     clearJobs(world);
-    for (let h = 0; h < PEOPLE; h++) employ(world, h, h % FIRMS);
+    for (let h = 0; h < PEOPLE; h++) employAt(world, h, h % FIRMS);
     return world;
   }
 
   it('lays off exactly count employed people, counts them as firings and keeps every headcount', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     layOff(world, 50, 1_000);
-    expect(laidOff(world, PEOPLE)).toHaveLength(50);
+    expect(listLaidOff(world, PEOPLE)).toHaveLength(50);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(50);
     expect(Array.from(world.firms.employees.subarray(0, FIRMS)).reduce((sum, staff) => sum + staff, 0)).toBe(PEOPLE - 50);
     expectCounted(world, 'after the shock');
   });
 
   it('adds to the firings already counted that day', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     world.economyScratch.stats[STAT_FIRINGS] = 4;
     layOff(world, 10, 3);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(14);
@@ -556,41 +556,41 @@ describe('layOff', () => {
 
   it('picks the same people for the same seed and day, and others on another day', () => {
     const [first, again, other] = [1_000, 1_000, 1_001].map((day) => {
-      const world = crowdedWorld();
+      const world = buildCrowdedWorld();
       layOff(world, 50, day);
-      return laidOff(world, PEOPLE);
+      return listLaidOff(world, PEOPLE);
     });
     expect(again).toEqual(first);
     expect(other).not.toEqual(first);
   });
 
   it('lays off every employed person when count is larger, and leaves the unemployed alone', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     for (let h = 0; h < 20; h++) {
       world.agents.employer[h] = NO_FIRM;
       world.firms.employees[h % FIRMS]--;
     }
     layOff(world, 1_000, 7);
-    expect(laidOff(world, PEOPLE)).toHaveLength(PEOPLE);
+    expect(listLaidOff(world, PEOPLE)).toHaveLength(PEOPLE);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(PEOPLE - 20);
     expect(Array.from(world.firms.employees.subarray(0, FIRMS))).toEqual(new Array(FIRMS).fill(0));
   });
 
   it('lays nobody off for a count of 0', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     layOff(world, 0, 7);
-    expect(laidOff(world, PEOPLE)).toEqual([]);
+    expect(listLaidOff(world, PEOPLE)).toEqual([]);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(0);
   });
 
   it('picks in a keyed order, so each person goes about equally often and not the first in the index', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     const picks = new Array<number>(PEOPLE).fill(0);
     for (let day = 0; day < 400; day++) {
       clearJobs(world);
-      for (let h = 0; h < PEOPLE; h++) employ(world, h, h % FIRMS);
+      for (let h = 0; h < PEOPLE; h++) employAt(world, h, h % FIRMS);
       layOff(world, 20, day);
-      for (const person of laidOff(world, PEOPLE)) picks[person]++;
+      for (const person of listLaidOff(world, PEOPLE)) picks[person]++;
     }
     // 40 expected for each person, with an SD of 6.
     expect(Math.min(...picks)).toBeGreaterThan(10);
@@ -599,33 +599,33 @@ describe('layOff', () => {
 });
 
 describe('layOffExiting', () => {
-  function crowdedWorld(): World {
-    const world = labourWorld(40, 4);
+  function buildCrowdedWorld(): World {
+    const world = buildLabourWorld(40, 4);
     clearJobs(world);
-    for (let h = 0; h < 40; h++) employ(world, h, h % 4);
+    for (let h = 0; h < 40; h++) employAt(world, h, h % 4);
     return world;
   }
 
   it('lays off everyone at a firm marked as exiting, counts them, and empties those firms', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     world.economyScratch.exiting[1] = 1;
     world.economyScratch.exiting[3] = 1;
     layOffExiting(world);
-    expect(laidOff(world, 40)).toEqual(Array.from({ length: 20 }, (_, i) => 1 + 2 * i));
+    expect(listLaidOff(world, 40)).toEqual(Array.from({ length: 20 }, (_, i) => 1 + 2 * i));
     expect(Array.from(world.firms.employees.subarray(0, 4))).toEqual([10, 0, 10, 0]);
     expect(world.economyScratch.stats[STAT_FIRINGS]).toBe(20);
     expectCounted(world, 'after the exits');
   });
 
   it('reads only the firms the store counts', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     world.economyScratch.exiting[4] = 1;
     layOffExiting(world);
-    expect(laidOff(world, 40)).toEqual([]);
+    expect(listLaidOff(world, 40)).toEqual([]);
   });
 
   it('changes nothing when no firm is marked', () => {
-    const world = crowdedWorld();
+    const world = buildCrowdedWorld();
     const before = stateHash(world);
     layOffExiting(world);
     expect(stateHash(world)).toBe(before);
@@ -655,15 +655,15 @@ function runMonths(world: World, months: number, afterEach: (month: number, call
   }
 }
 
-function fundedMonthWorld(): World {
-  const world = labourWorld(MONTH_HOUSEHOLDS, MONTH_FIRMS);
+function buildFundedMonthWorld(): World {
+  const world = buildLabourWorld(MONTH_HOUSEHOLDS, MONTH_FIRMS);
   for (let f = 0; f < MONTH_FIRMS; f++) issue(world.cash, firmAccount(world.cash, f), 20_000_000);
   return world;
 }
 
 describe('a month of labour calls', () => {
   it("keeps every firm's employees equal to the households that name it, and the cash balanced, after every call", () => {
-    const world = fundedMonthWorld();
+    const world = buildFundedMonthWorld();
     runMonths(world, 30, (month, call) => {
       expectCounted(world, `month ${month} ${call}`);
       expect(checkCash(world.cash), `month ${month} ${call}`).toBe(OK);
@@ -676,7 +676,7 @@ describe('a month of labour calls', () => {
 
   it('replays to one state hash', () => {
     const hashes = [0, 1].map(() => {
-      const world = fundedMonthWorld();
+      const world = buildFundedMonthWorld();
       runMonths(world, 30, () => undefined);
       return stateHash(world);
     });

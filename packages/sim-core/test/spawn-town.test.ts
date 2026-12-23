@@ -120,17 +120,17 @@ describe('the walking start', () => {
 });
 
 // Homes of the given bed counts, with their doors on the stand-in ground's first rows.
-function homesOf(beds: number[]): Homes {
+function buildHomes(beds: number[]): Homes {
   return createHomes(beds.map((capacity, i) => ({ doorX: i % 16, doorY: Math.floor(i / 16), capacity })));
 }
 
 // count homes of the same size.
-function evenHomes(count: number, beds: number): Homes {
-  return homesOf(new Array<number>(count).fill(beds));
+function buildEvenHomes(count: number, beds: number): Homes {
+  return buildHomes(new Array<number>(count).fill(beds));
 }
 
 // The people sleeping in each home: the sizes of the households seated there.
-function peopleAt(world: World, homes: Homes): number[] {
+function countPeopleByHome(world: World, homes: Homes): number[] {
   const { count, size, home } = world.households;
   const people = new Array<number>(homes.count).fill(0);
   for (let h = 0; h < count[0]; h++) people[home[h]] += size[h];
@@ -139,28 +139,28 @@ function peopleAt(world: World, homes: Homes): number[] {
 
 describe('one blob to a bed', () => {
   it('fills every bed of 300 homes of 4 with households of 1 to 4, and none of 5 or 6', () => {
-    const homes = evenHomes(300, 4);
+    const homes = buildEvenHomes(300, 4);
     const world = createTown(1, 'phone', standInGround(), homes);
 
     expect(world.agents.count[0]).toBe(1_200);
     expect(householdsOf(createFoldedRecord(world))).toEqual([408, 121, 86, 73, 0, 0]);
-    expect(peopleAt(world, homes)).toEqual(Array.from(homes.capacity));
+    expect(countPeopleByHome(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
   it('trims the big households a village of huts and farmhouses cannot seat, and still fills every bed', () => {
     // 24 huts, 17 houses of 4 and 3 farmhouses: 134 beds. The mix wants 3 households of 5 and 2 of 6, but only the farmhouses
     // can seat them, so the 2 of 6 take two and one of the 5 takes the third.
-    const homes = homesOf([...new Array<number>(24).fill(2), ...new Array<number>(17).fill(4), 6, 6, 6]);
+    const homes = buildHomes([...new Array<number>(24).fill(2), ...new Array<number>(17).fill(4), 6, 6, 6]);
     const world = createTown(1, 'phone', standInGround(), homes);
 
     expect(householdsOf(recordFor(134, 6))).toEqual([22, 13, 9, 8, 3, 2]);
     expect(world.agents.count[0]).toBe(134);
     expect(householdsOf(createFoldedRecord(world))).toEqual([32, 13, 9, 8, 1, 2]);
-    expect(peopleAt(world, homes)).toEqual(Array.from(homes.capacity));
+    expect(countPeopleByHome(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
   it('seats a one-person household in each home of 1 bed', () => {
-    const homes = evenHomes(10, 1);
+    const homes = buildEvenHomes(10, 1);
     const world = createTown(1, 'phone', standInGround(), homes);
     const { size, home } = world.households;
 
@@ -171,7 +171,7 @@ describe('one blob to a bed', () => {
 
   it("stops at the layout's agent rows when the beds outnumber them", () => {
     const world = layoutWorld(1, 'phone', 1_024, 1 << 20);
-    spawnTown(world, evenHomes(300, 4));
+    spawnTown(world, buildEvenHomes(300, 4));
 
     expect([world.agents.count[0], populationOf(createFoldedRecord(world))]).toEqual([1_024, 1_024]);
   });

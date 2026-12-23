@@ -40,11 +40,11 @@ function rowOf(people: number, largestHome = 6): Float64Array {
   return row;
 }
 
-function highcourt(): Float64Array {
+function buildHighcourtRow(): Float64Array {
   return rowOf(HIGHCOURT_BEDS, HIGHCOURT_LARGEST_HOME);
 }
 
-function tableOf(...rows: ArrayLike<number>[]): Float64Array {
+function buildTable(...rows: ArrayLike<number>[]): Float64Array {
   const table = new Float64Array(rows.length * LEDGER_FIELDS);
   rows.forEach((row, town) => table.set(row, town * LEDGER_FIELDS));
   return table;
@@ -54,12 +54,12 @@ function rowAt(table: Float64Array, town: number): number[] {
   return Array.from(table.subarray(town * LEDGER_FIELDS, (town + 1) * LEDGER_FIELDS));
 }
 
-function scratch(): Float64Array {
+function createScratchRecord(): Float64Array {
   return new Float64Array(LEDGER_FIELDS);
 }
 
 // The level an away town of 1,000 people drifts to: the live town's mean, the first record's field times its fitted level.
-function liveMean(field: number): number {
+function computeLiveMean(field: number): number {
   return (CITY_RECORD[field] * AWAY_LEVEL_PPM[AWAY_FIELDS.indexOf(field)]) / PPM;
 }
 
@@ -69,17 +69,17 @@ function hasNegativeZero(table: Float64Array): boolean {
 }
 
 // A table of one row, after months 1 to `months`.
-function stepped(row: ArrayLike<number>, months: number, seed = SEED): Float64Array {
-  const table = tableOf(row);
-  const anchor = scratch();
+function stepRow(row: ArrayLike<number>, months: number, seed = SEED): Float64Array {
+  const table = buildTable(row);
+  const anchor = createScratchRecord();
   for (let month = 1; month <= months; month++) stepAwayTown(table, 0, seed, month, anchor);
   return table;
 }
 
 // Highcourt at `town` of three, after one step.
-function steppedOnce(seed: number, month: number, town: number): number[] {
-  const table = tableOf(highcourt(), highcourt(), highcourt());
-  stepAwayTown(table, town, seed, month, scratch());
+function stepHighcourtOnce(seed: number, month: number, town: number): number[] {
+  const table = buildTable(buildHighcourtRow(), buildHighcourtRow(), buildHighcourtRow());
+  stepAwayTown(table, town, seed, month, createScratchRecord());
   return rowAt(table, town);
 }
 
@@ -93,9 +93,9 @@ describe('the away stream', () => {
 
 describe('stepAwayTown', () => {
   it("keeps Highcourt's people, households, firms and cash total exact for 120 months, within checkRecord", () => {
-    const first = highcourt();
-    const table = tableOf(first);
-    const anchor = scratch();
+    const first = buildHighcourtRow();
+    const table = buildTable(first);
+    const anchor = createScratchRecord();
     const unmoved = [...Array(LEDGER_HOUSEHOLDS + 6).keys(), LEDGER_FIRMS, LEDGER_STOCK, LEDGER_FIRM_CASH];
     const wrong: string[] = [];
     const employed = new Set<number>();
@@ -115,22 +115,22 @@ describe('stepAwayTown', () => {
   });
 
   it("returns stock and the firms' cash to the first record's, and gives the households the rest of the total", () => {
-    const first = highcourt();
+    const first = buildHighcourtRow();
     const row = Float64Array.from(first);
     row[LEDGER_STOCK] *= 2;
     row[LEDGER_FIRM_CASH] -= 1_000_000;
     row[LEDGER_HOUSEHOLD_CASH] += 1_000_000;
-    const after = rowAt(stepped(row, 1), 0);
+    const after = rowAt(stepRow(row, 1), 0);
     const fields = [LEDGER_STOCK, LEDGER_FIRM_CASH, LEDGER_HOUSEHOLD_CASH];
 
     expect(fields.map((field) => after[field])).toEqual(fields.map((field) => first[field]));
   });
 
   it('gives a row that spawns and folds back to itself', () => {
-    const row = rowAt(stepped(CITY_RECORD, 12), 0);
+    const row = rowAt(stepRow(CITY_RECORD, 12), 0);
     const world = layoutWorld(SEED, 'phone', 1_024, 1 << 20);
     spawnFromLedger(world, Float64Array.from(row), createStandInTownHomes(world.ground, 1_000), CITY, 0, 0);
-    const folded = scratch();
+    const folded = createScratchRecord();
     foldToLedger(world, folded);
 
     expect(row).not.toEqual(Array.from(CITY_RECORD));
@@ -138,19 +138,19 @@ describe('stepAwayTown', () => {
   });
 
   it('is a function of its row and keys alone: neighbours, the scratch row and call order change nothing', () => {
-    const alone = tableOf(EMPTY, highcourt());
-    const beside = tableOf(rowOf(300), highcourt(), rowOf(69));
-    stepAwayTown(alone, 1, SEED, 7, scratch());
-    stepAwayTown(beside, 2, SEED, 7, scratch());
-    stepAwayTown(beside, 1, SEED, 7, scratch().fill(123_456));
-    stepAwayTown(beside, 0, SEED, 7, scratch());
+    const alone = buildTable(EMPTY, buildHighcourtRow());
+    const beside = buildTable(rowOf(300), buildHighcourtRow(), rowOf(69));
+    stepAwayTown(alone, 1, SEED, 7, createScratchRecord());
+    stepAwayTown(beside, 2, SEED, 7, createScratchRecord());
+    stepAwayTown(beside, 1, SEED, 7, createScratchRecord().fill(123_456));
+    stepAwayTown(beside, 0, SEED, 7, createScratchRecord());
 
     expect(rowAt(beside, 1)).toEqual(rowAt(alone, 1));
-    expect(rowAt(alone, 1)).not.toEqual(Array.from(highcourt()));
+    expect(rowAt(alone, 1)).not.toEqual(Array.from(buildHighcourtRow()));
   });
 
   it('draws apart by seed, by month and by town', () => {
-    const steps = [steppedOnce(SEED, 7, 1), steppedOnce(SEED + 1, 7, 1), steppedOnce(SEED, 8, 1), steppedOnce(SEED, 7, 2)];
+    const steps = [stepHighcourtOnce(SEED, 7, 1), stepHighcourtOnce(SEED + 1, 7, 1), stepHighcourtOnce(SEED, 8, 1), stepHighcourtOnce(SEED, 7, 2)];
 
     expect(new Set(steps.map((step) => step.join())).size).toBe(4);
   });
@@ -159,10 +159,10 @@ describe('stepAwayTown', () => {
     const row = Float64Array.from(CITY_RECORD);
     row[LEDGER_UNEMPLOYED] *= 3;
     row[LEDGER_EMPLOYED] = 1_000 - row[LEDGER_UNEMPLOYED];
-    const gap = (employed: number): number => Math.abs(employed - liveMean(LEDGER_EMPLOYED));
+    const measureGap = (employed: number): number => Math.abs(employed - computeLiveMean(LEDGER_EMPLOYED));
 
     for (const seed of [SEED, SEED + 1]) {
-      expect(gap(stepped(row, 12, seed)[LEDGER_EMPLOYED]), `seed ${seed}`).toBeLessThan(gap(row[LEDGER_EMPLOYED]));
+      expect(measureGap(stepRow(row, 12, seed)[LEDGER_EMPLOYED]), `seed ${seed}`).toBeLessThan(measureGap(row[LEDGER_EMPLOYED]));
     }
   });
 
@@ -170,10 +170,10 @@ describe('stepAwayTown', () => {
     const gap = 20;
     const months = 20_000;
     const share = AWAY_SHARE_PPM[AWAY_FIELDS.indexOf(LEDGER_PRICE)] / PPM;
-    const mean = liveMean(LEDGER_PRICE);
+    const mean = computeLiveMean(LEDGER_PRICE);
     const start = Math.round(mean) + gap;
-    const row = scratch();
-    const anchor = scratch();
+    const row = createScratchRecord();
+    const anchor = createScratchRecord();
     let total = 0;
     for (let month = 1; month <= months; month++) {
       row.set(CITY_RECORD);
@@ -187,8 +187,8 @@ describe('stepAwayTown', () => {
 
   it('holds the fitted spread about the live mean, not the first record, at 1,000 people for 20,000 months', () => {
     const months = 20_000;
-    const table = tableOf(CITY_RECORD);
-    const anchor = scratch();
+    const table = buildTable(CITY_RECORD);
+    const anchor = createScratchRecord();
     const series = Array.from(AWAY_FIELDS, () => new Float64Array(months));
     for (let month = 1; month <= months; month++) {
       stepAwayTown(table, 0, SEED, month, anchor);
@@ -204,19 +204,19 @@ describe('stepAwayTown', () => {
 
       expect(share, `share ${drift}`).toBeGreaterThanOrEqual(0.01);
       expect(Math.abs(spread / wanted - 1), `spread ${drift}`).toBeLessThan(0.2);
-      expect(Math.abs(mean - liveMean(AWAY_FIELDS[drift])), `mean ${drift}`).toBeLessThan(wanted / 2);
+      expect(Math.abs(mean - computeLiveMean(AWAY_FIELDS[drift])), `mean ${drift}`).toBeLessThan(wanted / 2);
     }
   });
 
   it('replays: Highcourt after 12 months on seed 42 is these 14 fields', () => {
-    expect(rowAt(stepped(highcourt(), 12), 0)).toEqual([
+    expect(rowAt(stepRow(buildHighcourtRow(), 12), 0)).toEqual([
       229, 272, 194, 165, 77, 48, 2_472, 216, 268, 798_803_642, 34_476_357, 3_360, 142_931, 117_290,
     ]);
   });
 
   it('leaves a row with no people untouched, and the scratch row as it was', () => {
     const table = new Float64Array(LEDGER_FIELDS);
-    const anchor = scratch().fill(5);
+    const anchor = createScratchRecord().fill(5);
     stepAwayTown(table, 0, SEED, 3, anchor);
 
     expect(Array.from(table)).toEqual(EMPTY);
@@ -225,8 +225,8 @@ describe('stepAwayTown', () => {
 
   it('keeps a town of 7 people and 7 firms within bounds for 1,000 months, and still moves it', () => {
     const first = rowOf(7);
-    const table = tableOf(first);
-    const anchor = scratch();
+    const table = buildTable(first);
+    const anchor = createScratchRecord();
     const employed = new Set<number>();
     const negative: number[] = [];
     for (let month = 1; month <= 1_000; month++) {
@@ -245,23 +245,23 @@ describe('stepAwayTown', () => {
 
 describe('stepAwayTowns', () => {
   it('steps every row with people but the live one, each as it steps alone', () => {
-    const rows = [highcourt(), EMPTY, CITY_RECORD, rowOf(69)];
-    const table = tableOf(...rows);
-    stepAwayTowns(table, 2, SEED, 5, scratch());
+    const rows = [buildHighcourtRow(), EMPTY, CITY_RECORD, rowOf(69)];
+    const table = buildTable(...rows);
+    stepAwayTowns(table, 2, SEED, 5, createScratchRecord());
 
     expect(rowAt(table, 1)).toEqual(EMPTY);
     expect(rowAt(table, 2)).toEqual(Array.from(CITY_RECORD));
     for (const town of [0, 3]) {
-      const alone = tableOf(...rows);
-      stepAwayTown(alone, town, SEED, 5, scratch());
+      const alone = buildTable(...rows);
+      stepAwayTown(alone, town, SEED, 5, createScratchRecord());
       expect(rowAt(table, town), `town ${town}`).toEqual(rowAt(alone, town));
       expect(rowAt(table, town), `town ${town}`).not.toEqual(Array.from(rows[town]));
     }
   });
 
   it('steps every row when no town is live', () => {
-    const table = tableOf(rowOf(300), rowOf(300));
-    stepAwayTowns(table, -1, SEED, 5, scratch());
+    const table = buildTable(rowOf(300), rowOf(300));
+    stepAwayTowns(table, -1, SEED, 5, createScratchRecord());
 
     expect(rowAt(table, 0)).not.toEqual(Array.from(rowOf(300)));
     expect(rowAt(table, 1)).not.toEqual(Array.from(rowOf(300)));

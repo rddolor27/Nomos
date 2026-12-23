@@ -35,7 +35,7 @@ function schedule(agents: number, households: number, rule: SpoilageRule, tier: 
 }
 
 // How many slices hold each entity, indexed by kind, and the sizes of the smallest and largest slices.
-function coverage(agents: number, households: number, rule: SpoilageRule, tier: Tier) {
+function measureCoverage(agents: number, households: number, rule: SpoilageRule, tier: Tier) {
   const held = [new Uint8Array(agents), new Uint8Array(households)];
   let smallest = Infinity;
   let largest = 0;
@@ -47,16 +47,16 @@ function coverage(agents: number, households: number, rule: SpoilageRule, tier: 
   return { held, smallest, largest };
 }
 
-function householdSlices(agents: number, households: number, rule: SpoilageRule, tier: Tier): number[] {
+function listHouseholdSlices(agents: number, households: number, rule: SpoilageRule, tier: Tier): number[] {
   return schedule(agents, households, rule, tier).flatMap(([kind], k) => (kind === KIND_HOUSEHOLDS ? [k] : []));
 }
 
-function ks(first: number, last: number): number[] {
+function listRange(first: number, last: number): number[] {
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 }
 
 // Slice j counts the walkers among its agents as they stand when tick j's step begins.
-function walkersSeenBySlices(slices: number): number {
+function countWalkersSeenBySlices(slices: number): number {
   const twin = createWorld(42, 'phone');
   let walkers = 0;
   for (let j = 0; j < slices; j++) {
@@ -79,7 +79,7 @@ describe('sliced day work', () => {
       for (const rule of RULES) {
         for (const tier of TIERS) {
           const label = `${agents} agents, ${households} households, ${rule}, ${tier}`;
-          const { held, smallest, largest } = coverage(agents, households, rule, tier);
+          const { held, smallest, largest } = measureCoverage(agents, households, rule, tier);
           expect(held[KIND_AGENTS].every((n) => n === 1), label).toBe(true);
           expect(held[KIND_HOUSEHOLDS].every((n) => n === 1), label).toBe(true);
           expect(smallest, label).toBeGreaterThan(0);
@@ -92,9 +92,9 @@ describe('sliced day work', () => {
   it('orders slices by the spoilage rule', () => {
     for (const rule of ['accept-lateness', 'skip-expired'] as const) {
       expect(countDaySlices(100_000, 40_582, rule, 'desktop'), rule).toBe(138);
-      expect(householdSlices(100_000, 40_582, rule, 'desktop'), rule).toEqual(ks(98, 137));
+      expect(listHouseholdSlices(100_000, 40_582, rule, 'desktop'), rule).toEqual(listRange(98, 137));
     }
-    expect(householdSlices(100_000, 40_582, 'households-first', 'desktop')).toEqual(ks(0, 39));
+    expect(listHouseholdSlices(100_000, 40_582, 'households-first', 'desktop')).toEqual(listRange(0, 39));
     expect(schedule(100_000, 40_582, 'one-pass-at-10k', 'desktop')).toEqual(
       schedule(100_000, 40_582, 'accept-lateness', 'desktop'),
     );
@@ -116,7 +116,7 @@ describe('sliced day work', () => {
     expect([RECORD_DAY, RECORD_POPULATION, RECORD_WALKING].map((field) => readCommittedField(world, field))).toEqual([
       0,
       10_000,
-      walkersSeenBySlices(n),
+      countWalkersSeenBySlices(n),
     ]);
 
     run(world, 1_440 + n - 1);

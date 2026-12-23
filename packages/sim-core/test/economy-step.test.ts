@@ -63,17 +63,17 @@ describe('the economy in the step', () => {
     const world = buildStandInTown();
     const { yearEmployer } = world.economyScratch;
     const people = world.agents.count[0];
-    const recorded = (): number[] => Array.from(yearEmployer.subarray(0, people));
-    const unrecorded = recorded();
+    const listRecorded = (): number[] => Array.from(yearEmployer.subarray(0, people));
+    const unrecorded = listRecorded();
 
     runEconomySystem(world, CITY, DAYS_PER_YEAR - 2, ECONOMY_TICKS - 1, 0);
-    expect(recorded()).toEqual(unrecorded);
+    expect(listRecorded()).toEqual(unrecorded);
     runEconomySystem(world, CITY, DAYS_PER_YEAR - 1, ECONOMY_TICKS, 0);
-    expect(recorded()).toEqual(unrecorded);
+    expect(listRecorded()).toEqual(unrecorded);
 
     runEconomySystem(world, CITY, DAYS_PER_YEAR - 1, ECONOMY_TICKS - 1, 0);
-    expect(recorded()).toEqual(Array.from(world.agents.employer.subarray(0, people)));
-    expect(recorded()).not.toEqual(unrecorded);
+    expect(listRecorded()).toEqual(Array.from(world.agents.employer.subarray(0, people)));
+    expect(listRecorded()).not.toEqual(unrecorded);
   });
 
   it('reaches the same hash at tick 3,000 from a checkpoint taken six ticks into the day, before the plans', () => {

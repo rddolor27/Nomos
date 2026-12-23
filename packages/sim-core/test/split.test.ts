@@ -6,7 +6,7 @@ import { splitByCounts } from '../src/maths/split.ts';
 
 const STREAM = 0x7f4;
 
-function countsFor(c: number): number[] {
+function drawCounts(c: number): number[] {
   const k = 1 + (draw2(42, STREAM, c, 0) % 8);
   const counts = Array.from({ length: k }, (_, j) => draw2(42, STREAM, c, 1 + j) % 1_001);
   if (!counts.some((count) => count > 0)) counts[0] = 1;
@@ -30,7 +30,7 @@ describe('splitting people by counts', () => {
   it('splits people exactly and without bias', () => {
     const out = new Int32Array(8);
     for (let c = 0; c < 10_000; c++) {
-      const counts = countsFor(c);
+      const counts = drawCounts(c);
       const people = counts.reduce((sum, count) => sum + count, 0);
       const n = draw2(42, STREAM, c, 9) % (people + 1);
       splitByCounts(n, counts, counts.length, out, draw2(42, STREAM, c, 10));
