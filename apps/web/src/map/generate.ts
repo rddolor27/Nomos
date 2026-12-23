@@ -1,5 +1,5 @@
 import type { PlaceError, PlaceReply, PlaceRequest, TownError, TownReply } from '@nomos/sim-protocol/place';
-import { worldMapBuffers, type MapAppMessage, type MapWorkerMessage } from '@nomos/sim-protocol/world-map';
+import { listWorldMapBuffers, type MapAppMessage, type MapWorkerMessage } from '@nomos/sim-protocol/world-map';
 import { generateWorld, placeContexts, placeNames, TOWN, type PlaceContext } from '@nomos/worldgen';
 
 export interface MapAnswer {
@@ -39,7 +39,7 @@ export function answerGenerate(msg: MapAppMessage, now: () => number): MapAnswer
   const contexts = placeContexts(map);
   contexts[HOME] = TOWN;
   lap('contexts');
-  const transfer = [...worldMapBuffers(map)];
+  const transfer = [...listWorldMapBuffers(map)];
   return { reply: { type: 'world', map, names, stageMs }, transfer, contexts };
 }
 

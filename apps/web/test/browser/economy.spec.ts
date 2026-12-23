@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { TIER_AGENTS, createStandInTown, step } from '@nomos/sim-core';
-import { createEconomyFeed, economyDayEnded, parseMap, writeEconomyFeed } from '@nomos/sim-protocol';
+import { createEconomyFeed, hasEconomyDayEnded, parseMap, writeEconomyFeed } from '@nomos/sim-protocol';
 import { expect, test, type Page } from 'playwright/test';
 import { openPaused } from './app-page.ts';
 import { WEB } from './web.ts';
@@ -22,7 +22,7 @@ const SIZES = [
 const map = new Uint8Array(readFileSync(new URL('../../../../assets/maps/town.nmap', import.meta.url)));
 const twin = createStandInTown(42, 'phone', parseMap(map.buffer), TIER_AGENTS.phone);
 const day0 = createEconomyFeed();
-while (!economyDayEnded(twin)) step(twin);
+while (!hasEconomyDayEnded(twin)) step(twin);
 writeEconomyFeed(twin, day0);
 
 // Intl here, so the panel's own digit grouping is checked against an independent formatter.

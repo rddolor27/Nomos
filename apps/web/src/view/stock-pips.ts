@@ -1,7 +1,7 @@
 import type { PipSite } from '@nomos/render-gl/town';
 import { BREAD, type EconomyMessage, type MapV1 } from '@nomos/sim-protocol';
 import { PLACE_TILE_PX } from '@nomos/sim-protocol/place';
-import { premisesOf, sells, type Premises } from '@nomos/sim-protocol/premises';
+import { premisesOf, isSelling, type Premises } from '@nomos/sim-protocol/premises';
 
 // Beads count days of cover, the units in stock at the day's end over the units sold in it. None with no stock; one under a
 // day, which is where a food firm turns hirer (decideFood); two under three days, the shelf life of the quickest food to spoil
@@ -46,7 +46,7 @@ export class StockPips {
       let stock = 0;
       let sold = 0;
       for (let g = 0; g < feed.stockUnits.length; g++) {
-        if (!sells(this.premises[p], BREAD + g)) continue;
+        if (!isSelling(this.premises[p], BREAD + g)) continue;
         stock += feed.stockUnits[g][newest];
         sold += feed.soldUnits[g][newest];
       }

@@ -52,11 +52,11 @@ for (const trade of TRADES) {
 }
 const GENERAL = new Set(GENERAL_FRAMES.map((name) => `${SHEET}/${name}`));
 
-export function sells(premises: Premises, good: number): boolean {
+export function isSelling(premises: Premises, good: number): boolean {
   return ((premises.goods >> good) & 1) === 1;
 }
 
-function hiddenAbove(entity: MapEntity): Pick<Premises, 'hiddenX' | 'hiddenY' | 'hiddenW' | 'hiddenH'> {
+function computeHiddenAbove(entity: MapEntity): Pick<Premises, 'hiddenX' | 'hiddenY' | 'hiddenW' | 'hiddenH'> {
   return { hiddenX: entity.x, hiddenY: entity.y - STALL_RISE_ROWS, hiddenW: entity.w, hiddenH: STALL_RISE_ROWS };
 }
 
@@ -78,7 +78,7 @@ export function premisesOf(map: MapV1): Premises[] {
     if (goods === 0) return;
     if (goods !== EVERY_GOOD) ownTrade |= goods;
     const stall = frame.startsWith(STALL_FRAME);
-    found.push({ entity: index, goods, doorX: entity.doorX, doorY: entity.doorY, stall, ...(stall ? hiddenAbove(entity) : {}) });
+    found.push({ entity: index, goods, doorX: entity.doorX, doorY: entity.doorY, stall, ...(stall ? computeHiddenAbove(entity) : {}) });
   });
   const premises: Premises[] = [];
   for (const p of found) {
@@ -92,7 +92,7 @@ export function premisesOf(map: MapV1): Premises[] {
 export function sellersOf(premises: readonly Premises[], good: number): number[] {
   const sellers: number[] = [];
   premises.forEach((p, index) => {
-    if (sells(p, good)) sellers.push(index);
+    if (isSelling(p, good)) sellers.push(index);
   });
   return sellers;
 }

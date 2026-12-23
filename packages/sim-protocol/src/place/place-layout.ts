@@ -85,6 +85,6 @@ export function layoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
   ]);
 }
 
-export function placeBuffers(layout: PlaceLayout, map: ArrayBuffer | null): ArrayBuffer[] {
+export function listPlaceBuffers(layout: PlaceLayout, map: ArrayBuffer | null): ArrayBuffer[] {
   return map ? [...layoutBuffers(layout), map] : layoutBuffers(layout);
 }

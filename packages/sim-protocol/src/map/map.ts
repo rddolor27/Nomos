@@ -183,7 +183,7 @@ function isEntityKind(value: number): value is MapEntity['kind'] {
   return value >= ENTITY_HOME && value <= ENTITY_GREEN;
 }
 
-function homeCapacity(capacity: number, closes: number, what: string): number {
+function checkHomeCapacity(capacity: number, closes: number, what: string): number {
   if (capacity < 1) throw new MapError(`${what} is a home with capacity ${capacity}, but a home holds at least 1`);
   if (closes !== 0) throw new MapError(`${what} is a home with a closing minute (${closes}), but only shops have hours`);
   return capacity;
@@ -199,7 +199,7 @@ function checkShopHours(opens: number, closes: number, what: string): void {
 
 // a and b are a home's capacity or a shop's opening and closing minute; other entities leave 0.
 function usageOf(kind: MapEntity['kind'], a: number, b: number, what: string): Pick<MapEntity, 'capacity' | 'opens' | 'closes'> {
-  if (kind === ENTITY_HOME) return { capacity: homeCapacity(a, b, what), opens: 0, closes: 0 };
+  if (kind === ENTITY_HOME) return { capacity: checkHomeCapacity(a, b, what), opens: 0, closes: 0 };
   if (kind === ENTITY_SHOP) {
     checkShopHours(a, b, what);
     return { capacity: 0, opens: a, closes: b };

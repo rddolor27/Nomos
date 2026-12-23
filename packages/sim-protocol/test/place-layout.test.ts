@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NO_CODE, layoutBuffers, placeBuffers, type PlaceLayout } from '../src/place/place-layout.ts';
+import { NO_CODE, layoutBuffers, listPlaceBuffers, type PlaceLayout } from '../src/place/place-layout.ts';
 import { listViews } from './views.ts';
 
 function tinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
@@ -29,7 +29,7 @@ function tinyPlace(): { layout: PlaceLayout; map: ArrayBuffer } {
 describe('the place layout', () => {
   it('lists every column buffer and the ground once, so one transfer moves them all', () => {
     const place = tinyPlace();
-    const buffers = placeBuffers(place.layout, place.map);
+    const buffers = listPlaceBuffers(place.layout, place.map);
     expect(new Set(buffers).size).toBe(buffers.length);
     expect(new Set(buffers)).toEqual(new Set([...listViews(place.layout).map((view) => view.buffer), place.map]));
     const moved = structuredClone(place, { transfer: buffers });
@@ -41,6 +41,6 @@ describe('the place layout', () => {
 
   it("lists the layout alone for a wonder's vista, which has no ground", () => {
     const { layout } = tinyPlace();
-    expect(placeBuffers(layout, null)).toEqual(layoutBuffers(layout));
+    expect(listPlaceBuffers(layout, null)).toEqual(layoutBuffers(layout));
   });
 });

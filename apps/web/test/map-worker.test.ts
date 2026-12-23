@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { writeMap } from '@nomos/sim-protocol/map';
-import { layoutBuffers, placeBuffers, type PlaceError, type PlaceReply } from '@nomos/sim-protocol/place';
+import { layoutBuffers, listPlaceBuffers, type PlaceError, type PlaceReply } from '@nomos/sim-protocol/place';
 import { buildPlace, TOWN, worldFingerprint } from '@nomos/worldgen';
 import { answerGenerate, answerPlace, answerTown } from '../src/map/generate.ts';
 
@@ -61,7 +61,7 @@ describe('the map worker', { timeout: 60_000 }, () => {
       expect(reply.layout.width).toBe(width);
       expect(reply.layout).toEqual(fresh.layout);
       expect(bytes(reply.map)).toEqual(bytes(fresh.map && writeMap(fresh.map)));
-      expect(transfer).toEqual(placeBuffers(reply.layout, reply.map));
+      expect(transfer).toEqual(listPlaceBuffers(reply.layout, reply.map));
       expect(new Set(transfer).size).toBe(transfer.length);
       // A settlement's ground is the sim's: place 0 is Highcourt's town.nmap, byte for byte. A wonder has none.
       expect(bytes(reply.map)).toEqual(place === 0 ? new Uint8Array(readFileSync(TOWN_MAP)) : null);

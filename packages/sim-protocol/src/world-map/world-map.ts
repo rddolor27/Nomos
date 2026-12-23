@@ -108,7 +108,7 @@ export type MapWorkerMessage = {
 };
 
 // Each column owns its buffer, so each is listed once for transfer.
-export function worldMapBuffers(map: WorldMap): ArrayBuffer[] {
+export function listWorldMapBuffers(map: WorldMap): ArrayBuffer[] {
   const { settlements: s, countries, regions, roads, lanes, wonders, landmarks } = map;
   const views: ArrayBufferView[] = [
     map.elevation,

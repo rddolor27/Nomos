@@ -42,7 +42,7 @@ SIGN_WORDS[SITE_WATER] = packVisual(0, ACTION_SIT, EMOTE_HEART, 0, 0, 0);
 const SIGN_SHIFT = 5;
 const SIGN_STAGGER_MASK = 3;
 
-function sittingWord(errands: Errands, blob: number, tick: number): number {
+function packSittingWord(errands: Errands, blob: number, tick: number): number {
   if (errands.activity[blob] === ACTIVITY_VISIT) return QUESTION_WORD;
   if (errands.activity[blob] < ACTIVITY_PLAZA || ((tick >>> SIGN_SHIFT) + blob) & SIGN_STAGGER_MASK) return SIT_WORD;
   return SIGN_WORDS[errands.siteKind[errands.shop[blob]]];
@@ -50,16 +50,16 @@ function sittingWord(errands: Errands, blob: number, tick: number): number {
 
 // A walker sets off in the step of tick chatUntil, so the chat still shows then. A never-chatted blob has no partner,
 // which tells tick 0 from the end of a chat. The blob card asks the same, so it matches the bubble.
-export function chattingAt(life: Life, blob: number, tick: number): boolean {
+export function isChattingAt(life: Life, blob: number, tick: number): boolean {
   return life.chatWith[blob] !== 0 && tick <= life.chatUntil[blob];
 }
 
-function outdoorsWord(errands: Errands, life: Life, blob: number, phase: number, tick: number): number {
+function packOutdoorsWord(errands: Errands, life: Life, blob: number, phase: number, tick: number): number {
   if (phase === PHASE_BUYING) return COIN_WORD;
   if (phase === PHASE_EATING) return packVisual(0, 0, 0, 0, 0, 0, 0, findCarriedGood(phase, errands.good[blob]), 1);
   if (phase < PHASE_STAYING) return 0;
-  if (chattingAt(life, blob, tick)) return phase === PHASE_STAYING ? SIT_TALK_WORD : TALK_WORD;
-  if (phase === PHASE_STAYING) return sittingWord(errands, blob, tick);
+  if (isChattingAt(life, blob, tick)) return phase === PHASE_STAYING ? SIT_TALK_WORD : TALK_WORD;
+  if (phase === PHASE_STAYING) return packSittingWord(errands, blob, tick);
   return phase === PHASE_COMING ? packVisual(0, 0, 0, 0, 0, 0, 0, findCarriedGood(phase, errands.good[blob])) : 0;
 }
 
@@ -69,6 +69,6 @@ export function addStreet(world: World, view: Uint32Array, agents: number): void
   const tick = world.globals[TICK];
   for (let i = 0; i < agents; i++) {
     const phase = errands.phase[i];
-    view[i * SNAPSHOT_WORDS + 2] |= phase <= PHASE_WORKING ? INDOORS_WORD : outdoorsWord(errands, life, i, phase, tick);
+    view[i * SNAPSHOT_WORDS + 2] |= phase <= PHASE_WORKING ? INDOORS_WORD : packOutdoorsWord(errands, life, i, phase, tick);
   }
 }

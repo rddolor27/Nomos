@@ -1,4 +1,4 @@
-import { worldMapBuffers } from '@nomos/sim-protocol/world-map';
+import { listWorldMapBuffers } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
 import { generateWorld, worldFingerprint } from '../src/index.ts';
 
@@ -23,7 +23,7 @@ describe('generateWorld', { timeout: 60_000 }, () => {
   });
 
   it('gives every column a buffer of its own', () => {
-    const buffers = worldMapBuffers(generateWorld(0x5eed0003, 'standard'));
+    const buffers = listWorldMapBuffers(generateWorld(0x5eed0003, 'standard'));
     expect(new Set(buffers).size).toBe(buffers.length);
   });
 });

@@ -39,7 +39,7 @@ import {
   FEED_GOODS,
   FEED_TRADES,
   createEconomyFeed,
-  economyDayEnded,
+  hasEconomyDayEnded,
   writeEconomyFeed,
 } from '../src/index.ts';
 
@@ -71,7 +71,7 @@ describe('the economy feed', () => {
     const feed = createEconomyFeed();
     expect(feed).toMatchObject({ type: 'economy', day: -1, days: 0, trades: 0 });
 
-    while (!economyDayEnded(world)) step(world);
+    while (!hasEconomyDayEnded(world)) step(world);
     writeEconomyFeed(world, feed);
 
     const { firms, economyScratch } = world;
@@ -98,7 +98,7 @@ describe('the economy feed', () => {
   it("takes a day's figure of each good and of the food from the stats row", () => {
     const world = town();
     const feed = createEconomyFeed();
-    while (!economyDayEnded(world)) step(world);
+    while (!hasEconomyDayEnded(world)) step(world);
     writeEconomyFeed(world, feed);
     const stats = world.economyScratch.stats;
 
@@ -129,7 +129,7 @@ describe('the economy feed', () => {
   it('prices a good nobody bought at its posted mean, and shows its 0 sold', () => {
     const world = town();
     const feed = createEconomyFeed();
-    while (!economyDayEnded(world)) step(world);
+    while (!hasEconomyDayEnded(world)) step(world);
     const stats = world.economyScratch.stats;
     stats[STAT_SOLD + FISH] = 0;
     stats[STAT_SOLD_CENTS + FISH] = 0;
@@ -243,7 +243,7 @@ describe('the economy feed', () => {
     const plain = createWorld(SEED, 'phone', undefined, 10);
     const dueAt = (world: World, tick: number): boolean => {
       world.globals[TICK] = tick;
-      return economyDayEnded(world);
+      return hasEconomyDayEnded(world);
     };
 
     const ticks = [ECONOMY_TICKS - 1, ECONOMY_TICKS, ECONOMY_TICKS + 1, dayEndTick(2)];

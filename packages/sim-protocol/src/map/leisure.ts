@@ -33,7 +33,7 @@ function siteOf(kind: number, { doorX, doorY, x, y, w, h }: Pick<MapEntity, 'doo
 }
 
 // 1 in each cell reachable from `start`. Four steps reach what eight do, since a diagonal needs both passed cells open.
-function reachableFrom(map: MapV1, start: number): Uint8Array {
+function findReachableCells(map: MapV1, start: number): Uint8Array {
   const { width, height, walk } = map;
   const reach = new Uint8Array(width * height);
   const queue = new Int32Array(width * height);
@@ -56,7 +56,7 @@ function reachableFrom(map: MapV1, start: number): Uint8Array {
   return reach;
 }
 
-function touchesWater(map: MapV1, water: number, cell: number): boolean {
+function isTouchingWater(map: MapV1, water: number, cell: number): boolean {
   const { width, height, terrain } = map;
   const x = cell % width;
   const y = (cell - x) / width;
@@ -73,27 +73,27 @@ function banksOf(map: MapV1, reach: Uint8Array): number[] {
   const banks: number[] = [];
   if (water < 0) return banks;
   for (let cell = 0; cell < map.width * map.height; cell++) {
-    if (reach[cell] === 1 && map.walk[cell] === WALK_OPEN && touchesWater(map, water, cell)) banks.push(cell);
+    if (reach[cell] === 1 && map.walk[cell] === WALK_OPEN && isTouchingWater(map, water, cell)) banks.push(cell);
   }
   return banks;
 }
 
-function distance(width: number, a: number, b: number): number {
+function measureDistance(width: number, a: number, b: number): number {
   const ax = a % width;
   const bx = b % width;
   return Math.abs(ax - bx) + Math.abs((a - ax) / width - (b - bx) / width);
 }
 
 // Nearest the plaza first, at least WATER_APART apart, reading order at a tie.
-function waterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): LeisureSite[] {
+function pickWaterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): LeisureSite[] {
   const banks = banksOf(map, reach);
   const chosen: number[] = [];
   while (chosen.length < WATER_SITES) {
     let best = -1;
     let bestCost = Number.MAX_SAFE_INTEGER;
     for (const bank of banks) {
-      const cost = distance(map.width, bank, plazaDoor);
-      if (cost >= bestCost || chosen.some((other) => distance(map.width, bank, other) < WATER_APART)) continue;
+      const cost = measureDistance(map.width, bank, plazaDoor);
+      if (cost >= bestCost || chosen.some((other) => measureDistance(map.width, bank, other) < WATER_APART)) continue;
       best = bank;
       bestCost = cost;
     }
@@ -112,10 +112,10 @@ export function leisureOf(map: MapV1): LeisureSite[] {
   const plaza = map.entities.find((entity) => entity.kind === ENTITY_PLAZA);
   if (plaza === undefined) return [];
   const plazaDoor = plaza.doorY * map.width + plaza.doorX;
-  const reach = reachableFrom(map, plazaDoor);
+  const reach = findReachableCells(map, plazaDoor);
   const sites = [siteOf(SITE_PLAZA, plaza)];
   for (const entity of map.entities) {
     if (entity.kind === ENTITY_GREEN && reach[entity.doorY * map.width + entity.doorX] === 1) sites.push(siteOf(SITE_GREEN, entity));
   }
-  return sites.concat(waterEdges(map, reach, plazaDoor));
+  return sites.concat(pickWaterEdges(map, reach, plazaDoor));
 }

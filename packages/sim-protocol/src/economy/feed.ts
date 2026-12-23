@@ -57,7 +57,7 @@ export function createEconomyFeed(): EconomyMessage {
   };
 }
 
-export function economyDayEnded(world: World): boolean {
+export function hasEconomyDayEnded(world: World): boolean {
   const globals = world.globals;
   return globals[TOWN] === 1 && globals[TICK] % TICKS_PER_DAY === ECONOMY_TICKS;
 }

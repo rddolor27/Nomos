@@ -33,10 +33,10 @@ import {
   FRIENDS_SHOWN,
   NO_ACTIVITY,
   TICK_MS,
-  chattingAt,
+  isChattingAt,
   createEconomyFeed,
   createSnapshotPool,
-  economyDayEnded,
+  hasEconomyDayEnded,
   giveBack,
   takeView,
   writeEconomyFeed,
@@ -214,7 +214,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
       lapMs = host.now();
       step(world, timer);
       ran++;
-      if (economyDayEnded(world)) {
+      if (hasEconomyDayEnded(world)) {
         writeEconomyFeed(world, feed);
         feedDue = true;
       }
@@ -333,7 +333,7 @@ function runToFirstView(world: World, feed: EconomyMessage): boolean {
   let fed = false;
   while (beforeFirstView(world)) {
     step(world);
-    if (economyDayEnded(world)) {
+    if (hasEconomyDayEnded(world)) {
       writeEconomyFeed(world, feed);
       fed = true;
     }
@@ -396,7 +396,7 @@ function hostOf(world: World, agent: number): number {
 function lifeOf(world: World, tick: number, agent: number): LifeReply {
   if (world.globals[STREETS] !== 1) return noLife();
   const { agents, errands, life } = world;
-  const partner = chattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
+  const partner = isChattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
   const host = hostOf(world, agent);
   const needs: number[] = [];
   for (let need = 0; need < NEEDS; need++) needs.push(levelAt(life, errands, agent, need, tick));

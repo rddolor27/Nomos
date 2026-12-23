@@ -45,7 +45,7 @@ export function giveBack(pool: SnapshotPool, buffer: ArrayBuffer): void {
 const floatSlot = new Float32Array(1);
 const floatSlotBits = new Uint32Array(floatSlot.buffer);
 
-function float32Bits(value: number): number {
+function readFloat32Bits(value: number): number {
   floatSlot[0] = value;
   return floatSlotBits[0];
 }
@@ -55,8 +55,8 @@ export function writeSnapshot(world: World, view: Uint32Array): number {
   const agents = count[0];
   for (let i = 0; i < agents; i++) {
     const at = i * SNAPSHOT_WORDS;
-    view[at] = float32Bits(x[i] * PX_PER_SUBPIXEL);
-    view[at + 1] = float32Bits(y[i] * PX_PER_SUBPIXEL);
+    view[at] = readFloat32Bits(x[i] * PX_PER_SUBPIXEL);
+    view[at + 1] = readFloat32Bits(y[i] * PX_PER_SUBPIXEL);
     view[at + 2] = packVisual(look[i], action[i], 0, 0, facing[i], 0);
   }
   // A second pass, towns with streets only: in the one loop the errand reads took the 100k snapshot from 0.38 to 0.83 ms

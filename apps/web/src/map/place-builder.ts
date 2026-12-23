@@ -1,5 +1,5 @@
 import { writeMap } from '@nomos/sim-protocol/map';
-import { layoutBuffers, placeBuffers, type PlaceReply, type TownReply } from '@nomos/sim-protocol/place';
+import { layoutBuffers, listPlaceBuffers, type PlaceReply, type TownReply } from '@nomos/sim-protocol/place';
 import { buildPlace, TOWN, type PlaceContext } from '@nomos/worldgen';
 
 // The place builder, its own chunk: the map worker imports it on its first place request, so opening the map never
@@ -14,7 +14,7 @@ export function buildPlaceAnswer(
   const { layout, map: ground } = buildPlace(ctx);
   const map = ground ? writeMap(ground) : null;
   const ms = now() - start;
-  return { reply: { type: 'place', place, layout, map, ms }, transfer: placeBuffers(layout, map) };
+  return { reply: { type: 'place', place, layout, map, ms }, transfer: listPlaceBuffers(layout, map) };
 }
 
 // Highcourt for the first screen's Town skin, which draws the sim's agents as its people, so it needs no ground.
