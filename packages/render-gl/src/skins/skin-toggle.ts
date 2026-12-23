@@ -1,6 +1,6 @@
 import { SKINS, type Skin } from './skin.ts';
 
-// What the toggle needs of a renderer. setSkin answers with the skin it will really draw.
+// setSkin answers with the skin it will really draw.
 export interface SkinRenderer {
   setSkin(skin: Skin): Skin;
   setLod(policy: 'auto' | 'fixed'): void;
