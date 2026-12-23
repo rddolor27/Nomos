@@ -75,7 +75,7 @@ export function nearChain(points: Int32Array, px: number, py: number): [number, 
   return [bestD2, bestAt];
 }
 
-// The distance to the nearest centre placed so far, 24 while none is placed.
+// 24 while none is placed.
 function roomFrom(centres: readonly number[], x: number, y: number, width: number): number {
   let room = 24;
   for (let c = 0; c < centres.length; c++) {
@@ -135,8 +135,7 @@ function chainRanges(seed: number, width: number, height: number, rise: Int32Arr
   return ranges;
 }
 
-// The tallest tent over a cell: each range lifts it by its height, falling to nothing at its reach and tapering to
-// nothing at both ends.
+// Each range tapers to nothing at its reach and at both ends.
 function tentHeight(ranges: readonly ChainRange[], x: number, y: number): number {
   let h = 0;
   for (let r = 0; r < ranges.length; r++) {

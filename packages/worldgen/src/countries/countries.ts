@@ -55,7 +55,7 @@ export function capitals(settlements: readonly Settlement[], k: number, landCell
   }
 }
 
-// The capitals, after the first, whose countries hold fewer than MIN_SETTLEMENTS settlements, in id order.
+// In id order, never the first capital.
 function smallCapitals(ids: readonly number[], label: Int32Array, settlements: readonly Settlement[]): number[] {
   const held = new Int32Array(ids.length + 1);
   for (let i = 0; i < settlements.length; i++) held[label[settlements[i].uid]]++;

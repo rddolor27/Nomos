@@ -3,8 +3,7 @@ import { layStreet } from './roads.ts';
 import type { Rect, Site } from './site.ts';
 import type { Wall } from './walls.ts';
 
-// The knobs of a grid of streets: tiles from one row to the next and from one cross street to the next, how far a row
-// may move off its line, and the per mille of the pieces of a row between cross streets that are left out.
+// In tiles, except skip: the per mille of row pieces between cross streets that are left out.
 export interface GridKnobs {
   readonly rowGap: number;
   readonly crossGap: number;
@@ -69,7 +68,6 @@ function shiftOf(site: Site, knobs: GridKnobs, id: number): number {
   return knobs.shift === 0 ? 0 : site.below(knobs.shift + 1, PLAN, ROW, id);
 }
 
-// The left column of each cross street, left to right: the two beside the plaza, and one every crossGap tiles out.
 function crossColumns(wall: Wall, [px, , pw]: Rect, gap: number): number[] {
   const columns: number[] = [];
   for (let c = px - 2; c > wall.x0 + 1; c -= gap) columns.push(c);
@@ -88,7 +86,6 @@ function layRow(site: Site, wall: Wall, row: Row, columns: readonly number[], sk
   }
 }
 
-// Which pieces of a row, between its cross streets, are left out.
 function piecesLeftOut(site: Site, id: number, count: number, skip: number): boolean[] {
   const out: boolean[] = [];
   for (let piece = 0; piece < count; piece++) out.push(skip > 0 && site.chance(skip, PLAN, PIECE, id, piece));

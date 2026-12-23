@@ -18,7 +18,7 @@ const LAKE = BIOME_NAMES.indexOf('lake');
 const FARMLAND = BIOME_NAMES.indexOf('farmland');
 // climate.py's COASTS: a place by the sea names its coast, and inland is no coast at all.
 const COASTS = ['', 'beach', 'cliffs'];
-// The cells on each side of a cell, diagonals included, for the sea or the fields a place faces.
+// Diagonals included.
 const FACING: readonly (readonly [string, readonly Cell[]])[] = [
   ['n', [[-1, -1], [0, -1], [1, -1]]],
   ['e', [[1, -1], [1, 0], [1, 1]]],
@@ -90,7 +90,6 @@ function facing(map: WorldMap, x: number, y: number, kind: number): string {
   return sidesText(sides);
 }
 
-// The sides a river leaves by, to its receiver, and comes in by, from the rivers and lakes that drain into the cell.
 function riverSides(map: WorldMap, cell: number): string {
   if (!map.river[cell]) return '';
   const nbrs = neighbours(map.width, map.height);
@@ -104,7 +103,6 @@ function riverSides(map: WorldMap, cell: number): string {
   return sides;
 }
 
-// The sides the roads through the cell leave by, a step either way along each road.
 function roadSides(map: WorldMap, cell: number, sea: string): string {
   const { offsets, cells } = map.roads;
   let sides = '';

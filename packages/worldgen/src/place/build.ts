@@ -41,15 +41,13 @@ const ROCKY = ['hills', 'mountain', 'peak'];
 // Biomes whose settlements keep a pasture beside their fields.
 const PASTORAL = ['farmland', 'grassland', 'hills'];
 
-// A built place: what is drawn, and the ground the sim walks on. A wonder's vista has no ground to settle, so its map is
-// null.
+// A wonder's vista has no ground to settle, so its map is null.
 export interface BuiltPlace {
   layout: PlaceLayout;
   map: MapV1 | null;
 }
 
-// place.py's build, with the ground the port adds: a settlement's district or a wonder's vista as the map worker sends
-// it, the same for the same context.
+// place.py's build, plus the ground the port adds; the same context gives the same place.
 export function buildPlace(ctx: PlaceContext): BuiltPlace {
   const site = buildSite(ctx);
   return { layout: layoutOf(site), map: ctx.wonder ? null : groundOf(site) };
@@ -63,14 +61,12 @@ export function buildSite(ctx: PlaceContext): Site {
   return site;
 }
 
-// An empty site of the context's size: a wonder's vista, or its tier's district.
 export function siteFor(ctx: PlaceContext): Site {
   const [w, h] = ctx.wonder ? VISTA_SIZE : SIZES[ctx.tier ?? ''];
   return new Site(ctx, w, h);
 }
 
-// place.py's SETTLEMENT_STAGES, build_settlement's stage groups in order. The goldens fingerprint the site after each
-// one (tools/worldgen/place_goldens.py).
+// place.py's SETTLEMENT_STAGES, in order. The goldens fingerprint the site after each (place_goldens.py).
 export const SETTLEMENT_STAGES: readonly ((site: Site) => void)[] = [
   settleWater,
   settleCentre,
@@ -84,7 +80,6 @@ export function buildSettlement(site: Site): void {
   for (const stage of SETTLEMENT_STAGES) stage(site);
 }
 
-// Sea, rivers and ponds kept off the middle of the place, then ridges on high ground.
 export function settleWater(site: Site): void {
   const ctx = site.ctx;
   const middle = [floorDiv(site.w, 4), floorDiv(site.h, 4), floorDiv(site.w * 3, 4), floorDiv(site.h * 3, 4)];
@@ -95,8 +90,6 @@ export function settleWater(site: Site): void {
   if (ROCKY.includes(ctx.biome)) layRidges(site, ctx.biome === 'hills' ? 1 : 2, spare);
 }
 
-// A town's plaza, ring, roads, avenues, town hall and civic buildings, or a village's green, roads and shop, and last the
-// lanes that join every road to the middle.
 export function settleCentre(site: Site): void {
   const tier = site.ctx.tier ?? '';
   if (!(tier in PLAZAS)) {
@@ -115,8 +108,7 @@ export function settleCentre(site: Site): void {
   connect(site);
 }
 
-// The dock, landmarks, works, a town's premises, houses, fields and the windmill. The premises follow the landmarks and
-// works, whose images rise over the tiles in front of a door and would hide whoever stood there.
+// Premises follow the landmarks and works, whose images rise over a door's front tiles and would hide who stood there.
 export function settleBuildings(site: Site): void {
   const ctx = site.ctx;
   if (ctx.sea && ctx.coast !== 'cliffs') placeDock(site);

@@ -165,7 +165,7 @@ function signLetter(d: number, negative: string, positive: string): string {
   return d > 0 ? positive : '';
 }
 
-// The sides among letters, each once, in 'nesw' order.
+// Each once, in 'nesw' order.
 export function sidesText(letters: string): string {
   return [...'nesw'].filter((s) => letters.includes(s)).join('');
 }

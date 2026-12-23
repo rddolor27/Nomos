@@ -12,7 +12,6 @@ import { carveBand, layRidges, layWater, riverPoints, tidyWater, type River } fr
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
-// Where a vista's wonder stands, the water round it and the view its visitors gather in.
 interface Plan {
   tx: number;
   bottom: number;
@@ -38,7 +37,6 @@ const GLANCES = ['left', 'right', 'down', 'down'];
 const ROCKY = ['hills', 'mountain', 'peak'];
 const BOULDER_KINDS = ['geyser', 'hot-springs', 'caldera-lake', 'stone-arch'];
 
-// Shapes the land the wonder needs, sets it where it shows best and gathers visitors in front.
 export function buildVista(site: Site): void {
   const kind = site.ctx.wonder ?? '';
   const name = WONDER_FRAMES[kind] ?? `wonder_${kind}`;
@@ -86,7 +84,6 @@ function planVista(site: Site, kind: string, cx: number, fw: number, fh: number,
   return plan;
 }
 
-// A cliff across the view with the falls pouring from it, and the river that leaves their pool.
 function planFalls(site: Site, plan: Plan, kind: string, cx: number, fw: number, fh: number, up: number): void {
   const top = kind === 'waterfall' ? 3 : 2;
   carveBand(site, top, 2, 'cliff_foot', 0, site.w - 1);
@@ -149,7 +146,6 @@ function within([x0, y0, x1, y1]: Box, x: number, y: number): boolean {
   return x0 <= x && x <= x1 && y0 <= y && y <= y1;
 }
 
-// The sea runs in under the arch, with rocks offshore beside it.
 function openArch(site: Site, tx: number, ty: number, fw: number, bottom: number): void {
   for (let y = ty - 1; y < bottom + 2; y++) {
     for (let x = tx - 1; x < tx + fw + 1; x++) {
@@ -175,7 +171,7 @@ function viewCells(site: Site, [x0, y0, x1, y1]: Box): Cell[] {
   return box;
 }
 
-// A pool with a grass bank in a grove of palms, the shade a desert view needs.
+// The shade a desert view needs.
 export function oasis(site: Site, x0: number, y0: number): void {
   fill(site, x0 - 1, y0 - 1, x0 + 4, y0 + 3, 'grass');
   fill(site, x0, y0, x0 + 3, y0 + 2, 'water');
@@ -203,7 +199,6 @@ function fill(site: Site, x0: number, y0: number, x1: number, y1: number, kind: 
   }
 }
 
-// Keeps a sunny clearing of wildflowers in front of the giant tree.
 export function glade(site: Site, x0: number, y0: number): void {
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
@@ -217,7 +212,6 @@ export function glade(site: Site, x0: number, y0: number): void {
   }
 }
 
-// A footpath from the edge of the view to the visitors' spot.
 export function trail(site: Site, box: readonly Cell[]): void {
   const goal = new Set(box.map(([x, y]) => site.at(x, y)));
   const sides = [...[...'nesw'].filter((s) => site.ctx.roads.includes(s)), 's', 'w', 'e', 'n'];
@@ -233,7 +227,6 @@ export function trail(site: Site, box: readonly Cell[]): void {
   }
 }
 
-// The props of a viewpoint: a rail at the edge, a viewer, a picnic table and benches.
 export function furnish(site: Site, kind: string, box: readonly Cell[], facing: string, rect: Rect): void {
   if (box.length === 0) return;
   if (kind === 'sea-arch' && facing === 'down') railRim(site, box);
@@ -250,7 +243,6 @@ export function furnish(site: Site, kind: string, box: readonly Cell[], facing: 
   viewpoint(site, box, facing);
 }
 
-// A rail along the cliff top below the lowest row of the view, between its ends.
 function railRim(site: Site, box: readonly Cell[]): void {
   const rim = Math.max(...box.map(([, y]) => y)) + 1;
   const xs = box.filter(([, y]) => y === rim - 1).map(([x]) => x);
@@ -268,14 +260,13 @@ function boulders(site: Site, [tx, ty, fw, fh]: Rect): void {
   }
 }
 
-// How far a cell lies from the wonder along the way the view faces, nearest first.
+// Along the way the view faces.
 function nearness(facing: string, [x, y]: Cell): number {
   if (facing === 'up') return y;
   if (facing === 'down') return -y;
   return facing === 'left' ? x : -x;
 }
 
-// A viewer at the front, a picnic table and benches at the back, and flowers anywhere in the view.
 function viewpoint(site: Site, box: readonly Cell[], facing: string): void {
   const cells = box.filter(([x, y]) => bare(site, x, y));
   const ordered = cells.sort(
@@ -300,7 +291,6 @@ function viewpoint(site: Site, box: readonly Cell[], facing: string): void {
   });
 }
 
-// Bare ground for the piece, one tile or two, with nothing standing around it.
 function roomFor(site: Site, x: number, y: number, wide: boolean): boolean {
   if (!bare(site, x, y) || (wide && !bare(site, x + 1, y))) return false;
   for (let dx = -1; dx <= 2; dx++) {
@@ -311,7 +301,6 @@ function roomFor(site: Site, x: number, y: number, wide: boolean): boolean {
   return true;
 }
 
-// Visitors in the view, and on up to four road tiles beyond it, mostly facing the wonder.
 function visitors(site: Site, box: readonly Cell[], facing: string): void {
   const seed = site.ctx.seed;
   const [lo, hi] = VISITORS;

@@ -19,7 +19,7 @@ function worldCount(text: string): number {
   return n;
 }
 
-// Wonders have no tier, so they are left out.
+// Wonders have no tier.
 function sample(worlds: number): Map<string, PlaceContext[]> {
   const byTier = new Map(TIER_NAMES.map((tier): [string, PlaceContext[]] => [tier, []]));
   for (let k = 0; k < worlds; k++) {

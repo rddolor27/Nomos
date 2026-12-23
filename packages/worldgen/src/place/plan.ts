@@ -8,8 +8,7 @@ import { Wall } from './walls.ts';
 
 type Pair = readonly [number, number];
 
-// The ring line of a town: its half-sizes round the plaza's centre, how far its own centre lies off the plaza's, and
-// the tiles each corner is cut by.
+// In tiles: half-sizes, the centre's offset from the plaza's, and the corner cuts.
 export interface Line {
   readonly hx: number;
   readonly hy: number;
@@ -18,9 +17,8 @@ export interface Line {
   readonly cuts: number;
 }
 
-// What a capital, city or town is dealt (M3.1 Part 4): its style, its ring line and the knobs of its streets. Every
-// number is a PLAN draw that reads only the seed and the tier, so a layout never follows who lives there (content
-// rule 8). A winding town lays Part 3's grid until its lanes come.
+// M3.1 Part 4. Every number is a PLAN draw of only the seed and the tier, so a layout never follows who lives
+// there (content rule 8). A winding town lays Part 3's grid until its lanes come.
 export interface Plan {
   readonly style: Style;
   readonly line: Line;
@@ -52,7 +50,6 @@ const OFFSET_Y = 2;
 const CUT = 3;
 const CUT_ON = 4;
 
-// The style a town is dealt, unless its context pins one.
 export function styleOf(site: Site): Style {
   const { style, tier } = site.ctx;
   if (style !== undefined) return style;

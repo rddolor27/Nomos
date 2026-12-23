@@ -55,7 +55,7 @@ function seaSide(site: Site, side: string, i: number, depth: number, straight: b
   }
 }
 
-// A cliff from x0 to x1: rim, face rows and foot; ends inside the map taper with corners.
+// Ends inside the map taper with corners.
 export function carveBand(site: Site, top: number, faces: number, foot: string, x0: number, x1: number): void {
   for (let x = x0; x <= x1; x++) {
     const left = x === x0 && x0 > 0;
@@ -214,7 +214,6 @@ export function tidyWater(site: Site): void {
   }
 }
 
-// Flooded cells that touch the sea join it, ring by ring.
 function joinSea(site: Site, flooded: number[]): void {
   let left = flooded;
   for (;;) {
@@ -332,7 +331,7 @@ export function layWater(
   if (sea && !cliffs) layBeach(site, 2);
 }
 
-// A harbour cut into an east or west coast, so a dock can face south onto it.
+// So that a dock can face south onto it.
 export function carveInlet(site: Site): void {
   const sea = site.ctx.sea;
   const side = [...'ew'].find((s) => sea.includes(s));
@@ -350,7 +349,6 @@ export function carveInlet(site: Site): void {
   }
 }
 
-// The first tile from the sea's edge, west or east, that is not sea.
 function coastOf(site: Site, side: string, y: number): number | null {
   for (let k = 0; k < site.w; k++) {
     const x = side === 'w' ? k : site.w - 1 - k;

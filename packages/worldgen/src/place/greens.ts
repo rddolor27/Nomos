@@ -3,7 +3,7 @@ import { GREEN } from './keys.ts';
 import type { Lot, Site } from './site.ts';
 import { SECTORS } from './trades.ts';
 
-// The greens of a walled town (M3.1's Part 3, Task 13, Rule 9), 6 by 4 tiles each.
+// M3.1 Part 3, Task 13, Rule 9; each is 6 by 4 tiles.
 const GREENS: Readonly<Record<string, number>> = { capital: 3, city: 3, town: 2 };
 const GREEN_W = 6;
 const GREEN_H = 4;

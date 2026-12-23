@@ -119,8 +119,8 @@ function builtKind(name: string): string {
   return lookup(BUILT_OF_PREFIX, name.split('_')[0], `${name} is no house, work, shop, civic or landmark sprite`);
 }
 
-// Every footprinted sprite in reading order of its top-left tile, which export_map.py got by sorting. Bucketing by tile
-// gives that order with no sort, and keeps the order of building among sprites that share a tile.
+// Reading order of the top-left tile, as export_map.py sorted them. Bucketing gives it with no sort and keeps
+// build order among sprites sharing a tile.
 function footprints(site: Site): Footprint[] {
   const byCorner = new Map<number, Footprint[]>();
   for (const [name, rects] of site.places) {
@@ -165,7 +165,7 @@ function placedOf(site: Site, found: readonly Footprint[]): Placed[] {
   return placed;
 }
 
-// The beds of a house, by the form in its name: house_<material>_<form>_roof-<roof>.
+// house_<material>_<form>_roof-<roof>
 function bedsOf(name: string): number {
   return lookup(CAPACITY, name.split('_')[2].replace(HANDED, ''), `${name} is a house of no known form`);
 }
@@ -177,7 +177,6 @@ function entityOf({ footprint: f, door }: Placed, frame: number): MapEntity {
   return { kind, x: f.tx, y: f.ty, w: f.fw, h: f.fh, doorX: door[0], doorY: door[1], frame, capacity, opens, closes };
 }
 
-// The built kind of every footprint cell, null elsewhere.
 function builtKinds(site: Site, found: readonly Footprint[]): (string | null)[] {
   const built = new Array<string | null>(site.w * site.h).fill(null);
   for (const f of found) {
@@ -225,7 +224,7 @@ function cellsOf(site: Site, built: readonly (string | null)[], placed: readonly
   return cells;
 }
 
-// The frame of each standing sprite by name, which is how an entity names its building's frame.
+// An entity names its building's frame by this.
 function standingFrames(site: Site): Map<string, string> {
   const frames = new Map<string, string>();
   for (const s of site.standing) frames.set(s.name, `${s.category}/${s.name}`);
@@ -257,7 +256,7 @@ function openNear(cells: Cells, width: number, target: Cell, area: Rect): Cell |
   return best;
 }
 
-// The rect grown by `margin` tiles each way, kept on the map.
+// Kept on the map.
 function grown(site: Site, [x, y, w, h]: Rect, margin: number): Rect {
   const x0 = Math.max(0, x - margin);
   const y0 = Math.max(0, y - margin);
@@ -276,7 +275,6 @@ function leisureEntity(
   return { kind, x, y, w, h, doorX, doorY, frame: cells.tiles[doorY * width + doorX], capacity: 0, opens: 0, closes: 0 };
 }
 
-// The tile below the fountain's footprint, where its front faces, or the middle of the plaza where it has no fountain.
 function fountainFront(site: Site): Cell {
   const fountain = site.places.get(landmarkFrame('fountain'))?.[0];
   return fountain === undefined ? [site.cx, site.cy] : [fountain[0] + floorDiv(fountain[2], 2), fountain[1] + fountain[3]];
@@ -299,7 +297,7 @@ function plazaOf(site: Site, cells: Cells): MapEntity | null {
   return door === null ? null : leisureEntity(ENTITY_PLAZA, green, door, cells, site.w);
 }
 
-// A walled town's greens, each with its door at the middle, which is open ground kept clear.
+// A green's door is its middle, open ground kept clear.
 function greensOf(site: Site, cells: Cells): MapEntity[] {
   const greens: MapEntity[] = [];
   for (const green of site.townGreens) {

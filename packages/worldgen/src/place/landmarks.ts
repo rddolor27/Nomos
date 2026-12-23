@@ -63,7 +63,7 @@ function nothingAbove(site: Site, tx: number, ty: number, fw: number, up: number
   return true;
 }
 
-// A viaduct over a river two tiles wide, where four free tiles flank it on each side.
+// Needs a river two tiles wide with four free tiles on each side.
 export function viaduct(site: Site): void {
   let best: Spot | null = null;
   for (let y = 2; y < site.h - 1; y++) {
@@ -140,7 +140,7 @@ export function placeLandmarks(site: Site): void {
   }
 }
 
-// Water that is not the sea: a river or a pond.
+// A river or a pond.
 function hasRiver(site: Site): boolean {
   for (let c = 0; c < site.kind.length; c++) {
     if (site.kind[c] === 'water' && !site.sea[c]) return true;

@@ -4,7 +4,7 @@ import { TRADE } from './keys.ts';
 import { onPlaza, plazaOf, towerLeft } from './settlement.ts';
 import { doorOffset, frame, rise, type Cell, type CellTest, type Lot, type Site } from './site.ts';
 
-// The trades that sell from stalls in the market on the plaza. Every other trade has shops, each in a part of town of its own.
+// Every other trade has shops, each in its own part of town.
 const MARKET: readonly number[] = [VEGETABLES, FISH, MILK];
 // Buildings a trade gets (the owner's several buildings to a trade, 11 October 2026): each market trade 2 stalls, and each
 // shop trade as many shops as its tier has. At Highcourt's 268 firms the trades' shares of the firm rows run to about 6 a
@@ -19,9 +19,8 @@ const SECTOR_STEP = 3;
 const SHOP_SPUR = 1;
 const CENTRE_SPUR = 3;
 
-// The premises of a town, city or capital (M2.7 Part 1, Ruling 1): each trade's stalls on the plaza and shops across the
-// town. Round r gives every trade its r-th building before any gets another, so a place with little room gives each trade
-// one before it gives any a second. A village keeps its one general shop or stalls, and a hamlet has none.
+// M2.7 Part 1, Ruling 1. Every trade gets its r-th building before any gets another, so a crowded place still has
+// one of each. A village keeps its one general shop or stalls, and a hamlet has none.
 export function placeTrades(site: Site): void {
   if (site.plaza === null) return;
   const doors = doorTiles(site);

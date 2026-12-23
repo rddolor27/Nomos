@@ -27,7 +27,7 @@ function weighted(category: string, name: string, weight: number): Weighted {
   return { category, name, weight };
 }
 
-// Weighted tree sprites for the climate: conifers when cold or high, palms when hot or coastal.
+// Conifers when cold or high, palms when hot or coastal.
 export function treeMix(site: Site): Weighted[] {
   const { temperature: t, biome } = site.ctx;
   if (biome === 'peak' || biome === 'mountain' || t < 70) return [weighted('nature', 'tree_conifer', 10)];
@@ -70,7 +70,7 @@ export function choose(site: Site, mix: readonly Weighted[], sub: number, ...key
   return mix[mix.length - 1];
 }
 
-// Trees along each main road, 2 tiles off its middle on either side, at every fourth cell from the seventh out.
+// 2 tiles off each side of the road's middle, every fourth cell from the seventh.
 export function plantAvenues(site: Site, mains: readonly (readonly Cell[])[]): void {
   const mix = treeMix(site);
   for (const cells of mains) {
@@ -91,7 +91,7 @@ function plantAvenueTree(site: Site, mix: readonly Weighted[], x: number, y: num
   site.tree(tree.category, tree.name, x, y);
 }
 
-// Tiles within reach of a road or a building, where only garden trees grow.
+// Only garden trees grow there.
 export function nearBuilt(site: Site, reach: number): Uint8Array {
   const near = new Uint8Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
@@ -116,7 +116,6 @@ interface Planting {
   farms: Cell[];
 }
 
-// Trees on a jittered grid, clumped by noise, thick along the edges of the view and thin in town.
 export function plant(site: Site): void {
   const ctx = site.ctx;
   let density = DENSITY[ctx.biome] ?? 130;
@@ -138,7 +137,7 @@ export function plant(site: Site): void {
   scatter(site);
 }
 
-// The middles of the fields, then the doors of farmhouses and farms, where fruit trees grow.
+// Fruit trees grow at these.
 function farmsOf(site: Site): Cell[] {
   const farms: Cell[] = site.fields.map(([fx, fy, fw, fh]) => [fx + floorDiv(fw, 2), fy + floorDiv(fh, 2)]);
   for (const door of site.doors) {
@@ -172,7 +171,7 @@ function treeOdds(site: Site, x: number, y: number, sand: boolean, planting: Pla
   return p;
 }
 
-// A footprint on the tile or next to it.
+// Or on a tile next to it.
 function nearBig(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
@@ -200,7 +199,6 @@ function scatterItems(site: Site, rocky: boolean): Weighted[] {
   return items;
 }
 
-// Bushes, flowers and rocks between the trees, then lily pads and reeds by fresh water.
 export function scatter(site: Site): void {
   const items = scatterItems(site, ROCKY.includes(site.ctx.biome));
   const rate = site.desert() ? 140 : (SCATTER_RATE[site.ctx.biome] ?? 80);
@@ -226,7 +224,6 @@ function scatterAt(site: Site, bx: number, by: number, items: readonly Weighted[
   else if (bare(site, x + 1, y)) site.prop(item.category, item.name, x, y, true);
 }
 
-// Lily pads on fresh water away from its banks, now and then.
 function lilyPads(site: Site, x: number, y: number): void {
   const c = site.at(x, y);
   if (site.sea[c] || !site.wet4(x, y) || !site.chance(70, SCATTER, x, y, 5)) return;
@@ -237,7 +234,6 @@ function lilyPads(site: Site, x: number, y: number): void {
   site.put('scenery', name, x * TILE + floorDiv(TILE, 2), y * TILE + 11, true);
 }
 
-// Open marsh ground beside water that nothing else uses.
 function reedy(site: Site, x: number, y: number): boolean {
   const c = site.at(x, y);
   if (site.ctx.biome !== 'marsh' || !OPEN.includes(site.kind[c]) || !site.wet4(x, y)) return false;

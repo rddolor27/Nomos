@@ -31,7 +31,7 @@ function entryCosts(biome: Uint8Array, wet: Uint8Array): Int32Array {
   return enter;
 }
 
-// A river adds its size, 1 to 3, to every step into one of its cells.
+// A river's size, 1 to 3.
 function stepCost(diagonal: boolean, enterCost: number, riverSize: number): number {
   return floorDiv((diagonal ? DIAGONAL : STRAIGHT) * enterCost, 16) + RIVER_STEP * riverSize;
 }

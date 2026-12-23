@@ -32,7 +32,7 @@ export const MARSH_BELOW = 140;
 // A sub-purpose on the MOISTURE stream, after rain.ts's WIND and WET (0x100, 0x101).
 export const BEACHES = 0x105;
 
-// 1 on the ocean and the lakes: the water roads never enter and countries pay to cross.
+// 1 on ocean and lakes, which roads never enter and countries pay to cross.
 export function wetCells(biome: Uint8Array): Uint8Array {
   const wet = new Uint8Array(biome.length);
   for (let i = 0; i < biome.length; i++) wet[i] = biome[i] === OCEAN || biome[i] === LAKE ? 1 : 0;
@@ -96,7 +96,7 @@ function beachSand(
   return shore === BEACH && e < BEACH_BELOW && t >= 70 && sandy(seed, width, i, ocean, nbrs4);
 }
 
-// The wet and green covers, down to grassland. freshSteps is the distance to the nearest lake or river, capped at 4.
+// freshSteps is the distance to the nearest lake or river, capped at 4.
 function greenCover(e: number, t: number, m: number, freshSteps: number): number {
   if (e < MARSH_BELOW && m >= 185 && freshSteps <= 1) return MARSH;
   if (m >= 130 && (t < 90 || e >= 280)) return CONIFER;

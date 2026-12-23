@@ -39,7 +39,7 @@ function crowdBelow(site: Site, n: number, sub: number, ...key: number[]): numbe
   return below(n, site.ctx.seed, CROWD, sub, ...key);
 }
 
-// Puts people on standable tiles; jobs come first, each on one of its tiles.
+// Jobs come first.
 export function populate(
   site: Site,
   count: number,
@@ -59,7 +59,7 @@ export function populate(
   site.people = crowd.people;
 }
 
-// Person i stands at work on the first free tile of a keyed walk through the job's tiles. Whether one was free.
+// A keyed walk through the job's tiles. Whether one was free.
 function placeWorker(crowd: Crowd, job: string, tiles: readonly Cell[], i: number): boolean {
   const site = crowd.site;
   for (let k = 0; k < tiles.length; k++) {
@@ -82,7 +82,7 @@ function freeBenches(crowd: Crowd): Cell[] {
   return benches;
 }
 
-// Person i of the crowd: a spot from the pool, or a bench now and then; a lonely sort keeps off taken neighbours.
+// A lonely sort keeps off taken neighbours.
 function placeFromPool(crowd: Crowd, pool: Cell[], benches: Cell[], i: number): void {
   const site = crowd.site;
   const [x, y] = pool.splice(crowdBelow(site, pool.length, SPOT, i), 1)[0];
@@ -162,7 +162,7 @@ function crowdSpot(site: Site, x: number, y: number): boolean {
   return site.road[c] === 1 || site.keep[c] === 1 || Math.abs(x - site.cx) + Math.abs(y - site.cy) < 10;
 }
 
-// Police, a nurse, merchants, farmers and a builder, each by their workplace, in place.py's order.
+// In place.py's order.
 function jobsOf(site: Site): Job[] {
   const tier = site.ctx.tier ?? '';
   const jobs: Job[] = [];
@@ -205,7 +205,6 @@ function tilesByDoors(site: Site, name: string, reach: number): Cell[] {
   return tiles;
 }
 
-// A merchant beside each of the first three market stalls.
 function stallKeepers(site: Site): Job[] {
   const jobs: Job[] = [];
   for (const [tx, ty, fw, fh] of (site.places.get('shop_market-stall') ?? []).slice(0, 3)) {

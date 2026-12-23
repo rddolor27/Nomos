@@ -14,7 +14,6 @@ const HOTSPOT = 3;
 const HOT_REACH = 4;
 export const CAVE = 5;
 
-// Fields the site rules share, computed once per world by survey.
 export interface Land {
   nbrs: Adjacency;
   water: Uint8Array;

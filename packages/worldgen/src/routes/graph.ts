@@ -7,7 +7,7 @@ import { SPAN2 } from './costs.ts';
 
 // Two settlements on one landmass, by index with a below b: their squared distance, then a, then b.
 type Pair = readonly [d2: number, a: number, b: number];
-// A road to another settlement and its length in tenths of a cell.
+// Length in tenths of a cell.
 type Link = readonly [to: number, tenths: number];
 
 // Each connected group of land cells, joined by their four sides, labelled 0, 1, ... in index order; -1 on water.

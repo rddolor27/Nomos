@@ -6,7 +6,6 @@ import { ROUTE } from './keys.ts';
 import { DIRS, OPEN, RANK, type Cell, type CellTest, type Site } from './site.ts';
 import { edgeCell } from './terrain.ts';
 
-// The heading of a road that enters from each side.
 export const INWARD: Readonly<Record<string, number>> = { n: 2, e: 3, s: 0, w: 1 };
 const TURN_COST = 15;
 // A road's width in tiles and its kind, by its role in the place (owner, 10 October 2026).
@@ -84,7 +83,7 @@ function relax(site: Site, x: number, y: number, d: number, cost: number, search
   }
 }
 
-// A turn on, into or out of water: the tile itself, the one behind or the one ahead.
+// Judges the tile itself, the one behind and the one ahead.
 function wetTurn(site: Site, x: number, y: number, bx: number, by: number, nx: number, ny: number): boolean {
   return site.water(x, y) || site.water(bx, by) || site.water(nx, ny);
 }
@@ -142,18 +141,17 @@ export function layRoad(site: Site, x: number, y: number, kind: string): void {
   if (OPEN.includes(site.kind[c]) || (rank >= 0 && rank < RANK.indexOf(kind))) site.kind[c] = kind;
 }
 
-// Lays one tile of a street. A street skips water and starts again past it, so a town's bridges are its main roads'.
+// A street skips water, so a town's bridges are its main roads'.
 export function layStreet(site: Site, x: number, y: number): void {
   if (!site.water(x, y)) layRoad(site, x, y, ROADS.street[1]);
 }
 
-// Lays one tile of a lane that runs through a town, which skips water as a street does.
+// Skips water, as a street does.
 export function layLane(site: Site, x: number, y: number): void {
   if (!site.water(x, y)) layRoad(site, x, y, ROADS.lane[1]);
 }
 
-// Lays a road of its role's width along cells in order, each cell the middle of the road. A lane or track crosses a
-// river on footbridges or a paved causeway, a wider road on a stone bridge.
+// A lane or track crosses a river on footbridges or a paved causeway, a wider road on a stone bridge.
 export function pave(site: Site, cells: readonly Cell[], role = 'lane'): void {
   const [width, kind] = ROADS[role];
   const spans = wetSpans(site, cells, width);
@@ -178,7 +176,7 @@ function layNarrow(site: Site, cells: readonly Cell[], spans: readonly [number, 
   }
 }
 
-// The square of road a wide road lays round one middle cell, leaving water to its bridges.
+// Water is left to the bridges.
 function laySquare(site: Site, x: number, y: number, width: number, kind: string): void {
   const back = floorDiv(width - 1, 2);
   for (let sy = y - back; sy < y - back + width; sy++) {
@@ -212,7 +210,7 @@ function bridge(site: Site, span: readonly Cell[], role: string): void {
   });
 }
 
-// The tiles a bridge piece lies over inside the place: down a column of a road along x, across a row of one along y.
+// Down a column for a road along x, across a row for one along y.
 function pieceTiles(site: Site, tx: number, ty: number, horizontal: boolean, width: number): Cell[] {
   const tiles: Cell[] = [];
   for (let k = 0; k < width; k++) {
@@ -228,8 +226,7 @@ function pieceOf(t: number, lo: number, hi: number, [first, last]: readonly [str
   return t === hi ? last : 'span';
 }
 
-// Each run of cells whose square of road holds water a road may cross, widened by a cell at either end, as its first
-// and last index: where the road crosses water. A lane's square is its own tile.
+// First and last index of each water crossing, widened by a cell at either end. A lane's square is its own tile.
 function wetSpans(site: Site, cells: readonly Cell[], width: number): [number, number][] {
   const spans: [number, number][] = [];
   let i = 0;
@@ -299,7 +296,6 @@ function nearestFirst(lo: number, hi: number): number[] {
   return out.sort((p, q) => Math.abs(p) - Math.abs(q) || p - q);
 }
 
-// The sides the map's roads come in by, off the sea, or one keyed side where none do.
 export function roadSides(site: Site): string[] {
   const ctx = site.ctx;
   const sides = [...'nesw'].filter((s) => ctx.roads.includes(s) && !ctx.sea.includes(s));
@@ -308,7 +304,7 @@ export function roadSides(site: Site): string[] {
   return [site.pick(dry.length > 0 ? dry : ['n'], ROUTE, 0)];
 }
 
-// A country road in from each road side to the nearest road; past a wall's ring that is a main road's end.
+// Past a wall's ring the nearest road is a main road's end.
 export function layRoads(site: Site): void {
   roadSides(site).forEach((side, i) => {
     const start = roadEntry(site, side, i + 1);

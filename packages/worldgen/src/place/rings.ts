@@ -6,8 +6,7 @@ import type { Wall } from './walls.ts';
 
 type Pair = readonly [number, number];
 
-// The knobs of a ring town: the tiles between rings it aims at, how far each ring's half-sizes move off the even
-// spacing, and how many extra shallow radials it has, in the quadrants from `quadrant` on.
+// gap is in tiles between rings; the extra shallow radials lie in the quadrants from `quadrant` on.
 export interface RingKnobs {
   readonly gap: number;
   readonly jitter: readonly number[];
@@ -73,10 +72,8 @@ function inAnyBand(dx: number, dy: number, sizes: readonly Pair[]): boolean {
   return false;
 }
 
-// The streets of a ring town: ellipse bands round the plaza out to the ring line, four diagonal radials and some
-// shallow ones, east-west lanes through the east and west quarters, and a plain street along each axis in `bare`, which
-// no main road takes. `half` is the ring line's half-sizes. Houses face south, so only a street that runs east to west
-// gives them frontage, and the lanes make up for the rings' upright stretches in the east and west.
+// No main road takes the plain streets in `bare`. `half` is the ring line's half-sizes. Houses face south, so only
+// east-west streets give frontage, and lanes make up for the rings' upright stretches in the east and west.
 export function layRings(
   site: Site,
   wall: Wall,
@@ -100,9 +97,8 @@ export function layRings(
   for (const side of bare) layAxis(site, wall, plaza, side, sizes[sizes.length - 1]);
 }
 
-// The outer half-sizes of every ring, innermost first. The first clears the plaza and the last lies INSIDE_LINE tiles
-// inside the ring line, and the rest are spread between them about `gap` tiles apart, each moved by its jitter. Every
-// ring is as much wider than tall as the ring line, so the gap between rings is the same all round.
+// Innermost first. The first clears the plaza, the last lies INSIDE_LINE tiles inside the ring line, and every
+// ring is as much wider than tall as the line, so the gap between rings is the same all round.
 function ringSizes([hx, hy]: Pair, [, , pw, ph]: Rect, knobs: RingKnobs): Pair[] {
   const lean = hx - hy;
   const last = hy - INSIDE_LINE;
@@ -117,7 +113,7 @@ function ringSizes([hx, hy]: Pair, [, , pw, ph]: Rect, knobs: RingKnobs): Pair[]
   return sizes;
 }
 
-// The half-height of the smallest ring whose inner edge keeps a corner of the plaza inside it.
+// Its inner edge must keep a corner of the plaza inside.
 function firstRing(lean: number, cornerX: number, cornerY: number): number {
   let b = BAND + 1;
   while (!within(cornerX, cornerY, b + lean - BAND, b - BAND)) b++;
@@ -143,8 +139,7 @@ function layRadial(site: Site, wall: Wall, dx: number, dy: number, first: Pair):
   }
 }
 
-// A lane along the row `dy` from the centre, through the quarter that lies east or west between the diagonals, from
-// outside the first ring to the ring line.
+// Runs from outside the first ring to the ring line, between the diagonals.
 function layLaneRow(site: Site, wall: Wall, dy: number, first: Pair): void {
   const y = site.cy + dy;
   for (let x = wall.x0 + BAND; x <= wall.x1 - BAND; x++) {
@@ -154,7 +149,6 @@ function layLaneRow(site: Site, wall: Wall, dy: number, first: Pair): void {
   }
 }
 
-// A street out of the plaza's edge along an axis, as far as the outermost ring.
 function layAxis(site: Site, wall: Wall, plaza: Rect, side: string, last: Pair): void {
   const [dx, dy] = AXES[side];
   const [sx, sy] = axisStart(site, plaza, side);
@@ -169,7 +163,7 @@ function axisStart(site: Site, [px, py, pw, ph]: Rect, side: string): Cell {
   return side === 'w' ? [px - 1, site.cy] : [px + pw, site.cy];
 }
 
-// The street tile at (x, y) and the one below it, or the one beside it, when both lie 2 tiles inside the ring line.
+// Both tiles must lie 2 inside the ring line.
 function layBroad(site: Site, wall: Wall, x: number, y: number, below: boolean): void {
   const nx = below ? x : x + 1;
   const ny = below ? y + 1 : y;

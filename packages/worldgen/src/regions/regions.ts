@@ -9,9 +9,8 @@ export interface Regions {
   region: Uint16Array;
   // Per cell: 0 for water, else the region whose seat's market reaches it cheapest, borders aside.
   market: Uint16Array;
-  // Each region's seat, a settlement id.
+  // A settlement id.
   seat: Int32Array;
-  // Each region's country.
   country: Uint8Array;
 }
 

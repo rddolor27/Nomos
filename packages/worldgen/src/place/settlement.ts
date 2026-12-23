@@ -46,8 +46,7 @@ export function plazaOf(site: Site): readonly [px: number, py: number, pw: numbe
   return site.plaza;
 }
 
-// The plaza, the ring kept for the wall, the main roads out through it and the streets inside, as the town's plan lays
-// them. Returns each main road's cells, from the plaza out.
+// Returns each main road's cells, from the plaza out.
 export function layTown(site: Site): Cell[][] {
   const tier = site.ctx.tier ?? '';
   const [pw, ph] = PLAZAS[tier];
@@ -73,8 +72,7 @@ export function layTown(site: Site): Cell[][] {
   return mains;
 }
 
-// A main road from the plaza's edge to each road side, along its middle column or row, that narrows to a country road
-// from a tile inside the ring line to 2 tiles past it, as wide as the gate. Returns each one's main-road cells.
+// Each narrows to a country road, as wide as the gate, from a tile inside the ring line to 2 tiles past it.
 function laySpokes(site: Site, wall: Wall): Cell[][] {
   const [px, py, pw, ph] = plazaOf(site);
   const { cx, cy } = site;
@@ -94,8 +92,7 @@ function laySpokes(site: Site, wall: Wall): Cell[][] {
   });
 }
 
-// The streets inside the ring: a ring town's rings and radials, or a grid, which a winding town lays until its lanes
-// come.
+// A winding town lays the grid until its lanes come.
 function layStreets(site: Site, wall: Wall, plan: Plan, mains: readonly (readonly Cell[])[]): void {
   const plaza = plazaOf(site);
   if (plan.rings !== null) {
@@ -105,8 +102,7 @@ function layStreets(site: Site, wall: Wall, plan: Plan, mains: readonly (readonl
   }
 }
 
-// The sides of 'nesw' that no main road leaves by: those with no road from the map, and those whose road came to
-// nothing.
+// No road from the map, or one that came to nothing.
 function sidesWithoutMain(site: Site, mains: readonly (readonly Cell[])[]): string[] {
   const sides = roadSides(site);
   return [...'nesw'].filter((side) => !sides.some((s, i) => s === side && mains[i].length > 0));
@@ -142,14 +138,13 @@ function layGreenTile(site: Site, x: number, y: number, inner: boolean): void {
   }
 }
 
-// The civic buildings of a town, city or capital, in building order: the hall first, and no civic library where the
-// landmarks hold one.
+// In building order, the hall first; no civic library where the landmarks hold one.
 export function civicOf(site: Site): string[] {
   const library = site.ctx.landmarks.includes('library');
   return CIVIC[site.ctx.tier ?? ''].filter((name) => !(library && name === 'civic_library_large'));
 }
 
-// Builds `names`, the civic buildings from position `first` of the place's list. A building's lot salt is its position.
+// `first` is the list position of names[0]; a building's lot salt is its position.
 export function placeCivic(site: Site, names: readonly string[], first = 0): void {
   const [, py, , ph] = plazaOf(site);
   names.forEach((name, k) => {
@@ -178,7 +173,7 @@ export function plazaPiece(site: Site, category: string, name: string, target: C
   return lot;
 }
 
-// The fountain in the middle of the plaza and the clock tower at one end. placeTrades sets the stalls between.
+// placeTrades sets the stalls between these.
 export function placePlaza(site: Site): void {
   const [px, py, pw, ph] = plazaOf(site);
   const marks = site.ctx.landmarks;

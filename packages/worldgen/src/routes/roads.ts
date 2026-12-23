@@ -175,7 +175,6 @@ function bridgesOf(road: Uint8Array, river: Uint8Array, homes: readonly number[]
   return bridges;
 }
 
-// One cell path per route, and the river cells the roads cross.
 export function buildRoads(
   width: number,
   height: number,

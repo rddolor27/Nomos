@@ -39,7 +39,6 @@ const SIGN_STEPS: readonly Cell[] = [
   [0, -1],
 ];
 
-// Free ground no tree crown hangs over.
 export function bare(site: Site, x: number, y: number): boolean {
   return site.free(x, y) && !site.crown[site.at(x, y)];
 }
@@ -50,8 +49,7 @@ export function compareText(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
-// Fenced fields of one crop each, and pastures, on open ground away from the centre, drawn to the sides where the
-// country map shows farmland.
+// Drawn to the sides where the country map shows farmland.
 export function placeFields(site: Site, count: number, pasture: boolean): void {
   for (let i = 0; i < count + (pasture ? 1 : 0); i++) {
     const isPasture = pasture && i === count;
@@ -96,7 +94,7 @@ function bareTiles(site: Site): Uint8Array {
   return open;
 }
 
-// The field and the ring its fence stands on are all bare ground.
+// Includes the ring its fence stands on.
 function ringBare(site: Site, open: Uint8Array, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - 1; y < ty + fh + 1; y++) {
     for (let x = tx - 1; x < tx + fw + 1; x++) {
@@ -106,7 +104,6 @@ function ringBare(site: Site, open: Uint8Array, tx: number, ty: number, fw: numb
   return true;
 }
 
-// What draws a field: a road beside it, and the side of the place that faces farmland.
 function fieldPull(site: Site, tx: number, ty: number, fw: number, fh: number): number {
   const side = toward(tx + floorDiv(fw, 2) - site.cx, ty + floorDiv(fh, 2) - site.cy);
   return (roadside(site, tx, ty, fw, fh) ? 12 : 0) + (site.ctx.farmland.includes(side) ? 30 : 0);
@@ -147,7 +144,6 @@ function fencePiece(x: number, y: number, x0: number, y0: number, x1: number, y1
   return 'prop_fence_horizontal';
 }
 
-// Lamp posts, benches, signposts and the clutter of trade beside the buildings.
 export function decorate(site: Site): void {
   const town = site.plaza !== null;
   if (site.plaza !== null) decoratePlaza(site, site.plaza);
@@ -196,7 +192,7 @@ function plazaBenches(site: Site, px: number, py: number, pw: number, ph: number
   }
 }
 
-// Something stands on the tile or next to it.
+// Or on a tile next to it.
 function crowded(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {

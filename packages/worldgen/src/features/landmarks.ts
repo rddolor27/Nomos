@@ -161,7 +161,6 @@ function viaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
   return out;
 }
 
-// High ground below the peaks, with room above for the icon and no other icon on it.
 function highGround(world: FeatureWorld, land: Land, cell: number, used: Uint8Array): boolean {
   return (
     land.water[cell] === 0 &&
@@ -181,7 +180,7 @@ function nearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
   return false;
 }
 
-// Every lookout site, the highest first. A draw of up to 49 is added to the height.
+// A draw of up to 49 is added to the height.
 function lookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookout[] {
   const { seed, width, elevation } = world;
   const towns = world.settlements.filter((s) => s.tier === CAPITAL || s.tier === CITY || s.tier === TOWN);
@@ -194,7 +193,7 @@ function lookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookou
   return sites.sort((p, q) => q[0] - p[0] || q[1] - p[1]);
 }
 
-// High ground 2 to 4 cells from a town or city: one or two per world, apart from each other.
+// One or two per world, apart from each other.
 function observatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[] {
   const sites = lookoutSites(world, land, used);
   const wanted = 1 + below(2, world.seed, LANDMARK, LOOKOUTS);

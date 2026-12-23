@@ -55,7 +55,6 @@ export interface LotOptions {
   margin?: number;
 }
 
-// What one findLot call looks for, so that its rows can be searched apart.
 interface LotSearch {
   fw: number;
   fh: number;
@@ -116,7 +115,6 @@ export function frame(category: string, name: string): Frame {
   return { w, anchorX, anchorY, footprintW, footprintH, doorX };
 }
 
-// Tile rows a footprinted sprite's image rises above its footprint.
 export function rise(f: Frame): number {
   return -floorDiv(f.footprintH * TILE - 1 - f.anchorY, TILE);
 }
@@ -165,7 +163,6 @@ export class Site {
   readonly road: Uint8Array;
   // What stands on a tile: footprints, trunks, props and animals.
   readonly solid: (string | null)[];
-  // Footprints of buildings, houses, landmarks and wonders.
   readonly big: Uint8Array;
   // Under a big sprite's image, above its footprint.
   readonly shade: Uint8Array;
@@ -237,7 +234,6 @@ export class Site {
     return fbm(this.draw(sub), PLACE, x * TILE, y * TILE, cell, octaves);
   }
 
-  // site.noise over every tile, row by row.
   noiseGrid(sub: number, cell: number, octaves = 3): Int32Array {
     const out = new Int32Array(this.w * this.h);
     for (let y = 0; y < this.h; y++) {
@@ -341,7 +337,7 @@ export class Site {
     this.put(category, name, tx * TILE + floorDiv(span * TILE - f.w, 2) + f.anchorX, ty * TILE + PROP_Y);
   }
 
-  // Plants a tree with its trunk on (tx, ty), unless its crown would hide a building.
+  // Skipped where its crown would hide a building.
   tree(category: string, name: string, tx: number, ty: number): void {
     const f = frame(category, name);
     const x = tx * TILE + floorDiv(TILE, 2);

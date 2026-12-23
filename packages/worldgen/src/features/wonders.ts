@@ -24,7 +24,7 @@ export function waterfall(world: FeatureWorld, _land: Land, cell: number): numbe
   return drop * 2 + world.river[cell] * 20 + (world.elevation[cell] >= HILLS_AT ? 40 : 0);
 }
 
-// The higher of the two cells one and two steps out along a bank, or 0 when both are off the map.
+// 0 when both are off the map.
 function bankHeight(world: FeatureWorld, x: number, y: number, dx: number, dy: number): number {
   let top = NO_BANK;
   for (let k = 1; k <= 2; k++) {
@@ -70,7 +70,6 @@ export function seaArch(world: FeatureWorld, _land: Land, cell: number): number 
   return openSea > 0 ? world.elevation[cell] + openSea * 40 : 0;
 }
 
-// What standing where hills meet sand adds, or NO_EDGE on any other ground.
 function archEdge(world: FeatureWorld, land: Land, cell: number): number {
   const b = world.biome[cell];
   if (b === HILLS || b === MOUNTAIN) return countAround(world, land, cell, [SAND]) > 0 ? 30 : 0;

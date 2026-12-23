@@ -11,7 +11,7 @@ import {
 import type { Person, Site, Sprite } from './site.ts';
 import { tileFor } from './tiles.ts';
 
-// Frame names as "<sheet>/<frame>", each once, numbered in order of first use.
+// "<sheet>/<frame>"
 class FrameCodes {
   readonly names: string[] = [];
   private readonly index = new Map<string, number>();

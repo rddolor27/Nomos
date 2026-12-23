@@ -34,7 +34,6 @@ const ZONE_FORMS: Readonly<Record<Zone, readonly (readonly [kind: string, perMil
   outside: SUBURBAN,
   open: SUBURBAN,
 };
-// The pieces of each terrace kind: its left end, a middle piece and its right end.
 const TERRACES: Readonly<Record<string, readonly [left: string, middle: string, right: string]>> = {
   townhouse: ['corner-left', 'townhouse-middle', 'corner-right'],
   row: ['row-left', 'row-middle', 'row-right'],
@@ -65,7 +64,6 @@ const PLAIN_ENDS: Readonly<Partial<Record<string, PlainEnd>>> = {
   'corner-right': { form: 'townhouse-right', beside: 3, shift: 0 },
 };
 
-// A house of a row: its sprite and the column of its footprint's left.
 interface Piece {
   name: string;
   x: number;
@@ -91,21 +89,19 @@ function walled(where: Zone): boolean {
   return where === 'centre' || where === 'rim';
 }
 
-// Whether house `unit` of attempt i is the handed version of its form, by a draw of its own.
 function handed(site: Site, i: number, unit: number): boolean {
   return site.below(2, FORM, i, unit, 2) === 1;
 }
 
-// A terrace of `units` houses. A corner house has no handed version.
+// A corner house has no handed version.
 function terrace(site: Site, kind: string, i: number, units: number): string[] {
   const [left, middle, right] = TERRACES[kind];
   const forms = [left, ...new Array<string>(units - 2).fill(middle), right];
   return forms.map((form, unit) => (!form.startsWith('corner') && handed(site, i, unit) ? form + HANDED : form));
 }
 
-// The ways attempt i may house its lot, tried in turn. A terrace takes its length, then the shortest, and a townhouse
-// terrace is tried in rows too where the block is too shallow for it. Inside the wall a detached house comes next, and a
-// cabin last.
+// Tried in turn: the full terrace, then the shortest, with rows standing in for townhouses where the block is too
+// shallow. Inside the wall a detached house comes next, and a cabin last.
 function houseWays(site: Site, i: number, where: Zone, left: number): string[][] {
   const kind = kindOf(where, site.below(1000, FORM, i));
   const ways: string[][] = [];
@@ -129,7 +125,7 @@ function spread(site: Site, n: number, i: number, axis: number): number {
   return sum - 2 * n;
 }
 
-// Where house i aims: a walled place's houses fall round the plaza in a bell, and an open place's all aim at its middle.
+// A walled place's houses fall round the plaza in a bell.
 function targetOf(site: Site, i: number): Cell {
   const { wall } = site;
   if (wall === null) return [site.cx, site.cy];
@@ -152,7 +148,7 @@ export function placeHouses(site: Site): void {
   }
 }
 
-// The houses the first way of housing attempt i that finds a lot makes, or 0 when none does.
+// Returns 0 when no way finds a lot.
 function placeAttempt(site: Site, i: number, left: number, failed: Set<string>): number {
   const target = targetOf(site, i);
   const where = zone(site, target[0], target[1]);
@@ -162,10 +158,9 @@ function placeAttempt(site: Site, i: number, left: number, failed: Set<string>):
   return 0;
 }
 
-// A row of houses side by side on one lot, each with its door on a road. Whether it found a lot. A search finds no lot only
-// where none fits anywhere, whatever its target, and building only takes ground, so a shape that failed fails again until a
-// spur lays a road a door could reach: `failed` holds those shapes. Budget: a capital or city builds within 250 ms at the
-// median, where the failed searches of its last houses took half of it.
+// Whether it found a lot. A search fails only where none fits anywhere, and building only takes ground, so a failed
+// shape stays in `failed` until a spur lays a road. Budget: a capital or city builds within 250 ms at the median,
+// where the failed searches of its last houses took half of it.
 function placeRow(site: Site, i: number, forms: readonly string[], target: Cell, where: Zone, failed: Set<string>): boolean {
   const names = forms.map((form, unit) => houseName(site, i, unit, form));
   const frames = names.map((name) => frame('houses', name));
