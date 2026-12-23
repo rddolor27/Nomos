@@ -50,31 +50,26 @@ import {
   type WorkerMessage,
 } from '@nomos/sim-protocol';
 
-// A turn may spend this long for each tick of speed, so 16× has 160 ms to fit its 16 ticks (M2.2b Ruling 6).
+// Per tick of speed, so 16× has 160 ms for its 16 ticks (M2.2b Ruling 6).
 export const MAX_TURN_MS = 10;
-// At most two slots' worth, so a stall of any length runs at most two slots, 2 ticks at 1×, and nothing is caught up (R2 §2).
+// At most two slots, so a stall is never caught up (R2 §2).
 export const MAX_GAP_MS = 250;
 export const STATS_MS = 250;
-// A shorter wait yields through the MessageChannel instead, since setTimeout clamps nested waits to 4 ms (R2 §2).
+// Shorter waits yield through the MessageChannel, since setTimeout clamps nested waits to 4 ms (R2 §2).
 export const SLEEP_MIN_MS = 4;
-// A town's streets stand empty from 22:00 to 06:00, so the night passes at this many times the chosen speed (owner, 11 October
-// 2026; M2.7 Ruling 3). The speed is pacing only: it moves no tick's state.
+// Empty nights (22:00 to 06:00) run this much faster (owner, 11 October 2026; M2.7 Ruling 3). Pacing only.
 export const NIGHT_SPEEDUP = 8;
 const NIGHT_FROM_MINUTE = 1_320;
 const NIGHT_TO_MINUTE = 360;
-// A town with streets is first shown at 07:00 (coordinator, 11 October 2026; M2.7 Ruling 3). At 06:00 every blob is indoors, so
-// the first screen would be an empty town, where 1,212 of Highcourt's 1,720 are out by 07:00. The run up to it is pacing only:
-// it moves no tick's state.
+// A town with streets is first shown at 07:00: at 06:00 every blob is indoors (coordinator, 11 October 2026). Pacing only.
 const FIRST_VIEW_MINUTE = 420;
-// A tile and a half, 24 px. A walker in an outer lane is drawn 8 px off the line the sim walks it down, and its body reaches 22.6 px
-// from the sim's point (measured over the blob's walk frames), so a click anywhere on it finds it. The nearest blob still wins.
+// 24 px: a walker is drawn 8 px off its sim line and its body reaches 22.6 px from the sim point (measured).
 const INSPECT_RADIUS_Q8 = 24 * SUBPIXELS;
 const NO_EMPLOYER = -1;
 const NO_PARTNER = -1;
 const NO_HOST = -1;
 
-// The town an open message's map holds: its ground, the homes on it and the shops that give it streets. A site with no shops
-// wanders, as a stand-in town does.
+// A site with no shops wanders, as a stand-in town does.
 export interface TownSite {
   readonly ground: Ground;
   readonly homes: Homes;
@@ -93,8 +88,7 @@ export interface LoopHost {
 interface Session {
   readonly world: World;
   readonly pool: SnapshotPool;
-  // Made with the world and again at each switch, so the panel's days start over with the town; a world that is not a town
-  // never writes it.
+  // Remade at each switch, so the panel's days start over.
   feed: EconomyMessage;
 }
 
@@ -106,21 +100,20 @@ type LifeReply = Pick<
   'activity' | 'phase' | 'reason' | 'partner' | 'partnerKey' | 'needs' | 'traits' | 'friends' | 'host' | 'hostKey'
 >;
 
-// cpuSlowdown stands in for CDP's CPU throttling, which skips workers: the startup gate sets it (R5 load notes §2).
+// cpuSlowdown stands in for CDP's CPU throttling, which skips workers (R5 load notes §2).
 export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: AppMessage): void } {
   let session: Session | null = null;
   let running = false;
   let speed: Speed = 1;
   let turnPending = false;
-  // A town's day has ended since its economy feed was last posted, in a turn or in the run up to the first view, so the next
-  // turn posts it.
+  // A day ended since the feed was last posted, so the next turn posts it.
   let feedDue = false;
   let lastMs = 0;
   let accMs = 0;
-  // When the work the next slowed wait covers began: the message, the turn or the last reply.
+  // Start of the work the next slowed wait covers.
   let workFromMs = 0;
 
-  // Sums since the last stats message, which reports them as means.
+  // Summed since the last stats message, which reports means.
   const systemMsSum = new Float64Array(SYSTEM_NAMES.length);
   let lapMs = 0;
   let ticksTimed = 0;
@@ -128,8 +121,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   let snapshotsTimed = 0;
   let statsFromMs = 0;
 
-  // One message object and transfer array per kind, reused by every turn, so turns allocate nothing; postMessage copies
-  // the message as it sends it.
+  // Reused by every turn, so turns allocate nothing; postMessage copies.
   const snapshotMsg: SnapshotMessage = { type: 'snapshot', tick: 0, count: 0, buffer: new ArrayBuffer(0) };
   const snapshotTransfer: Transferable[] = [snapshotMsg.buffer];
   const statsMsg: StatsMessage = { type: 'stats', tick: 0, systemMs: {} };
@@ -171,15 +163,14 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     const pool = createSnapshotPool(world.agents.capacity);
     session = { world, pool, feed };
     post({ type: 'ready', agents: world.agents.count[0] }, []);
-    // The spawn, so a page that starts paused, as under reduced motion, still draws its agents (M0.5).
+    // So a page that starts paused still draws its agents (M0.5).
     postSnapshot(world, pool);
-    // After the replies, so the first frame never waits for it; whatever the page sends meanwhile queues behind it. A
-    // slower CPU would warm up for longer, so a slowed worker holds the queue for that long too.
+    // After the replies, so the first frame never waits for it; a slowed worker holds the queue that long too.
     warmUp();
     if (cpuSlowdown > 1) waitAsSlowerCpu();
   }
 
-  // Time spent paused is dropped, not caught up.
+  // Paused time is dropped.
   function resume(): void {
     if (running) return;
     running = true;
@@ -213,9 +204,8 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     scheduleTurn(TICK_MS - accMs);
   }
 
-  // A slot is the 100 ms of wall time that one tick takes at 1×, and it holds `speed` ticks, or NIGHT_SPEEDUP times as many when
-  // it starts in an empty night, which ends the slot at 06:00. A slot the turn's time cuts short is spent all the same, so a
-  // slow device plays slower and never makes the lost ticks up.
+  // A slot is 100 ms of wall time holding `speed` ticks, NIGHT_SPEEDUP times as many in an empty night. A cut slot is
+  // spent, so a slow device plays slower and never catches up.
   function runSlot(world: World, feed: EconomyMessage, untilMs: number): number {
     const night = isStreetNight(world);
     const slotTicks = night ? speed * NIGHT_SPEEDUP : speed;
@@ -239,7 +229,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     else host.yieldNow(turn);
   }
 
-  // With every buffer still at the app, the loop keeps ticking and posts nothing.
+  // With every buffer at the app, the loop ticks and posts nothing.
   function postSnapshot(world: World, pool: SnapshotPool): void {
     const view = takeView(pool);
     if (view === null) return;
@@ -273,7 +263,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     post({ type: 'checkpoint', tick: currentTick(world), state }, [state]);
   }
 
-  // A click finds the blobs drawn on the street: in a town with streets, one indoors is skipped.
+  // Indoor blobs can't be clicked.
   function postInspected(world: World, x: number, y: number): void {
     const tick = currentTick(world);
     const phase = world.globals[STREETS] === 1 ? world.errands.phase : undefined;
@@ -281,20 +271,17 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     post(agent < 0 ? noBlobReply(tick) : blobReply(world, tick, agent), noTransfer);
   }
 
-  // The blob a live card shows, asked for again by its row. A row the town has no blob at answers -1, as an old town's rows
-  // do after a switch to a smaller one; a row below the count may be another blob by then, so the page drops its card when a
-  // town opens.
+  // A row with no blob answers -1. A row below the count may be another blob after a switch, so the page drops its card
+  // when a town opens.
   function postAgentInspected(world: World, agent: number): void {
     const tick = currentTick(world);
     const found = Number.isInteger(agent) && agent >= 0 && agent < world.agents.count[0];
     post(found ? blobReply(world, tick, agent) : noBlobReply(tick), noTransfer);
   }
 
-  // A switch lands at a day boundary (M2.2c Ruling 2), so the rest of the day runs here at once, with no snapshots and
-  // whether or not the run is paused. The handler is one turn, so no checkpoint or inspect falls between the request and the
-  // switch. The map is read first, so a bad one changes nothing. A request for the live town, or one the sim refuses, switches
-  // nothing, and opened names the town still live. The snapshot lets a paused page draw the new town, as init's does. A town
-  // with streets then opens at 07:00, which only a real switch runs up to.
+  // A switch lands at a day boundary (M2.2c Ruling 2), so the rest of the day runs here at once, even when paused. One turn,
+  // so no checkpoint or inspect falls between. The map is read first, so a bad one changes nothing; a refused request leaves
+  // the town that was live.
   function openTown(session: Session, place: number, map: ArrayBuffer): void {
     const world = session.world;
     if (place !== world.focus[0]) {
@@ -310,15 +297,14 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     postSnapshot(world, session.pool);
   }
 
-  // Waits before the post rather than after the handler, which would come too late: init posts ready and the spawn
-  // that the page's first frame waits for before it returns.
+  // Waits before the post: after the handler would be too late, as init posts ready and the spawn before returning.
   function post(msg: WorkerMessage, transfer: Transferable[]): void {
     if (cpuSlowdown > 1) waitAsSlowerCpu();
     host.post(msg, transfer);
     workFromMs = host.now();
   }
 
-  // A CPU cpuSlowdown times slower would still be working, so spin until it would be done.
+  // Spins until a CPU cpuSlowdown times slower would be done.
   function waitAsSlowerCpu(): void {
     let nowMs = host.now();
     const doneAtMs = nowMs + (cpuSlowdown - 1) * (nowMs - workFromMs);
@@ -332,21 +318,17 @@ function meanMs(totalMs: number, count: number): number {
   return count > 0 ? totalMs / count : 0;
 }
 
-// Only a town with streets has an empty night: any other world has its blobs about at every hour.
 function isStreetNight(world: World): boolean {
   if (world.globals[STREETS] !== 1) return false;
   const minute = minuteOf(currentTick(world));
   return minute >= NIGHT_FROM_MINUTE || minute < NIGHT_TO_MINUTE;
 }
 
-// Whether a town with streets has yet to reach the hour it is first shown.
 function beforeFirstView(world: World): boolean {
   return world.globals[STREETS] === 1 && minuteOf(currentTick(world)) < FIRST_VIEW_MINUTE;
 }
 
-// A town with streets opens at 07:00, so its night and the hour after run at once, with no snapshots, as a switch runs out a
-// day. The day's economy ends inside it, so its row goes into the feed as a turn would write it. Whether it did tells the caller
-// that the feed is due, so the next turn posts it, where the panel would otherwise wait a day for its first row.
+// Runs with no snapshots; returns whether a day ended, so the next turn posts the feed rather than a day later.
 function runToFirstView(world: World, feed: EconomyMessage): boolean {
   let fed = false;
   while (beforeFirstView(world)) {
@@ -378,7 +360,6 @@ function noBlobReply(tick: number): InspectedMessage {
   };
 }
 
-// Nobody found, and a town that wanders, have no street life to report.
 function noLife(): LifeReply {
   return {
     activity: NO_ACTIVITY,
@@ -394,7 +375,7 @@ function noLife(): LifeReply {
   };
 }
 
-// The blob's friends for its card, the strongest first: each with its row, the name key its card words its name by, and its strength.
+// Strongest first.
 function friendsOf(world: World, agent: number): Friend[] {
   const rows = new Int32Array(FRIENDS_SHOWN);
   const count = friendRowsOf(world.life, agent, rows);
@@ -405,14 +386,13 @@ function friendsOf(world: World, agent: number): Friend[] {
   return friends;
 }
 
-// The friend whose home the blob is visiting: the life store holds it from the tick the visitor sets off until it starts home.
+// Held from setting off on a visit until starting home.
 function hostOf(world: World, agent: number): number {
   const visiting = world.errands.activity[agent] === ACTIVITY_VISIT;
   return visiting ? world.life.host[agent] - 1 : NO_HOST;
 }
 
-// What the errand and life stores say of a blob's day: its needs carried on to now, its chat partner while the snapshot shows the
-// bubble, so the card and the bubble agree, its friends and the host of its visit.
+// Needs carried to now; partner only while the bubble shows, so card and bubble agree.
 function lifeOf(world: World, tick: number, agent: number): LifeReply {
   if (world.globals[STREETS] !== 1) return noLife();
   const { agents, errands, life } = world;
@@ -434,7 +414,7 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
   };
 }
 
-// A read-only query answered between turns, so it may allocate. Only this and the snapshot writer read a look, to draw it.
+// Read-only between turns, so it may allocate. Only this and the snapshot writer read a look, to draw it.
 function blobReply(world: World, tick: number, agent: number): InspectedMessage {
   const { blob, households } = world;
   blob.at(agent);
@@ -458,8 +438,7 @@ function blobReply(world: World, tick: number, agent: number): InspectedMessage 
   };
 }
 
-// What the economy day sold the blob today: the first food firm and the first goods firm it bought from, which the errand store
-// holds as the firm row + 1, or 0 for none.
+// The errand store holds firm row + 1, 0 none.
 function purchasesOf(world: World, agent: number): Purchase[] {
   const { dayFood, dayGoods } = world.errands;
   const bought: Purchase[] = [];
@@ -472,7 +451,7 @@ function purchaseFrom(world: World, firm: number): Purchase {
   return { good: world.goods.good[firm], firm };
 }
 
-// The name keys of the others in agent's household, in household order: none for someone who lives alone, or in no household.
+// Household order; none when alone or homeless.
 function housemateKeys(world: World, household: number, agent: number): number[] {
   const keys: number[] = [];
   if (household === NO_HOUSEHOLD) return keys;
