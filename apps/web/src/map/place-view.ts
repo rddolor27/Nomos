@@ -14,7 +14,7 @@ import {
 import { PLACE_TILE_PX, type PlaceLayout, type PlaceReply } from '@nomos/sim-protocol/place';
 import type { PlaceInfo } from './goto.ts';
 import { bindMapInput, zoomAtCentre, type MapInputTarget } from './map-input.ts';
-import { addToolbarStyles, group, iconButton, zoomGroup } from '../panels/toolbar.ts';
+import { addToolbarStyles, buildGroup, buildIconButton, zoomGroup } from '../panels/toolbar.ts';
 
 // What the town view's browser tests read, as window.__map exposes the map.
 interface PlaceHook {
@@ -144,7 +144,7 @@ function buildParts(): Parts {
     }),
     keys: make('p', { id: 'place-keys', hidden: '' }, KEYS),
     bar: make('div', { class: 'ui-bar' }),
-    back: iconButton(document, '\u{2190}', 'Back to map', 'btn btn-quiet'),
+    back: buildIconButton(document, '\u{2190}', 'Back to map', 'btn btn-quiet'),
     retry: make('button', { type: 'button', class: 'btn btn-primary', hidden: '' }, 'Try again'),
     fit: make('button', { type: 'button', class: 'btn' }, 'Fit'),
     zoomIn: make('button', { type: 'button', class: 'btn', 'aria-label': 'Zoom in' }, '+'),
@@ -157,8 +157,8 @@ function buildParts(): Parts {
     info: make('div', { class: 'ui-info' }),
   };
   const { back, retry, fit, zoomIn, zoomOut, title, about, status } = parts;
-  parts.bar.append(back, group(document, 'ui-title', title, about), zoomGroup(document, zoomOut, zoomIn, fit));
-  parts.info.append(group(document, 'ui-panel', status, retry));
+  parts.bar.append(back, buildGroup(document, 'ui-title', title, about), zoomGroup(document, zoomOut, zoomIn, fit));
+  parts.info.append(buildGroup(document, 'ui-panel', status, retry));
   parts.picture.append(parts.canvas);
   parts.section.append(parts.keys, parts.bar, parts.picture, parts.info);
   return parts;
@@ -222,7 +222,7 @@ function show(view: PlaceView, info: PlaceInfo, returnFocus: HTMLElement): void 
   Object.assign(view.hook, { open: true, place: info.place, ready: false });
   const { parts } = view;
   parts.title.textContent = info.name;
-  parts.about.textContent = aboutText(info);
+  parts.about.textContent = describeAbout(info);
   parts.picture.setAttribute('aria-label', `${info.name}, being built`);
   view.host.map.inert = true;
   parts.section.hidden = false;
@@ -286,7 +286,7 @@ function adopt(view: PlaceView, info: PlaceInfo, reply: PlaceReply): void {
   const { layout } = reply;
   view.layout = layout;
   view.renderer?.setPlace(layout);
-  view.parts.picture.setAttribute('aria-label', holdingsText(info, layout));
+  view.parts.picture.setAttribute('aria-label', describeHoldings(info, layout));
   if (view.deviceWidth > 0 && view.deviceHeight > 0) openCamera(view);
   showStatus(view);
   requestDraw(view);
@@ -322,12 +322,12 @@ function loadPage(view: PlaceView): void {
 }
 
 // Such as "a wonder in Velantia".
-function kindText(info: PlaceInfo): string {
+function describeKind(info: PlaceInfo): string {
   return info.country ? `a wonder in ${info.country}` : 'a wonder';
 }
 
-function aboutText(info: PlaceInfo): string {
-  const text = kindText(info);
+function describeAbout(info: PlaceInfo): string {
+  const text = describeKind(info);
   return text[0].toUpperCase() + text.slice(1);
 }
 
@@ -335,11 +335,11 @@ function count(n: number, one: string, many: string): string {
   return `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 }
 
-function listed(items: readonly string[]): string {
+function joinWithAnd(items: readonly string[]): string {
   return items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-function holdingsText(info: PlaceInfo, layout: PlaceLayout): string {
+function describeHoldings(info: PlaceInfo, layout: PlaceLayout): string {
   const counts = HOLDINGS.map(() => 0);
   for (let at = 0; at < layout.standing.length; at += 3) {
     const frame = layout.frames[layout.standing[at]];
@@ -348,22 +348,22 @@ function holdingsText(info: PlaceInfo, layout: PlaceLayout): string {
   }
   const told = HOLDINGS.flatMap(([, one, many], k) => (counts[k] > 0 ? [count(counts[k], one, many)] : []));
   told.push(count(layout.people.look.length, 'person', 'people'));
-  return `${info.name}: ${listed(told)}`;
+  return `${info.name}: ${joinWithAnd(told)}`;
 }
 
-function statusText(view: PlaceView): string {
+function describeStatus(view: PlaceView): string {
   const { info, layout } = view;
   if (!info) return '';
   if (view.failure) return `${info.name} could not be built: ${view.failure}`;
   if (view.pageFailed) return `${info.name} could not be drawn, as its art did not load.`;
   if (!layout || !view.page) return `Building ${info.name}…`;
   const out = count(layout.people.look.length, 'person is', 'people are');
-  return `${info.name}, ${kindText(info)}: ${out} out.`;
+  return `${info.name}, ${describeKind(info)}: ${out} out.`;
 }
 
 // Rewriting the same text would make some screen readers announce it again. Try again shows only after a failure.
 function showStatus(view: PlaceView): void {
-  const text = statusText(view);
+  const text = describeStatus(view);
   if (view.parts.status.textContent !== text) view.parts.status.textContent = text;
   const { retry, back } = view.parts;
   const hide = !view.failure && !view.pageFailed;

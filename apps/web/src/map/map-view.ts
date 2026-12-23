@@ -15,13 +15,13 @@ import {
 import type { PlaceError, PlaceReply, PlaceRequest } from '@nomos/sim-protocol/place';
 import type { MapAppMessage, MapWorkerMessage, WorldMap } from '@nomos/sim-protocol/world-map';
 import type { App } from '../app/app.ts';
-import { cameraOn, goToGroups, mountGoTo, placeInFocus, placeInfo, placeUnder, type PlaceInfo } from './goto.ts';
+import { buildCameraOn, goToGroups, mountGoTo, placeInFocus, placeInfo, placeUnder, type PlaceInfo } from './goto.ts';
 import { mountLabels, type Labels } from './labels.ts';
-import { legendRows, mountLegend } from './legend.ts';
+import { buildLegendRows, mountLegend } from './legend.ts';
 import { HOME_PLACE, LiveTown } from './live-town.ts';
 import { bindMapInput, zoomAtCentre, type MapInputTarget } from './map-input.ts';
 import type { PlaceHost } from './place-view.ts';
-import { OverflowMenu, addToolbarStyles, group, iconButton, zoomGroup } from '../panels/toolbar.ts';
+import { OverflowMenu, addToolbarStyles, buildGroup, buildIconButton, zoomGroup } from '../panels/toolbar.ts';
 
 // What the map's browser tests read, as window.__app exposes the town.
 interface MapHook {
@@ -156,7 +156,7 @@ function make<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-function byId(doc: Document, id: string): HTMLElement {
+function requireElementById(doc: Document, id: string): HTMLElement {
   const found = doc.getElementById(id);
   if (!found) throw new Error(`the page has no #${id}`);
   return found;
@@ -178,7 +178,7 @@ function buildParts(doc: Document): Parts {
     }),
     keys: make(doc, 'p', { id: 'map-keys', hidden: '' }, KEYS),
     bar: make(doc, 'div', { class: 'ui-bar' }),
-    close: iconButton(doc, '\u{2715}', 'Close map', 'btn btn-quiet'),
+    close: buildIconButton(doc, '\u{2715}', 'Close map', 'btn btn-quiet'),
     fit: make(doc, 'button', { type: 'button', class: 'btn' }, 'Fit'),
     zoomIn: make(doc, 'button', { type: 'button', class: 'btn', 'aria-label': 'Zoom in' }, '+'),
     zoomOut: make(doc, 'button', { type: 'button', class: 'btn', 'aria-label': 'Zoom out' }, '\u{2212}'),
@@ -195,7 +195,7 @@ function buildParts(doc: Document): Parts {
   const { close, fit, zoomIn, zoomOut, flat, goTo, enter, status, legend } = parts;
   const more = new OverflowMenu(doc, 'map-more', flat);
   parts.bar.append(close, zoomGroup(doc, zoomOut, zoomIn, fit), goTo, more.root);
-  parts.info.append(enter, group(doc, 'ui-panel', status, legend));
+  parts.info.append(enter, buildGroup(doc, 'ui-panel', status, legend));
   parts.section.append(parts.keys, parts.bar, parts.canvas, parts.labels, parts.info);
   return parts;
 }
@@ -203,13 +203,13 @@ function buildParts(doc: Document): Parts {
 // mapButton is the Map control, the one caller, which the town's way back to Highcourt sits beside.
 function createPanel(app: App, mapButton: HTMLElement): MapPanel {
   const parts = buildParts(document);
-  const town = [byId(document, 'view'), byId(document, 'hud')];
+  const town = [requireElementById(document, 'view'), requireElementById(document, 'hud')];
   town[0].after(parts.section);
   const panel: MapPanel = {
     app,
     parts,
     town,
-    live: new LiveTown(app, { mapButton, status: byId(document, 'status'), view: town[0] }, () => enterHome(panel)),
+    live: new LiveTown(app, { mapButton, status: requireElementById(document, 'status'), view: town[0] }, () => enterHome(panel)),
     hook: { open: false, view: 'country', frameMs: 0, camera: null, map: null },
     onFrame: () => {
       panel.frameAsked = false;
@@ -497,7 +497,7 @@ function adoptWorld(panel: MapPanel, world: MapWorkerMessage): void {
 // Labels are measured as they mount, so they mount only while the map shows.
 function mountWorld(panel: MapPanel, world: MapWorkerMessage): void {
   panel.labels = mountLabels(panel.parts.labels, world.map, world.names);
-  mountLegend(panel.parts.legend, legendRows(world.map, world.names));
+  mountLegend(panel.parts.legend, buildLegendRows(world.map, world.names));
   mountGoTo(panel.parts.goTo, goToGroups(world.map, world.names));
   fitMapToView(panel);
 }
@@ -516,7 +516,7 @@ function tapAt(panel: MapPanel, deviceX: number, deviceY: number): void {
 function goTo(panel: MapPanel, place: number): void {
   panel.parts.goTo.value = '';
   if (!panel.world || panel.deviceWidth === 0 || panel.deviceHeight === 0) return;
-  panel.camera = cameraOn(panel.world.map, place, panel.deviceWidth, panel.deviceHeight, panel.dpr);
+  panel.camera = buildCameraOn(panel.world.map, place, panel.deviceWidth, panel.deviceHeight, panel.dpr);
   requestDraw(panel);
 }
 
@@ -551,7 +551,7 @@ function loadPage(panel: MapPanel): void {
   );
 }
 
-function statusText(panel: MapPanel): string {
+function describeStatus(panel: MapPanel): string {
   if (panel.failure) return `The map could not be made: ${panel.failure}`;
   if (!panel.world) return 'Making the map…';
   if (panel.notice) return panel.notice;
@@ -561,7 +561,7 @@ function statusText(panel: MapPanel): string {
 
 // Rewriting the same text would make some screen readers announce it again.
 function showStatus(panel: MapPanel): void {
-  const text = statusText(panel);
+  const text = describeStatus(panel);
   if (panel.parts.status.textContent !== text) panel.parts.status.textContent = text;
 }
 

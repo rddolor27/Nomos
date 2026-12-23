@@ -15,7 +15,7 @@ export class Pinch {
   }
 
   // A third pointer is no part of the pinch.
-  down(pointer: number, x: number, y: number): void {
+  pressPointer(pointer: number, x: number, y: number): void {
     if (this.points.size === 2) return;
     this.points.set(pointer, [x, y]);
     if (this.points.size === 2) this.reference = this.measure();
@@ -40,7 +40,7 @@ export class Pinch {
     return ratio > 1 ? 1 : -1;
   }
 
-  up(pointer: number): void {
+  releasePointer(pointer: number): void {
     this.points.delete(pointer);
   }
 

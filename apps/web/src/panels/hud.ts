@@ -1,6 +1,6 @@
 import { CANVAS2D_AGENT_CAP, mountSkinToggle, skinFromQuery, type SkinRenderer } from '@nomos/render-gl';
 import type { Tier } from '@nomos/sim-protocol';
-import { element, type App } from '../app/app.ts';
+import { requireElement, type App } from '../app/app.ts';
 import { SpeedBar, speedForKey } from './speed-bar.ts';
 
 const REFRESH_MS = 250;
@@ -15,7 +15,7 @@ export function formatCount(value: number): string {
 type Write = (text: string) => void;
 
 // Layout, not script, dominates HUD cost, so a text node is written only when its text changes (load-memory.md §1).
-function textWriter(node: Text): Write {
+function createTextWriter(node: Text): Write {
   let shown = node.data;
   return (text) => {
     if (text === shown) return;
@@ -25,7 +25,7 @@ function textWriter(node: Text): Write {
 }
 
 // A readout holds only its value, so tests and screen readers get the number without its label.
-function readout(root: HTMLElement, id: string, label = ''): Write {
+function createReadout(root: HTMLElement, id: string, label = ''): Write {
   const doc = root.ownerDocument;
   const value = doc.createElement('span');
   value.id = id;
@@ -34,7 +34,7 @@ function readout(root: HTMLElement, id: string, label = ''): Write {
   const item = doc.createElement('span');
   item.append(label, value);
   root.append(item);
-  return textWriter(text);
+  return createTextWriter(text);
 }
 
 function insertTermRow(list: HTMLElement, name: string, before: Element | null): Write {
@@ -47,19 +47,19 @@ function insertTermRow(list: HTMLElement, name: string, before: Element | null):
   const item = doc.createElement('div');
   item.append(term, value);
   list.insertBefore(item, before);
-  return textWriter(text);
+  return createTextWriter(text);
 }
 
 function formatMs(ms: number): string {
   return `${ms.toFixed(2)} ms`;
 }
 
-export function frameMedianMs(frameMs: readonly number[]): number {
+export function computeFrameMedianMs(frameMs: readonly number[]): number {
   if (frameMs.length === 0) return 0;
   return [...frameMs].sort((a, b) => a - b)[frameMs.length >> 1];
 }
 
-function agentsText(app: App): string {
+function formatAgentCount(app: App): string {
   const total = formatCount(app.agents);
   if (app.renderer.backend !== 'canvas2d') return `${total} agents`;
   return `${formatCount(Math.min(CANVAS2D_AGENT_CAP, app.agents))} of ${total} agents shown (no WebGL2)`;
@@ -81,7 +81,7 @@ function bindPlay(play: HTMLButtonElement, app: App): void {
 }
 
 // The toggle reaches the renderer through the app, so a paused view still redraws in the skin chosen.
-function skinRenderer(app: App): SkinRenderer {
+function createSkinRenderer(app: App): SkinRenderer {
   return {
     setSkin(skin) {
       const drawn = app.renderer.setSkin(skin);
@@ -155,30 +155,30 @@ class SystemRows {
       }
       write(formatMs(ms));
     }
-    this.frame(formatMs(frameMedianMs(this.app.frameMs)));
+    this.frame(formatMs(computeFrameMedianMs(this.app.frameMs)));
   }
 }
 
 export function mountHud(root: HTMLElement, app: App, dev: boolean): void {
   const doc = root.ownerDocument;
-  const play = element<HTMLButtonElement>(doc, '#play');
+  const play = requireElement<HTMLButtonElement>(doc, '#play');
   bindPlay(play, app);
   const speedBar = new SpeedBar(doc, (speed) => app.setSpeed(speed));
   play.after(speedBar.root, mapButton(doc, app));
   bindSpeedKeys(root, app, speedBar);
   app.worker.addEventListener('error', () => speedBar.disable());
-  const tick = readout(root, 'hud-tick', 'Tick ');
-  const agents = readout(root, 'hud-agents');
-  const tier = readout(root, 'hud-tier');
-  const zoom = readout(root, 'hud-zoom');
-  mountSkinToggle(root, skinRenderer(app), skinFromQuery(doc.location.search) ?? 'auto');
+  const tick = createReadout(root, 'hud-tick', 'Tick ');
+  const agents = createReadout(root, 'hud-agents');
+  const tier = createReadout(root, 'hud-tier');
+  const zoom = createReadout(root, 'hud-zoom');
+  mountSkinToggle(root, createSkinRenderer(app), skinFromQuery(doc.location.search) ?? 'auto');
   const systems = dev ? new SystemRows(root, app) : null;
   // The status line stays last, after everything mounted here.
-  root.append(element(doc, '#status'));
+  root.append(requireElement(doc, '#status'));
 
   const refresh = (): void => {
     tick(formatCount(app.tick));
-    agents(agentsText(app));
+    agents(formatAgentCount(app));
     tier(TIER_LABELS[app.tier]);
     zoom(`Zoom ${app.camera.zoom}×`);
     speedBar.show(app.speed);

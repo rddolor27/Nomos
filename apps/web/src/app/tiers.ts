@@ -14,7 +14,7 @@ function isPhoneTier(tier: Tier | null): tier is 'phone' | 'phone-plus' {
   return tier === 'phone' || tier === 'phone-plus';
 }
 
-export function deviceClass(
+export function detectDeviceClass(
   nav: { userAgent: string; userAgentData?: { mobile: boolean } },
   coarsePointer: boolean,
 ): 'phone' | 'desktop' {
@@ -41,7 +41,7 @@ export function startAgents(tier: Tier, tierNamed: boolean): number | undefined 
 
 // The check runs at the phone tier with the agents the town gave it, so its 95th-percentile tick is scaled to
 // phone-plus's whole count (M0.5 plan, Task 7).
-export function tierVerdict(tickMs: number[], agents: number = TIER_AGENTS.phone): 'phone' | 'phone-plus' | null {
+export function judgeTier(tickMs: number[], agents: number = TIER_AGENTS.phone): 'phone' | 'phone-plus' | null {
   if (tickMs.length < VERDICT_SAMPLES) return null;
   const sorted = [...tickMs].sort((a, b) => a - b);
   const percentile = sorted[Math.ceil(VERDICT_PERCENTILE * sorted.length) - 1];

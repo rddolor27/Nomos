@@ -1,7 +1,7 @@
 import { BREAD, FEED_DAYS, FUEL, GOOD_NAMES, type EconomyMessage, type WorkerMessage } from '@nomos/sim-protocol';
 import type { App } from '../app/app.ts';
-import { DayChart, dataTable, el, setRows, type DaySpec } from './charts.ts';
-import { shopName } from './shop-name.ts';
+import { DayChart, buildDataTable, buildElement, setRows, type DaySpec } from './charts.ts';
+import { getShopName } from './shop-name.ts';
 import './economy.css';
 
 export interface Measure extends DaySpec {
@@ -81,7 +81,7 @@ export function fillSeries(message: EconomyMessage, measure: Measure, values: re
 }
 
 // The day that just ended, a row for each good: units sold (portions for a food), in stock and the price paid.
-export function goodsRows(message: EconomyMessage): string[][] {
+export function buildGoodsRows(message: EconomyMessage): string[][] {
   const newest = message.days - 1;
   const rows: string[][] = [];
   if (newest < 0) return rows;
@@ -103,7 +103,7 @@ export function tradeLines(message: EconomyMessage): string[] {
     const good = message.tradeGood[trade];
     const units = COUNT.format(message.tradeUnits[trade]);
     const amount = FIGURE.format(message.tradeCents[trade] / CENTS_PER_UNIT);
-    lines.push(`${units} ${GOOD_NAMES[good].toLowerCase()} at ${shopName(good, message.tradeShop[trade])}, ${amount}`);
+    lines.push(`${units} ${GOOD_NAMES[good].toLowerCase()} at ${getShopName(good, message.tradeShop[trade])}, ${amount}`);
   }
   return lines;
 }
@@ -113,14 +113,14 @@ class GoodsTable {
   private readonly tbody: HTMLTableSectionElement;
 
   constructor(root: HTMLElement) {
-    this.tbody = el('tbody');
-    this.table = dataTable('', ['Good', 'Sold', 'In stock', 'Price paid'], this.tbody);
+    this.tbody = buildElement('tbody');
+    this.table = buildDataTable('', ['Good', 'Sold', 'In stock', 'Price paid'], this.tbody);
     root.append(this.table);
   }
 
   show(message: EconomyMessage): void {
     this.table.caption?.replaceChildren(`Goods on day ${COUNT.format(message.day)}`);
-    setRows(this.tbody, goodsRows(message));
+    setRows(this.tbody, buildGoodsRows(message));
   }
 }
 
@@ -130,12 +130,12 @@ class TradeList {
   private readonly none: HTMLElement;
 
   constructor(root: HTMLElement) {
-    this.title = el('p');
+    this.title = buildElement('p');
     this.title.id = 'trades-title';
     this.title.className = 'caption';
-    this.list = el('ul');
+    this.list = buildElement('ul');
     this.list.setAttribute('aria-labelledby', this.title.id);
-    this.none = el('p');
+    this.none = buildElement('p');
     root.append(this.title, this.list, this.none);
   }
 
@@ -149,7 +149,7 @@ class TradeList {
     this.none.hidden = lines.length > 0;
     while (this.list.children.length > lines.length) this.list.lastElementChild?.remove();
     for (let i = 0; i < lines.length; i++) {
-      if (i >= this.list.children.length) this.list.append(el('li'));
+      if (i >= this.list.children.length) this.list.append(buildElement('li'));
       const item = this.list.children[i];
       if (item.textContent !== lines[i]) item.textContent = lines[i];
     }
@@ -176,7 +176,7 @@ export class EconomyPanel {
 
   constructor(root: HTMLElement) {
     this.root = root;
-    this.note = el('p', NO_DAYS);
+    this.note = buildElement('p', NO_DAYS);
     root.append(this.note);
   }
 

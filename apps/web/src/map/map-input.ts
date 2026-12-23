@@ -33,13 +33,13 @@ const ZOOM_KEYS = new Map<string, number>([
   ['-', -1],
 ]);
 
-function devicePoint(view: HTMLElement, clientX: number, clientY: number): [number, number] {
+function toDevicePoint(view: HTMLElement, clientX: number, clientY: number): [number, number] {
   const box = view.getBoundingClientRect();
   return [(clientX - box.left) * devicePixelRatio, (clientY - box.top) * devicePixelRatio];
 }
 
 // The two pointers' distance, and their midpoint in client px.
-function spread(pointers: Map<number, [number, number]>): [number, number, number] {
+function measureSpread(pointers: Map<number, [number, number]>): [number, number, number] {
   const [a, b] = [...pointers.values()];
   return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
@@ -80,15 +80,15 @@ export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
     wheelPx = sameGesture ? wheelPx + px : px;
     wheelAtMs = event.timeStamp;
     if (Math.abs(wheelPx) < WHEEL_STEP_PX) return;
-    const [x, y] = devicePoint(view, event.clientX, event.clientY);
+    const [x, y] = toDevicePoint(view, event.clientX, event.clientY);
     target.zoom(-Math.sign(wheelPx), x, y);
     wheelPx = 0;
   };
   const onPinch = (): void => {
-    const [distance, midX, midY] = spread(pointers);
+    const [distance, midX, midY] = measureSpread(pointers);
     const ratio = distance / pinchAt;
     if (ratio < PINCH_STEP && ratio > 1 / PINCH_STEP) return;
-    const [x, y] = devicePoint(view, midX, midY);
+    const [x, y] = toDevicePoint(view, midX, midY);
     target.zoom(ratio > 1 ? 1 : -1, x, y);
     pinchAt = distance;
   };
@@ -97,7 +97,7 @@ export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
     pointers.set(event.pointerId, [event.clientX, event.clientY]);
     view.setPointerCapture(event.pointerId);
     if (pointers.size === 2) {
-      pinchAt = spread(pointers)[0];
+      pinchAt = measureSpread(pointers)[0];
       dragged = true;
       return;
     }
@@ -124,7 +124,7 @@ export function bindMapInput(view: HTMLElement, target: MapInputTarget): void {
     const tapped = !dragged && pointers.size === 1 && pointers.has(event.pointerId);
     pointers.delete(event.pointerId);
     if (!tapped) return;
-    const [x, y] = devicePoint(view, event.clientX, event.clientY);
+    const [x, y] = toDevicePoint(view, event.clientX, event.clientY);
     target.tap(x, y);
   };
   const onCancel = (event: PointerEvent): void => {

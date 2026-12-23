@@ -7,7 +7,7 @@ import { premisesOf, isSelling, type Premises } from '@nomos/sim-protocol/premis
 // day, which is where a food firm turns hirer (decideFood); two under three days, the shelf life of the quickest food to spoil
 // (fish, DAYS_ON_SALE 3); and three beyond. A durable good's firms keep weeks of stock (decideGoods), so they show three until
 // a shock drains them. Compared as products, so stock that nobody bought reads as full.
-export function stockLevel(stock: number, sold: number): number {
+export function computeStockLevel(stock: number, sold: number): number {
   if (stock <= 0) return 0;
   if (stock < sold) return 1;
   return stock < 3 * sold ? 2 : 3;
@@ -50,7 +50,7 @@ export class StockPips {
         stock += feed.stockUnits[g][newest];
         sold += feed.soldUnits[g][newest];
       }
-      this.levels[p] = stockLevel(stock, sold);
+      this.levels[p] = computeStockLevel(stock, sold);
     }
     return this.levels;
   }

@@ -25,7 +25,7 @@ import {
 import { buildPersonName } from '@nomos/sim-culture';
 import { ACTION_IDLE, ACTION_WALK, type WorkerMessage } from '@nomos/sim-protocol';
 import { describe, expect, it } from 'vitest';
-import { blobCard, formatCents } from '../src/panels/inspector.ts';
+import { buildBlobCard, formatCents } from '../src/panels/inspector.ts';
 import { isClick } from '../src/view/camera-input.ts';
 
 type Inspected = Extract<WorkerMessage, { type: 'inspected' }>;
@@ -69,7 +69,7 @@ const AT_PLAZA: Inspected = {
 };
 
 function rowsOf(reply: Inspected): Record<string, string> {
-  const { now, facts, more } = blobCard(reply);
+  const { now, facts, more } = buildBlobCard(reply);
   return Object.fromEntries([...now, ...facts, ...more]);
 }
 
@@ -83,7 +83,7 @@ function doingOf(reply: Partial<Inspected>): string {
 
 describe('the blob card', () => {
   it('words a blob in work: its shop, pay, wallet, home, housemates, doing, purchases and look', () => {
-    expect(blobCard(IN_WORK)).toEqual({
+    expect(buildBlobCard(IN_WORK)).toEqual({
       name: NAME,
       look: 77,
       now: [['Doing', 'Walking']],
@@ -129,7 +129,7 @@ describe('the blob card', () => {
 
 describe('the blob card in a town with streets', () => {
   it('puts what it is doing and how it feels first, then its needs and personality, and keeps the other rows', () => {
-    const card = blobCard(AT_PLAZA);
+    const card = buildBlobCard(AT_PLAZA);
     expect(labelsOf(card.now)).toEqual(['Doing', 'Feeling']);
     expect(labelsOf(card.facts)).toEqual(['Job', 'Pay', 'Wallet', 'Home', 'Lives with', 'Friends']);
     expect(labelsOf(card.more)).toEqual(['Bought today', 'Look']);
@@ -142,7 +142,7 @@ describe('the blob card in a town with streets', () => {
       { name: 'Company', percent: 92 },
     ]);
     // A town that wanders has none of the three.
-    const wandering = blobCard(IN_WORK);
+    const wandering = buildBlobCard(IN_WORK);
     expect([labelsOf(wandering.now), wandering.needs, wandering.personality]).toEqual([['Doing'], [], '']);
   });
 
@@ -221,12 +221,12 @@ describe('the blob card in a town with streets', () => {
   });
 
   it('gives each need as a whole percent of its range', () => {
-    const { needs } = blobCard({ ...AT_PLAZA, needs: [0, 32_768, 65_535, 13_107] });
+    const { needs } = buildBlobCard({ ...AT_PLAZA, needs: [0, 32_768, 65_535, 13_107] });
     expect(needs.map(({ name, percent }) => `${name} ${percent}%`)).toEqual(['Hunger 0%', 'Rest 50%', 'Fun 100%', 'Company 20%']);
   });
 
   it("words each trait only when it is in the byte's low or high third, and a blob with none as easygoing", () => {
-    const personalityOf = (traits: number[]): string => blobCard({ ...AT_PLAZA, traits }).personality;
+    const personalityOf = (traits: number[]): string => buildBlobCard({ ...AT_PLAZA, traits }).personality;
     expect(personalityOf([200, 128, 40])).toBe('Sociable, settled');
     expect(personalityOf([10, 255, 171])).toBe('Reserved, a homebody, restless');
     expect(personalityOf([128, 128, 128])).toBe('Easygoing');

@@ -24,7 +24,7 @@ export function bootTag(fileNames: readonly string[]): HtmlTagDescriptor {
 }
 
 // Build only: under vite dev no bundle exists, and the entry module starts both itself.
-export function earlyBoot(): Plugin {
+export function createEarlyBootPlugin(): Plugin {
   return {
     name: 'nomos-early-boot',
     apply: 'build',

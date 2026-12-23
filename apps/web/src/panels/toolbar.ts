@@ -45,7 +45,7 @@ export function addToolbarStyles(doc: Document): void {
   doc.head.append(style);
 }
 
-export function group(doc: Document, className: string, ...children: HTMLElement[]): HTMLElement {
+export function buildGroup(doc: Document, className: string, ...children: HTMLElement[]): HTMLElement {
   const box = doc.createElement('div');
   box.className = className;
   box.append(...children);
@@ -53,14 +53,14 @@ export function group(doc: Document, className: string, ...children: HTMLElement
 }
 
 export function zoomGroup(doc: Document, zoomOut: HTMLElement, zoomIn: HTMLElement, fit: HTMLElement): HTMLElement {
-  const box = group(doc, 'ui-seg', zoomOut, zoomIn, fit);
+  const box = buildGroup(doc, 'ui-seg', zoomOut, zoomIn, fit);
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Zoom');
   return box;
 }
 
 // On a narrow view only the icon shows, and the label, hidden from sight, still names the button.
-export function iconButton(doc: Document, icon: string, label: string, className: string): HTMLButtonElement {
+export function buildIconButton(doc: Document, icon: string, label: string, className: string): HTMLButtonElement {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = className;
@@ -87,9 +87,9 @@ export class OverflowMenu {
     this.toggle.setAttribute('aria-label', 'More');
     this.toggle.setAttribute('aria-expanded', 'false');
     this.toggle.setAttribute('aria-controls', id);
-    const list = group(doc, 'ui-more-items', ...items);
+    const list = buildGroup(doc, 'ui-more-items', ...items);
     list.id = id;
-    this.root = group(doc, 'ui-more', this.toggle, list);
+    this.root = buildGroup(doc, 'ui-more', this.toggle, list);
     this.toggle.addEventListener('click', this.flip.bind(this));
     this.root.addEventListener('focusout', this.onFocusOut.bind(this));
     this.root.addEventListener('keydown', this.onKeyDown.bind(this));

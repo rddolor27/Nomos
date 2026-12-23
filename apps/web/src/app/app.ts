@@ -101,7 +101,7 @@ interface Scene {
   firstFrameDrawn: (() => void) | null;
 }
 
-export function element<T extends Element>(doc: Document, selector: string): T {
+export function requireElement<T extends Element>(doc: Document, selector: string): T {
   const found = doc.querySelector<T>(selector);
   if (!found) throw new Error(`the page has no ${selector}`);
   return found;
@@ -185,7 +185,7 @@ function createScene(map: MapV1): Scene {
 }
 
 export async function startApp(boot: Boot, doc: Document, start: Start): Promise<App> {
-  const status = element<HTMLElement>(doc, '#status');
+  const status = requireElement<HTMLElement>(doc, '#status');
   const { worker } = boot;
   const post = (msg: AppMessage, transfer: Transferable[] = []): void => worker.postMessage(msg, transfer);
   // The worker builds the world while this thread sets up WebGL, so it gets the map first. parseMap copies what it
@@ -194,7 +194,7 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
   const { bytes, map } = await loadMap(boot, status);
   const agents = startAgents(start.tier, start.tierNamed);
   post({ type: 'init', seed: start.seed, tier: start.tier, map: bytes, checks: import.meta.env.DEV, agents }, [bytes]);
-  const renderer = createWorldRenderer(element<HTMLCanvasElement>(doc, '#world'), {
+  const renderer = createWorldRenderer(requireElement<HTMLCanvasElement>(doc, '#world'), {
     backend: start.backend,
     release: (buffer) => post({ type: 'return', buffer }, [buffer]),
   });
@@ -290,19 +290,19 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     else if (data.type === 'ready') onReady(data.agents);
     else if (data.type === 'economy') pushEconomy(data);
   });
-  const workerStopped = (detail?: string): void => {
+  const reportWorkerStopped = (detail?: string): void => {
     status.textContent = `The simulation stopped: ${detail || 'its worker did not start'}`;
   };
   worker.addEventListener('error', (event) => {
     event.preventDefault();
-    workerStopped(event.message);
+    reportWorkerStopped(event.message);
   });
   // The boot script keeps an error that fired before this listener existed, as one can while the entry chunk or the
   // map loads.
-  if (boot.failed) workerStopped();
+  if (boot.failed) reportWorkerStopped();
 
   // Drawn at once, inside the observer, so a resized canvas never shows a blank frame before the next one.
-  observeDeviceSize(element<HTMLElement>(doc, '#view'), (width, height, dpr) => {
+  observeDeviceSize(requireElement<HTMLElement>(doc, '#view'), (width, height, dpr) => {
     renderer.resize(width, height, dpr);
     scene.size = width > 0 && height > 0 ? [width, height] : null;
     scene.dirty = true;

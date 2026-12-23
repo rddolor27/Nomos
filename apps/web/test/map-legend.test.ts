@@ -1,7 +1,7 @@
 import { COUNTRY_COLOURS } from '@nomos/render-gl/map';
 import { describe, expect, it } from 'vitest';
 import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
-import { legendRows } from '../src/map/legend.ts';
+import { buildLegendRows } from '../src/map/legend.ts';
 
 describe('the map legend', () => {
   it("lists each country's colour, name, capital and settlement count", () => {
@@ -18,7 +18,7 @@ describe('the map legend', () => {
       },
     });
     const names = ['country-1', 'country-2', 'capital-0', 'capital-1', 'village-2'];
-    expect(legendRows(map, names)).toEqual([
+    expect(buildLegendRows(map, names)).toEqual([
       { name: 'country-1', colour: COUNTRY_COLOURS[3], capital: 'capital-1', settlements: 2 },
       { name: 'country-2', colour: COUNTRY_COLOURS[0], capital: 'capital-0', settlements: 1 },
     ]);

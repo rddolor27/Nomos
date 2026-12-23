@@ -4,8 +4,8 @@ import { Pinch } from '../src/view/pinch.ts';
 describe('the pinch', () => {
   it('steps the zoom up once the pointers spread by a quarter and down once they close by a fifth', () => {
     const pinch = new Pinch();
-    pinch.down(1, 100, 100);
-    pinch.down(2, 300, 100);
+    pinch.pressPointer(1, 100, 100);
+    pinch.pressPointer(2, 300, 100);
     expect(pinch.active).toBe(true);
 
     expect(pinch.move(2, 340, 100)).toBe(0);
@@ -18,14 +18,14 @@ describe('the pinch', () => {
 
   it('measures from the first move of two pointers that landed on one spot, and ends when one lifts', () => {
     const pinch = new Pinch();
-    pinch.down(1, 50, 50);
+    pinch.pressPointer(1, 50, 50);
     expect(pinch.move(1, 70, 50)).toBe(0);
     expect(pinch.active).toBe(false);
-    pinch.down(2, 70, 50);
+    pinch.pressPointer(2, 70, 50);
 
     expect(pinch.move(2, 80, 50)).toBe(0);
     expect(pinch.move(2, 100, 50)).toBe(1);
-    pinch.up(2);
+    pinch.releasePointer(2);
     expect(pinch.active).toBe(false);
     expect(pinch.move(1, 0, 0)).toBe(0);
   });

@@ -24,7 +24,7 @@ export function parseHeaders(text: string): HeaderRule[] {
   return rules;
 }
 
-function matches(pattern: string, path: string): boolean {
+function isMatchingRoute(pattern: string, path: string): boolean {
   const source = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   return new RegExp(`^${source}$`).test(path);
 }
@@ -32,7 +32,7 @@ function matches(pattern: string, path: string): boolean {
 export function headersFor(path: string, rules: HeaderRule[]): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const rule of rules) {
-    if (matches(rule.pattern, path)) Object.assign(headers, rule.headers);
+    if (isMatchingRoute(rule.pattern, path)) Object.assign(headers, rule.headers);
   }
   return headers;
 }
@@ -46,6 +46,6 @@ function serveHeaders(server: Pick<ViteDevServer, 'config' | 'middlewares'>): vo
   });
 }
 
-export function headersFile(): Plugin {
+export function createHeadersPlugin(): Plugin {
   return { name: 'headers-file', configureServer: serveHeaders, configurePreviewServer: serveHeaders };
 }

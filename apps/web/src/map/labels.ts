@@ -24,7 +24,7 @@ export interface Labels {
   update(camera: MapCamera, view: MapView, cssWidth: number, cssHeight: number, dpr: number): void;
 }
 
-function emptySet(count: number): LabelSet {
+function createEmptyLabelSet(count: number): LabelSet {
   return {
     count,
     name: new Int32Array(count),
@@ -76,13 +76,13 @@ function addSettlements(set: LabelSet, map: WorldMap): void {
 }
 
 export function labelSet(map: WorldMap): LabelSet {
-  const set = emptySet(map.countries.capital.length + map.settlements.tier.length);
+  const set = createEmptyLabelSet(map.countries.capital.length + map.settlements.tier.length);
   addCountries(set, map);
   addSettlements(set, map);
   return set;
 }
 
-function overlaps(boxes: Float64Array, count: number, left: number, top: number, right: number, bottom: number): boolean {
+function isOverlappingAny(boxes: Float64Array, count: number, left: number, top: number, right: number, bottom: number): boolean {
   for (let b = 0; b < count; b++) {
     const at = 4 * b;
     if (left < boxes[at + 2] && boxes[at] < right && top < boxes[at + 3] && boxes[at + 1] < bottom) return true;
@@ -114,7 +114,7 @@ export function placeLabels(
     const right = left + set.width[i];
     const bottom = top + set.height[i];
     if (right <= 0 || bottom <= 0 || left >= cssWidth || top >= cssHeight) continue;
-    if (overlaps(set.placed, placed, left, top, right, bottom)) continue;
+    if (isOverlappingAny(set.placed, placed, left, top, right, bottom)) continue;
     set.placed[4 * placed] = left;
     set.placed[4 * placed + 1] = top;
     set.placed[4 * placed + 2] = right;

@@ -1,6 +1,6 @@
 import { contrastRatio } from '@nomos/render-gl';
 import { expect, test } from 'vitest';
-import { addSample, chartData, levelRange, seriesOptions, tableCells, type Plot } from '../src/panels/charts.ts';
+import { addSample, buildChartData, computeLevelRange, buildSeriesOptions, buildTableCells, type Plot } from '../src/panels/charts.ts';
 
 // The page background in index.html, its --ui-bg token.
 const PAGE = 0x20242c;
@@ -11,7 +11,7 @@ function plot(labels: string[]): Plot {
 
 function strokesOf(count: number): string[] {
   const labels = Array.from({ length: count }, (_, index) => `system ${index}`);
-  return seriesOptions(labels)
+  return buildSeriesOptions(labels)
     .slice(1)
     .map((series) => String(series.stroke));
 }
@@ -33,12 +33,12 @@ test('turns a missing or non-finite timing into a gap', () => {
 
 test('lines the series up for uPlot', () => {
   const systems = plot(['day', 'move']);
-  expect(chartData(systems)).toEqual([[], [], []]);
+  expect(buildChartData(systems)).toEqual([[], [], []]);
 
   addSample(systems, 10, [0.1, 0.2]);
   addSample(systems, 13, [0.3, Number.NaN]);
 
-  expect(chartData(systems)).toEqual([
+  expect(buildChartData(systems)).toEqual([
     [10, 13],
     [0.1, 0.3],
     [0.2, null],
@@ -50,14 +50,14 @@ test('formats the data table in the en locale', () => {
   addSample(systems, 12_345, [0.1234, 1234.5]);
   addSample(systems, 12_348, [Number.NaN, 0]);
 
-  expect(tableCells(systems)).toEqual([
+  expect(buildTableCells(systems)).toEqual([
     ['12,345', '0.12', '1,234.50'],
     ['12,348', '–', '0.00'],
   ]);
 });
 
 test('puts the tick first and the systems after it, in order', () => {
-  const labels = seriesOptions(['day', 'move', 'snapshot']).map((series) => series.label);
+  const labels = buildSeriesOptions(['day', 'move', 'snapshot']).map((series) => series.label);
 
   expect(labels).toEqual(['Tick', 'day', 'move', 'snapshot']);
 });
@@ -73,9 +73,9 @@ test('keeps a level half a percent from its edges, and pads a larger move by a t
   // The chart is unused: uPlot passes itself first.
   const chart = undefined as never;
 
-  expect(levelRange(chart, 100, 100)).toEqual([99.5, 100.5]);
-  expect(levelRange(chart, 90, 110)).toEqual([88, 112]);
-  expect(levelRange(chart, null, null)).toEqual([null, null]);
+  expect(computeLevelRange(chart, 100, 100)).toEqual([99.5, 100.5]);
+  expect(computeLevelRange(chart, 90, 110)).toEqual([88, 112]);
+  expect(computeLevelRange(chart, null, null)).toEqual([null, null]);
 });
 
 test('keeps every series colour 3:1 from the page', () => {

@@ -3,15 +3,15 @@ import { expect, test } from 'vitest';
 import {
   VERDICT_KEY,
   chooseTier,
-  deviceClass,
+  detectDeviceClass,
   loadVerdict,
   saveVerdict,
   startAgents,
   tierFromQuery,
-  tierVerdict,
+  judgeTier,
 } from '../src/app/tiers.ts';
 
-type Nav = Parameters<typeof deviceClass>[0];
+type Nav = Parameters<typeof detectDeviceClass>[0];
 type Device = 'phone' | 'desktop';
 
 const PIXEL =
@@ -67,7 +67,7 @@ test('classifies devices', () => {
   ];
 
   for (const [name, nav, coarsePointer, device] of cases) {
-    expect(deviceClass(nav, coarsePointer), name).toBe(device);
+    expect(detectDeviceClass(nav, coarsePointer), name).toBe(device);
   }
 });
 
@@ -102,24 +102,24 @@ test('chooses tiers', () => {
 });
 
 test('judges the start-up check', () => {
-  expect(tierVerdict(samples(119, 1))).toBeNull();
-  expect(tierVerdict(samples(120, 5.3))).toBe('phone-plus');
-  expect(tierVerdict(samples(120, 5.4))).toBe('phone');
-  expect(tierVerdict([...samples(113, 1), ...samples(7, 6)])).toBe('phone');
-  expect(tierVerdict([...samples(114, 1), ...samples(6, 6)])).toBe('phone-plus');
+  expect(judgeTier(samples(119, 1))).toBeNull();
+  expect(judgeTier(samples(120, 5.3))).toBe('phone-plus');
+  expect(judgeTier(samples(120, 5.4))).toBe('phone');
+  expect(judgeTier([...samples(113, 1), ...samples(7, 6)])).toBe('phone');
+  expect(judgeTier([...samples(114, 1), ...samples(6, 6)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by the nearest rank', () => {
   // 125 samples: the 119th smallest, the ceiling of 0.95 x 125, decides.
-  expect(tierVerdict([...samples(118, 1), ...samples(7, 6)])).toBe('phone');
-  expect(tierVerdict([...samples(119, 1), ...samples(6, 6)])).toBe('phone-plus');
+  expect(judgeTier([...samples(118, 1), ...samples(7, 6)])).toBe('phone');
+  expect(judgeTier([...samples(119, 1), ...samples(6, 6)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by the agents it ran', () => {
   // 5,000 agents in 2.6 ms put phone-plus's 25,000 at 13.0 ms, inside its 13.3.
-  expect(tierVerdict(samples(120, 2.6), 5_000)).toBe('phone-plus');
-  expect(tierVerdict(samples(120, 2.7), 5_000)).toBe('phone');
-  expect(tierVerdict(samples(120, 5.3), 10_000)).toBe('phone-plus');
+  expect(judgeTier(samples(120, 2.6), 5_000)).toBe('phone-plus');
+  expect(judgeTier(samples(120, 2.7), 5_000)).toBe('phone');
+  expect(judgeTier(samples(120, 5.3), 10_000)).toBe('phone-plus');
 });
 
 test("asks for a tier's whole count only when the URL names the tier", () => {
@@ -131,13 +131,13 @@ test("asks for a tier's whole count only when the URL names the tier", () => {
 });
 
 test('judges the start-up check whatever order the samples came in', () => {
-  expect(tierVerdict([...samples(7, 6), ...samples(113, 1)])).toBe('phone');
-  expect(tierVerdict([...samples(6, 6), ...samples(114, 1)])).toBe('phone-plus');
+  expect(judgeTier([...samples(7, 6), ...samples(113, 1)])).toBe('phone');
+  expect(judgeTier([...samples(6, 6), ...samples(114, 1)])).toBe('phone-plus');
 });
 
 test('judges the start-up check by number, not by digits', () => {
-  expect(tierVerdict([...samples(113, 2), ...samples(7, 10)])).toBe('phone');
-  expect(tierVerdict([...samples(7, 10), ...samples(113, 2)])).toBe('phone');
+  expect(judgeTier([...samples(113, 2), ...samples(7, 10)])).toBe('phone');
+  expect(judgeTier([...samples(7, 10), ...samples(113, 2)])).toBe('phone');
 });
 
 test('stores the build and tier as JSON', () => {

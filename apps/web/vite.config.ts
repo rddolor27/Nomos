@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite';
-import { atlasPages } from './vite/atlas.ts';
-import { earlyBoot } from './vite/early-boot.ts';
-import { headersFile } from './vite/headers.ts';
+import { createAtlasPlugin } from './vite/atlas.ts';
+import { createEarlyBootPlugin } from './vite/early-boot.ts';
+import { createHeadersPlugin } from './vite/headers.ts';
 
 const MAP_FILE = /\.nmap$/;
 
 export default defineConfig({
-  plugins: [earlyBoot(), headersFile(), atlasPages()],
+  plugins: [createEarlyBootPlugin(), createHeadersPlugin(), createAtlasPlugin()],
   worker: { format: 'es' },
   build: {
     target: 'es2022',

@@ -12,7 +12,7 @@ const CSS = `
 #view[inert] .town-zoom { display: none; }
 `;
 
-function button(doc: Document, text: string, label: string, onClick: () => void): HTMLButtonElement {
+function buildButton(doc: Document, text: string, label: string, onClick: () => void): HTMLButtonElement {
   const node = doc.createElement('button');
   node.type = 'button';
   node.className = 'btn';
@@ -34,9 +34,9 @@ export class ZoomBar {
     this.root.setAttribute('role', 'group');
     this.root.setAttribute('aria-label', 'Zoom');
     this.root.append(
-      button(doc, '\u{2212}', 'Zoom out', () => zoom(-1)),
-      button(doc, '+', 'Zoom in', () => zoom(1)),
-      button(doc, 'Fit', '', fit),
+      buildButton(doc, '\u{2212}', 'Zoom out', () => zoom(-1)),
+      buildButton(doc, '+', 'Zoom in', () => zoom(1)),
+      buildButton(doc, 'Fit', '', fit),
     );
     // The view's drag captures the pointer on press, which would take the button's click.
     this.root.addEventListener('pointerdown', (event) => event.stopPropagation());

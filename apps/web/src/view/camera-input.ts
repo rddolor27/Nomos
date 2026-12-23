@@ -1,5 +1,5 @@
 import { panBy, worldAt, zoomAt } from '@nomos/render-gl';
-import { element, type App } from '../app/app.ts';
+import { requireElement, type App } from '../app/app.ts';
 import type { Inspector } from '../panels/inspector.ts';
 import { speedForKey } from '../panels/speed-bar.ts';
 import { Pinch } from './pinch.ts';
@@ -51,7 +51,7 @@ export function isClick(dxCss: number, dyCss: number): boolean {
   return dxCss * dxCss + dyCss * dyCss < CLICK_CSS_PX * CLICK_CSS_PX;
 }
 
-function devicePoint(view: HTMLElement, clientX: number, clientY: number): [number, number] {
+function toDevicePoint(view: HTMLElement, clientX: number, clientY: number): [number, number] {
   const box = view.getBoundingClientRect();
   return [(clientX - box.left) * devicePixelRatio, (clientY - box.top) * devicePixelRatio];
 }
@@ -68,10 +68,10 @@ function zoomAtCentre(app: App, steps: number): void {
 
 function inspectAt(app: App, deviceX: number, deviceY: number): void {
   inspectorReady ??= import('../panels/inspector.ts').then(({ mountInspector }) =>
-    mountInspector(element(document, '#hud'), element(document, '#view'), app),
+    mountInspector(requireElement(document, '#hud'), requireElement(document, '#view'), app),
   );
   const [x, y] = worldAt(app.camera, deviceX, deviceY);
-  inspectorReady.then((inspector) => inspector.at(x, y)).catch((error: unknown) => console.error(error));
+  inspectorReady.then((inspector) => inspector.inspectPoint(x, y)).catch((error: unknown) => console.error(error));
 }
 
 function onKey(app: App, event: KeyboardEvent): void {
@@ -104,7 +104,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     wheelPx = sameGesture ? wheelPx + px : px;
     wheelAtMs = event.timeStamp;
     if (Math.abs(wheelPx) < WHEEL_STEP_PX) return;
-    const [x, y] = devicePoint(view, event.clientX, event.clientY);
+    const [x, y] = toDevicePoint(view, event.clientX, event.clientY);
     zoomBy(app, -Math.sign(wheelPx), x, y);
     wheelPx = 0;
   };
@@ -112,7 +112,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
   const onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
     const { pointerId, clientX, clientY } = event;
-    pinch.down(pointerId, clientX, clientY);
+    pinch.pressPointer(pointerId, clientX, clientY);
     drag = { pointer: pointerId, x: clientX, y: clientY, downX: clientX, downY: clientY, clickable: drag === null };
     view.setPointerCapture(pointerId);
   };
@@ -121,7 +121,7 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
   const onPointerMove = (event: PointerEvent): void => {
     const step = pinch.move(event.pointerId, event.clientX, event.clientY);
     if (pinch.active) {
-      if (step !== 0) zoomBy(app, step, ...devicePoint(view, pinch.midX, pinch.midY));
+      if (step !== 0) zoomBy(app, step, ...toDevicePoint(view, pinch.midX, pinch.midY));
       return;
     }
     if (!drag || event.pointerId !== drag.pointer) return;
@@ -133,16 +133,16 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     if (event.buttons !== 1 || !isClick(event.clientX - drag.downX, event.clientY - drag.downY)) drag.clickable = false;
   };
   const onPointerUp = (event: PointerEvent): void => {
-    pinch.up(event.pointerId);
+    pinch.releasePointer(event.pointerId);
     if (drag?.pointer !== event.pointerId) return;
     if (drag.clickable && event.button === 0) {
-      const [x, y] = devicePoint(view, event.clientX, event.clientY);
+      const [x, y] = toDevicePoint(view, event.clientX, event.clientY);
       inspectAt(app, x, y);
     }
     drag = null;
   };
   const onPointerCancel = (event: PointerEvent): void => {
-    pinch.up(event.pointerId);
+    pinch.releasePointer(event.pointerId);
     if (drag?.pointer === event.pointerId) drag = null;
   };
   const onKeyDown = (event: KeyboardEvent): void => onKey(app, event);

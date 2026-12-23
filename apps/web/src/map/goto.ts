@@ -75,7 +75,7 @@ function placeCell(map: WorldMap, place: number): number {
   return place < settlements ? map.settlements.cell[place] : map.wonders.cell[place - settlements];
 }
 
-export function cameraOn(map: WorldMap, place: number, deviceWidth: number, deviceHeight: number, dpr: number): MapCamera {
+export function buildCameraOn(map: WorldMap, place: number, deviceWidth: number, deviceHeight: number, dpr: number): MapCamera {
   const cellPx = closeStep(dpr);
   const cell = placeCell(map, place);
   const x = (cell % map.width) + 0.5 - deviceWidth / cellPx / 2;
@@ -108,7 +108,7 @@ export function placeInFocus(map: WorldMap, camera: MapCamera, deviceWidth: numb
   return placeUnder(map, camera, deviceWidth / 2, deviceHeight / 2, dpr);
 }
 
-function countryName(names: readonly string[], country: number): string {
+function getCountryName(names: readonly string[], country: number): string {
   return country > 0 ? names[country - 1] : '';
 }
 
@@ -120,11 +120,11 @@ export function placeInfo(map: WorldMap, names: readonly string[], place: number
       place,
       name: names[map.countries.capital.length + place],
       kind: TIER_NAMES[settlements.tier[place]],
-      country: countryName(names, settlements.country[place]),
+      country: getCountryName(names, settlements.country[place]),
     };
   }
   const k = place - settlements.cell.length;
   const wonder = WONDER_NAMES[wonders.kind[k]].replaceAll('-', ' ');
   const name = wonder[0].toUpperCase() + wonder.slice(1);
-  return { place, name, kind: 'wonder', country: countryName(names, map.country[wonders.cell[k]]) };
+  return { place, name, kind: 'wonder', country: getCountryName(names, map.country[wonders.cell[k]]) };
 }

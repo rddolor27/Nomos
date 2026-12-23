@@ -29,7 +29,7 @@ import { LOOK_EYES, LOOK_HUES, LOOK_PATTERNS } from '@nomos/sim-protocol/place';
 import type { App } from '../app/app.ts';
 import { BlobModal, type BlobCard, type CardRow, type Need } from './blob-modal.ts';
 import { formatCount } from './hud.ts';
-import { shopName } from './shop-name.ts';
+import { getShopName } from './shop-name.ts';
 
 type Inspected = Extract<WorkerMessage, { type: 'inspected' }>;
 
@@ -98,33 +98,33 @@ export function formatCents(cents: number): string {
   return `${sign}${formatCount(units)}.${String(rest).padStart(2, '0')}`;
 }
 
-function sentence(text: string): string {
+function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // A look is hue look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24), named as the sprite tools name them
 // (place-layout.ts).
-function lookName(look: number): string {
+function describeLook(look: number): string {
   const hue = LOOK_HUES[look % LOOK_HUES.length];
   const eyes = LOOK_EYES[Math.floor(look / LOOK_HUES.length) % LOOK_EYES.length];
   const pattern = LOOK_PATTERNS[Math.floor(look / (LOOK_HUES.length * LOOK_EYES.length))];
-  return `${sentence(hue)} body, ${eyes} eyes, ${pattern} pattern`;
+  return `${capitalise(hue)} body, ${eyes} eyes, ${pattern} pattern`;
 }
 
-function livesWith(members: readonly number[]): string {
+function describeHousemates(members: readonly number[]): string {
   return members.length === 0 ? 'No one' : members.map((nameKey) => buildPersonName(nameKey)).join(', ');
 }
 
 // The worker sends the friends strongest first, at most three.
-function friendNames(friends: readonly Friend[]): string {
+function listFriendNames(friends: readonly Friend[]): string {
   return friends.length === 0 ? 'No friends yet' : friends.map(({ nameKey }) => buildPersonName(nameKey)).join(', ');
 }
 
 // What the economy day sold the blob today, food first, each as the good and the shop it came from. The day sells in its first
 // 20 ticks, so a card opened in them may hold only some of it.
-function boughtToday(bought: readonly Purchase[]): string {
+function describePurchases(bought: readonly Purchase[]): string {
   if (bought.length === 0) return 'Nothing yet';
-  return sentence(bought.map(({ good, firm }) => `${GOOD_NAMES[good].toLowerCase()} at ${shopName(good, firm)}`).join(', '));
+  return capitalise(bought.map(({ good, firm }) => `${GOOD_NAMES[good].toLowerCase()} at ${getShopName(good, firm)}`).join(', '));
 }
 
 // A visitor holds its host from setting off until it starts home, so these are its four phases: about to go, on the way, indoors with
@@ -138,7 +138,7 @@ function visitDoing({ phase, hostKey }: Inspected): string {
 
 // What a blob of a town with streets is doing and why. A chat names its partner; a visit names its host; a trip says where it goes
 // or where it comes home from; a free-time stay says which need sent the blob there, as the life system recorded it (the need + 1).
-function streetDoing(reply: Inspected): string {
+function describeStreetActivity(reply: Inspected): string {
   const { activity, phase, reason } = reply;
   if (reply.partner >= 0) return `Chatting with ${buildPersonName(reply.partnerKey)}`;
   if (reply.host >= 0) return visitDoing(reply);
@@ -148,28 +148,28 @@ function streetDoing(reply: Inspected): string {
   return activity >= ACTIVITY_STAY && reason > 0 ? `${standing}: wants ${NEED_WORDS[reason - 1][2]}` : standing;
 }
 
-function doing(reply: Inspected): string {
-  if (reply.activity !== NO_ACTIVITY) return streetDoing(reply);
-  return DOING.get(reply.action) ?? sentence(ACTION_NAMES[reply.action]);
+function describeActivity(reply: Inspected): string {
+  if (reply.activity !== NO_ACTIVITY) return describeStreetActivity(reply);
+  return DOING.get(reply.action) ?? capitalise(ACTION_NAMES[reply.action]);
 }
 
 // The strongest need, the first at a tie, if it is felt.
-function feeling(needs: readonly number[]): string {
+function describeFeeling(needs: readonly number[]): string {
   const strongest = needs.reduce((best, level, need) => (level > needs[best] ? need : best), 0);
   return needs[strongest] > FELT_LEVEL ? NEED_WORDS[strongest][1] : 'Content';
 }
 
 function needLevels(needs: readonly number[]): Need[] {
-  return needs.map((level, need) => ({ name: sentence(NEED_WORDS[need][0]), percent: Math.round((level * 100) / MAX_LEVEL) }));
+  return needs.map((level, need) => ({ name: capitalise(NEED_WORDS[need][0]), percent: Math.round((level * 100) / MAX_LEVEL) }));
 }
 
-function personality(traits: readonly number[]): string {
+function describePersonality(traits: readonly number[]): string {
   const words: string[] = [];
   traits.forEach((level, trait) => {
     if (level < LOW_TRAIT) words.push(TRAIT_WORDS[trait][0]);
     else if (level >= HIGH_TRAIT) words.push(TRAIT_WORDS[trait][1]);
   });
-  return sentence(words.length === 0 ? 'easygoing' : words.join(', '));
+  return capitalise(words.length === 0 ? 'easygoing' : words.join(', '));
 }
 
 // A blob's feeling, needs and personality are for a town with streets only: a town that wanders has none to show.
@@ -178,41 +178,41 @@ function hasLife(reply: Inspected): boolean {
 }
 
 // Friendship is for a town with streets as well: the friends are made in its chats and visits.
-function friendRows(reply: Inspected): CardRow[] {
-  return hasLife(reply) ? [['Friends', friendNames(reply.friends)]] : [];
+function buildFriendRows(reply: Inspected): CardRow[] {
+  return hasLife(reply) ? [['Friends', listFriendNames(reply.friends)]] : [];
 }
 
-function nowRows(reply: Inspected): CardRow[] {
-  const rows: CardRow[] = [['Doing', doing(reply)]];
-  if (hasLife(reply)) rows.push(['Feeling', feeling(reply.needs)]);
+function buildNowRows(reply: Inspected): CardRow[] {
+  const rows: CardRow[] = [['Doing', describeActivity(reply)]];
+  if (hasLife(reply)) rows.push(['Feeling', describeFeeling(reply.needs)]);
   return rows;
 }
 
 function workRows(reply: Inspected): CardRow[] {
   const { employer } = reply;
   return [
-    ['Job', employer < 0 ? 'Out of work' : `Works at ${shopName(reply.employerGood, employer)}`],
+    ['Job', employer < 0 ? 'Out of work' : `Works at ${getShopName(reply.employerGood, employer)}`],
     ['Pay', employer < 0 ? 'None' : `${formatCents(reply.wage)} a month`],
   ];
 }
 
-export function blobCard(reply: Inspected): BlobCard {
+export function buildBlobCard(reply: Inspected): BlobCard {
   return {
     name: buildPersonName(reply.nameKey),
     look: reply.look,
-    now: nowRows(reply),
+    now: buildNowRows(reply),
     needs: hasLife(reply) ? needLevels(reply.needs) : [],
-    personality: hasLife(reply) ? personality(reply.traits) : '',
+    personality: hasLife(reply) ? describePersonality(reply.traits) : '',
     facts: [
       ...workRows(reply),
       ['Wallet', formatCents(reply.cents)],
       ['Home', reply.home < 0 ? 'No home' : `House ${reply.home + 1}`],
-      ['Lives with', livesWith(reply.members)],
-      ...friendRows(reply),
+      ['Lives with', describeHousemates(reply.members)],
+      ...buildFriendRows(reply),
     ],
     more: [
-      ['Bought today', boughtToday(reply.bought)],
-      ['Look', lookName(reply.look)],
+      ['Bought today', describePurchases(reply.bought)],
+      ['Look', describeLook(reply.look)],
     ],
   };
 }
@@ -247,7 +247,7 @@ export class Inspector {
   }
 
   // The blob nearest a world point.
-  at(x: number, y: number): void {
+  inspectPoint(x: number, y: number): void {
     this.send({ type: 'inspect', x, y }, false);
   }
 
@@ -266,29 +266,29 @@ export class Inspector {
   private onMessage({ data }: MessageEvent<WorkerMessage>): void {
     // Whatever town opened, the card's row means another blob now, so the card goes.
     if (data.type === 'opened') this.modal.close();
-    else if (data.type === 'inspected') this.answered(data, this.asked.shift() === true);
+    else if (data.type === 'inspected') this.handleReply(data, this.asked.shift() === true);
   }
 
-  private answered(reply: Inspected, refresh: boolean): void {
-    if (refresh) this.refreshed(reply);
-    else this.clicked(reply);
+  private handleReply(reply: Inspected, refresh: boolean): void {
+    if (refresh) this.handleRefreshReply(reply);
+    else this.handleClickReply(reply);
   }
 
-  private clicked(reply: Inspected): void {
+  private handleClickReply(reply: Inspected): void {
     const found = reply.agent >= 0;
     this.line.textContent = found ? '' : NO_BLOB;
     if (!found) return;
     this.shown = reply.agent;
-    this.modal.show(blobCard(reply));
+    this.modal.show(buildBlobCard(reply));
     // The Town skin rings this blob for as long as its card is open.
     this.app.select(reply.agent);
   }
 
   // Only the card's own row updates it, and a row the town no longer holds closes it.
-  private refreshed(reply: Inspected): void {
+  private handleRefreshReply(reply: Inspected): void {
     if (!this.modal.isOpen) return;
     if (reply.agent === this.shown) {
-      this.modal.show(blobCard(reply));
+      this.modal.show(buildBlobCard(reply));
     } else if (reply.agent < 0) {
       this.modal.close();
       this.line.textContent = BLOB_GONE;

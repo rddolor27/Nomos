@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { afterEach, expect, test, vi } from 'vitest';
-import { atlasPages } from '../vite/atlas.ts';
+import { createAtlasPlugin } from '../vite/atlas.ts';
 
 const PAGES = ['atlas.json', 'atlas.png', 'atlas.webp', 'map.json', 'map.png', 'map.webp'];
 
@@ -13,7 +13,7 @@ let root = '';
 function buildPage(): Promise<unknown> {
   root = mkdtempSync(join(tmpdir(), 'nomos-atlas-'));
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>atlas</title>');
-  return build({ root, configFile: false, logLevel: 'silent', plugins: [atlasPages()] });
+  return build({ root, configFile: false, logLevel: 'silent', plugins: [createAtlasPlugin()] });
 }
 
 afterEach(() => {

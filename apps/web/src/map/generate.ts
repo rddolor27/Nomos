@@ -27,18 +27,18 @@ const HOME = 0;
 export function answerGenerate(msg: MapAppMessage, now: () => number): MapAnswer {
   const stageMs: Record<string, number> = {};
   let last = now();
-  const lap = (stage: string): void => {
+  const recordStage = (stage: string): void => {
     const at = now();
     stageMs[stage] = at - last;
     last = at;
   };
-  const map = generateWorld(msg.seed, msg.size, { recordLap: lap });
+  const map = generateWorld(msg.seed, msg.size, { recordLap: recordStage });
   const names = listPlaceNames(map);
   names[map.countries.capital.length + HOME] = TOWN.name;
-  lap('names');
+  recordStage('names');
   const contexts = listPlaceContexts(map);
   contexts[HOME] = TOWN;
-  lap('contexts');
+  recordStage('contexts');
   const transfer = [...listWorldMapBuffers(map)];
   return { reply: { type: 'world', map, names, stageMs }, transfer, contexts };
 }

@@ -1,6 +1,6 @@
 import { createEconomyFeed } from '@nomos/sim-protocol';
 import { describe, expect, it } from 'vitest';
-import { MEASURES, goodsRows, fillSeries, tradeLines, type Measure } from '../src/panels/economy.ts';
+import { MEASURES, buildGoodsRows, fillSeries, tradeLines, type Measure } from '../src/panels/economy.ts';
 
 const SLOTS = 112;
 const BREAD_SERIES = 0;
@@ -65,7 +65,7 @@ describe('the economy panel', () => {
   });
 
   it("tables the day's goods: sold, in stock and the price paid, and a good nobody bought at its posted price", () => {
-    const rows = goodsRows(threeDays());
+    const rows = buildGoodsRows(threeDays());
 
     expect(rows).toHaveLength(7);
     expect(rows[0]).toEqual(['Bread', '9,300', '3,900', '5.57']);
@@ -75,7 +75,7 @@ describe('the economy panel', () => {
     quiet.soldUnits[FISH_SERIES][2] = 0;
     quiet.stockUnits[FISH_SERIES][2] = 120;
     quiet.paidCents[FISH_SERIES][2] = 1_234;
-    expect(goodsRows(quiet)[FISH_SERIES]).toEqual(['Fish', '0', '120', '12.34']);
+    expect(buildGoodsRows(quiet)[FISH_SERIES]).toEqual(['Fish', '0', '120', '12.34']);
   });
 
   it('lists the last trades newest first, counting shops from 1 and naming no buyer', () => {
@@ -97,7 +97,7 @@ describe('the economy panel', () => {
     const fresh = createEconomyFeed();
     expect(fresh.days).toBe(0);
     for (const measure of MEASURES) expect(fillSeries(fresh, measure, valuesFor(measure))).toEqual([]);
-    expect(goodsRows(fresh)).toEqual([]);
+    expect(buildGoodsRows(fresh)).toEqual([]);
     expect(tradeLines(fresh)).toEqual([]);
 
     const quiet = threeDays();

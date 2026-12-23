@@ -1,5 +1,5 @@
 import { BlobPortrait } from '@nomos/render-gl/place';
-import { townAtlas } from '../view/atlas.ts';
+import { loadTownAtlas } from '../view/atlas.ts';
 import './blob-modal.css';
 
 export type CardRow = readonly [label: string, value: string];
@@ -175,7 +175,7 @@ export class BlobModal {
     this.dialog = doc.createElement('dialog');
     this.dialog.id = 'blob-modal';
     this.dialog.setAttribute('aria-labelledby', this.title.id);
-    this.dialog.append(this.head(doc), this.body(doc));
+    this.dialog.append(this.buildHead(doc), this.buildBody(doc));
     view.append(this.dialog);
     this.bind();
     this.loadPortrait();
@@ -212,13 +212,13 @@ export class BlobModal {
   }
 
   // The Close button comes right after the name, so the focus it takes on opening is followed by the card's rows.
-  private head(doc: Document): HTMLElement {
+  private buildHead(doc: Document): HTMLElement {
     const head = create(doc, 'div', '', 'head');
     head.append(this.picture, this.title, this.closeButton, this.now.root);
     return head;
   }
 
-  private body(doc: Document): HTMLElement {
+  private buildBody(doc: Document): HTMLElement {
     this.disclosure.append(create(doc, 'summary', MORE_LABEL), this.more.root, create(doc, 'p', LOOK_NOTE));
     this.scroller.append(this.life.root, this.facts.root, this.disclosure);
     return this.scroller;
@@ -246,7 +246,7 @@ export class BlobModal {
   // The Town skin's atlas page, which the page fetches once. A card shown before it arrives gets its picture the moment it
   // does, and a page that cannot load it keeps the card without one.
   private loadPortrait(): void {
-    townAtlas()
+    loadTownAtlas()
       .then((page) => {
         this.portrait = new BlobPortrait(this.picture, page);
         this.paint();

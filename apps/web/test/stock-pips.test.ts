@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { ENTITY_HOME, ENTITY_SHOP, createEconomyFeed, parseMap, type MapEntity, type MapV1 } from '@nomos/sim-protocol';
 import { buildPlace, TOWN } from '@nomos/worldgen';
 import { describe, expect, it } from 'vitest';
-import { StockPips, stockLevel } from '../src/view/stock-pips.ts';
+import { StockPips, computeStockLevel } from '../src/view/stock-pips.ts';
 
 const TOWN_MAP = new URL('../../../assets/maps/town.nmap', import.meta.url);
 // Series g of a per-good array is good BREAD + g.
@@ -33,16 +33,16 @@ function feedOf(series: Record<number, [stock: number, sold: number]>) {
 
 describe('the stock level', () => {
   it('is none at 0, one under a day of sales, two under three days, and three beyond', () => {
-    expect(stockLevel(0, 500)).toBe(0);
-    expect(stockLevel(499, 500)).toBe(1);
-    expect(stockLevel(500, 500)).toBe(2);
-    expect(stockLevel(1499, 500)).toBe(2);
-    expect(stockLevel(1500, 500)).toBe(3);
+    expect(computeStockLevel(0, 500)).toBe(0);
+    expect(computeStockLevel(499, 500)).toBe(1);
+    expect(computeStockLevel(500, 500)).toBe(2);
+    expect(computeStockLevel(1499, 500)).toBe(2);
+    expect(computeStockLevel(1500, 500)).toBe(3);
   });
 
   it('reads stock that nobody bought as full, and no stock as none, whatever the sales', () => {
-    expect(stockLevel(40, 0)).toBe(3);
-    expect(stockLevel(0, 0)).toBe(0);
+    expect(computeStockLevel(40, 0)).toBe(3);
+    expect(computeStockLevel(0, 0)).toBe(0);
   });
 });
 

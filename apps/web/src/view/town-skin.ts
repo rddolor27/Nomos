@@ -1,25 +1,25 @@
 import { TownSkin } from '@nomos/render-gl/town';
 import type { EconomyMessage } from '@nomos/sim-protocol';
 import type { PlaceLayout, TownError, TownReply, TownRequest } from '@nomos/sim-protocol/place';
-import { element, type App } from '../app/app.ts';
-import { townAtlas } from './atlas.ts';
+import { requireElement, type App } from '../app/app.ts';
+import { loadTownAtlas } from './atlas.ts';
 import { StockPips } from './stock-pips.ts';
 
 // Long enough for the HUD's and charts' first work, short enough that a busy page still gets its town.
 const IDLE_TIMEOUT_MS = 2000;
 
 // Safari has no requestIdleCallback, so a timeout stands in.
-function whenIdle(run: () => void): void {
+function runWhenIdle(run: () => void): void {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
   else setTimeout(run, 0);
 }
 
-function townLabel(name: string): string {
+function describeTownView(name: string): string {
   return `${name}, with every agent as a blob`;
 }
 
 // Over the dots' canvas, hidden until the town first draws.
-function townCanvas(): HTMLCanvasElement {
+function createTownCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.id = 'town';
   canvas.hidden = true;
@@ -27,7 +27,7 @@ function townCanvas(): HTMLCanvasElement {
   canvas.style.top = '0';
   canvas.style.left = '0';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', townLabel('Highcourt'));
+  canvas.setAttribute('aria-label', describeTownView('Highcourt'));
   return canvas;
 }
 
@@ -74,13 +74,13 @@ class TownSkinMount {
   }
 
   async lend(): Promise<void> {
-    const [home, page] = await Promise.all([requestTown(), townAtlas()]);
+    const [home, page] = await Promise.all([requestTown(), loadTownAtlas()]);
     // The town follows the dots' backend, so ?canvas draws both in Canvas2D.
     const backend = this.app.renderer.backend === 'canvas2d' ? 'canvas2d' : 'auto';
     const { shown } = this;
     const skin = new TownSkin(this.canvas, shown?.layout ?? home, page, { backend }, this.stock.sites);
     // The Canvas2D fallback draws on a clone of the canvas, so the name goes on the skin's own.
-    if (shown) skin.canvas.setAttribute('aria-label', townLabel(shown.name));
+    if (shown) skin.canvas.setAttribute('aria-label', describeTownView(shown.name));
     this.skin = skin;
     this.showStock();
     // A card opened before the skin was lent is already open on its blob.
@@ -103,7 +103,7 @@ class TownSkinMount {
     this.skin?.setLayout(layout, stock.sites);
     this.stock = stock;
     this.feed = null;
-    this.skin?.canvas.setAttribute('aria-label', townLabel(name));
+    this.skin?.canvas.setAttribute('aria-label', describeTownView(name));
   }
 
   private onEconomy(message: EconomyMessage): void {
@@ -124,10 +124,10 @@ class TownSkinMount {
 // time after the page is interactive, then lent to the world renderer, which draws it whenever the skin chosen is the
 // town. Until then, and if either fails to load, the town stays dots.
 export function mountTownSkin(app: App): void {
-  const canvas = townCanvas();
-  element(document, '#view').append(canvas);
+  const canvas = createTownCanvas();
+  requireElement(document, '#view').append(canvas);
   const mount = new TownSkinMount(app, canvas);
-  whenIdle(() => {
+  runWhenIdle(() => {
     mount.lend().catch((error: unknown) => {
       console.error('The Town skin did not load, so the town stays dots:', error);
     });

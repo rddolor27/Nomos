@@ -117,7 +117,7 @@ export class LiveTown {
     app.worker.postMessage(message, [entry.ground]);
   }
 
-  private home(): void {
+  private goHomeIfIdle(): void {
     if (this.asked === null) this.goHome();
   }
 
@@ -125,7 +125,7 @@ export class LiveTown {
     const { asked } = this;
     if (asked === null) return;
     if (data.type === 'opened') {
-      this.answered(asked, data);
+      this.handleOpened(asked, data);
       return;
     }
     // The town's first snapshot follows opened, and every snapshot before it is of the town left.
@@ -134,7 +134,7 @@ export class LiveTown {
   }
 
   // A different place than the one asked for means the sim refused it and the town stays.
-  private answered(asked: Asked, opened: OpenedMessage): void {
+  private handleOpened(asked: Asked, opened: OpenedMessage): void {
     if (opened.place === asked.entry.place) {
       asked.opened = opened;
       return;
@@ -152,7 +152,7 @@ export class LiveTown {
     app.opening = false;
     app.agents = opened.agents;
     this.writeStatus('');
-    this.bar ??= new TownBar(this.parts, this.home.bind(this));
+    this.bar ??= new TownBar(this.parts, this.goHomeIfIdle.bind(this));
     this.bar.show(entry.name, entry.place !== HOME_PLACE);
     app.showTown(asked.map, entry.layout, entry.name);
   }

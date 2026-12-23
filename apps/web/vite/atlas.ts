@@ -19,7 +19,7 @@ async function buildAtlas(out: string): Promise<string> {
 
 // A build empties its outDir, and vite preview then answers atlas/*.json with index.html, so the map and town views
 // lose their art. Writing the pages after the bundle keeps every build whole, wherever it goes.
-export function atlasPages(): Plugin {
+export function createAtlasPlugin(): Plugin {
   let config: ResolvedConfig;
   return {
     name: 'nomos-atlas',

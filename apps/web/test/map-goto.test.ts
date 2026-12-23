@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTinyWorld } from '../../../packages/render-gl/test/tiny-world.ts';
-import { cameraOn, goToGroups, placeInFocus, placeInfo, placeUnder } from '../src/map/goto.ts';
+import { buildCameraOn, goToGroups, placeInFocus, placeInfo, placeUnder } from '../src/map/goto.ts';
 
 // Two countries on a 10 x 10 world. Settlements in id order, as [x, y, country]: country 2's capital is id 1, and id 3
 // sits two cells east of id 0. A giant tree, place 5, stands at (9, 4) in country 2.
@@ -52,12 +52,12 @@ describe('going to a settlement', () => {
   });
 
   it("centres the view on the settlement's cell, at the step nearest 64 CSS px a cell", () => {
-    expect(cameraOn(map, 1, 640, 480, 1)).toEqual({ x: 7.5 - 5, y: 7.5 - 3.75, cellPx: 64 });
-    expect(cameraOn(map, 1, 640, 480, 1.5).cellPx).toBe(96);
-    expect(cameraOn(map, 1, 640, 480, 2).cellPx).toBe(128);
+    expect(buildCameraOn(map, 1, 640, 480, 1)).toEqual({ x: 7.5 - 5, y: 7.5 - 3.75, cellPx: 64 });
+    expect(buildCameraOn(map, 1, 640, 480, 1.5).cellPx).toBe(96);
+    expect(buildCameraOn(map, 1, 640, 480, 2).cellPx).toBe(128);
     // 80 device px lies as near 64 as 96, and the tie goes to the wider view; 192 passes the ladder's top.
-    expect(cameraOn(map, 1, 640, 480, 1.25).cellPx).toBe(64);
-    expect(cameraOn(map, 1, 640, 480, 3).cellPx).toBe(128);
+    expect(buildCameraOn(map, 1, 640, 480, 1.25).cellPx).toBe(64);
+    expect(buildCameraOn(map, 1, 640, 480, 3).cellPx).toBe(128);
   });
 
   it('finds the settlement nearest a tap, within 1.5 cells', () => {
@@ -89,12 +89,12 @@ describe('entering a place', () => {
   });
 
   it("centres the view on a wonder's cell, as on a settlement's", () => {
-    expect(cameraOn(map, 5, 640, 480, 1)).toEqual({ x: 9.5 - 5, y: 4.5 - 3.75, cellPx: 64 });
+    expect(buildCameraOn(map, 5, 640, 480, 1)).toEqual({ x: 9.5 - 5, y: 4.5 - 3.75, cellPx: 64 });
   });
 
   it("holds in focus the place at the view's centre, or none", () => {
-    expect(placeInFocus(map, cameraOn(map, 1, 640, 480, 1), 640, 480, 1)).toBe(1);
-    expect(placeInFocus(map, cameraOn(map, 5, 640, 480, 1), 640, 480, 1)).toBe(5);
+    expect(placeInFocus(map, buildCameraOn(map, 1, 640, 480, 1), 640, 480, 1)).toBe(1);
+    expect(placeInFocus(map, buildCameraOn(map, 5, 640, 480, 1), 640, 480, 1)).toBe(5);
     expect(placeInFocus(map, { x: -10, y: -10, cellPx: 64 }, 640, 480, 1)).toBe(-1);
   });
 
