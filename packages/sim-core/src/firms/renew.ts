@@ -10,16 +10,14 @@ import type { FirmStore } from './store.ts';
 // idleMonths is a byte.
 const MAX_IDLE_MONTHS = 255;
 
-// A firm exits after idleMonthsToExit months with no workers and no demand, or (M2.3 Ruling 5) at once when it has
-// workers and paid them under shortPayExitPpm of its wage. Either way its stock is written off and the row re-enters as an
-// entrant. exiting marks the firms that still have workers to lay off, and labour/layoffs.ts reads it.
-// In a goods world (M2.4) a food firm's stock spoils instead, so the day's spoiled column keeps each food's balance, and an
-// entrant takes the mean price of the firms of its kind, food or not, since a portion costs a sixth of a unit.
+// A firm exits after idleMonthsToExit idle months, or at once when it paid under shortPayExitPpm (M2.3 Ruling 5); its
+// stock is written off (food spoils) and the row re-enters at the mean price of its kind, food or not. exiting marks
+// firms with workers still to lay off.
 export function closeFirmMonth(world: World, params: EconomyParams): void {
   const { firms, goods } = world;
   const { exiting, pay, stats } = world.economyScratch;
   const count = firms.count[0];
-  // Ruling 7: every entrant takes the means of the firms as they stood, so the order of the exits cannot change them.
+  // Ruling 7: means are taken before any exit, so the order of exits cannot change them.
   const foodPrice = meanPriceOf(firms, goods, count, true);
   const goodsPrice = meanPriceOf(firms, goods, count, false);
   const wage = Math.floor(sumOf(firms.wage, count) / count);
@@ -52,8 +50,6 @@ function sumOf(column: Float64Array, count: number): number {
   return total;
 }
 
-// The mean price over the foods, or over every other firm, rounded down. Every firm is a goods firm in a world with goods
-// off, so that mean is the whole city's, as it was before food.
 function meanPriceOf(firms: FirmStore, goods: GoodsStore, count: number, food: boolean): number {
   let total = 0;
   let rows = 0;
@@ -69,13 +65,12 @@ function idledOut(params: EconomyParams, idleMonths: number): boolean {
   return params.idleMonthsToExit > 0 && idleMonths >= params.idleMonthsToExit;
 }
 
-// pay is what A15 paid each worker this month end, short of the wage when the firm's cash could not cover its payroll.
+// pay is what A15 paid each worker, short of the wage when cash could not cover payroll.
 function paidShort(firms: FirmStore, pay: Float64Array, f: number, shortPayExitPpm: number): boolean {
   return firms.employees[f] > 0 && pay[f] < mulPpm(firms.wage[f], shortPayExitPpm);
 }
 
-// An idle firm has no workers to drop, and profits have left its cash at zero. A firm that paid short keeps the few cents
-// A15 left it, and its workers are laid off right after, so an exit moves no money.
+// No money moves: an idle firm's cash is zero, and a short payer keeps the few cents A15 left.
 function reenter(firms: FirmStore, goods: GoodsStore, f: number, price: number, wage: number, demandFloor: number): void {
   firms.price[f] = price;
   firms.wage[f] = wage;

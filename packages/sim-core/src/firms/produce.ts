@@ -4,8 +4,7 @@ import { addFood } from '../goods/food.ts';
 import { isFood, outputPerWorkerDay } from '../goods/goods.ts';
 import type { World } from '../world/world.ts';
 
-// A day's output after its shopping: food enters the ring's slot for `day`, and any other good goes straight to stock. The
-// made column counts every good, and produced the goods firms' units alone, as the schema says.
+// Food enters the ring's slot for `day`, other goods go to stock. produced counts goods firms' units alone.
 export function produce(world: World, params: EconomyParams, day: number): void {
   const { firms, goods } = world;
   const stats = world.economyScratch.stats;

@@ -3,13 +3,12 @@ import { keyedShuffle } from '../random/shuffle.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
-// Distinct from the purposes in search.ts and notice.ts, which draw on the same stream.
+// Distinct from search.ts's and notice.ts's purposes on the same stream.
 const SHOCK_ORDER = 5;
-// The value agents/store.ts gives an agent with no employer.
+// agents/store.ts's no-employer value.
 const NO_FIRM = -1;
 
-// M2.3 Ruling 5: the workers of a firm that exited at this month end lose their jobs, and its headcount goes to zero.
-// Runs right after closeFirmMonth, which marks those firms, and skips the pass over people when it marked none.
+// M2.3 Ruling 5: workers of firms that exited lose their jobs; runs right after closeFirmMonth marks them.
 export function layOffExiting(world: World): void {
   const { firms, agents, economyScratch } = world;
   const exiting = economyScratch.exiting;
@@ -33,8 +32,7 @@ export function layOffExiting(world: World): void {
   economyScratch.stats[STAT_FIRINGS] += layoffs;
 }
 
-// A scenario's unemployment shock: count employed people, picked in a keyed order of everyone, or every employed person if
-// fewer, lose their jobs. The order depends on the seed and the day alone.
+// Unemployment shock: up to count employed, in a keyed order that depends on seed and day alone.
 export function layOff(world: World, count: number, day: number): void {
   const { firms, agents, economyScratch } = world;
   const order = economyScratch.order;

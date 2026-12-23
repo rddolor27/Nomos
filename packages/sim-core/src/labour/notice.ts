@@ -3,18 +3,18 @@ import { drawBelow3 } from '../random/draw.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
-// Distinct from the purposes in search.ts, which draws on the same stream.
+// Distinct from search.ts's purposes on the same stream.
 const LAYOFF = 3;
-// The value agents/store.ts gives an agent with no employer.
+// agents/store.ts's no-employer value.
 const NO_FIRM = -1;
 
-// Which of a firm's workers, counted from 1 in household order, to lay off; 0 when it has no notice or no workers.
+// Counted from 1 in household order; 0 for none.
 function layoffPlace(seed: number, month: number, firm: number, notice: number, employees: number): number {
   if (notice === 0 || employees === 0) return 0;
   return 1 + drawBelow3(seed, LABOUR_DRAW, month, firm, LAYOFF, employees);
 }
 
-// A14: a notice set at month start takes effect at month end, after wages, and lays off one keyed-random worker.
+// A14: a month-start notice takes effect at month end, after wages.
 export function fireOnNotice(world: World, month: number): void {
   const firms = world.firms;
   const place = world.economyScratch.firmTally;

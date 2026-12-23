@@ -1,6 +1,6 @@
 import { take, type Arena } from '../memory/arena.ts';
 
-// One row per firm, every column canonical. Cents are in price and wage, units in the Int32Arrays.
+// One row per firm, all canonical; price and wage in cents.
 export interface FirmStore {
   readonly capacity: number;
   readonly count: Int32Array;

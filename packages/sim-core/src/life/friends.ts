@@ -1,9 +1,8 @@
 import { FRIENDS, type Life } from './store.ts';
 import { FADE_PER_DAY, FRIEND_STRENGTH, NEWCOMER_BELOW, STRENGTH_MAX } from './table.ts';
 
-// What a blob remembers of the blobs it has met (M3.2 Ruling 4): FRIENDS slots a blob, each the other blob + 1 and a strength, in the
-// life store. A meeting adds to the strength on both sides, a morning takes a little off every slot, and a slot at FRIEND_STRENGTH
-// or more is a friend. Only a blob's own card shows its friends: no rule reads a look, a culture or a wallet to pick one.
+// M3.2 Ruling 4: FRIENDS slots a blob of (other + 1, strength); meetings add, mornings fade, and FRIEND_STRENGTH or
+// more is a friend. No rule reads a look, culture or wallet to pick one.
 export const NO_FRIEND = -1;
 const NO_SLOT = -1;
 
@@ -15,13 +14,12 @@ function slotOf(life: Life, blob: number, other: number): number {
   return NO_SLOT;
 }
 
-// How close the blob is to the other, from 0 for a blob it does not remember.
 export function strengthOf(life: Life, blob: number, other: number): number {
   const slot = slotOf(life, blob, other);
   return slot === NO_SLOT ? 0 : life.friendStrength[blob * FRIENDS + slot];
 }
 
-// The slot a newcomer takes: the first free one, else the weakest of those under NEWCOMER_BELOW, the first at a tie, else none.
+// The first free slot, else the weakest under NEWCOMER_BELOW, else none.
 function openSlot(life: Life, blob: number): number {
   const base = blob * FRIENDS;
   let weakest = NO_SLOT;
@@ -36,7 +34,7 @@ function openSlot(life: Life, blob: number): number {
   return weakest;
 }
 
-// Adds `amount` to the blob's strength for the other, to at most STRENGTH_MAX. A newcomer with no slot to take is not remembered.
+// A newcomer with no slot to take is not remembered.
 function remember(life: Life, blob: number, other: number, amount: number): void {
   let slot = slotOf(life, blob, other);
   if (slot === NO_SLOT) {
@@ -49,14 +47,13 @@ function remember(life: Life, blob: number, other: number, amount: number): void
   life.friendStrength[at] = Math.min(STRENGTH_MAX, life.friendStrength[at] + amount);
 }
 
-// Two blobs have met: each remembers the other a little better. One may have no room for the newcomer while the other has.
+// One may have no room for the other while the other has.
 export function meet(life: Life, a: number, b: number, amount: number): void {
   remember(life, a, b, amount);
   remember(life, b, a, amount);
 }
 
-// Writes the rows of the blob's friends into `out`, the strongest first and the lower slot first at a tie, as many as `out` holds, and
-// returns how many. A friend is a slot of FRIEND_STRENGTH or more. This is what the card lists.
+// Strongest first, lower slot on a tie, as many as `out` holds; returns the count.
 export function friendRowsOf(life: Life, blob: number, out: Int32Array): number {
   const base = blob * FRIENDS;
   let taken = 0;
@@ -77,7 +74,7 @@ export function friendRowsOf(life: Life, blob: number, out: Int32Array): number 
   return count;
 }
 
-// A morning's fade: every slot loses FADE_PER_DAY, and one that reaches 0 is free again.
+// A slot that fades to 0 is free.
 export function fadeFriends(life: Life, blob: number): void {
   const base = blob * FRIENDS;
   for (let slot = 0; slot < FRIENDS; slot++) {

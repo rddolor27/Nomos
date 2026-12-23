@@ -4,16 +4,14 @@ import type { World } from '../world/world.ts';
 import { DAYS_ON_SALE, isFood } from './goods.ts';
 import { FOOD_RING, ringSlot, type GoodsStore } from './store.ts';
 
-// A firm's food is dated by the day it was made (M2.4 Ruling 2). A batch made on day m enters slot m after that day's
-// shopping, is on sale for the next L days, and spoils at the start of day m + L + 1. firms.stock stays the total of a
-// row's slots, so each change here moves both.
+// M2.4 Ruling 2: a batch made on day m is on sale the next L days and spoils at the start of day m + L + 1.
+// firms.stock is the sum of a row's slots.
 export function addFood(firms: FirmStore, goods: GoodsStore, firm: number, day: number, portions: number): void {
   goods.ring[ringSlot(firm, day)] += portions;
   firms.stock[firm] += portions;
 }
 
-// Takes up to `portions`, the oldest batch first, and returns how many it took. A batch past its days is gone from its
-// slot, so a scan from the oldest day on sale reaches every batch that is left.
+// Oldest batch first; returns how many it took.
 export function takeFood(firms: FirmStore, goods: GoodsStore, firm: number, day: number, portions: number): number {
   const ring = goods.ring;
   let left = portions;
@@ -27,8 +25,7 @@ export function takeFood(firms: FirmStore, goods: GoodsStore, firm: number, day:
   return portions - left;
 }
 
-// The day's first system: the batch made L + 1 days ago has been on sale its L days, and what is left of it spoils. A
-// spoiled portion counts toward the firm's waste, which food hiring reads, and toward the day's spoiled column.
+// Spoiled portions count toward the firm's waste, which food hiring reads, and the day's spoiled column.
 export function spoilFood(world: World, day: number): void {
   const { firms, goods } = world;
   const stats = world.economyScratch.stats;
@@ -46,8 +43,7 @@ export function spoilFood(world: World, day: number): void {
   }
 }
 
-// A food firm that exits takes its whole shelf with it, and every batch spoils. It counts toward the day's spoiled
-// column and not toward the firm's waste, since a firm that re-enters starts over.
+// An exiting food firm spoils its whole shelf, counted as spoiled but not as waste.
 export function spoilShelf(world: World, firm: number): void {
   const { firms, goods } = world;
   const first = ringSlot(firm, 0);

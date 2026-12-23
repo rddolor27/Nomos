@@ -2,8 +2,7 @@ import type { EconomyParams } from '../economy/params.ts';
 import { mulPpm } from '../money/ppm.ts';
 import type { World } from '../world/world.ts';
 
-// A17 (R2): pay above the reservation wage lifts it to that pay, and it only falls by a floored share for each month
-// without work. Runs after payWages, which sets the pay it reads.
+// A17: the reservation wage rises to higher pay and falls a floored share per month out of work; runs after payWages.
 export function updateReservationWages(world: World, params: EconomyParams): void {
   const agents = world.agents;
   const pay = world.economyScratch.pay;
