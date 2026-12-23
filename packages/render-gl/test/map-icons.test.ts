@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { BIOME_NAMES, LANDMARK_NAMES, NO_LANDMARK, TIER_NAMES, WONDER_NAMES, type WorldMap } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
-import { SPRITE_SHORTS, iconSprites } from '../src/map/icons.ts';
-import { settlementFrame, type AtlasFrame, type AtlasPage, type MapView } from '../src/map.ts';
+import { SPRITE_SHORTS, buildIconSprites } from '../src/map/icons.ts';
+import { getSettlementFrame, type AtlasFrame, type AtlasPage, type MapView } from '../src/map.ts';
 import { tinyWorld } from './tiny-world.ts';
 
 // The real frames' sizes and anchors, each at its own place on a pretend page.
@@ -39,7 +39,7 @@ function settled(cell: number, tier: number, landmarks: number[]): WorldMap['set
 
 describe('the map icons', () => {
   it("walls a capital's and a city's icon and palisades a town's, in each view, all on the map page", () => {
-    const icons = Object.fromEntries(TIER_NAMES.map((name, tier) => [name, VIEWS.map((view) => settlementFrame(tier, view))]));
+    const icons = Object.fromEntries(TIER_NAMES.map((name, tier) => [name, VIEWS.map((view) => getSettlementFrame(tier, view))]));
     expect(icons).toEqual({
       capital: ['map/map8_settlement_capital-walled', 'map/map16_settlement_capital-walled'],
       city: ['map/map8_settlement_city-walled', 'map/map16_settlement_city-walled'],
@@ -58,7 +58,7 @@ describe('the map icons', () => {
       wonders: { kind: Uint8Array.from([WONDER_NAMES.indexOf('waterfall')]), cell: Int32Array.from([6]) },
       settlements: settled(5, 2, []),
     });
-    expect(placed(iconSprites(map, page, 'country'))).toEqual([
+    expect(placed(buildIconSprites(map, page, 'country'))).toEqual([
       ['map/map8_peak', 8, -2, 8, 10, 1],
       ['wonders/map8_wonder_waterfall', 16, 8, 8, 8, 0],
       ['map/map8_settlement_town-palisade', -2, -7, 29, 23, 0],
@@ -68,12 +68,12 @@ describe('the map icons', () => {
   it("puts a settlement's landmarks beside it in the Region view only", () => {
     const kinds = [LANDMARK_NAMES.indexOf('clock-tower'), LANDMARK_NAMES.indexOf('library')];
     const map = tinyWorld(12, 6, { settlements: settled(2 * 12 + 5, 0, kinds) });
-    expect(placed(iconSprites(map, page, 'region'))).toEqual([
+    expect(placed(buildIconSprites(map, page, 'region'))).toEqual([
       ['landmarks/map16_landmark_library', 32, 32, 16, 16, 0],
       ['landmarks/map16_landmark_clock-tower', 128, 25, 16, 23, 0],
       ['map/map16_settlement_capital-walled', 62, 2, 52, 46, 0],
     ]);
-    expect(placed(iconSprites(map, page, 'country'))).toEqual([['map/map8_settlement_capital-walled', 28, -7, 32, 31, 0]]);
+    expect(placed(buildIconSprites(map, page, 'country'))).toEqual([['map/map8_settlement_capital-walled', 28, -7, 32, 31, 0]]);
   });
 
   it('skips a lighthouse, and a spot on water', () => {
@@ -81,7 +81,7 @@ describe('the map icons', () => {
     biome[2 * 12 + 8] = BIOME_NAMES.indexOf('ocean');
     const kinds = [LANDMARK_NAMES.indexOf('lighthouse'), LANDMARK_NAMES.indexOf('fountain')];
     const map = tinyWorld(12, 6, { biome, settlements: settled(2 * 12 + 5, 0, kinds) });
-    expect(placed(iconSprites(map, page, 'region')).map(([name, x, y]) => [name, x, y])).toEqual([
+    expect(placed(buildIconSprites(map, page, 'region')).map(([name, x, y]) => [name, x, y])).toEqual([
       ['landmarks/map16_landmark_fountain', 32, 32],
       ['map/map16_settlement_capital-walled', 62, 2],
     ]);

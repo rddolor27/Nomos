@@ -1,11 +1,11 @@
 type OnSize = (deviceWidth: number, deviceHeight: number, dpr: number) => void;
 
-function nativeSize(entry: ResizeObserverEntry): [number, number] {
+function readNativeSize(entry: ResizeObserverEntry): [number, number] {
   const { inlineSize, blockSize } = entry.devicePixelContentBoxSize[0];
   return [inlineSize, blockSize];
 }
 
-function roundedSize(entry: ResizeObserverEntry): [number, number] {
+function computeRoundedSize(entry: ResizeObserverEntry): [number, number] {
   const { width, height } = entry.contentRect;
   return [Math.round(width * devicePixelRatio), Math.round(height * devicePixelRatio)];
 }
@@ -13,7 +13,7 @@ function roundedSize(entry: ResizeObserverEntry): [number, number] {
 // Safari has no device-pixel-content-box, so there (and under forceFallback, for tests) the CSS size is rounded.
 export function observeDeviceSize(element: Element, onSize: OnSize, forceFallback = false): () => void {
   const native = !forceFallback && 'devicePixelContentBoxSize' in ResizeObserverEntry.prototype;
-  const sizeOf = native ? nativeSize : roundedSize;
+  const sizeOf = native ? readNativeSize : computeRoundedSize;
   const options: ResizeObserverOptions = native ? { box: 'device-pixel-content-box' } : {};
   const observer = new ResizeObserver((entries) => {
     const [width, height] = sizeOf(entries[entries.length - 1]);

@@ -8,7 +8,7 @@ import type { AtlasFrame, AtlasPage } from '../map/frames.ts';
 //
 // A pip sorts at its premises' own anchor row, so everything behind the premises, such as the building a stall abuts, draws
 // first and cannot cover it. The pass draws a sprite at its sort row less the frame's anchor, so each bead frame comes in a
-// copy for every anchor height a building has (withPipFrames), anchored to hang above that building's top row.
+// copy for every anchor height a building has (addPipFrames), anchored to hang above that building's top row.
 
 // Levels run from 0, nothing in stock, to MOST_BEADS. A level past it, such as NO_LEVEL, draws no pip: the town's first day
 // has not ended, so there is no stock to show.
@@ -34,13 +34,13 @@ export interface PipSite {
   stall: boolean;
 }
 
-function beadName(level: number, anchorY: number): string {
+function getBeadName(level: number, anchorY: number): string {
   return `${BEAD_FRAMES[level]}@${anchorY}`;
 }
 
 // The atlas's frames and, for each bead frame, a copy at every anchor height a building's frame has, re-anchored so that a
 // bead drawn at the building's anchor row stands GAP rows above its top row. An atlas without the beads gains none.
-export function withPipFrames(frames: AtlasPage['frames']): Record<string, AtlasFrame> {
+export function addPipFrames(frames: AtlasPage['frames']): Record<string, AtlasFrame> {
   const out: Record<string, AtlasFrame> = { ...frames };
   const heights = new Set<number>();
   for (const [name, frame] of Object.entries(frames)) {
@@ -49,18 +49,18 @@ export function withPipFrames(frames: AtlasPage['frames']): Record<string, Atlas
   BEAD_FRAMES.forEach((name, level) => {
     const bead = frames[name];
     if (!bead) return;
-    for (const anchorY of heights) out[beadName(level, anchorY)] = { ...bead, anchor: [bead.anchor[0], anchorY + GAP + bead.h] };
+    for (const anchorY of heights) out[getBeadName(level, anchorY)] = { ...bead, anchor: [bead.anchor[0], anchorY + GAP + bead.h] };
   });
   return out;
 }
 
-function frameIndex(names: string[], name: string): number {
+function findOrAddFrame(names: string[], name: string): number {
   const found = names.indexOf(name);
   return found >= 0 ? found : names.push(name) - 1;
 }
 
 // The offset in `standing` of the sprite with this frame and anchor, or -1.
-function standingAt(standing: Int32Array, frame: number, x: number, y: number): number {
+function findStandingAt(standing: Int32Array, frame: number, x: number, y: number): number {
   for (let at = 0; at < standing.length; at += SPRITE_INTS) {
     if (standing[at] === frame && standing[at + 1] === x && standing[at + 2] === y) return at;
   }
@@ -82,7 +82,7 @@ export class TownPips {
   private readonly stallOpen: Int32Array;
   private readonly closed: number;
 
-  // `frames` must be withPipFrames's, and the same the place draws with. A site's sprite must be in them, for the height its
+  // `frames` must be addPipFrames's, and the same the place draws with. A site's sprite must be in them, for the height its
   // pip clears. Every pip starts hidden.
   constructor(layout: PlaceLayout, sites: readonly PipSite[], frames: AtlasPage['frames']) {
     const count = sites.length;
@@ -90,7 +90,7 @@ export class TownPips {
     const names = [...layout.frames];
     const standing = new Int32Array(own + SPRITE_INTS * count);
     standing.set(layout.standing);
-    this.closed = sites.some((site) => site.stall) ? frameIndex(names, CLOSED_STALL) : -1;
+    this.closed = sites.some((site) => site.stall) ? findOrAddFrame(names, CLOSED_STALL) : -1;
     this.beads = new Int32Array(LEVELS * count);
     this.pipAt = new Int32Array(count);
     this.pipX = new Int32Array(count);
@@ -100,9 +100,9 @@ export class TownPips {
       const sprite = frames[site.frame];
       if (!sprite) throw new Error(`the atlas has no frame ${site.frame}`);
       for (let level = 0; level < LEVELS; level++) {
-        const bead = beadName(level, sprite.anchor[1]);
+        const bead = getBeadName(level, sprite.anchor[1]);
         if (!frames[bead]) throw new Error(`the atlas has no frame ${BEAD_FRAMES[level]} to hang over ${site.frame}`);
-        this.beads[LEVELS * i + level] = frameIndex(names, bead);
+        this.beads[LEVELS * i + level] = findOrAddFrame(names, bead);
       }
       const at = own + SPRITE_INTS * i;
       this.pipAt[i] = at;
@@ -112,7 +112,7 @@ export class TownPips {
       standing[at + 2] = site.y;
       const open = layout.frames.indexOf(site.frame);
       this.stallOpen[i] = open;
-      if (site.stall && open >= 0) this.stallAt[i] = standingAt(layout.standing, open, site.x, site.y);
+      if (site.stall && open >= 0) this.stallAt[i] = findStandingAt(layout.standing, open, site.x, site.y);
     });
     this.standing = standing;
     this.layout = count === 0 ? layout : { ...layout, frames: names, standing };

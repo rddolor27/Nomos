@@ -11,7 +11,7 @@ import {
   NO_POINT,
   RECORD_SHORTS,
   STEMS,
-  frameRecords,
+  buildFrameRecords,
   stemOf,
   type Frames,
   type PersonFrames,
@@ -73,7 +73,7 @@ function putRing(data: Int16Array, at: number, half: Int8Array, x: number, y: nu
   return at;
 }
 
-function worn(table: Int16Array, slot: number, what = 'a person in this pose and facing'): number {
+function requireRecord(table: Int16Array, slot: number, what = 'a person in this pose and facing'): number {
   const record = table[slot];
   if (record === NO_FRAME) throw new Error(`the atlas has no sprite for ${what}`);
   return record;
@@ -119,8 +119,8 @@ function putFace(
   const eat = streetOf(people.eat, j);
   const face =
     eat === 0
-      ? worn(frames.face, (people.expression[j] * EYES + eyes) * FACINGS + facing)
-      : worn(frames.chew, ((eat - 1) & 1) * FACINGS + facing);
+      ? requireRecord(frames.face, (people.expression[j] * EYES + eyes) * FACINGS + facing)
+      : requireRecord(frames.chew, ((eat - 1) & 1) * FACINGS + facing);
   return putAnchored(data, at, frames.records, face, x, y);
 }
 
@@ -145,7 +145,7 @@ function putItem(
   if (records[from] === NO_POINT) return at;
   const left = x - records[b + 4] + records[from];
   const top = y - records[b + 5] + records[from + 1];
-  return putCorner(data, at, records, worn(frames.carry, good, 'a carried good'), left, top);
+  return putCorner(data, at, records, requireRecord(frames.carry, good, 'a carried good'), left, top);
 }
 
 function putOverlays(
@@ -164,9 +164,9 @@ function putOverlays(
   const faceX = records[RECORD_SHORTS * body + FACE_AT];
   const faceY = records[RECORD_SHORTS * body + FACE_AT + 1];
   at = putFace(data, at, frames, people, j, eyes, x + faceX, y + faceY);
-  if (people.job[j] !== NO_CODE) at = putAnchored(data, at, records, worn(frames.job, people.job[j] * STEMS + stem), x, y);
+  if (people.job[j] !== NO_CODE) at = putAnchored(data, at, records, requireRecord(frames.job, people.job[j] * STEMS + stem), x, y);
   at = putItem(data, at, frames, people, j, body, x, y);
-  if (people.emote[j] !== NO_CODE) at = putAnchored(data, at, records, worn(frames.emote, people.emote[j]), x + EMOTE_X, y + faceY + EMOTE_Y);
+  if (people.emote[j] !== NO_CODE) at = putAnchored(data, at, records, requireRecord(frames.emote, people.emote[j]), x + EMOTE_X, y + faceY + EMOTE_Y);
   return at;
 }
 
@@ -180,9 +180,9 @@ export function putPerson(data: Int16Array, at: number, frames: PersonFrames, pe
   const stem = stemOf(people.pose[j], people.facing[j], people.step[j]);
   const x = people.x[j];
   const y = people.y[j] - people.lift[j];
-  const body = worn(frames.body, hue * STEMS + stem);
+  const body = requireRecord(frames.body, hue * STEMS + stem);
   at = putAnchored(data, at, frames.records, body, x, y);
-  if (pattern !== 0) at = putAnchored(data, at, frames.records, worn(frames.pattern, (pattern * HUES + hue) * STEMS + stem), x, y);
+  if (pattern !== 0) at = putAnchored(data, at, frames.records, requireRecord(frames.pattern, (pattern * HUES + hue) * STEMS + stem), x, y);
   return putOverlays(data, at, frames, people, j, body, Math.floor(look / HUES) % EYES, stem, x, y);
 }
 
@@ -233,7 +233,7 @@ export class PlaceSprites {
     this.height = layout.height * PLACE_TILE_PX;
     this.firstPerson = layout.standing.length / 3;
     this.ringItem = this.firstPerson + layout.people.y.length;
-    this.records = frameRecords(layout.frames, frames);
+    this.records = buildFrameRecords(layout.frames, frames);
     this.standing = layout.standing;
     this.people = layout.people;
     this.frames = people;
@@ -261,7 +261,7 @@ export class PlaceSprites {
   // Reads every person's columns again, so the caller moves people by rewriting them before a draw.
   pack(): void {
     const { firstPerson, ringItem, standing, people, keys, order } = this;
-    const ring = this.ringed();
+    const ring = this.findRingedPerson();
     for (let j = 0; j < people.y.length; j++) keys[firstPerson + j] = people.y[j];
     keys[ringItem] = ring === NO_MARK ? NO_KEY : people.y[ring] + FRONT_KEY;
     sortByRow(order, keys);
@@ -282,7 +282,7 @@ export class PlaceSprites {
   }
 
   // The person the ring goes round: the marked one, if it is in the place and out of doors, else NO_MARK.
-  private ringed(): number {
+  private findRingedPerson(): number {
     const person = this.marked;
     return person >= 0 && person < this.people.y.length && streetOf(this.people.indoors, person) === 0 ? person : NO_MARK;
   }

@@ -26,7 +26,7 @@ export function link(gl: WebGL2RenderingContext, vertexSource: string, fragmentS
 }
 
 // Bound to the active unit. Integer textures need nearest filtering, and the default minifying filter wants mipmaps.
-export function nearestTexture(gl: WebGL2RenderingContext): WebGLTexture {
+export function createNearestTexture(gl: WebGL2RenderingContext): WebGLTexture {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);

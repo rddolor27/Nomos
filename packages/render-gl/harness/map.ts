@@ -3,7 +3,7 @@ import landmarkSheet from '../../../assets/sprites/landmarks.json';
 import mapSheet from '../../../assets/sprites/map.json';
 import wonderSheet from '../../../assets/sprites/wonders.json';
 import { createBasePass, type BasePass } from '../src/map/base-pass.ts';
-import { SPRITE_SHORTS, createIconsPass, iconSprites, type IconsPass } from '../src/map/icons.ts';
+import { SPRITE_SHORTS, createIconsPass, buildIconSprites, type IconsPass } from '../src/map/icons.ts';
 import {
   BAND,
   BORDER,
@@ -17,7 +17,7 @@ import {
   ROAD,
   buildOverlay,
   createMapRenderer,
-  tileFrame,
+  getTileFrame,
   type AtlasFrame,
   type AtlasPage,
   type MapBackend,
@@ -163,7 +163,7 @@ function tileNames(): Set<string> {
   const out = new Set<string>();
   for (const view of VIEWS) {
     for (let biome = 0; biome < BIOME_NAMES.length; biome++) {
-      for (let variant = 0; variant < 4; variant++) out.add(tileFrame(biome, variant, view));
+      for (let variant = 0; variant < 4; variant++) out.add(getTileFrame(biome, variant, view));
     }
   }
   return out;
@@ -239,7 +239,7 @@ function under(map: WorldMap, overlay: Overlay, view: MapView, flat: boolean, ax
   if (mark !== 0) return lineColour(mark);
   const cell = Math.floor(ay / tilePx) * map.width + Math.floor(ax / tilePx);
   if (flat) return flatColour(map, cell);
-  return texel(names.indexOf(tileFrame(map.biome[cell], map.variant[cell], view)), ax % tilePx, ay % tilePx);
+  return texel(names.indexOf(getTileFrame(map.biome[cell], map.variant[cell], view)), ax % tilePx, ay % tilePx);
 }
 
 // The icons pass's rule: the last sprite over the art pixel whose texel is not clear, peaks aside in the flat view.
@@ -283,12 +283,12 @@ type Want = (ax: number, ay: number) => number;
 // What WebGL2 draws: the base pass, then the icons.
 function glWant(map: WorldMap, view: MapView, flat: boolean): Want {
   const overlay = buildOverlay(map, view);
-  const sprites = page ? iconSprites(map, page, view) : new Int16Array(0);
+  const sprites = page ? buildIconSprites(map, page, view) : new Int16Array(0);
   const drawnFlat = flat || !page;
   return (ax, ay) => over(sprites, drawnFlat, ax, ay, under(map, overlay, view, drawnFlat, ax, ay));
 }
 
-// The settlements of iconSprites' list, in its order, which is row order: plain icons, and walled or palisaded ones
+// The settlements of buildIconSprites' list, in its order, which is row order: plain icons, and walled or palisaded ones
 // at either view's scale.
 function townSprites(sprites: Int16Array): Int16Array {
   const kept: number[] = [];
@@ -302,7 +302,7 @@ function townSprites(sprites: Int16Array): Int16Array {
 // What the Canvas2D fallback draws: flat fills, then the settlement icons.
 function canvasWant(map: WorldMap, view: MapView): Want {
   const tilePx = view === 'region' ? 16 : 8;
-  const sprites = page ? townSprites(iconSprites(map, page, view)) : new Int16Array(0);
+  const sprites = page ? townSprites(buildIconSprites(map, page, view)) : new Int16Array(0);
   return (ax, ay) => {
     const inside = ax >= 0 && ay >= 0 && ax < map.width * tilePx && ay < map.height * tilePx;
     const fill = inside ? flatColour(map, Math.floor(ay / tilePx) * map.width + Math.floor(ax / tilePx)) : LINE_COLOURS.water;

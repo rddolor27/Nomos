@@ -1,6 +1,6 @@
 import { OUTLINE } from '../map/colours.ts';
 import type { AtlasPage } from '../map/frames.ts';
-import { link, nearestTexture } from '../map/gl.ts';
+import { link, createNearestTexture } from '../map/gl.ts';
 import { SOLID_COLOURS } from './solid.ts';
 import { INSTANCE_SHORTS, type PlaceSprites } from './sprites.ts';
 
@@ -72,7 +72,7 @@ export interface PlacePass {
   dispose(): void;
 }
 
-function instanceVao(gl: WebGL2RenderingContext, buffer: WebGLBuffer): WebGLVertexArrayObject {
+function createInstanceVao(gl: WebGL2RenderingContext, buffer: WebGLBuffer): WebGLVertexArrayObject {
   const stride = 2 * INSTANCE_SHORTS;
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -95,9 +95,9 @@ export function createPlacePass(gl: WebGL2RenderingContext): PlacePass {
   gl.useProgram(program);
   gl.uniform1i(gl.getUniformLocation(program, 'u_atlas'), ATLAS_UNIT);
   gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
-  const atlas = nearestTexture(gl);
+  const atlas = createNearestTexture(gl);
   const buffer = gl.createBuffer();
-  const vao = instanceVao(gl, buffer);
+  const vao = createInstanceVao(gl, buffer);
   // Set once on the place's own context: passing the floats on every draw boxed each into a heap number, 37 bytes a
   // frame in Chromium's sampling heap profiler.
   gl.clearColor(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);

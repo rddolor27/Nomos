@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAP_CELL_PX, cameraDevice, fitMapCamera, mapViewFor, panMapBy, zoomMapAt } from '../src/map.ts';
+import { MAP_CELL_PX, toDeviceCamera, fitMapCamera, mapViewFor, panMapBy, zoomMapAt } from '../src/map.ts';
 
 describe('the map camera', () => {
   it('fits the largest step that shows every cell, centred', () => {
@@ -16,7 +16,7 @@ describe('the map camera', () => {
 
   it('pans and snaps in device pixels', () => {
     expect(panMapBy({ x: 1, y: 2, cellPx: 32 }, 64, -32)).toEqual({ x: 3, y: 1, cellPx: 32 });
-    expect(cameraDevice({ x: 1.26, y: -0.5, cellPx: 16 })).toEqual([20, -8]);
+    expect(toDeviceCamera({ x: 1.26, y: -0.5, cellPx: 16 })).toEqual([20, -8]);
   });
 
   it('gives way to the Region view at 16 CSS px a cell, with 15% hysteresis', () => {

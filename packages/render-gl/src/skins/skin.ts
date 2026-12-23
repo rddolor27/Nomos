@@ -13,7 +13,7 @@ export function skinFromQuery(search: string): Skin | null {
   return isSkin(value) ? value : null;
 }
 
-export function builtSkin(skin: Skin): Skin {
+export function toBuiltSkin(skin: Skin): Skin {
   return BUILT_SKINS.includes(skin) ? skin : 'dots';
 }
 
@@ -26,7 +26,7 @@ const TOWN_LIMITS = {
   stay: { minPxPerTile: 5.1, maxAgents: 10350 },
 };
 
-export function autoSkin(current: Skin, cssPxPerTile: number, visibleAgents: number): 'dots' | 'town' {
+export function pickAutoSkin(current: Skin, cssPxPerTile: number, visibleAgents: number): 'dots' | 'town' {
   const limits = current === 'town' ? TOWN_LIMITS.stay : TOWN_LIMITS.enter;
   return cssPxPerTile >= limits.minPxPerTile && visibleAgents <= limits.maxAgents ? 'town' : 'dots';
 }

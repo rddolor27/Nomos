@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { parseMap } from '@nomos/sim-protocol';
 import { expect, test } from 'vitest';
-import { contrastRatio, edgeFor, minimapPixels } from '../src/index.ts';
+import { contrastRatio, edgeFor, buildMinimapPixels } from '../src/index.ts';
 
 const FIXTURE = new URL('../../sim-protocol/test/fixtures/tiny.nmap', import.meta.url);
 
 test('colours each tile by its kind', () => {
   const map = parseMap(new Uint8Array(readFileSync(FIXTURE)).buffer);
-  const pixels = minimapPixels(map);
+  const pixels = buildMinimapPixels(map);
   expect(pixels).toHaveLength(map.width * map.height * 4);
   for (let i = 0; i < map.terrain.length; i++) {
     const rgb = map.kinds[map.terrain[i]].rgb;

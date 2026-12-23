@@ -5,7 +5,7 @@ const OUTLINE_ALPHA = 0;
 const RIM_ALPHA = 255;
 
 // One RGBA texel per tile. Alpha only flags which edge a dot standing on the tile takes.
-export function minimapPixels(map: MapV1): Uint8Array {
+export function buildMinimapPixels(map: MapV1): Uint8Array {
   const alphas = map.kinds.map((kind) => (edgeFor(kind.rgb) === 'outline' ? OUTLINE_ALPHA : RIM_ALPHA));
   const pixels = new Uint8Array(map.terrain.length * 4);
   for (let i = 0; i < map.terrain.length; i++) {

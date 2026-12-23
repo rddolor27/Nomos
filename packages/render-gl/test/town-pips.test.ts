@@ -2,14 +2,14 @@ import { PLACE_TILE_PX, type PlaceLayout } from '@nomos/sim-protocol/place';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AtlasFrame, AtlasPage } from '../src/map/frames.ts';
 import type { Camera, Retained } from '../src/renderer/types.ts';
-import { NO_LEVEL, TownPips, withPipFrames, type PipSite } from '../src/town/pips.ts';
+import { NO_LEVEL, TownPips, addPipFrames, type PipSite } from '../src/town/pips.ts';
 import { TownSkin } from '../src/town/town-skin.ts';
 import { buildManifestFrames } from './manifest-frames.ts';
 import { placeLayout } from './place-fixtures.ts';
 import { townAgents } from './town-agents.ts';
 
 const FRAMES = buildManifestFrames();
-const ALIASED = withPipFrames(FRAMES);
+const ALIASED = addPipFrames(FRAMES);
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const IMAGE = {} as ImageBitmap;
 const PAGE: AtlasPage = { image: IMAGE, frames: FRAMES };
@@ -86,7 +86,7 @@ describe('stock pips', () => {
   it('gives a town with no premises its own layout, and needs no pip frame from the atlas', () => {
     const bare: Record<string, AtlasFrame> = { ...FRAMES };
     for (const name of Object.keys(bare)) if (name.startsWith('icons/pip_')) delete bare[name];
-    const frames = withPipFrames(bare);
+    const frames = addPipFrames(bare);
     const pips = new TownPips(layout, [], frames);
     pips.setLevels([]);
 

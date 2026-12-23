@@ -5,7 +5,7 @@ import type { PlaceCamera } from '../place/camera.ts';
 import { createPlaceRenderer, type PlaceRenderer } from '../place/renderer.ts';
 import type { Camera, TownPainter, TownView } from '../renderer/types.ts';
 import { TownPeople } from './people.ts';
-import { TownPips, withPipFrames, type PipSite } from './pips.ts';
+import { TownPips, addPipFrames, type PipSite } from './pips.ts';
 
 const NO_SITES: readonly PipSite[] = [];
 
@@ -39,7 +39,7 @@ export class TownSkin implements TownPainter {
   ) {
     this.place = createPlaceRenderer(canvas, options);
     // The place draws with the atlas's frames and the pips' re-anchored copies of the beads.
-    this.frames = withPipFrames(page.frames);
+    this.frames = addPipFrames(page.frames);
     this.pips = new TownPips(layout, sites, this.frames);
     this.people = new TownPeople();
     this.camera = null;

@@ -1,7 +1,7 @@
 import { SNAPSHOT_BYTES, TILE_PX, jobId } from '@nomos/sim-protocol';
 import { MAX_ZOOM, MIN_ZOOM } from '../camera/camera.ts';
 import { BACKGROUND, OUTLINE, RIM, rgbOf } from '../dots/colour.ts';
-import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, dotFill, dotMask } from '../dots/dots.ts';
+import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, getDotFill, buildDotMask } from '../dots/dots.ts';
 import skinA from '../dots/skin-a.json';
 import type { Camera, Painter, Retained } from '../renderer/types.ts';
 
@@ -102,7 +102,7 @@ void main() {
   gl_Position = ((a_word >> 7u) & 1u) == 1u ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
 }`;
 
-// The quad covers exactly the mask's cells, and each pixel reads its cell from the baked dotMask.
+// The quad covers exactly the mask's cells, and each pixel reads its cell from the baked buildDotMask.
 const DOTS_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -181,7 +181,7 @@ function link(gl: WebGL2RenderingContext, vertexSource: string, fragmentSource: 
 }
 
 // The default minifying filter wants mipmaps, and an incomplete texture reads black even through texelFetch.
-function nearestTexture(gl: WebGL2RenderingContext): WebGLTexture {
+function createNearestTexture(gl: WebGL2RenderingContext): WebGLTexture {
   const texture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -199,24 +199,24 @@ function openMapPass(gl: WebGL2RenderingContext): MapPass {
     zoom: gl.getUniformLocation(program, 'u_zoom'),
     rows: gl.getUniformLocation(program, 'u_rows'),
     noAttributes: gl.createVertexArray(),
-    minimap: nearestTexture(gl),
+    minimap: createNearestTexture(gl),
     hasMap: false,
   };
 }
 
-function maskFills(): number[] {
+function listMaskFills(): number[] {
   const fills: number[] = [];
   for (let zoom = MIN_ZOOM; zoom <= MAX_ZOOM; zoom++) {
-    if (!fills.includes(dotFill(zoom))) fills.push(dotFill(zoom));
+    if (!fills.includes(getDotFill(zoom))) fills.push(getDotFill(zoom));
   }
   return fills;
 }
 
-// dotMask baked once per fill and role, so WebGL2 draws exactly the cells the Canvas2D fallback draws. Rows hold a
+// buildDotMask baked once per fill and role, so WebGL2 draws exactly the cells the Canvas2D fallback draws. Rows hold a
 // side-wide mask for each role in ROLES order, fill after fill; maskRowOf[fill] is a fill's first row. The masks live
 // on their own unit: an integer texture left on the minimap's unit would fail every draw.
 function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRowOf: Int32Array } {
-  const fills = maskFills();
+  const fills = listMaskFills();
   const width = Math.max(...fills) + 2;
   const height = fills.reduce((rows, fill) => rows + ROLES.length * (fill + 2), 0);
   const cells = new Uint8Array(width * height);
@@ -226,20 +226,20 @@ function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRow
     const side = fill + 2;
     maskRowOf[fill] = row;
     for (const role of ROLES) {
-      const mask = dotMask(ROLE_SHAPE[role], fill);
+      const mask = buildDotMask(ROLE_SHAPE[role], fill);
       for (let y = 0; y < side; y++) cells.set(mask.subarray(y * side, (y + 1) * side), (row + y) * width);
       row += side;
     }
   }
   gl.activeTexture(gl.TEXTURE0 + MASKS_UNIT);
-  const masks = nearestTexture(gl);
+  const masks = createNearestTexture(gl);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, width, height, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, cells);
   gl.activeTexture(gl.TEXTURE0 + MINIMAP_UNIT);
   return { masks, maskRowOf };
 }
 
-function snapshotVao(gl: WebGL2RenderingContext, current: WebGLBuffer, previous: WebGLBuffer): WebGLVertexArrayObject {
+function createSnapshotVao(gl: WebGL2RenderingContext, current: WebGLBuffer, previous: WebGLBuffer): WebGLVertexArrayObject {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, current);
@@ -286,7 +286,7 @@ function openDotsPass(gl: WebGL2RenderingContext): DotsPass {
     viewport: gl.getUniformLocation(program, 'u_viewport'),
     maskRow: gl.getUniformLocation(program, 'u_maskRow'),
     snapshots,
-    vaos: [snapshotVao(gl, snapshots[0], snapshots[1]), snapshotVao(gl, snapshots[1], snapshots[0])],
+    vaos: [createSnapshotVao(gl, snapshots[0], snapshots[1]), createSnapshotVao(gl, snapshots[1], snapshots[0])],
     masks,
     maskRowOf,
     capacityBytes: 0,
@@ -345,7 +345,7 @@ function drawMap(g: Gl, camX: number, camY: number, zoom: number, height: number
 function drawDots(g: Gl, camX: number, camY: number, zoom: number, alpha: number, slot: number, count: number): void {
   const gl = g.gl;
   const dots = g.dots;
-  const fill = dotFill(zoom);
+  const fill = getDotFill(zoom);
   gl.useProgram(dots.program);
   gl.bindVertexArray(dots.vaos[slot]);
   gl.uniform1f(dots.alpha, alpha);

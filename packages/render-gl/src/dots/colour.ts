@@ -8,13 +8,13 @@ export const OUTLINE = rgbOf(skinA.outline.rgb);
 export const RIM = rgbOf(skinA.rim.rgb);
 export const BACKGROUND = rgbOf(skinA.background.rgb);
 
-function linear(channel: number): number {
+function toLinearChannel(channel: number): number {
   const c = channel / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 function luminance(rgb: number): number {
-  return 0.2126 * linear(rgb >> 16) + 0.7152 * linear((rgb >> 8) & 255) + 0.0722 * linear(rgb & 255);
+  return 0.2126 * toLinearChannel(rgb >> 16) + 0.7152 * toLinearChannel((rgb >> 8) & 255) + 0.0722 * toLinearChannel(rgb & 255);
 }
 
 export function contrastRatio(a: number, b: number): number {

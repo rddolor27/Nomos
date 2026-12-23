@@ -6,9 +6,9 @@ import {
   MASK_GROUND,
   ROLES,
   ROLE_SHAPE,
-  dotCentre,
-  dotFill,
-  dotMask,
+  computeDotCentre,
+  getDotFill,
+  buildDotMask,
   roleOfJob,
   type Shape,
 } from '../src/dots/dots.ts';
@@ -20,7 +20,7 @@ function count(mask: Uint8Array, cell: number): number {
 }
 
 test('draws three distinct shapes', () => {
-  // [fill, circle, square, diamond] cells of fill, counted apart from dotMask by the plan's rules.
+  // [fill, circle, square, diamond] cells of fill, counted apart from buildDotMask by the plan's rules.
   const expected = [
     [5, 21, 25, 13],
     [7, 37, 49, 25],
@@ -28,10 +28,10 @@ test('draws three distinct shapes', () => {
     [11, 97, 121, 61],
   ];
 
-  const counted = expected.map(([fill]) => [fill, ...SHAPES.map((shape) => count(dotMask(shape, fill), MASK_FILL))]);
+  const counted = expected.map(([fill]) => [fill, ...SHAPES.map((shape) => count(buildDotMask(shape, fill), MASK_FILL))]);
 
   expect(counted).toEqual(expected);
-  expect([1, 2, 3, 4, 8].map(dotFill)).toEqual([5, 7, 9, 11, 11]);
+  expect([1, 2, 3, 4, 8].map(getDotFill)).toEqual([5, 7, 9, 11, 11]);
 });
 
 test('rings each shape with an edge', () => {
@@ -43,7 +43,7 @@ test('rings each shape with an edge', () => {
     [2, 2, [E, F, E]],
     [3, 3, [G, E, G]],
   ];
-  const masks = ROLES.map((role) => dotMask(ROLE_SHAPE[role], 5));
+  const masks = ROLES.map((role) => buildDotMask(ROLE_SHAPE[role], 5));
   const centre = 3;
   const side = 7;
 
@@ -55,7 +55,7 @@ test('rings each shape with an edge', () => {
     [0, 25, 24],
     [12, 13, 24],
   ]);
-  expect([5, 7, 9, 11].map((fill) => dotMask('circle', fill).length)).toEqual([49, 81, 121, 169]);
+  expect([5, 7, 9, 11].map((fill) => buildDotMask('circle', fill).length)).toEqual([49, 81, 121, 169]);
 });
 
 test('maps jobs to roles', () => {
@@ -74,8 +74,8 @@ test('maps jobs to roles', () => {
 });
 
 test('centres a dot on its texel and subtracts the camera', () => {
-  expect([1, 2, 3, 4].map((zoom) => dotCentre(10.7, 0, zoom))).toEqual([10, 21, 31, 42]);
-  expect(dotCentre(10, 0, 4)).toBe(dotCentre(10.999, 0, 4));
-  expect(dotCentre(10.7, 25, 4)).toBe(17);
-  expect(dotCentre(-0.5, 0, 2)).toBe(-1);
+  expect([1, 2, 3, 4].map((zoom) => computeDotCentre(10.7, 0, zoom))).toEqual([10, 21, 31, 42]);
+  expect(computeDotCentre(10, 0, 4)).toBe(computeDotCentre(10.999, 0, 4));
+  expect(computeDotCentre(10.7, 25, 4)).toBe(17);
+  expect(computeDotCentre(-0.5, 0, 2)).toBe(-1);
 });

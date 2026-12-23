@@ -13,7 +13,7 @@ import {
   type PlaceLayout,
 } from '@nomos/sim-protocol/place';
 import { describe, expect, it } from 'vitest';
-import { NO_FRAME, NO_POINT, frameRecords, personFrames } from '../src/place/people.ts';
+import { NO_FRAME, NO_POINT, buildFrameRecords, buildPersonFrames } from '../src/place/people.ts';
 import { INSTANCE_SHORTS, PlaceSprites } from '../src/place/sprites.ts';
 import { buildManifestFrames } from './manifest-frames.ts';
 import { PLACE_NAMES, placeLayout } from './place-fixtures.ts';
@@ -22,7 +22,7 @@ type Point = [number, number];
 
 const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
-const PEOPLE = personFrames(FRAMES);
+const PEOPLE = buildPersonFrames(FRAMES);
 
 // A sprite as drawn: its frame and its top-left art pixel.
 type Drawn = [name: string, x: number, y: number];
@@ -318,7 +318,7 @@ describe('the street on the place sprite list', () => {
 
   it("records a body frame's hold and eating steps, repeating the hold where it has no steps and marking none where it carries none", () => {
     const frame = { x: 1, y: 2, w: 18, h: 22, anchor: [9, 20] as Point };
-    const records = frameRecords(['stands', 'walks', 'bare'], {
+    const records = buildFrameRecords(['stands', 'walks', 'bare'], {
       stands: { ...frame, hold: [3, 4], eat: [[3, 4], [5, 6], [7, 8]] },
       walks: { ...frame, hold: [-1, 16] },
       bare: frame,
@@ -333,7 +333,7 @@ describe('the street on the place sprite list', () => {
   it('says so when the atlas lacks the good a person carries', () => {
     const without = { ...FRAMES };
     delete without['icons/carry_fish'];
-    const sprites = new PlaceSprites(crowd([streeter(STAND, DOWN, 3)]), FRAMES, personFrames(without));
+    const sprites = new PlaceSprites(crowd([streeter(STAND, DOWN, 3)]), FRAMES, buildPersonFrames(without));
 
     expect(() => sprites.pack()).toThrow('the atlas has no sprite for a carried good');
   });

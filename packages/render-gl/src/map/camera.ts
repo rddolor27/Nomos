@@ -46,6 +46,6 @@ export function panMapBy(camera: MapCamera, dxDevice: number, dyDevice: number):
 }
 
 // The view's top-left in whole device pixels, which every draw snaps to, so each texel lands on whole pixels.
-export function cameraDevice(camera: MapCamera): [number, number] {
+export function toDeviceCamera(camera: MapCamera): [number, number] {
   return [Math.round(camera.x * camera.cellPx), Math.round(camera.y * camera.cellPx)];
 }

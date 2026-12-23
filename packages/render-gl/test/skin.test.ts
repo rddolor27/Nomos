@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
-import { BUILT_SKINS, SKINS, autoSkin, builtSkin, skinFromQuery, type Skin } from '../src/skins/skin.ts';
+import { BUILT_SKINS, SKINS, pickAutoSkin, toBuiltSkin, skinFromQuery, type Skin } from '../src/skins/skin.ts';
 
 type Level = 'dots' | 'town';
 type Sample = [pxPerTile: number, agentsInView: number];
 
-// The levels autoSkin picks over a run of samples, each one starting from the level before it.
+// The levels pickAutoSkin picks over a run of samples, each one starting from the level before it.
 function follow(start: Skin, samples: Sample[]): Level[] {
   let skin: Skin = start;
   return samples.map(([pxPerTile, agentsInView]) => {
-    const level = autoSkin(skin, pxPerTile, agentsInView);
+    const level = pickAutoSkin(skin, pxPerTile, agentsInView);
     skin = level;
     return level;
   });
@@ -28,9 +28,9 @@ test('reads the skin parameter', () => {
 // The town is built, though its code loads after the first frame: the renderer draws dots for it until then.
 test('falls back to dots for the blobs alone', () => {
   expect([SKINS, BUILT_SKINS]).toEqual([['dots', 'blobs', 'town'], ['dots', 'town']]);
-  expect(builtSkin('blobs')).toBe('dots');
-  expect(builtSkin('town')).toBe('town');
-  expect(builtSkin('dots')).toBe('dots');
+  expect(toBuiltSkin('blobs')).toBe('dots');
+  expect(toBuiltSkin('town')).toBe('town');
+  expect(toBuiltSkin('dots')).toBe('dots');
 });
 
 test('switches with hysteresis', () => {
@@ -45,18 +45,18 @@ test('switches with hysteresis', () => {
     ['town', 20, 10351, 'dots'],
   ];
 
-  expect(cases.map(([current, px, agents]) => autoSkin(current, px, agents))).toEqual(cases.map(([, , , level]) => level));
+  expect(cases.map(([current, px, agents]) => pickAutoSkin(current, px, agents))).toEqual(cases.map(([, , , level]) => level));
 });
 
 test('takes the coarser of tile size and headcount', () => {
   // Tile size and headcount disagree in the first four, so dots win; the last two sit on both limits at once.
   expect([
-    autoSkin('dots', 6.0, 100),
-    autoSkin('dots', 20, 9001),
-    autoSkin('town', 5.0, 10350),
-    autoSkin('town', 20, 10351),
-    autoSkin('dots', 6.9, 9000),
-    autoSkin('town', 5.1, 10350),
+    pickAutoSkin('dots', 6.0, 100),
+    pickAutoSkin('dots', 20, 9001),
+    pickAutoSkin('town', 5.0, 10350),
+    pickAutoSkin('town', 20, 10351),
+    pickAutoSkin('dots', 6.9, 9000),
+    pickAutoSkin('town', 5.1, 10350),
   ]).toEqual(['dots', 'dots', 'dots', 'dots', 'town', 'town']);
 });
 
@@ -70,9 +70,9 @@ test('holds a skin inside the hysteresis band', () => {
 
 test('enters the town from blobs on the terms it does from dots', () => {
   expect([
-    autoSkin('blobs', 6.8, 100),
-    autoSkin('blobs', 6.9, 100),
-    autoSkin('blobs', 20, 9001),
-    autoSkin('blobs', 20, 9000),
+    pickAutoSkin('blobs', 6.8, 100),
+    pickAutoSkin('blobs', 6.9, 100),
+    pickAutoSkin('blobs', 20, 9001),
+    pickAutoSkin('blobs', 20, 9000),
   ]).toEqual(['dots', 'town', 'dots', 'town']);
 });

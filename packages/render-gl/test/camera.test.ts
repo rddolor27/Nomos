@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import {
-  cssPxPerTile,
+  computeCssPxPerTile,
   fitCamera,
   mapShareInView,
   MAX_ZOOM,
@@ -79,7 +79,7 @@ test('measures the share of the map in view', () => {
 });
 
 test('sizes a tile in CSS pixels', () => {
-  expect(cssPxPerTile(1, 1)).toBe(16);
-  expect(cssPxPerTile(3, 2)).toBe(24);
-  expect(cssPxPerTile(2, 1.5)).toBeCloseTo(21.333333, 6);
+  expect(computeCssPxPerTile(1, 1)).toBe(16);
+  expect(computeCssPxPerTile(3, 2)).toBe(24);
+  expect(computeCssPxPerTile(2, 1.5)).toBeCloseTo(21.333333, 6);
 });

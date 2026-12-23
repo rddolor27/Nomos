@@ -24,7 +24,7 @@ export const QUAD_VALUES = 5;
 
 // The ring's quads within rows from to to, the second excluded, as offsets from the anchor's row: every run cut to them, the dark edge
 // first and the cream over it. Bands that share no row paint, between them, each pixel as the whole ring does, in either order.
-function band(from: number, to: number): Int8Array {
+function buildBandQuads(from: number, to: number): Int8Array {
   const quads: number[] = [];
   for (const [grow, colour] of [[1, SOLID_DARK], [0, SOLID_LIGHT]]) {
     for (let r = 0; r < RING.length; r += RUN_VALUES) {
@@ -38,7 +38,7 @@ function band(from: number, to: number): Int8Array {
 
 // The back half is the rows above the anchor's, which the body covers where it meets them. The front half is the anchor's row and those
 // below, where no body reaches, so the page draws it after the blobs south of the marked one and none hides it.
-export const RING_BACK = band(-RING_REACH, 0);
-export const RING_FRONT = band(0, RING_REACH + 1);
+export const RING_BACK = buildBandQuads(-RING_REACH, 0);
+export const RING_FRONT = buildBandQuads(0, RING_REACH + 1);
 // Room for both halves.
 export const MARKER_QUADS = (RING_BACK.length + RING_FRONT.length) / QUAD_VALUES;

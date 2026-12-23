@@ -27,7 +27,7 @@ export function tilePxOf(view: MapView): number {
 
 // mapdraw.py's _tile: both waters draw as water, a peak's cell as mountain under its peak, and grassland and farmland
 // take the variant's bit 0.
-export function tileFrame(biome: number, variant: number, view: MapView): string {
+export function getTileFrame(biome: number, variant: number, view: MapView): string {
   const name = BIOME_NAMES[biome];
   const px = tilePxOf(view);
   if (name === 'ocean' || name === 'lake') return `map/map${px}_water_0`;
@@ -38,7 +38,7 @@ export function tileFrame(biome: number, variant: number, view: MapView): string
 
 // mapdraw.py's _overlays: every peak rises over its tile, and in the Region view a low peak rises over each mountain
 // whose variant has bit 1.
-export function peakFrame(biome: number, variant: number, view: MapView): string | null {
+export function getPeakFrame(biome: number, variant: number, view: MapView): string | null {
   const name = BIOME_NAMES[biome];
   if (name === 'peak') return `map/map${tilePxOf(view)}_peak`;
   return name === 'mountain' && view === 'region' && (variant & 2) !== 0 ? 'map/map16_peak-low' : null;
@@ -46,18 +46,18 @@ export function peakFrame(biome: number, variant: number, view: MapView): string
 
 // mapdraw.py's _settlement_frame: capitals and cities draw walled and towns palisaded, in each view's art (M3.1's
 // Part 3, Ruling 12).
-export function settlementFrame(tier: number, view: MapView): string {
+export function getSettlementFrame(tier: number, view: MapView): string {
   const name = TIER_NAMES[tier];
   if (name === 'capital' || name === 'city') return `map/map${tilePxOf(view)}_settlement_${name}-walled`;
   if (name === 'town') return `map/map${tilePxOf(view)}_settlement_town-palisade`;
   return `map/settlement_${name}`;
 }
 
-export function wonderFrame(kind: number, view: MapView): string {
+export function getWonderFrame(kind: number, view: MapView): string {
   return `wonders/map${tilePxOf(view)}_wonder_${WONDER_NAMES[kind]}`;
 }
 
-export function landmarkFrame(kind: number, view: MapView): string {
+export function getLandmarkFrame(kind: number, view: MapView): string {
   return `landmarks/map${tilePxOf(view)}_landmark_${LANDMARK_NAMES[kind]}`;
 }
 

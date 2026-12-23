@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { landmarkFrame, peakFrame, settlementFrame, tileFrame, wonderFrame, type MapView } from '@nomos/render-gl/map';
+import { getLandmarkFrame, getPeakFrame, getSettlementFrame, getTileFrame, getWonderFrame, type MapView } from '@nomos/render-gl/map';
 import { NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import { generateWorld } from '@nomos/worldgen';
 import { describe, expect, it } from 'vitest';
@@ -22,15 +22,15 @@ const WORLDS: [number, 'standard' | 'large'][] = [
 function framesOf(map: WorldMap, view: MapView): string[] {
   const names: string[] = [];
   for (let cell = 0; cell < map.biome.length; cell++) {
-    names.push(tileFrame(map.biome[cell], map.variant[cell], view));
-    const peak = peakFrame(map.biome[cell], map.variant[cell], view);
+    names.push(getTileFrame(map.biome[cell], map.variant[cell], view));
+    const peak = getPeakFrame(map.biome[cell], map.variant[cell], view);
     if (peak) names.push(peak);
   }
-  map.settlements.tier.forEach((tier) => names.push(settlementFrame(tier, view)));
-  map.wonders.kind.forEach((kind) => names.push(wonderFrame(kind, view)));
-  map.landmarks.kind.forEach((kind) => names.push(landmarkFrame(kind, view)));
+  map.settlements.tier.forEach((tier) => names.push(getSettlementFrame(tier, view)));
+  map.wonders.kind.forEach((kind) => names.push(getWonderFrame(kind, view)));
+  map.landmarks.kind.forEach((kind) => names.push(getLandmarkFrame(kind, view)));
   for (const kind of map.settlements.landmarks) {
-    if (kind !== NO_LANDMARK) names.push(landmarkFrame(kind, view));
+    if (kind !== NO_LANDMARK) names.push(getLandmarkFrame(kind, view));
   }
   return names;
 }

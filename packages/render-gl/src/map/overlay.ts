@@ -45,7 +45,7 @@ function fill(pen: Pen, x0: number, y0: number, x1: number, y1: number, value: n
   }
 }
 
-function centre(pen: Pen, cell: number): [number, number] {
+function getCellCentre(pen: Pen, cell: number): [number, number] {
   const { tilePx } = pen.marks;
   const x = cell % pen.map.width;
   return [x * tilePx + (tilePx >> 1), ((cell - x) / pen.map.width) * tilePx + (tilePx >> 1)];
@@ -54,8 +54,8 @@ function centre(pen: Pen, cell: number): [number, number] {
 // mapdraw.py's _dots: a size-px square at each step from centre to centre, kept where k % period < dash. A river is
 // dash 1 of period 1: every step.
 function stroke(pen: Pen, a: number, b: number, size: number, dash: number, period: number, value: number): void {
-  const [ax, ay] = centre(pen, a);
-  const [bx, by] = centre(pen, b);
+  const [ax, ay] = getCellCentre(pen, a);
+  const [bx, by] = getCellCentre(pen, b);
   const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
   for (let k = 0; k <= steps; k++) {
     if (k % period >= dash) continue;
@@ -99,7 +99,7 @@ function drawRoutes(pen: Pen): void {
 
 // mapdraw.py's _bridges: a road runs flat at a cell when, at the cell's first visit, its neighbours along the road lie
 // further apart across than down.
-function flatRoads(map: WorldMap): Map<number, boolean> {
+function findFlatRoads(map: WorldMap): Map<number, boolean> {
   const { offsets, cells } = map.roads;
   const flat = new Map<number, boolean>();
   for (let p = 0; p + 1 < offsets.length; p++) {
@@ -117,10 +117,10 @@ function flatRoads(map: WorldMap): Map<number, boolean> {
 }
 
 function drawBridges(pen: Pen): void {
-  const flat = flatRoads(pen.map);
+  const flat = findFlatRoads(pen.map);
   const { along, across } = pen.marks;
   for (const cell of pen.map.bridges) {
-    const [x, y] = centre(pen, cell);
+    const [x, y] = getCellCentre(pen, cell);
     const [dx, dy] = flat.get(cell) ? [along, across] : [across, along];
     const x0 = x - (dx >> 1);
     const y0 = y - (dy >> 1);
@@ -132,7 +132,7 @@ function drawBridges(pen: Pen): void {
 }
 
 // mapdraw.py's _strip: width px across, from start px past the edge east of the cell (vertical) or south of it.
-function strip(pen: Pen, cell: number, vertical: boolean, start: number, width: number, value: number): void {
+function drawStrip(pen: Pen, cell: number, vertical: boolean, start: number, width: number, value: number): void {
   const { tilePx } = pen.marks;
   const x = (cell % pen.map.width) * tilePx;
   const y = Math.floor(cell / pen.map.width) * tilePx;
@@ -141,7 +141,7 @@ function strip(pen: Pen, cell: number, vertical: boolean, start: number, width: 
 }
 
 // mapdraw.py's _edges: [cell, neighbour, vertical] for each land edge between two countries, looking east and south.
-function borderEdges(map: WorldMap): [number, number, boolean][] {
+function findBorderEdges(map: WorldMap): [number, number, boolean][] {
   const { width, height, country } = map;
   const out: [number, number, boolean][] = [];
   for (let cell = 0; cell < country.length; cell++) {
@@ -161,13 +161,13 @@ function drawBorders(pen: Pen): void {
   const { line, band } = pen.marks;
   const { country, countries } = pen.map;
   const bandOf = (cell: number): number => BAND + countries.colour[country[cell] - 1];
-  const edges = borderEdges(pen.map);
+  const edges = findBorderEdges(pen.map);
   const near = -((line + 1) >> 1);
   for (const [cell, other, vertical] of edges) {
-    strip(pen, cell, vertical, near - band, band, bandOf(cell));
-    strip(pen, cell, vertical, line >> 1, band, bandOf(other));
+    drawStrip(pen, cell, vertical, near - band, band, bandOf(cell));
+    drawStrip(pen, cell, vertical, line >> 1, band, bandOf(other));
   }
-  for (const [cell, , vertical] of edges) strip(pen, cell, vertical, near, line, BORDER);
+  for (const [cell, , vertical] of edges) drawStrip(pen, cell, vertical, near, line, BORDER);
 }
 
 export function buildOverlay(map: WorldMap, view: MapView): Overlay {

@@ -1,8 +1,8 @@
 import { SNAPSHOT_BYTES } from '@nomos/sim-protocol';
-import { cssPxPerTile, mapShareInView } from '../camera/camera.ts';
+import { computeCssPxPerTile, mapShareInView } from '../camera/camera.ts';
 import { createCanvas2dPainter } from '../backends/canvas2d.ts';
-import { minimapPixels } from '../dots/minimap.ts';
-import { autoSkin, builtSkin, type Skin } from '../skins/skin.ts';
+import { buildMinimapPixels } from '../dots/minimap.ts';
+import { pickAutoSkin, toBuiltSkin, type Skin } from '../skins/skin.ts';
 import type { Backend, Camera, Painter, RendererOptions, Retained, TownPainter, WorldRenderer } from './types.ts';
 import { createGlPainter } from '../backends/webgl.ts';
 
@@ -21,7 +21,7 @@ interface RendererState {
   dpr: number;
   skin: Skin;
   lod: 'auto' | 'fixed';
-  // autoSkin's own last answer. Until the town is lent the drawn skin stays dots, so feeding that back instead would
+  // pickAutoSkin's own last answer. Until the town is lent the drawn skin stays dots, so feeding that back instead would
   // lose the hysteresis.
   level: 'dots' | 'town';
   drawnSkin: Skin;
@@ -55,24 +55,24 @@ function retain(retained: Retained, frame: { tick: number; count: number; buffer
   retained.tick = frame.tick;
 }
 
-function canvas2d(canvas: HTMLCanvasElement, retained: Retained): Painter {
+function openCanvas2d(canvas: HTMLCanvasElement, retained: Retained): Painter {
   const painter = createCanvas2dPainter(canvas, retained);
   if (!painter) throw new Error('this browser offers neither WebGL2 nor Canvas2D');
   return painter;
 }
 
 // The agent count times the share of the map in view: an estimate that needs no pass over the agents.
-function agentsInView(state: RendererState, camera: Camera): number {
+function countAgentsInView(state: RendererState, camera: Camera): number {
   const { map, count } = state.retained;
   if (!map) return count;
   return count * mapShareInView(camera, state.canvas.width, state.canvas.height, map.width, map.height);
 }
 
-function skinToDraw(state: RendererState, camera: Camera): Skin {
+function pickSkinToDraw(state: RendererState, camera: Camera): Skin {
   if (state.lod === 'auto') {
-    state.level = autoSkin(state.level, cssPxPerTile(camera.zoom, state.dpr), agentsInView(state, camera));
+    state.level = pickAutoSkin(state.level, computeCssPxPerTile(camera.zoom, state.dpr), countAgentsInView(state, camera));
   }
-  const skin = builtSkin(state.lod === 'fixed' ? state.skin : state.level);
+  const skin = toBuiltSkin(state.lod === 'fixed' ? state.skin : state.level);
   return skin === 'town' && !state.town ? 'dots' : skin;
 }
 
@@ -139,7 +139,7 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
   function fallBack(): void {
     unwatch();
     state.canvas = replaceCanvas(state.canvas);
-    state.painter = canvas2d(state.canvas, state.retained);
+    state.painter = openCanvas2d(state.canvas, state.retained);
     state.backend = 'canvas2d';
     state.lost = false;
   }
@@ -171,7 +171,7 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
         }
       }
       // A WebGL2 request that came back empty leaves the canvas free for a 2D context.
-      state.painter = canvas2d(state.canvas, state.retained);
+      state.painter = openCanvas2d(state.canvas, state.retained);
       state.backend = 'canvas2d';
       return 'canvas2d';
     },
@@ -185,7 +185,7 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
     },
     setMap(map) {
       state.retained.map = map;
-      state.retained.minimap = minimapPixels(map);
+      state.retained.minimap = buildMinimapPixels(map);
       if (!state.lost) state.painter?.mapChanged();
     },
     // A hidden tab draws nothing, so the buffer goes back now, not on draw, or the worker's pool runs dry.
@@ -197,13 +197,13 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
     draw(camera, alpha) {
       const painter = state.painter;
       if (!painter || state.lost || state.canvas.width === 0 || state.canvas.height === 0) return;
-      state.drawnSkin = skinToDraw(state, camera);
+      state.drawnSkin = pickSkinToDraw(state, camera);
       // A lent town draws for the town skin, and steps aside, hiding its canvas, for any other.
       state.drawn = state.town?.draw(camera, alpha, state) ?? painter.draw(camera, alpha);
     },
     setSkin(skin) {
       state.skin = skin;
-      return builtSkin(skin);
+      return toBuiltSkin(skin);
     },
     setLod(policy) {
       state.lod = policy;

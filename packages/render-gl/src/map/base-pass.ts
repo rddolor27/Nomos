@@ -1,9 +1,9 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
 import { COUNTRY_COLOURS, LINE_COLOURS } from './colours.ts';
-import { flatFills } from './fills.ts';
-import { tileFrame, tilePxOf, type AtlasPage } from './frames.ts';
-import { link, nearestTexture } from './gl.ts';
+import { buildFlatFills } from './fills.ts';
+import { getTileFrame, tilePxOf, type AtlasPage } from './frames.ts';
+import { link, createNearestTexture } from './gl.ts';
 import { BAND, BORDER, DECK, HIGHWAY, LANE, RAIL, RIVER, ROAD, buildOverlay } from './overlay.ts';
 
 const ATLAS_UNIT = 0;
@@ -102,7 +102,7 @@ function writeRgb(colour: number, out: Float32Array, at: number): void {
   out[at + 2] = (colour & 255) / 255;
 }
 
-function palette(): Float32Array {
+function buildPalette(): Float32Array {
   const out = new Float32Array(3 * PALETTE_SIZE);
   const lines = [
     [RIVER, LINE_COLOURS.river],
@@ -124,27 +124,27 @@ function setConstants(gl: WebGL2RenderingContext, program: WebGLProgram): void {
   gl.uniform1i(gl.getUniformLocation(program, 'u_cells'), CELLS_UNIT);
   gl.uniform1i(gl.getUniformLocation(program, 'u_flat'), FLAT_UNIT);
   gl.uniform1i(gl.getUniformLocation(program, 'u_overlay'), OVERLAY_UNIT);
-  gl.uniform3fv(gl.getUniformLocation(program, 'u_palette'), palette());
+  gl.uniform3fv(gl.getUniformLocation(program, 'u_palette'), buildPalette());
   const water = new Float32Array(3);
   writeRgb(LINE_COLOURS.water, water, 0);
   gl.uniform3fv(gl.getUniformLocation(program, 'u_water'), water);
 }
 
 // Every sampler always has a texture of its own type, so a draw before the atlas still validates.
-function placeholder(gl: WebGL2RenderingContext, unit: number, integer: boolean): WebGLTexture {
+function createPlaceholderTexture(gl: WebGL2RenderingContext, unit: number, integer: boolean): WebGLTexture {
   gl.activeTexture(gl.TEXTURE0 + unit);
-  const texture = nearestTexture(gl);
+  const texture = createNearestTexture(gl);
   if (integer) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, 1, 1, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, new Uint16Array(4));
   else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   return texture;
 }
 
 // Each cell's tile origins on the page: the Country view's 8-px tile in R and G, the Region view's 16-px tile in B and A.
-function cellTiles(map: WorldMap, page: AtlasPage): Uint16Array {
+function buildCellTiles(map: WorldMap, page: AtlasPage): Uint16Array {
   const out = new Uint16Array(4 * map.biome.length);
   for (let cell = 0; cell < map.biome.length; cell++) {
-    const small = page.frames[tileFrame(map.biome[cell], map.variant[cell], 'country')];
-    const large = page.frames[tileFrame(map.biome[cell], map.variant[cell], 'region')];
+    const small = page.frames[getTileFrame(map.biome[cell], map.variant[cell], 'country')];
+    const large = page.frames[getTileFrame(map.biome[cell], map.variant[cell], 'region')];
     out.set([small.x, small.y, large.x, large.y], 4 * cell);
   }
   return out;
@@ -161,7 +161,7 @@ function upload(state: PassState, unit: number, texture: WebGLTexture, write: (g
 function uploadCells(state: PassState): void {
   const { world, page } = state;
   if (!world || !page) return;
-  const tiles = cellTiles(world, page);
+  const tiles = buildCellTiles(world, page);
   upload(state, CELLS_UNIT, state.cells, (gl) =>
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16UI, world.width, world.height, 0, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT, tiles),
   );
@@ -180,7 +180,7 @@ function overlayFor(state: PassState, world: WorldMap, view: MapView): WebGLText
   const overlay = buildOverlay(world, view);
   const gl = state.gl;
   gl.activeTexture(gl.TEXTURE0 + OVERLAY_UNIT);
-  const texture = nearestTexture(gl);
+  const texture = createNearestTexture(gl);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, overlay.width, overlay.height, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, overlay.pixels);
   state.overlays[view] = texture;
@@ -229,16 +229,16 @@ export function createBasePass(gl: WebGL2RenderingContext): BasePass {
       flatMode: gl.getUniformLocation(program, 'u_flatMode'),
     },
     noAttributes: gl.createVertexArray(),
-    atlas: placeholder(gl, ATLAS_UNIT, false),
-    cells: placeholder(gl, CELLS_UNIT, true),
-    flat: placeholder(gl, FLAT_UNIT, false),
+    atlas: createPlaceholderTexture(gl, ATLAS_UNIT, false),
+    cells: createPlaceholderTexture(gl, CELLS_UNIT, true),
+    flat: createPlaceholderTexture(gl, FLAT_UNIT, false),
     overlays: { country: null, region: null },
     world: null,
     page: null,
   };
   return {
     setWorld(map) {
-      const pixels = flatFills(map);
+      const pixels = buildFlatFills(map);
       upload(state, FLAT_UNIT, state.flat, (context) =>
         context.texImage2D(context.TEXTURE_2D, 0, context.RGBA8, map.width, map.height, 0, context.RGBA, context.UNSIGNED_BYTE, pixels),
       );

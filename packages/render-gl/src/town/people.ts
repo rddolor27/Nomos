@@ -48,7 +48,7 @@ const LANE_COUNT = 3;
 const LANE_HASH = 0x9e3779b1;
 
 // The place's facing for each of the visual word's facing codes, which run in another order.
-function wordFacings(): Uint8Array {
+function buildWordFacings(): Uint8Array {
   const table = new Uint8Array(4);
   table[FACING_DOWN] = DOWN;
   table[FACING_LEFT] = LEFT;
@@ -57,7 +57,7 @@ function wordFacings(): Uint8Array {
   return table;
 }
 
-const FACING_OF_WORD = wordFacings();
+const FACING_OF_WORD = buildWordFacings();
 
 // The word's emote field is 5 bits, and its ids run in another order than the place's emotes: id 0 is none. Each id the street
 // shows (M2.7's coin, M3.2's speech, signs and question) names the bubble that draws it; any other id draws none.
@@ -71,13 +71,13 @@ const BUBBLES = [
   [EMOTE_QUESTION, 'question'],
 ] as const;
 
-function wordEmotes(): Uint8Array {
+function buildWordEmotes(): Uint8Array {
   const table = new Uint8Array(EMOTE_IDS).fill(NO_CODE);
   for (const [id, name] of BUBBLES) table[id] = PLACE_EMOTES.indexOf(name);
   return table;
 }
 
-const EMOTE_OF_WORD = wordEmotes();
+const EMOTE_OF_WORD = buildWordEmotes();
 
 function peopleFor(count: number): Required<PlacePeople> {
   return {
@@ -100,14 +100,14 @@ function peopleFor(count: number): Required<PlacePeople> {
 
 // The sim halts a sitter or a chatter with a facing of its own choosing, a keyed way on its seat or the way to its partner, so
 // neither turns to the way it last walked, as a blob that only stopped does.
-function stoppedByLife(action: number): boolean {
+function isStoppedByLife(action: number): boolean {
   return action === ACTION_SIT || action === ACTION_TALK;
 }
 
 // The way the blob moved between the snapshots, along the larger axis, or the word's facing for one that stood still, jumped,
 // sat or chatted.
 function facingFor(dx: number, dy: number, jump: boolean, action: number, word: number): number {
-  if (jump || stoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[facingOf(word)];
+  if (jump || isStoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[facingOf(word)];
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? RIGHT : LEFT;
   return dy > 0 ? DOWN : UP;
 }

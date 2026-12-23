@@ -1,7 +1,7 @@
 import { BIOME_NAMES, LANDMARK_NAMES, LANDMARK_SLOTS, NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
-import { landmarkFrame, peakFrame, settlementFrame, tilePxOf, wonderFrame, type AtlasPage } from './frames.ts';
-import { link, nearestTexture } from './gl.ts';
+import { getLandmarkFrame, getPeakFrame, getSettlementFrame, tilePxOf, getWonderFrame, type AtlasPage } from './frames.ts';
+import { link, createNearestTexture } from './gl.ts';
 
 // mapdraw.py's layers: on one row, peaks draw first, then wonders and landmarks, then settlements.
 const PEAKS = 0;
@@ -23,22 +23,22 @@ interface Placed {
 
 
 // mapdraw.py's _overlays, over the whole map.
-function overlays(map: WorldMap, view: MapView): Placed[] {
+function listOverlayIcons(map: WorldMap, view: MapView): Placed[] {
   const { width } = map;
   const out: Placed[] = [];
   for (let cell = 0; cell < map.biome.length; cell++) {
-    const peak = peakFrame(map.biome[cell], map.variant[cell], view);
+    const peak = getPeakFrame(map.biome[cell], map.variant[cell], view);
     if (peak) out.push({ gy: Math.floor(cell / width), layer: PEAKS, gx: cell % width, name: peak });
   }
   map.wonders.cell.forEach((cell, k) => {
-    out.push({ gy: Math.floor(cell / width), layer: ICONS, gx: cell % width, name: wonderFrame(map.wonders.kind[k], view) });
+    out.push({ gy: Math.floor(cell / width), layer: ICONS, gx: cell % width, name: getWonderFrame(map.wonders.kind[k], view) });
   });
   map.landmarks.cell.forEach((cell, k) => {
-    const name = landmarkFrame(map.landmarks.kind[k], view);
+    const name = getLandmarkFrame(map.landmarks.kind[k], view);
     out.push({ gy: Math.floor(cell / width), layer: ICONS, gx: cell % width, name });
   });
   map.settlements.cell.forEach((cell, id) => {
-    const name = settlementFrame(map.settlements.tier[id], view);
+    const name = getSettlementFrame(map.settlements.tier[id], view);
     out.push({ gy: Math.floor(cell / width), layer: TOWNS, gx: cell % width, name });
   });
   return out;
@@ -61,7 +61,7 @@ function freeLand(map: WorldMap, taken: Set<number>, x: number, y: number): bool
 
 // mapdraw.py's _beside, for the Region view: each settlement's in-place landmarks, lighthouses aside, in free land
 // cells either side of it, just past the half-width of its icon.
-function beside(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Placed[] {
+function listBesideIcons(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Placed[] {
   const taken = new Set(placed.filter((p) => p.layer !== PEAKS).map((p) => p.gy * map.width + p.gx));
   const out: Placed[] = [];
   map.settlements.cell.forEach((cell, id) => {
@@ -69,7 +69,7 @@ function beside(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Plac
     if (kinds.length === 0) return;
     const x = cell % map.width;
     const y = Math.floor(cell / map.width);
-    const icon = page.frames[settlementFrame(map.settlements.tier[id], 'region')];
+    const icon = page.frames[getSettlementFrame(map.settlements.tier[id], 'region')];
     const reach = Math.floor((Math.floor(icon.w / 2) + 8) / 16) + 1;
     const spots = [
       [x + reach, y],
@@ -80,24 +80,24 @@ function beside(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Plac
     for (let k = 0; k < Math.min(kinds.length, spots.length); k++) {
       const [sx, sy] = spots[k];
       taken.add(sy * map.width + sx);
-      out.push({ gy: sy, layer: ICONS, gx: sx, name: landmarkFrame(kinds[k], 'region') });
+      out.push({ gy: sy, layer: ICONS, gx: sx, name: getLandmarkFrame(kinds[k], 'region') });
     }
   });
   return out;
 }
 
 // Python compares strings by code point; localeCompare would follow the browser's collation instead.
-function byCodePoint(a: string, b: string): number {
+function compareByCodePoint(a: string, b: string): number {
   if (a < b) return -1;
   return a > b ? 1 : 0;
 }
 
 // Every sprite of one view, in mapdraw.py's _place order: by row, layer, column and frame. Each sprite's anchor sits
 // on its cell's bottom-centre.
-export function iconSprites(map: WorldMap, page: AtlasPage, view: MapView): Int16Array {
-  const placed = overlays(map, view);
-  if (view === 'region') placed.push(...beside(map, page, placed));
-  placed.sort((a, b) => a.gy - b.gy || a.layer - b.layer || a.gx - b.gx || byCodePoint(a.name, b.name));
+export function buildIconSprites(map: WorldMap, page: AtlasPage, view: MapView): Int16Array {
+  const placed = listOverlayIcons(map, view);
+  if (view === 'region') placed.push(...listBesideIcons(map, page, placed));
+  placed.sort((a, b) => a.gy - b.gy || a.layer - b.layer || a.gx - b.gx || compareByCodePoint(a.name, b.name));
   const tilePx = tilePxOf(view);
   const out = new Int16Array(SPRITE_SHORTS * placed.length);
   placed.forEach((p, i) => {
@@ -200,7 +200,7 @@ function dropSprites(state: IconsState): void {
   }
 }
 
-function spriteVao(gl: WebGL2RenderingContext, data: Int16Array): Sprites {
+function createSpriteVao(gl: WebGL2RenderingContext, data: Int16Array): Sprites {
   const stride = 2 * SPRITE_SHORTS;
   const vao = gl.createVertexArray();
   const buffer = gl.createBuffer();
@@ -224,7 +224,7 @@ function spriteVao(gl: WebGL2RenderingContext, data: Int16Array): Sprites {
 function spritesFor(state: IconsState, world: WorldMap, page: AtlasPage, view: MapView): Sprites {
   const made = state.sprites[view];
   if (made) return made;
-  const sprites = spriteVao(state.gl, iconSprites(world, page, view));
+  const sprites = createSpriteVao(state.gl, buildIconSprites(world, page, view));
   state.sprites[view] = sprites;
   return sprites;
 }
@@ -252,7 +252,7 @@ export function createIconsPass(gl: WebGL2RenderingContext): IconsPass {
   const state: IconsState = {
     gl,
     program,
-    atlas: nearestTexture(gl),
+    atlas: createNearestTexture(gl),
     locations: {
       camDev: gl.getUniformLocation(program, 'u_camDev'),
       scale: gl.getUniformLocation(program, 'u_scale'),

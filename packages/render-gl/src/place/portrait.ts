@@ -1,6 +1,6 @@
 import { NO_CODE, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlacePeople } from '@nomos/sim-protocol/place';
 import type { AtlasPage } from '../map/frames.ts';
-import { personFrames, type PersonFrames } from './people.ts';
+import { buildPersonFrames, type PersonFrames } from './people.ts';
 import { INSTANCE_SHORTS, putPerson } from './sprites.ts';
 
 // Body, pattern and face: a person with no job item and no emote.
@@ -9,7 +9,7 @@ const STAND = PLACE_POSES.indexOf('stand');
 const DOWN = PLACE_FACINGS.indexOf('down');
 const NEUTRAL = PLACE_EXPRESSIONS.indexOf('neutral');
 
-function lonePerson(): PlacePeople {
+function createLonePerson(): PlacePeople {
   return {
     look: new Uint8Array(1),
     pose: Uint8Array.of(STAND),
@@ -41,8 +41,8 @@ export class BlobPortrait {
     this.canvas = canvas;
     this.context = context;
     this.image = page.image;
-    this.frames = personFrames(page.frames);
-    this.person = lonePerson();
+    this.frames = buildPersonFrames(page.frames);
+    this.person = createLonePerson();
     this.data = new Int16Array(INSTANCE_SHORTS * LAYERS);
   }
 
@@ -51,7 +51,7 @@ export class BlobPortrait {
   draw(look: number, cssScale: number, dpr: number): void {
     this.person.look[0] = look;
     const layers = putPerson(this.data, 0, this.frames, this.person, 0) / INSTANCE_SHORTS;
-    const [left, top, right, bottom] = this.bounds(layers);
+    const [left, top, right, bottom] = this.measureBounds(layers);
     const scale = Math.max(1, Math.round(cssScale * dpr));
     const { canvas, context } = this;
     // A new size clears the canvas and resets the context, smoothing included.
@@ -67,7 +67,7 @@ export class BlobPortrait {
   }
 
   // The art-pixel box that holds every layer drawn: left, top, right and bottom.
-  private bounds(layers: number): [number, number, number, number] {
+  private measureBounds(layers: number): [number, number, number, number] {
     const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let layer = 0; layer < layers; layer++) {
       const [x, y, , , w, h] = this.data.subarray(INSTANCE_SHORTS * layer, INSTANCE_SHORTS * (layer + 1));

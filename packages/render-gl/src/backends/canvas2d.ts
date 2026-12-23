@@ -1,6 +1,6 @@
 import { SNAPSHOT_BYTES, TILE_PX, indoorsOf, jobOf } from '@nomos/sim-protocol';
 import { BACKGROUND, OUTLINE, RIM, rgbOf } from '../dots/colour.ts';
-import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, dotCentre, dotFill, dotMask, easePosition, roleOfJob } from '../dots/dots.ts';
+import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, computeDotCentre, getDotFill, buildDotMask, easePosition, roleOfJob } from '../dots/dots.ts';
 import skinA from '../dots/skin-a.json';
 import type { Camera, Painter, Retained } from '../renderer/types.ts';
 
@@ -24,14 +24,14 @@ function putPixels(image: ImageData, width: number, height: number): HTMLCanvasE
 }
 
 // The minimap's alpha only flags the edge; drawn as alpha, it would blend the ground away.
-function opaqueMinimap(width: number, height: number, minimap: Uint8Array): HTMLCanvasElement {
+function buildOpaqueMinimap(width: number, height: number, minimap: Uint8Array): HTMLCanvasElement {
   const image = new ImageData(width, height);
   image.data.set(minimap);
   for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
   return putPixels(image, width, height);
 }
 
-function dotImage(mask: Uint8Array, side: number, fill: number, edge: number): HTMLCanvasElement {
+function buildDotImage(mask: Uint8Array, side: number, fill: number, edge: number): HTMLCanvasElement {
   const image = new ImageData(side, side);
   for (let i = 0; i < mask.length; i++) {
     if (mask[i] === MASK_GROUND) continue;
@@ -41,12 +41,12 @@ function dotImage(mask: Uint8Array, side: number, fill: number, edge: number): H
   return putPixels(image, side, side);
 }
 
-// The same dotMask the WebGL2 shader reads, so both backends draw the same cells.
+// The same buildDotMask the WebGL2 shader reads, so both backends draw the same cells.
 function bakeDots(fill: number): HTMLCanvasElement[] {
   const images: HTMLCanvasElement[] = [];
   for (const role of ROLES) {
-    const mask = dotMask(ROLE_SHAPE[role], fill);
-    for (const edge of EDGES) images.push(dotImage(mask, fill + 2, rgbOf(skinA[role].rgb), edge));
+    const mask = buildDotMask(ROLE_SHAPE[role], fill);
+    for (const edge of EDGES) images.push(buildDotImage(mask, fill + 2, rgbOf(skinA[role].rgb), edge));
   }
   return images;
 }
@@ -69,7 +69,7 @@ function drawDots(ctx: CanvasRenderingContext2D, retained: Retained, images: HTM
   const zoom = camera.zoom;
   const camX = Math.round(camera.x * zoom);
   const camY = Math.round(camera.y * zoom);
-  const reach = ((dotFill(zoom) - 1) >> 1) + 1;
+  const reach = ((getDotFill(zoom) - 1) >> 1) + 1;
   let drawn = 0;
   for (let i = 0; i < count && drawn < CANVAS2D_AGENT_CAP; i++) {
     const at = i * FLOATS_PER_AGENT;
@@ -77,8 +77,8 @@ function drawDots(ctx: CanvasRenderingContext2D, retained: Retained, images: HTM
     const jump = Math.abs(cur[at] - prev[at]) > JUMP_PX || Math.abs(cur[at + 1] - prev[at + 1]) > JUMP_PX;
     const x = easePosition(prev[at], cur[at], alpha, jump);
     const y = easePosition(prev[at + 1], cur[at + 1], alpha, jump);
-    const left = dotCentre(x, camX, zoom) - reach;
-    const top = dotCentre(y, camY, zoom) - reach;
+    const left = computeDotCentre(x, camX, zoom) - reach;
+    const top = computeDotCentre(y, camY, zoom) - reach;
     if (left + 2 * reach < 0 || top + 2 * reach < 0 || left >= ctx.canvas.width || top >= ctx.canvas.height) continue;
     const role = ROLES.indexOf(roleOfJob(jobOf(words[at + 2])));
     ctx.drawImage(images[role * EDGES.length + edgeAt(retained, Math.floor(x), Math.floor(y))], left, top);
@@ -96,7 +96,7 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
   const painter: Painter = {
     mapChanged() {
       const map = retained.map;
-      minimap = map && retained.minimap ? opaqueMinimap(map.width, map.height, retained.minimap) : null;
+      minimap = map && retained.minimap ? buildOpaqueMinimap(map.width, map.height, retained.minimap) : null;
     },
     // Canvas2D reads the retained snapshots when it draws, so a push has nothing to upload.
     snapshotPushed() {},
@@ -112,7 +112,7 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement, retained: Retai
           minimap.height * scale);
       }
       if (retained.count === 0) return 0;
-      const fill = dotFill(zoom);
+      const fill = getDotFill(zoom);
       dots[fill] ??= bakeDots(fill);
       return drawDots(ctx, retained, dots[fill], camera, alpha);
     },

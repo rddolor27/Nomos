@@ -1,8 +1,8 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
 import { LINE_COLOURS } from './colours.ts';
-import { flatFills } from './fills.ts';
-import { settlementFrame, tilePxOf, type AtlasPage } from './frames.ts';
+import { buildFlatFills } from './fills.ts';
+import { getSettlementFrame, tilePxOf, type AtlasPage } from './frames.ts';
 
 export interface Canvas2dPainter {
   setWorld(map: WorldMap): void;
@@ -12,18 +12,18 @@ export interface Canvas2dPainter {
 }
 
 // One pixel a cell, drawn at cellPx with smoothing off, so each cell fills whole device pixels.
-function fillsImage(map: WorldMap): HTMLCanvasElement {
+function buildFillsImage(map: WorldMap): HTMLCanvasElement {
   const image = document.createElement('canvas');
   image.width = map.width;
   image.height = map.height;
   const context = image.getContext('2d');
   if (!context) throw new Error('this browser offers no Canvas2D for the map');
-  context.putImageData(new ImageData(new Uint8ClampedArray(flatFills(map)), map.width, map.height), 0, 0);
+  context.putImageData(new ImageData(new Uint8ClampedArray(buildFlatFills(map)), map.width, map.height), 0, 0);
   return image;
 }
 
 // Settlement ids by row, then column, as mapdraw.py draws its towns.
-function rowOrder(map: WorldMap): number[] {
+function buildRowOrder(map: WorldMap): number[] {
   const { cell } = map.settlements;
   return Array.from(cell, (_, id) => id).sort((a, b) => cell[a] - cell[b]);
 }
@@ -35,7 +35,7 @@ function drawTowns(context: CanvasRenderingContext2D, map: WorldMap, page: Atlas
   const camY = Math.round(camera.y * camera.cellPx);
   for (const id of towns) {
     const cell = map.settlements.cell[id];
-    const frame = page.frames[settlementFrame(map.settlements.tier[id], view)];
+    const frame = page.frames[getSettlementFrame(map.settlements.tier[id], view)];
     const x = (cell % map.width) * tilePx + (tilePx >> 1) - frame.anchor[0];
     const y = Math.floor(cell / map.width) * tilePx + tilePx - 1 - frame.anchor[1];
     context.drawImage(page.image, frame.x, frame.y, frame.w, frame.h, x * scale - camX, y * scale - camY, frame.w * scale, frame.h * scale);
@@ -54,8 +54,8 @@ export function createCanvas2dPainter(canvas: HTMLCanvasElement): Canvas2dPainte
   return {
     setWorld(map) {
       world = map;
-      fills = fillsImage(map);
-      towns = rowOrder(map);
+      fills = buildFillsImage(map);
+      towns = buildRowOrder(map);
     },
     setAtlas(next) {
       page = next;

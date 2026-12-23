@@ -20,7 +20,7 @@ import {
 import { NO_CODE, PLACE_EMOTES, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlaceLayout } from '@nomos/sim-protocol/place';
 import { describe, expect, it } from 'vitest';
 import { NO_MARK, QUAD_VALUES, RING, RING_BACK, RING_FRONT, RUN_VALUES } from '../src/place/marker.ts';
-import { personFrames } from '../src/place/people.ts';
+import { buildPersonFrames } from '../src/place/people.ts';
 import { SOLID_DARK, SOLID_LIGHT, SOLID_X } from '../src/place/solid.ts';
 import { INSTANCE_SHORTS, PlaceSprites } from '../src/place/sprites.ts';
 import type { Retained } from '../src/renderer/types.ts';
@@ -92,7 +92,7 @@ function written(prev: Agent[], cur: Agent[], alpha = 1, tick = 0): TownPeople {
 
 const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
-const PEOPLE = personFrames(FRAMES);
+const PEOPLE = buildPersonFrames(FRAMES);
 
 // The sprites the place pass is sent for these agents, standing still, over a one-tile place, with the selection ring under the
 // marked row if there is one, in drawing order.

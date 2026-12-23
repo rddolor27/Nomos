@@ -54,7 +54,7 @@ export function createLifecycle<P extends { dispose(): void }>(
   let lost = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function adopted(made: P): P {
+  function adoptAndReturn(made: P): P {
     scene.adopt(made);
     return made;
   }
@@ -62,14 +62,14 @@ export function createLifecycle<P extends { dispose(): void }>(
   function open2d(): P {
     const made = scene.open2d(current);
     if (!made) throw new Error('this browser offers neither WebGL2 nor Canvas2D');
-    return adopted(made);
+    return adoptAndReturn(made);
   }
 
   // A painter that failed to start leaves a WebGL context on its canvas, so the canvas is swapped.
   function openGl(): P | null {
     try {
       const made = scene.openGl(current);
-      return made ? adopted(made) : null;
+      return made ? adoptAndReturn(made) : null;
     } catch {
       current = replaceCanvas(current);
       return null;

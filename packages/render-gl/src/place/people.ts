@@ -33,19 +33,19 @@ export const CHEWS = 2;
 
 // The carried item's top-left on a frame: its hold point, then its eating steps. A frame with a hold and no steps, such as a
 // walking one, repeats the hold for each, so a blob that eats while it walks keeps its item.
-function itemPoints(frame: AtlasFrame): number[] {
+function getItemPoints(frame: AtlasFrame): number[] {
   if (!frame.hold) return Array.from({ length: RECORD_SHORTS - HOLD_AT }, () => NO_POINT);
   const steps = frame.eat ?? [frame.hold, frame.hold, frame.hold];
   return [...frame.hold, ...steps.flat()];
 }
 
-export function frameRecords(names: readonly string[], frames: Frames): Int16Array {
+export function buildFrameRecords(names: readonly string[], frames: Frames): Int16Array {
   const out = new Int16Array(RECORD_SHORTS * names.length);
   names.forEach((name, i) => {
     const frame = frames[name];
     if (!frame) throw new Error(`the atlas has no frame ${name}`);
     const [faceX, faceY] = frame.face ?? [0, 0];
-    const record = [frame.x, frame.y, frame.w, frame.h, frame.anchor[0], frame.anchor[1], faceX, faceY, ...itemPoints(frame)];
+    const record = [frame.x, frame.y, frame.w, frame.h, frame.anchor[0], frame.anchor[1], faceX, faceY, ...getItemPoints(frame)];
     out.set(record, RECORD_SHORTS * i);
   });
   return out;
@@ -57,18 +57,18 @@ export function stemOf(pose: number, facing: number, step: number): number {
   return (pose * FACINGS + facing) * 2 + step;
 }
 
-function stemName(stem: number): string {
+function getStemName(stem: number): string {
   const pose = PLACE_POSES[Math.floor(stem / (2 * FACINGS))];
   const facing = PLACE_FACINGS[Math.floor(stem / 2) % FACINGS];
   return pose === 'walk' ? `walk_${facing}_${stem % 2}` : `${pose}_${facing}`;
 }
 
-function bodyName(slot: number): string {
-  return `characters/blob_${LOOK_HUES[Math.floor(slot / STEMS)]}_${stemName(slot % STEMS)}`;
+function getBodyName(slot: number): string {
+  return `characters/blob_${LOOK_HUES[Math.floor(slot / STEMS)]}_${getStemName(slot % STEMS)}`;
 }
 
 // looks.py's layers: only the resting faces vary with the eye shape.
-function faceName(slot: number): string | null {
+function getFaceName(slot: number): string | null {
   const facing = PLACE_FACINGS[slot % FACINGS];
   if (facing === 'up') return null;
   const eyes = LOOK_EYES[Math.floor(slot / FACINGS) % EYES];
@@ -77,18 +77,18 @@ function faceName(slot: number): string | null {
   return `characters/face_${expression}${style}_${facing}`;
 }
 
-function patternName(slot: number): string | null {
+function getPatternName(slot: number): string | null {
   const pattern = LOOK_PATTERNS[Math.floor(slot / (HUES * STEMS))];
   const hue = LOOK_HUES[Math.floor(slot / STEMS) % HUES];
-  return pattern === 'plain' ? null : `characters/pattern_${pattern}_${hue}_${stemName(slot % STEMS)}`;
+  return pattern === 'plain' ? null : `characters/pattern_${pattern}_${hue}_${getStemName(slot % STEMS)}`;
 }
 
-function jobName(slot: number): string {
-  return `characters/job_${PLACE_JOBS[Math.floor(slot / STEMS)]}_${stemName(slot % STEMS)}`;
+function getJobName(slot: number): string {
+  return `characters/job_${PLACE_JOBS[Math.floor(slot / STEMS)]}_${getStemName(slot % STEMS)}`;
 }
 
 // The two mouths the eating loop alternates; the face is not drawn facing up.
-function chewName(slot: number): string | null {
+function getChewName(slot: number): string | null {
   const facing = PLACE_FACINGS[slot % FACINGS];
   return facing === 'up' ? null : `characters/face_chew_${Math.floor(slot / FACINGS)}_${facing}`;
 }
@@ -117,9 +117,9 @@ export interface PersonFrames {
   readonly carry: Int16Array;
 }
 
-export function personFrames(frames: Frames): PersonFrames {
+export function buildPersonFrames(frames: Frames): PersonFrames {
   const names: string[] = [];
-  function table(size: number, nameOf: (slot: number) => string | null): Int16Array {
+  function buildFrameTable(size: number, nameOf: (slot: number) => string | null): Int16Array {
     return Int16Array.from({ length: size }, (_, slot) => {
       const name = nameOf(slot);
       if (name === null || !frames[name]) return NO_FRAME;
@@ -127,12 +127,12 @@ export function personFrames(frames: Frames): PersonFrames {
       return names.length - 1;
     });
   }
-  const body = table(HUES * STEMS, bodyName);
-  const pattern = table(LOOK_PATTERNS.length * HUES * STEMS, patternName);
-  const face = table(PLACE_EXPRESSIONS.length * EYES * FACINGS, faceName);
-  const job = table(PLACE_JOBS.length * STEMS, jobName);
-  const emote = table(PLACE_EMOTES.length, (slot) => `icons/emote_${PLACE_EMOTES[slot]}`);
-  const chew = table(CHEWS * FACINGS, chewName);
-  const carry = table(ITEM_GOODS.length + 1, carryName);
-  return { records: frameRecords(names, frames), body, pattern, face, job, emote, chew, carry };
+  const body = buildFrameTable(HUES * STEMS, getBodyName);
+  const pattern = buildFrameTable(LOOK_PATTERNS.length * HUES * STEMS, getPatternName);
+  const face = buildFrameTable(PLACE_EXPRESSIONS.length * EYES * FACINGS, getFaceName);
+  const job = buildFrameTable(PLACE_JOBS.length * STEMS, getJobName);
+  const emote = buildFrameTable(PLACE_EMOTES.length, (slot) => `icons/emote_${PLACE_EMOTES[slot]}`);
+  const chew = buildFrameTable(CHEWS * FACINGS, getChewName);
+  const carry = buildFrameTable(ITEM_GOODS.length + 1, carryName);
+  return { records: buildFrameRecords(names, frames), body, pattern, face, job, emote, chew, carry };
 }

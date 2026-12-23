@@ -39,7 +39,7 @@ export function snapCamera(camera: Camera): Camera {
   return { x: Math.round(camera.x * zoom) / zoom, y: Math.round(camera.y * zoom) / zoom, zoom };
 }
 
-export function cssPxPerTile(zoom: number, dpr: number): number {
+export function computeCssPxPerTile(zoom: number, dpr: number): number {
   return (TILE_PX * zoom) / dpr;
 }
 

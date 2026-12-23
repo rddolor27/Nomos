@@ -19,7 +19,7 @@ export function snapToDevice(at: number, scale: number): number {
   return Math.round(at * scale) | 0;
 }
 
-function centred(width: number, height: number, deviceWidth: number, deviceHeight: number, scale: number): PlaceCamera {
+function buildCentredCamera(width: number, height: number, deviceWidth: number, deviceHeight: number, scale: number): PlaceCamera {
   return { x: (width - deviceWidth / scale) / 2, y: (height - deviceHeight / scale) / 2, scale };
 }
 
@@ -30,7 +30,7 @@ export function fitPlaceCamera(width: number, height: number, deviceWidth: numbe
   for (const step of PLACE_SCALES) {
     if (step * width <= deviceWidth && step * height <= deviceHeight) scale = step;
   }
-  return centred(width, height, deviceWidth, deviceHeight, scale);
+  return buildCentredCamera(width, height, deviceWidth, deviceHeight, scale);
 }
 
 // A place opens covering the whole view, never as a small box inside it (owner, 10 October 2026): the smallest step at
@@ -41,7 +41,7 @@ export function openPlaceCamera(width: number, height: number, deviceWidth: numb
   const covers = PLACE_SCALES.find(
     (step) => step >= readable && width * step >= deviceWidth && height * step >= deviceHeight,
   );
-  return centred(width, height, deviceWidth, deviceHeight, covers ?? largest);
+  return buildCentredCamera(width, height, deviceWidth, deviceHeight, covers ?? largest);
 }
 
 // Moves steps along PLACE_SCALES, keeping the art pixel under the device point where it was.

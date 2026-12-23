@@ -5,7 +5,7 @@ import { snapToDevice, type PlaceCamera } from './camera.ts';
 import { createCanvas2dPainter } from './canvas2d.ts';
 import { NO_MARK } from './marker.ts';
 import { createPlacePass } from './pass.ts';
-import { personFrames, type PersonFrames } from './people.ts';
+import { buildPersonFrames, type PersonFrames } from './people.ts';
 import { PlaceSprites } from './sprites.ts';
 
 export type PlaceBackend = Backend;
@@ -141,7 +141,7 @@ export function createPlaceRenderer(canvas: HTMLCanvasElement, options: PlaceRen
     },
     setAtlas(page) {
       state.page = page;
-      state.people = personFrames(page.frames);
+      state.people = buildPersonFrames(page.frames);
       state.sprites = spritesOf(state);
       life.painter?.setAtlas(page);
     },
