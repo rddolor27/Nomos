@@ -18,9 +18,9 @@ These are the architect's rulings of 12 October 2026. The owner can overturn any
 2. **Choosing (R1's utility scoring).**
    - **When:** a blob decides only when its `endTick` comes; R1's dot also "thinks only when its activity ends". M2.7's `endTick` scan is the schedule, at 0.077 ms a tick for 10,000 blobs, walking included (measured, `interfaces.md`, Street link Task 4). A bucketed wheel waits for a failing gate.
    - **Score:** a Q16 product of integer ramps and squares. The inputs are a need, a trait, the time left, a site's crowd and the Manhattan way in ticks, a lower bound of the fields' metric. A zero vetoes, and a choice must end, with its way home, by 21:30.
-   - **Pick:** a keyed draw on `LIFE_DRAW` among the top three, weighted by score. `pathRuns` gives the real ways; a missing way passes the turn on.
+   - **Pick:** a keyed draw on `LIFE_DRAW` among the top three, weighted by score. `findPathRuns` gives the real ways; a missing way passes the turn on.
    - **Systems:** `move` walks and lists who is due, then `life` decides and `chat` pairs. `life` and `chat` join `SYSTEM_NAMES` after `economy`, so each meets its own budget row.
-   - **Cost** (inference): 6 decisions a blob a day at about 2 µs, 0.84 µs of it a measured `pathRuns`. That is 0.13 ms a tick at 10,000 blobs and 1.25 ms at 100,000, against 1.2 and 1.4 ms for the decisions and pathfinding rows. If 100,000 fails, decisions past a per-tick cap wait a tick.
+   - **Cost** (inference): 6 decisions a blob a day at about 2 µs, 0.84 µs of it a measured `findPathRuns`. That is 0.13 ms a tick at 10,000 blobs and 1.25 ms at 100,000, against 1.2 and 1.4 ms for the decisions and pathfinding rows. If 100,000 fails, decisions past a per-tick cap wait a tick.
 3. **Activities.** `phase` says where and how a blob is. A new `activity` byte says why, so M2.7's purposes leave the phase.
 
    | Activity | Where | Ticks | Eases | Shows |
@@ -89,7 +89,7 @@ These are the architect's rulings of 12 October 2026. The owner can overturn any
    - **Edge:** no time left means bed, as before.
 4. **Chats** (`sim-engineer`, Sonnet). Files: `street/chat.ts`, `chatUntil` and `chatWith`, the walk's pause, and the emote ids in `sim-protocol`'s `visual.ts` and `snapshot/street.ts`. Check: `chat.test.ts`, where two free walkers in a cell stop face to face under bubbles, then arrive exactly the chat's length late. Edge: a blob going to work never stops.
 5. **Drawing** (`render-engineer`, Sonnet). `town/people.ts` maps the emotes and draws sitting at spots, with stand-in bubbles until Task 9. Check: `town-people.test.ts`, where a chatting pair draws two bubbles. Edge: a blob indoors draws none.
-6. **The card** (`senior-game-engineer`, Sonnet). `inspected` gains activity, reason, partner, needs and traits, read through `blobReply` and `panels/inspector.ts`. Check: `inspector.test.ts` covers each activity's words, and in `street.spec.ts` a pair chats on the plaza at 16× by 14:00 on day 0, with axe passing.
+6. **The card** (`senior-game-engineer`, Sonnet). `inspected` gains activity, reason, partner, needs and traits, read through `buildBlobReply` and `panels/inspector.ts`. Check: `inspector.test.ts` covers each activity's words, and in `street.spec.ts` a pair chats on the plaza at 16× by 14:00 on day 0, with axe passing.
 7. **Friendships and visits** (`sim-engineer`, Sonnet). Files: `life/friends.ts`, visits in `choose.ts` and `legs.ts`, the household at home, and the card's Friends row.
    - **Check:** `friends.test.ts`:
      - blobs who chat daily become friends within 5 days, and drift apart once they stop;
@@ -119,7 +119,7 @@ These are the architect's rulings of 12 October 2026. The owner can overturn any
 The architect's, 12 October 2026. The owner can overturn any.
 
 1. **A fetch is a chain of stops.** It walks from home, or from work when the shift ends, to each waiting purchase's premises: goods first, then food, 10 ticks at each door. Then it walks home on the last premises' field, by 22:00.
-   - Each hop is one `pathRuns` on the next premises' field, so the premises is the hub.
+   - Each hop is one `findPathRuns` on the next premises' field, so the premises is the hub.
    - When both stops don't fit, goods is dropped first. A dropped purchase is missed for the day.
 2. **A waiting purchase keeps the blob at home.**
    - Outings, browsing, wandering and visits wait until nothing waits, and home stays end by the deadline.
@@ -136,7 +136,7 @@ The architect's, 12 October 2026. The owner can overturn any.
 6. **The day's first choice falls at 06:00 plus a keyed 0–119 ticks.** Otherwise every blob not at work, all 100,000 on a rest day, would choose in one tick (inference).
 7. **Wander** walks to a spot at a keyed site among the 4 nearest, of any kind.
    - There it chooses between that site's stay and home, and never goes on to a second site.
-   - So a walk home is always the way out backward, and the chat's `dueHome` stays exact.
+   - So a walk home is always the way out backward, and the chat's `estimateHomeTick` stays exact.
 8. **A water edge covers the 3 × 3 tiles round its bank** in `leisureOf`, so its sitters stand a tile apart. A browser stands facing a premises' front, on the least-held tile of the 3 × 2 at its door.
 9. **Win counters** count, for each option, the choices where it scored above 0 and the ones it won, outside the hash. A forced choice counts in neither.
 
@@ -144,13 +144,13 @@ The architect's, 12 October 2026. The owner can overturn any.
 
 - **The errand store:**
   - `dayPortions` (`Uint8`, hashed, after `dayGoods`): `buyPortions` adds what it sells, and `openDay` clears it.
-  - `siteTicks` (`Uint16`, `MAX_SITES` squared, outside the hash like `siteX`): ticks from site a's door to site b's, on b's field, or `NO_WAY`. `createStreets` builds it: 812 `pathRuns` at Highcourt, about 0.7 ms (computed from 0.84 µs a path).
+  - `siteTicks` (`Uint16`, `MAX_SITES` squared, outside the hash like `siteX`): ticks from site a's door to site b's, on b's field, or `NO_WAY`. `createStreets` builds it: 812 `findPathRuns` at Highcourt, about 0.7 ms (computed from 0.84 µs a path).
 - **The life store, hashed:**
   - `purchases`, with bits `WAITING_GOODS`, `WAITING_FOOD`, `FETCHED_GOODS` and `FETCHED_FOOD`;
   - `portions`, the food at home not yet eaten;
   - `wayGoods` and `wayFood` (`Uint16`): 0 until the life system first needs one each day, then the ticks from home + 1, or `NO_WAY`.
 - **Outside the hash:** `candidates` and `wins`, an `Int32` for each option.
-- **In all:** 7 bytes a blob and 2 KB, or 0.7 MB at 100,000 (computed). A chain's fit is then a sum, with no `pathRuns`.
+- **In all:** 7 bytes a blob and 2 KB, or 0.7 MB at 100,000 (computed). A chain's fit is then a sum, with no `findPathRuns`.
 
 ### Steps
 
@@ -159,7 +159,7 @@ The architect's, 12 October 2026. The owner can overturn any.
    - Print the shares for food and goods, and for workers and others.
    - If over a third of workers' food can't fit, the coordinator settles Step 2b before Step 2.
 1. **Portions and the store,** in `street/errands.ts`, `consumption/food.ts`, `economy/economy.ts`, `street/open.ts` and `life/store.ts`. It adds the data above and changes no behaviour.
-   - **Test,** `portions.test.ts` (sim-core): a day's `dayPortions` sum to its `eaten` stat and clear the next day, and `siteTicks` matches `pathTicks` of `pathRuns`.
+   - **Test,** `portions.test.ts` (sim-core): a day's `dayPortions` sum to its `eaten` stat and clear the next day, and `siteTicks` matches `countPathTicks` of `findPathRuns`.
    - **Edge:** a site cut off from another reads `NO_WAY`.
 2. **The fetch chain** (risky). It adds `life/fetch.ts` and changes `street/timetable.ts`, `life/choose.ts`, `life/activities.ts` and `street/chat.ts`.
    - `planDay` sets the day's waiting bits and clears `portions` and the ways, then plans work or parks the blob.
@@ -168,11 +168,11 @@ The architect's, 12 October 2026. The owner can overturn any.
    - The choice gains Fetch, with Rulings 2, 3 and 6: the deadline, the caps, the forced fetch, the vetoes and the keyed first choice.
    - Arriving home with food sets `portions` and starts the first meal.
    - In `chat.ts`, a waiting blob is not free to chat.
-   - **Cut:** `planShopping`, `startOf`, `NO_START`, the food and goods spreads, `afterFood`'s goods trip, and `trip-start.test.ts`.
+   - **Cut:** `planShopping`, `startOf`, `NO_START`, the food and goods spreads, `continueAfterFood`'s goods trip, and `trip-start.test.ts`.
    - **Test,** `fetch.test.ts` (sim-protocol): a blob not at work walks from home to its goods premises and then its food premises, buying for 10 ticks at each. It walks home and eats. A worker's chain starts at its employer's door when its shift ends.
    - **Edge:** a chain too long for 22:00 drops the goods and keeps the food.
    - **Also:** update `errands.test.ts`, and the cases in `life.test.ts` that waited for the morning food trip. Print the µs a decision takes and the decisions a blob makes a day.
-   - **2b, the morning stop,** only on Step 0's figure: a worker whose evening chain won't fit takes it on the way to work, if it arrives by 12:00. It then walks home on a fresh `pathRuns` from its door.
+   - **2b, the morning stop,** only on Step 0's figure: a worker whose evening chain won't fit takes it on the way to work, if it arrives by 12:00. It then walks home on a fresh `findPathRuns` from its door.
 3. **Meals and naps,** in `life/table.ts`, `life/needs.ts`, `life/choose.ts` and `life/activities.ts`.
    - It adds Ruling 4's rates, `MODE_EAT` and `MODE_NAP`, the Eat option while `portions` lasts, and a Nap indoors for 30–120 ticks.
    - **Test,** `meals.test.ts` (sim-protocol): over 3 days, no blob eats more meals than its `dayPortions` or before its food is home, and a nap lowers rest.
@@ -185,7 +185,7 @@ The architect's, 12 October 2026. The owner can overturn any.
    - **Then** a `junior-game-engineer` words the new activities in `panels/inspector.ts` and `inspector.test.ts`. Until then they read "Out and about".
 5. **The whole day** (risky): the counters in `life/choose.ts`, then tuning in `life/table.ts`. **Test,** `life-day.test.ts` (sim-protocol), Highcourt on seeds 42 and 7, 28 days each:
    - every option wins sometimes and loses sometimes;
-   - a purchase is home by 22:00 when its chain fits, by the test's own `pathRuns`: from home at 08:00 for a blob not at work, or from the observed shift end for a worker;
+   - a purchase is home by 22:00 when its chain fits, by the test's own `findPathRuns`: from home at 08:00 for a blob not at work, or from the observed shift end for a worker;
    - a missed purchase doesn't fit from home at 06:00, or from the shift end for a worker;
    - no blob eats more meals than its `dayPortions`;
    - on workdays, the busiest hour of departures falls in 05:00–07:59 before noon and in 14:00–16:59 after it;

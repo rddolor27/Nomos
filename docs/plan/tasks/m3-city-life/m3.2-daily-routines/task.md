@@ -7,7 +7,7 @@ Part of [M3 City life](../milestone.md).
 It builds on M2.7 Part 1's street, M2.2c's households of 1–6 in drawn homes, and M3.1's places.
 
 - **Already built by M2.7 Part 1** (5aa6991..c6ee30a):
-  - premises by trade, one flow field each, and `pathRuns`;
+  - premises by trade, one flow field each, and `findPathRuns`;
   - the errand store and its phases;
   - a fixed day: work from 06:00 to 15:00 on workdays, one food trip a day, a goods trip on rest days, and everyone home by 22:00;
   - carrying goods and eating on the doorstep;
