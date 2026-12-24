@@ -129,7 +129,7 @@ class Scene:
         print(out)
 
 
-def wonders_scene():
+def draw_wonders_scene():
     scene = Scene(WONDERS_MAP)
     for name, gx, gy in [('wonder_glacier', 46, 82), ('wonder_caldera-lake', 150, 70),
                          ('wonder_waterfall_0', 242, 86), ('wonder_sea-arch_0', 432, 74),
@@ -152,7 +152,7 @@ def wonders_scene():
     scene.render(MOCKUPS / 'wonders_showcase.png')
 
 
-def landmarks_scene():
+def draw_landmarks_scene():
     scene = Scene(LANDMARKS_MAP)
     for name, gx, gy in [('landmark_glasshouse', 56, 74), ('landmark_library', 212, 82),
                          ('landmark_clock-tower', 290, 100), ('landmark_observatory', 360, 78),
@@ -176,5 +176,5 @@ def landmarks_scene():
 
 
 if __name__ == '__main__':
-    wonders_scene()
-    landmarks_scene()
+    draw_wonders_scene()
+    draw_landmarks_scene()

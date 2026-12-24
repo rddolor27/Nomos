@@ -17,8 +17,8 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from showcase import Sheets, tile_name  # noqa: E402
-from showcase_buildings import INK, PLATE, label, text  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
+from showcase_buildings import INK, PLATE, label, draw_text  # noqa: E402
 from spritekit import ASSETS, TILE  # noqa: E402
 
 OUT = ASSETS.parents[1] / 'docs' / 'mockups' / 'town_walls_preview.png'
@@ -51,12 +51,12 @@ PLACES = [                     # (category, name, tile x, tile y), houses by the
 ]
 
 
-def roads():
+def list_road_cells():
     cells = {(x, y) for x in (FRONT_GATE_X, FRONT_GATE_X + 1) for y in range(SIDE_GATE_Y, ROWS)}
     return cells | {(x, y) for x in range(FRONT_GATE_X, COLS) for y in (SIDE_GATE_Y, SIDE_GATE_Y + 1)}
 
 
-def ring():
+def list_ring_cells():
     x0, y0, x1, y1 = RING
     out = [('walls', 'wall_tower', x, y) for x in (x0, x1 - 1) for y in (y0, y1 - 1)]
     for x in range(x0 + 2, x1 - 1):
@@ -77,13 +77,13 @@ def ring():
 def build_scene():
     sheets = Sheets()
     scene = Image.new('RGBA', (COLS * TILE, ROWS * TILE))
-    road = roads()
+    road = list_road_cells()
     for y in range(ROWS):
         for x in range(COLS):
-            name = 'terrain_dirt-path' if (x, y) in road else tile_name(x, y)
+            name = 'terrain_dirt-path' if (x, y) in road else pick_grass_tile(x, y)
             scene.alpha_composite(sheets.get('nature', name)[0], (x * TILE, y * TILE))
     placed = []
-    for category, name, tx, ty in ring() + PLACES:
+    for category, name, tx, ty in list_ring_cells() + PLACES:
         fw, fh = sheets.frame(category, name).get('footprint', [1, 1])
         placed.append(((ty + fh) * TILE - 1, tx, category, name, tx * TILE + fw * TILE // 2))
     for ground, _, category, name, cx in sorted(placed):
@@ -164,7 +164,7 @@ class Scene:
         image = Image.new('RGBA', (self.cols * TILE, self.rows * TILE))
         for y in range(self.rows):
             for x in range(self.cols):
-                image.alpha_composite(self.sheets.get('nature', tile_name(x, y))[0], (x * TILE, y * TILE))
+                image.alpha_composite(self.sheets.get('nature', pick_grass_tile(x, y))[0], (x * TILE, y * TILE))
                 if (x, y) in self.tiles:
                     image.alpha_composite(self.sheets.get(*self.tiles[(x, y)])[0], (x * TILE, y * TILE))
         for ground, cx, _, category, name in sorted(self.sprites):
@@ -200,7 +200,7 @@ class Octagon:
             scene.place('walls', m['side'], east + c, y)
 
 
-def corner_scene(sheets, material):
+def draw_corner_scene(sheets, material):
     scene = Scene(sheets, 19, 13)
     Octagon(material, x0=1, y0=3, cut=5, length=7).build(scene)
     for category, name, tx, ty in INSIDE:
@@ -216,19 +216,19 @@ def corner_scene(sheets, material):
     return image
 
 
-def inside(a, b, x, y):
+def is_inside_ellipse(a, b, x, y):
     """Whether the point (x, y), in half tiles from the centre, lies in an ellipse of semi-axes (a, b) half tiles."""
     return x * x * b * b + y * y * a * a <= a * a * b * b
 
 
-def ellipse_band(a, b, width):
+def list_ellipse_band(a, b, width):
     """The cells of a street `width` tiles wide round an ellipse that reaches `a` and `b` tiles out from its
     centre tile, from (0, 0) at the top left of its box: inside the outer ellipse and not inside the inner."""
     outer, inner = (2 * a + 1, 2 * b + 1), (2 * a + 1 - 2 * width, 2 * b + 1 - 2 * width)
     cells = set()
     for dy in range(-b, b + 1):
         for dx in range(-a, a + 1):
-            if inside(*outer, 2 * dx, 2 * dy) and not inside(*inner, 2 * dx, 2 * dy):
+            if is_inside_ellipse(*outer, 2 * dx, 2 * dy) and not is_inside_ellipse(*inner, 2 * dx, 2 * dy):
                 cells.add((dx + a, dy + b))
     return cells
 
@@ -265,9 +265,9 @@ class Street:
                     scene.lay(x, y, 'nature', self.surface.corner(corner) if corner else self.surface.fill(*cell))
 
 
-def ring_scene(sheets, rounded):
+def draw_ring_scene(sheets, rounded):
     scene = Scene(sheets, 19, 13)
-    Street(COBBLES, link(ellipse_band(8, 5, COBBLES.width))).lay(scene, rounded, ox=-1, oy=-1)
+    Street(COBBLES, link(list_ellipse_band(8, 5, COBBLES.width))).lay(scene, rounded, ox=-1, oy=-1)
     for x in range(8, 11):
         for y in range(5, 8):
             scene.lay(x, y, 'nature', 'terrain_paving')
@@ -279,16 +279,16 @@ def ring_scene(sheets, rounded):
     return scene.render()
 
 
-def bend_scene(sheets, surface, rounded, a=7, b=5):
+def draw_bend_scene(sheets, surface, rounded, a=7, b=5):
     """A quarter of a ring in one surface: a street turning from running east to running south."""
     scene = Scene(sheets, a + 1, b + 1)
-    Street(surface, link(ellipse_band(a, b, surface.width))).lay(scene, rounded, ox=a)
+    Street(surface, link(list_ellipse_band(a, b, surface.width))).lay(scene, rounded, ox=a)
     image = scene.render()
     label(image, 4, image.height - 13, 'WITH' if rounded else 'WITHOUT')
     return image
 
 
-def corner_swatch(sheets, surface, corner):
+def draw_corner_swatch(sheets, surface, corner):
     """One corner tile on grass, at twice its size."""
     scene = Scene(sheets, 1, 1)
     scene.lay(0, 0, 'nature', surface.corner(corner))
@@ -306,7 +306,7 @@ class Board:
 
     def heading(self, s):
         self.image.paste(BAND, (0, self.y, self.image.width, self.y + 11))
-        text(self.image, 6, self.y + 3, s, PLATE)
+        draw_text(self.image, 6, self.y + 3, s, PLATE)
         self.y += 15
 
     def framed(self, scene, x, y):
@@ -330,11 +330,11 @@ class Board:
         y += 13
         for i, corner in enumerate(CORNER_NAMES):
             swatch_x = x + i * (SWATCH + SWATCH_GAP)
-            self.framed(corner_swatch(sheets, surface, corner), swatch_x, y)
-            text(self.image, swatch_x + SWATCH // 2 - 3, y + SWATCH + 3, corner, INK)
+            self.framed(draw_corner_swatch(sheets, surface, corner), swatch_x, y)
+            draw_text(self.image, swatch_x + SWATCH // 2 - 3, y + SWATCH + 3, corner, INK)
         y += SWATCH + 13
         for rounded in (False, True):
-            bend = bend_scene(sheets, surface, rounded)
+            bend = draw_bend_scene(sheets, surface, rounded)
             self.framed(bend, x, y)
             y += bend.height + 6
         return y
@@ -354,18 +354,18 @@ class Board:
         return im.width * scale, im.height * scale
 
 
-def varied_preview():
+def draw_varied_preview():
     sheets = Sheets()
     board = Board(SHEET_WIDTH, 1000)
     board.heading('1 AN OCTAGON CORNER IN STONE AND IN PALISADE - '
                   'THE NEW DIAGONAL RUNS AND A TOWER OR POST ON EVERY VERTEX')
-    board.pair(corner_scene(sheets, STONE_PIECES), corner_scene(sheets, PALISADE_PIECES),
+    board.pair(draw_corner_scene(sheets, STONE_PIECES), draw_corner_scene(sheets, PALISADE_PIECES),
                (('STONE - WALL_DIAGONAL-UP AND WALL_DIAGONAL-DOWN',
                  'A 2X2 TOWER ON EVERY VERTEX - TODAYS TOWERS AND RUNS'),
                 ('PALISADE - PALISADE_DIAGONAL-UP AND PALISADE_DIAGONAL-DOWN',
                  'A 1X1 POST ON EVERY VERTEX - THE TWO ON THE NORTH LINE ARE NEW')))
     board.heading('2 A STEPPED RING STREET - TODAYS PLAIN FILL TILES THEN WITH THE 16 OPTIONAL CORNER TILES')
-    board.pair(ring_scene(sheets, False), ring_scene(sheets, True),
+    board.pair(draw_ring_scene(sheets, False), draw_ring_scene(sheets, True),
                (('WITHOUT - PLAIN COBBLES',), ('WITH - THE OUTER CORNERS ROUNDED BY THE CORNER TILES',)))
     board.heading('THE 16 CORNER TILES AT TWICE THE SIZE - AND A STEPPED BEND IN EACH SURFACE WITHOUT THEN WITH THEM')
     board.surfaces(sheets)
@@ -375,7 +375,7 @@ def varied_preview():
 
 def main():
     if 'varied' in sys.argv[1:]:
-        varied_preview()
+        draw_varied_preview()
         return
     scene = build_scene()
     scene.resize((scene.width * SCALE, scene.height * SCALE), Image.NEAREST).save(OUT)

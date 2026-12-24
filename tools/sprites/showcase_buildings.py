@@ -20,7 +20,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from showcase import Sheets, tile_name  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
 from spritekit import ASSETS, FONT3x5, PALETTE, TILE  # noqa: E402
 
 ROOT = ASSETS.parents[1]
@@ -42,7 +42,7 @@ POLISHED = ['civic_clinic', 'civic_police-station', 'civic_school', 'civic_town-
 IN_SNOW = ['shop_inn', 'farm_barn', 'civic_town-hall_large', 'work_watermill', 'shop_warehouse']
 
 
-def text(img, x, y, s, colour=INK):
+def draw_text(img, x, y, s, colour=INK):
     px = img.load()
     for ch in s.upper():
         for gy, row in enumerate(FONT3x5.get(ch, FONT3x5['-'])):
@@ -55,10 +55,10 @@ def text(img, x, y, s, colour=INK):
 def label(img, x, y, s):
     """A light plate with dark letters, its top-left at (x, y)."""
     img.paste(PLATE, (x, y, x + 4 * len(s) + 3, y + 9))
-    text(img, x + 2, y + 2, s)
+    draw_text(img, x + 2, y + 2, s)
 
 
-def span(im, caption):
+def measure_span(im, caption):
     """Width a captioned sprite takes in a row."""
     return max(im.width, 4 * len(caption) + 3)
 
@@ -67,10 +67,10 @@ class GitSheet:
     """One sprite sheet as it was at a commit, read from git rather than from the working tree."""
 
     def __init__(self, category, rev):
-        def blob(path):
+        def read_git_blob(path):
             return subprocess.run(['git', 'show', f'{rev}:{path}'], cwd=ROOT, capture_output=True, check=True).stdout
-        self.frames = json.loads(blob(f'assets/sprites/{category}.json'))['frames']
-        self.image = Image.open(io.BytesIO(blob(f'assets/sprites/{category}.png'))).convert('RGBA')
+        self.frames = json.loads(read_git_blob(f'assets/sprites/{category}.json'))['frames']
+        self.image = Image.open(io.BytesIO(read_git_blob(f'assets/sprites/{category}.png'))).convert('RGBA')
 
     def get(self, name):
         f = self.frames[name]
@@ -85,13 +85,13 @@ class Board:
         self.image = Image.new('RGBA', (width, height))
         for ty in range(height // TILE + 1):
             for tx in range(width // TILE + 1):
-                im, _ = self.sheets.get('nature', tile_name(tx, ty))
+                im, _ = self.sheets.get('nature', pick_grass_tile(tx, ty))
                 self.image.alpha_composite(im, (tx * TILE, ty * TILE))
         self.y = 8
 
     def heading(self, s):
         self.image.paste((52, 58, 70, 255), (0, self.y, self.image.width, self.y + 11))
-        text(self.image, 6, self.y + 3, s, PLATE)
+        draw_text(self.image, 6, self.y + 3, s, PLATE)
         self.y += 19
 
     def street(self, y, name):
@@ -108,7 +108,7 @@ class Board:
         for im, caption in items:
             self.image.alpha_composite(im, (x, ground - im.height))
             label(self.image, x, ground + 3, caption)
-            x += span(im, caption) + gap
+            x += measure_span(im, caption) + gap
         self.y = ground + 18
 
     def save(self, path):
@@ -116,7 +116,7 @@ class Board:
         im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(path, optimize=True)
 
 
-def with_snow(sheets, name):
+def add_snow(sheets, name):
     im, _ = sheets.get('buildings', name)
     snow, _ = sheets.get('buildings', f'{name}_snow')
     out = im.copy()
@@ -124,7 +124,7 @@ def with_snow(sheets, name):
     return out
 
 
-def river_scene(sheets):
+def draw_river_scene(sheets):
     """The watermill beside a river two tiles wide, its wheel on the water; shores on both banks."""
     w, h = 10 * TILE, 5 * TILE
     scene = Image.new('RGBA', (w, h))
@@ -138,7 +138,7 @@ def river_scene(sheets):
             elif tx == river[1] + 1:
                 name = ('scenery', f'shore_grass_w_{ty % 2}')
             else:
-                name = ('nature', tile_name(tx, ty))
+                name = ('nature', pick_grass_tile(tx, ty))
             im, _ = sheets.get(*name)
             scene.alpha_composite(im, (tx * TILE, ty * TILE))
     mill, (ax, ay) = sheets.get('buildings', 'work_watermill')
@@ -147,28 +147,28 @@ def river_scene(sheets):
     return scene
 
 
-def buildings_preview(path):
+def save_buildings_preview(path):
     board = Board(672, 1500)
     s = board.sheets
     before = GitSheet('buildings', BEFORE)
 
-    def own(name, category='buildings'):
+    def get_own(name, category='buildings'):
         return s.get(category, name)[0], name
 
     board.heading('Trades - inn  bakery  smithy  stable')
-    board.row([own(n) for n in TRADES], gap=20, street='terrain_cobbles_0')
+    board.row([get_own(n) for n in TRADES], gap=20, street='terrain_cobbles_0')
     board.heading('Farm buildings - barn  granary  shed  and the watermill with its wheel on the river east of it')
-    board.row([own(n) for n in FARM] + [(river_scene(s), 'work_watermill')], gap=20,
+    board.row([get_own(n) for n in FARM] + [(draw_river_scene(s), 'work_watermill')], gap=20,
               street='terrain_farm-track_horizontal')
     board.heading('The large civic set for capitals and cities - each beside the town building it grows from')
     for pairs in (CIVIC[:3], CIVIC[3:]):
-        board.row([item for category, name in pairs for item in (own(name, category), own(LARGE[name]))], gap=10,
+        board.row([item for category, name in pairs for item in (get_own(name, category), get_own(LARGE[name]))], gap=10,
                   street='terrain_cut-stone')
     board.heading('The buildings of today polished - before then after')
     line, width = [], 0
     for name in POLISHED:
-        pair = [(before.get(name)[0], 'before'), own(name)]
-        wide = sum(span(im, caption) + 10 for im, caption in pair) + 12
+        pair = [(before.get(name)[0], 'before'), get_own(name)]
+        wide = sum(measure_span(im, caption) + 10 for im, caption in pair) + 12
         if line and width + wide > board.image.width:
             board.row(line, gap=10)
             line, width = [], 0
@@ -176,7 +176,7 @@ def buildings_preview(path):
         width += wide
     board.row(line, gap=10)
     board.heading('In snow')
-    board.row([(with_snow(s, n), f'{n} snow') for n in IN_SNOW], gap=14)
+    board.row([(add_snow(s, n), f'{n} snow') for n in IN_SNOW], gap=14)
     board.save(path)
 
 
@@ -272,7 +272,7 @@ def map_piece(size):
     return patch.image
 
 
-def legend(image, x, y, size):
+def draw_legend(image, x, y, size):
     """Swatches of the two road classes at one cell size."""
     for i, (strokes, name) in enumerate(((HIGHWAY[size], 'stone highway'), (TRACK[size], 'dirt track'))):
         sw = MapPatch(size, 3, 1, set(), set())
@@ -286,15 +286,15 @@ def map_icons_preview(path):
     sheets = Sheets()
     w = region.width + 16
     out = Image.new('RGBA', (w, region.height + country.height + 100), (52, 58, 70, 255))
-    text(out, 8, 5, 'Region view 16 px a cell - walled capital  walled city  palisaded town  village', PLATE)
+    draw_text(out, 8, 5, 'Region view 16 px a cell - walled capital  walled city  palisaded town  village', PLATE)
     out.alpha_composite(region, (8, 16))
     y = 16 + region.height + 8
-    text(out, 8, y + 2, 'Country view 8 px a cell - the same piece of country', PLATE)
+    draw_text(out, 8, y + 2, 'Country view 8 px a cell - the same piece of country', PLATE)
     out.alpha_composite(country, (8, y + 12))
-    legend(out, 8 + country.width + 16, y + 16, 16)
-    legend(out, 8 + country.width + 16, y + 64, 8)
+    draw_legend(out, 8 + country.width + 16, y + 16, 16)
+    draw_legend(out, 8 + country.width + 16, y + 64, 8)
     y += 12 + country.height + 12
-    text(out, 8, y, 'The icons of today then the walled ones - at the size of the Country view', PLATE)
+    draw_text(out, 8, y, 'The icons of today then the walled ones - at the size of the Country view', PLATE)
     x = 8
     for name in ('settlement_capital', 'settlement_city', 'settlement_town', 'map8_settlement_capital-walled',
                  'map8_settlement_city-walled', 'map8_settlement_town-palisade'):
@@ -307,6 +307,6 @@ def map_icons_preview(path):
 
 if __name__ == '__main__':
     MOCKUPS.mkdir(parents=True, exist_ok=True)
-    buildings_preview(MOCKUPS / 'buildings_preview.png')
+    save_buildings_preview(MOCKUPS / 'buildings_preview.png')
     map_icons_preview(MOCKUPS / 'map_icons_preview.png')
     print(f'wrote {MOCKUPS / "buildings_preview.png"} and {MOCKUPS / "map_icons_preview.png"}')

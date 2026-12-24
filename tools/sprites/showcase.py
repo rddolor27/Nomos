@@ -36,7 +36,7 @@ class Sheets:
         return sheet.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])), tuple(f['anchor'])
 
 
-def tile_name(x, y):
+def pick_grass_tile(x, y):
     return f'terrain_grass_{(x * 7 + y * 13) % 5 % 3}'
 
 
@@ -44,7 +44,7 @@ def build_scene():
     sheets = Sheets()
     scene = Image.new('RGBA', (W, H), (0, 0, 0, 255))
 
-    def tile(category, name, tx, ty):
+    def draw_tile(category, name, tx, ty):
         im, _ = sheets.get(category, name)
         scene.alpha_composite(im, (tx * TILE, ty * TILE))
 
@@ -52,7 +52,7 @@ def build_scene():
         im, (ax, ay) = sheets.get(category, name)
         scene.alpha_composite(im, (gx - ax, gy - ay))
 
-    def person(job, facing, gx, gy, emote=None, hue='sun', face='neutral'):
+    def draw_person(job, facing, gx, gy, emote=None, hue='sun', face='neutral'):
         put('characters', f'blob_{hue}_stand_{facing}', gx, gy)      # body, face and job item share one anchor
         if facing != 'up':
             put('characters', f'face_{face}_{facing}', gx, gy)
@@ -63,15 +63,15 @@ def build_scene():
 
     for ty in range(H // TILE + 1):
         for tx in range(W // TILE):
-            tile('nature', tile_name(tx, ty), tx, ty)
+            draw_tile('nature', pick_grass_tile(tx, ty), tx, ty)
     for tx in range(W // TILE):
-        tile('nature', 'terrain_dirt-path', tx, 6)
+        draw_tile('nature', 'terrain_dirt-path', tx, 6)
     for tx in range(8, 12):
         for ty in (5, 7):
-            tile('nature', 'terrain_paving', tx, ty)
+            draw_tile('nature', 'terrain_paving', tx, ty)
     for tx in range(7, 12):
         for ty in range(8, 11):
-            tile('nature', 'crop_grain_ripe' if tx < 10 else 'crop_veg_ripe', tx, ty)
+            draw_tile('nature', 'crop_grain_ripe' if tx < 10 else 'crop_veg_ripe', tx, ty)
 
     put('houses', 'house_brick_detached_roof-terracotta', 28, 84)
     put('buildings', 'shop_general', 88, 84)
@@ -92,14 +92,14 @@ def build_scene():
     put('nature', 'prop_bench', 140, 120)
     put('nature', 'prop_lamp-post', 128, 116)
 
-    person('merchant', 'down', 242, 170, hue='ice')
-    person(None, 'right', 178, 172, emote='coin', hue='rose', face='happy')
-    person('police', 'down', 296, 112, hue='lilac')
-    person('clinic', 'down', 156, 112, hue='silver')
-    person('farmer', 'down', 136, 158, hue='mint')
-    person('builder', 'left', 104, 112)
-    person(None, 'down', 60, 112, emote='heart', hue='mint', face='happy')
-    person(None, 'right', 190, 112, emote='food')
+    draw_person('merchant', 'down', 242, 170, hue='ice')
+    draw_person(None, 'right', 178, 172, emote='coin', hue='rose', face='happy')
+    draw_person('police', 'down', 296, 112, hue='lilac')
+    draw_person('clinic', 'down', 156, 112, hue='silver')
+    draw_person('farmer', 'down', 136, 158, hue='mint')
+    draw_person('builder', 'left', 104, 112)
+    draw_person(None, 'down', 60, 112, emote='heart', hue='mint', face='happy')
+    draw_person(None, 'right', 190, 112, emote='food')
 
     for i, good in enumerate(['grain', 'fresh-food', 'timber', 'stone', 'metal', 'fuel', 'wares', 'services']):
         im, _ = sheets.get('icons', f'good_{good}_8')

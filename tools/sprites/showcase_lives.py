@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 import characters as ch  # noqa: E402
 import icons  # noqa: E402
 import spritekit as sk  # noqa: E402
-from showcase import Sheets, tile_name  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
 from showcase_buildings import label  # noqa: E402
 from spritekit import ASSETS, TILE  # noqa: E402
 
@@ -156,7 +156,7 @@ class Emote:
         return sk.render_ascii(rows, icons.KEY)
 
 
-def emotes():
+def list_emotes():
     """Every bubble by name: today's, then the new ones as speech_a, speech_b and so on."""
     out = {name: Emote(name, icons.EMOTES[name]) for name in TODAY}
     for kind, variants in NEW.items():
@@ -164,15 +164,15 @@ def emotes():
     return out
 
 
-BUBBLES = emotes()
+BUBBLES = list_emotes()
 
 
-def picked(kind):
+def get_picked(kind):
     """The picked variant of a new bubble."""
     return BUBBLES[f'{kind}_{PICKS[kind]}']
 
 
-def mix(i, salt):
+def shuffle_index(i, salt):
     """A fixed shuffle of small integers, so a crowd's looks are mixed the same way on every run."""
     x = (i * 0x9E3779B1 + salt * 0x85EBCA6B + 0x27D4EB2F) & 0xFFFFFFFF
     x ^= x >> 15
@@ -191,7 +191,7 @@ class Look:
     @classmethod
     def nth(cls, i):
         """The i-th look of the shuffle: hue, eyes and pattern each drawn on their own."""
-        return cls(cls.HUES[mix(i, 1) % 6], cls.EYES[mix(i, 2) % 4], cls.PATTERNS[mix(i, 3) % 4])
+        return cls(cls.HUES[shuffle_index(i, 1) % 6], cls.EYES[shuffle_index(i, 2) % 4], cls.PATTERNS[shuffle_index(i, 3) % 4])
 
     def blob(self, pose, facing):
         return ch.draw_character(pose, facing, None, 'neutral', self.hue, self.eyes, self.pattern)
@@ -246,7 +246,7 @@ class Scene:
         for corner, (dx, dy) in CORNERS.items():
             if self.wet(x + dx, y + dy):
                 return 'scenery', f'shore_grass_{corner}-inner_0'
-        return GROUND[kind](x, y) if kind in GROUND else ('nature', tile_name(x, y))
+        return GROUND[kind](x, y) if kind in GROUND else ('nature', pick_grass_tile(x, y))
 
     def put(self, image, gx, gy, anchor, sort=None):
         self.sprites.append((gy if sort is None else sort, len(self.sprites), image, (gx - anchor[0], gy - anchor[1])))
@@ -318,19 +318,19 @@ class Scene:
         return image
 
 
-def scaled(image, k):
+def scale_image(image, k):
     return image.resize((image.width * k, image.height * k), Image.NEAREST)
 
 
 def save(image, name, k=SCALE):
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / name
-    scaled(image, k).convert('RGB').save(path, optimize=True)
+    scale_image(image, k).convert('RGB').save(path, optimize=True)
     print(f'{path}  {image.width * k}x{image.height * k}')
 
 
 # ---------------------------------------------------------------------------- the five scenes
-def chat():
+def draw_chat_scene():
     """Two free walkers stop face to face in the street, each under the same speech bubble."""
     s = Scene(16, 8)
     s.fill('cobbles', 0, 5, 15, 6)
@@ -341,12 +341,12 @@ def chat():
     s.prop('nature', 'prop_well', 6, 4)
     s.prop('nature', 'prop_bench', 4, 7)
     s.prop('nature', 'prop_planter', 9, 7)
-    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 116, 100, picked('speech'))
-    s.blob(Look('mint', 'round'), 'stand', 'left', 136, 100, picked('speech'))
+    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 116, 100, get_picked('speech'))
+    s.blob(Look('mint', 'round'), 'stand', 'left', 136, 100, get_picked('speech'))
     return s
 
 
-def doorstep():
+def draw_doorstep_scene():
     """Evening on a street of homes: blobs sit at their doors, and one walker stops to talk with a neighbour."""
     s = Scene(20, 10)
     s.dusk = DUSK_STRENGTH
@@ -363,14 +363,14 @@ def doorstep():
     for tx, ty in ((4, 5), (8, 5), (11, 5), (15, 5)):
         s.prop('nature', 'prop_bush', tx, ty)
     s.blob(Look('sun', 'wide'), 'sit', 'down', *doors[0])
-    s.blob(Look('lilac', 'dot', 'patch'), 'sit', 'right', *doors[1], picked('speech'))
-    s.blob(Look('mint', 'round'), 'stand', 'left', doors[1][0] + 22, doors[1][1] + 3, picked('speech'))
+    s.blob(Look('lilac', 'dot', 'patch'), 'sit', 'right', *doors[1], get_picked('speech'))
+    s.blob(Look('mint', 'round'), 'stand', 'left', doors[1][0] + 22, doors[1][1] + 3, get_picked('speech'))
     s.blob(Look('rose', 'tall', 'speckle'), 'sit', 'down', *doors[3])
     s.blob(Look('silver', 'round', 'spots'), 'walk_0', 'right', 214, 8 * TILE + 8)
     return s
 
 
-def plaza():
+def draw_plaza_scene():
     """Five o'clock on the plaza: the after-work crowd, a chatting pair, and three blobs under the ball bubble."""
     s = Scene(19, 12)
     s.fill('cobbles', 0, 4, 18, 4)
@@ -390,11 +390,11 @@ def plaza():
         s.prop('nature', 'prop_bench', tx, 9)
     s.sit_on_bench(Look.nth(4), 4, 9)
     s.sit_on_bench(Look.nth(9), 14, 9)
-    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 84, 124, picked('speech'))
-    s.blob(Look('ice', 'tall', 'speckle'), 'stand', 'left', 104, 124, picked('speech'))
+    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 84, 124, get_picked('speech'))
+    s.blob(Look('ice', 'tall', 'speckle'), 'stand', 'left', 104, 124, get_picked('speech'))
     for look, facing, gx, gy in ((Look('mint', 'round'), 'down', 214, 116), (Look('sun', 'wide'), 'left', 250, 130),
                                  (Look('lilac', 'dot', 'patch'), 'right', 186, 170)):
-        s.blob(look, 'stand', facing, gx, gy, picked('ball'))
+        s.blob(look, 'stand', facing, gx, gy, get_picked('ball'))
     # Backs show no face, so the ones turned to the fountain and the shop wear patterns that read on a back.
     for look, pose, facing, gx, gy in ((Look('lilac', 'wide', 'speckle'), 'stand', 'up', 142, 150),
                                        (Look('rose', 'dot', 'patch'), 'stand', 'up', 168, 152),
@@ -406,7 +406,7 @@ def plaza():
     return s
 
 
-def water():
+def draw_water_scene():
     """A pond's north shore: a blob on a bench at the water with a heart, and one on the green with music."""
     s = Scene(18, 10)
     s.fill('meadow', 0, 0, 5, 9)
@@ -423,7 +423,7 @@ def water():
     s.prop('nature', 'prop_lamp-post', 10, 2)
     for tx in (4, 12):
         s.prop('nature', 'prop_bench', tx, 3)
-    s.sit_on_bench(Look('lilac', 'dot', 'patch'), 3, 3, picked('music'))
+    s.sit_on_bench(Look('lilac', 'dot', 'patch'), 3, 3, get_picked('music'))
     s.sit_on_bench(Look('ice', 'tall', 'speckle'), 13, 3, BUBBLES['heart'])
     return s
 
@@ -443,8 +443,8 @@ def visit():
     return s
 
 
-SCENES = (('02-chatting-pair.png', chat), ('03-doorstep-evening.png', doorstep), ('04-plaza-at-17.png', plaza),
-          ('05-bench-by-water.png', water), ('06-visit-turned-back.png', visit))
+SCENES = (('02-chatting-pair.png', draw_chat_scene), ('03-doorstep-evening.png', draw_doorstep_scene), ('04-plaza-at-17.png', draw_plaza_scene),
+          ('05-bench-by-water.png', draw_water_scene), ('06-visit-turned-back.png', visit))
 
 
 # ---------------------------------------------------------------------------- the bubble sheet
@@ -455,20 +455,20 @@ STRIPS = ((2, 'AT 2X'), (1, 'AT 1X'))
 GROUPS = (TODAY, ('speech_a', 'speech_b'), ('music_a', 'music_b'), ('ball_a', 'ball_b'))
 
 
-def caption(text, k=2):
+def draw_caption(text, k=2):
     plate = Image.new('RGBA', (4 * len(text) + 3, 9))
     label(plate, 0, 0, text)
-    return scaled(plate, k)
+    return scale_image(plate, k)
 
 
 def on_grass(emote, k):
     """The bubble alone on one grass tile, scaled k times."""
     tile = Scene(1, 1).render()
     tile.alpha_composite(emote.picture, (2, 2))
-    return scaled(tile, k)
+    return scale_image(tile, k)
 
 
-def in_place(emote, pair):
+def draw_in_place(emote, pair):
     """A blob under the bubble, or two facing each other for speech, on 3x2 grass tiles at 4x."""
     scene = Scene(3, 2)
     if pair:
@@ -476,10 +476,10 @@ def in_place(emote, pair):
         scene.blob(Look('mint', 'round'), 'stand', 'left', 34, 30, emote)
     else:
         scene.blob(Look('lilac', 'dot', 'patch'), 'stand', 'down', 18, 30, emote)
-    return scaled(scene.render(), 4)
+    return scale_image(scene.render(), 4)
 
 
-def sheet_rows():
+def list_sheet_rows():
     """(title, cells) for today's bubbles and each new kind; a cell is (bubble, caption, blobs in place), the last
     None where the bubble has no blob beside it."""
     rows = [('TODAY', [(name, name.upper(), None) for name in TODAY])]
@@ -492,26 +492,26 @@ def sheet_rows():
     return rows
 
 
-def sheet_row(canvas, y, title, cells):
-    canvas.alpha_composite(caption(title, 3), (MARGIN, y + CELL // 2 - 13))
+def draw_sheet_row(canvas, y, title, cells):
+    canvas.alpha_composite(draw_caption(title, 3), (MARGIN, y + CELL // 2 - 13))
     wide = CELL if cells[0][2] is None else CELL + GAP + PAIR_CELL
     for j, (name, words, blobs) in enumerate(cells):
         x = MARGIN + LABELS + j * (wide + GAP)
         canvas.alpha_composite(on_grass(BUBBLES[name], BIG), (x, y))
         if blobs:
-            canvas.alpha_composite(in_place(BUBBLES[name], blobs == 'pair'), (x + CELL + GAP, y))
-        canvas.alpha_composite(caption(words), (x, y + CELL + 4))
+            canvas.alpha_composite(draw_in_place(BUBBLES[name], blobs == 'pair'), (x + CELL + GAP, y))
+        canvas.alpha_composite(draw_caption(words), (x, y + CELL + 4))
 
 
-def sheet_notes(canvas, y):
+def draw_sheet_notes(canvas, y):
     picks = '  '.join(f'{kind.upper()} {v.upper()}' for kind, v in PICKS.items())
     for i, line in enumerate(('PICK A OR B IN EACH ROW', 'THE SCENES SHOW MY PICKS', picks)):
-        canvas.alpha_composite(caption(line), (MARGIN + LABELS + 3 * (CELL + GAP) + GAP, y + 8 + i * 26))
+        canvas.alpha_composite(draw_caption(line), (MARGIN + LABELS + 3 * (CELL + GAP) + GAP, y + 8 + i * 26))
 
 
-def sheet_strip(canvas, y, k, title):
+def draw_sheet_strip(canvas, y, k, title):
     """Every bubble on its own grass tile at the game's scale k, grouped as above."""
-    canvas.alpha_composite(caption(title, 3), (MARGIN, y + TILE * k // 2 - 9))
+    canvas.alpha_composite(draw_caption(title, 3), (MARGIN, y + TILE * k // 2 - 9))
     x = MARGIN + LABELS
     for group in GROUPS:
         for name in group:
@@ -520,26 +520,26 @@ def sheet_strip(canvas, y, k, title):
         x += 8
 
 
-def bubble_sheet():
+def draw_bubble_sheet():
     """Today's bubbles, then each new one in two variants: at 8x, over a blob at 4x, and at the game's own 2x and 1x."""
-    rows = sheet_rows()
+    rows = list_sheet_rows()
     width = MARGIN * 2 + LABELS + 2 * (CELL + GAP + PAIR_CELL + GAP)
     height = MARGIN + len(rows) * ROW + sum(TILE * k + 14 for k, _ in STRIPS)
     canvas = Image.new('RGBA', (width, height), PAPER)
     y = MARGIN
-    sheet_notes(canvas, y)
+    draw_sheet_notes(canvas, y)
     for title, cells in rows:
-        sheet_row(canvas, y, title, cells)
+        draw_sheet_row(canvas, y, title, cells)
         y += ROW
     for k, title in STRIPS:
-        sheet_strip(canvas, y, k, title)
+        draw_sheet_strip(canvas, y, k, title)
         y += TILE * k + 14
     return canvas
 
 
 def main():
     print(f'{len(BUBBLES)} bubbles, every glyph inside its bubble')
-    save(bubble_sheet(), '01-bubbles.png', 1)
+    save(draw_bubble_sheet(), '01-bubbles.png', 1)
     for name, scene in SCENES:
         save(scene().render(), name)
 

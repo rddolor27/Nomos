@@ -15,7 +15,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from showcase import Sheets, tile_name  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
 from spritekit import ASSETS, FONT3x5, TILE  # noqa: E402
 
 ROOT = ASSETS.parents[1]
@@ -71,12 +71,12 @@ class Before(Sheets):
 
     def load(self, category):
         if category not in self.cache:
-            image, manifest = (git_show(f'assets/sprites/{category}.{ext}') for ext in ('png', 'json'))
+            image, manifest = (read_git_file(f'assets/sprites/{category}.{ext}') for ext in ('png', 'json'))
             self.cache[category] = (Image.open(io.BytesIO(image)).convert('RGBA'), json.loads(manifest)['frames'])
         return self.cache[category]
 
 
-def git_show(path):
+def read_git_file(path):
     return subprocess.run(['git', 'show', f'{BEFORE}:{path}'], cwd=ROOT, capture_output=True, check=True).stdout
 
 
@@ -100,7 +100,7 @@ class Board:
     def row(self, sheets, items):
         """Groups of houses drawn edge to edge in front of a street, a tile apart; STREET items are
         side streets running up between them, which the groups beside them abut."""
-        rows = max(sheets.frame('houses', name(spec))['footprint'][1] for g in items if g != STREET for spec in g)
+        rows = max(sheets.frame('houses', get_frame_name(spec))['footprint'][1] for g in items if g != STREET for spec in g)
         im = Image.new('RGBA', (WIDTH * TILE, (rows + 1) * TILE))
         streets, placed, x, gap = set(), [], 1, 0
         for group in items:
@@ -110,16 +110,16 @@ class Board:
                 continue
             x += gap
             for spec in group:
-                f = sheets.frame('houses', name(spec))
+                f = sheets.frame('houses', get_frame_name(spec))
                 placed.append((x, rows - f['footprint'][1], spec))
                 x += f['footprint'][0]
             gap = 1
         for ty in range(rows + 1):
             for tx in range(WIDTH):
-                ground = 'terrain_paving' if ty == rows or tx in streets else tile_name(tx, ty)
+                ground = 'terrain_paving' if ty == rows or tx in streets else pick_grass_tile(tx, ty)
                 im.alpha_composite(self.ground.get('nature', ground)[0], (tx * TILE, ty * TILE))
         for tx, ty, spec in placed:
-            im.alpha_composite(house(sheets, spec), (tx * TILE, ty * TILE))
+            im.alpha_composite(draw_house_frame(sheets, spec), (tx * TILE, ty * TILE))
         self.parts.append(im)
 
     def image(self):
@@ -131,14 +131,14 @@ class Board:
         return out
 
 
-def name(spec):
+def get_frame_name(spec):
     shape, style, roof = spec[:3]
     return f'house_{style}_{shape}_roof-{roof}'
 
 
-def house(sheets, spec):
+def draw_house_frame(sheets, spec):
     """A house frame, with its snow or night overlay over it when the spec's fourth item names one."""
-    frame = name(spec)
+    frame = get_frame_name(spec)
     im = sheets.get('houses', frame)[0].copy()
     for extra in spec[3:]:
         im.alpha_composite(sheets.get('houses', sheets.frame('houses', frame)[extra])[0])

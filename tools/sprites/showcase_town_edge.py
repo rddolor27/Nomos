@@ -16,7 +16,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from showcase import Sheets, tile_name  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
 from spritekit import ASSETS, TILE  # noqa: E402
 
 OUT = ASSETS.parents[1] / 'docs' / 'mockups' / 'town_edge_preview.png'
@@ -66,7 +66,7 @@ class Scene:
         for corner, (dx, dy) in CORNERS.items():
             if self.water(x + dx, y + dy):
                 return 'scenery', f'shore_grass_{corner}-inner_0'
-        return 'nature', tile_name(x, y)
+        return 'nature', pick_grass_tile(x, y)
 
     def place(self, category, name, tx, ty):
         """A sprite by the top-left tile of its footprint, anchored at the footprint's bottom centre."""
@@ -147,20 +147,20 @@ def fence(scene, x0, y0, x1, y1, gate):
             scene.place('nature', name, x, y)
 
 
-def hedge_ring(scene, x0, y0, x1, y1, gaps=()):
+def place_hedge_ring(scene, x0, y0, x1, y1, gaps=()):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
             if (x in (x0, x1) or y in (y0, y1)) and (x, y) not in gaps:
                 scene.place('nature', 'prop_hedge', x, y)
 
 
-def trees(scene, name, spots):
+def place_trees(scene, name, spots):
     for tx, ty in spots:
         scene.place('nature', name, tx, ty)
 
 
 # ------------------------------------------------------------------------------ the scene
-def city(s):
+def build_city(s):
     """The walled city: main road to the gate over a river, streets, lanes, houses and a green."""
     s.fill('water', 0, 3, 19, 4)                        # a river through the city, bending north
     s.fill('water', 18, 0, 19, 2)
@@ -176,7 +176,7 @@ def city(s):
     s.fill('crop_veg_growing', 7, 11, 10, 12)           # gardens near the wall, where the city thins
     s.fill('crop_veg_ripe', 16, 11, 19, 12)
     s.fill('flowers', 18, 7, 20, 7)                     # a green between the main road and a street
-    hedge_ring(s, 16, 6, 22, 8, gaps=((19, 8),))
+    place_hedge_ring(s, 16, 6, 22, 8, gaps=((19, 8),))
     for shape, x in (('row-left', 0), ('row-middle', 2), ('row-middle', 4), ('row-right', 6)):
         s.place('houses', f'house_brick_{shape}_roof-terracotta', x, 6)
     s.place('houses', 'house_cottage_detached_roof-thatch', 8, 6)
@@ -186,8 +186,8 @@ def city(s):
     s.place('houses', 'house_rubble_hut_roof-plum', 1, 11)
     s.place('houses', 'house_board_hut_roof-thatch', 4, 11)
     s.place('houses', 'house_stone_hut_roof-terracotta', 22, 11)
-    trees(s, 'tree_deciduous_young', [(11, 1), (15, 1), (11, 11), (15, 11), (21, 1), (15, 7)])
-    trees(s, 'tree_deciduous_mature', [(2, 1), (8, 1)])
+    place_trees(s, 'tree_deciduous_young', [(11, 1), (15, 1), (11, 11), (15, 11), (21, 1), (15, 7)])
+    place_trees(s, 'tree_deciduous_mature', [(2, 1), (8, 1)])
     s.place('nature', 'tree_fruit', 16, 1)
     s.place('nature', 'prop_bench', 5, 1)
     s.place('nature', 'prop_lamp-post', 11, 8)
@@ -197,7 +197,7 @@ def city(s):
     run_down(s, 'wall', 29, 0, 13, gap=9)
 
 
-def town(s):
+def build_town(s):
     """A town behind a palisade: its side gate takes the road from the city, its front gate the farms."""
     s.fill('cobbles', 37, 9, 55, 10)
     s.fill('cobbles', 45, 0, 46, 15)
@@ -211,7 +211,7 @@ def town(s):
     s.place('houses', 'house_stone_cabin_roof-slate', 52, 6)
     s.place('houses', 'house_plaster_farmhouse_roof-terracotta', 40, 1)
     s.place('houses', 'house_cottage_detached_roof-plum', 48, 1)
-    trees(s, 'tree_deciduous_young', [(54, 2), (43, 12)])
+    place_trees(s, 'tree_deciduous_young', [(54, 2), (43, 12)])
     s.place('nature', 'prop_well', 47, 12)
     s.place('nature', 'prop_notice-board', 44, 8)
     run_down(s, 'palisade', 37, 0, 14, gap=9)
@@ -219,7 +219,7 @@ def town(s):
     run_across(s, 'palisade', 15, 38, 55, gate=45)
 
 
-def countryside(s):
+def build_countryside(s):
     """Outside the walls: country roads and bridges, suburbs thinning out, then the farm belt."""
     s.fill('water', 0, 26, 55, 28)                      # the river
     s.fill('water', 32, 0, 33, 25)                      # a stream between city and town
@@ -254,9 +254,9 @@ def countryside(s):
                                   ('sheep', 'graze_right', 25, 21), ('sheep', 'idle_left', 28, 18),
                                   ('sheep', 'graze_left', 27, 22)):
         s.stand('animals', f'{kind}_{facing}', tx * TILE + 8, ty * TILE + 15)
-    trees(s, 'tree_orchard', [(x, y) for y in (22, 24) for x in range(16, 22, 2)])
+    place_trees(s, 'tree_orchard', [(x, y) for y in (22, 24) for x in range(16, 22, 2)])
     s.place('houses', 'house_rubble_farmhouse_roof-thatch', 36, 17)
-    trees(s, 'tree_orchard', [(x, y) for y in (21, 23) for x in range(36, 44, 2)])
+    place_trees(s, 'tree_orchard', [(x, y) for y in (21, 23) for x in range(36, 44, 2)])
     # a vineyard on the warm slope east of the town road
     s.fill('crop_vine_ripe', 48, 17, 55, 19)
     s.fill('crop_vine_growing', 48, 20, 55, 22)
@@ -272,11 +272,11 @@ def countryside(s):
     s.fill('crop_grain_stubble', 35, 31, 55, 32)
     s.fill('track', 35, 33, 55, 33)
     s.fill('crop_vine_stubble', 35, 34, 55, 35)
-    trees(s, 'tree_deciduous_mature', [(41, 30)])
-    trees(s, 'tree_deciduous_young', [(12, 17), (15, 17), (12, 21), (15, 21)])
+    place_trees(s, 'tree_deciduous_mature', [(41, 30)])
+    place_trees(s, 'tree_deciduous_young', [(12, 17), (15, 17), (12, 21), (15, 21)])
 
 
-def people(s):
+def place_people(s):
     for hue, facing, tx, ty in (('sun', 'down', 13, 7), ('ice', 'up', 14, 12), ('rose', 'down', 13, 17),
                                 ('mint', 'left', 33, 10), ('lilac', 'down', 14, 27), ('silver', 'right', 45, 12),
                                 ('sun', 'left', 21, 10), ('ice', 'down', 46, 20)):
@@ -285,10 +285,10 @@ def people(s):
 
 def build_scene():
     scene = Scene()
-    city(scene)
-    town(scene)
-    countryside(scene)
-    people(scene)
+    build_city(scene)
+    build_town(scene)
+    build_countryside(scene)
+    place_people(scene)
     return scene.render()
 
 

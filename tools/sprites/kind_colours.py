@@ -36,24 +36,24 @@ class Flat:
         return False
 
 
-def tiles_of(kind):
+def list_tiles(kind):
     """Every tile tile_for picks for the kind, one a variant."""
     flat = Flat(kind)
     return list(dict.fromkeys(tile_for(flat, x, y) for y in range(SPAN) for x in range(SPAN)))
 
 
-def kind_colours():
+def compute_kind_colours():
     sheets = Sheets()
     colours = {kind: export_map.kind_colour(kind, {}, sheets) for kind in export_map.BUILT_COLOURS}
     for kind in GROUND_KINDS:
-        found = {export_map.kind_colour(kind, {kind: tile}, sheets) for tile in tiles_of(kind)}
+        found = {export_map.kind_colour(kind, {kind: tile}, sheets) for tile in list_tiles(kind)}
         if len(found) != 1:
             raise ValueError(f'the tiles of {kind} take {len(found)} colours, and a kind needs one: {sorted(found)}')
         colours[kind] = found.pop()
     return colours
 
 
-def table_source(colours):
+def render_table(colours):
     lines = [
         '// Generated from assets/sprites/*.png by python tools/sprites/kind_colours.py; do not edit.',
         "// Per terrain kind, its colour in a place's ground map as 0xRRGGBB: a building's kind takes its palette colour,",
@@ -67,8 +67,8 @@ def table_source(colours):
 
 
 def main(check):
-    colours = kind_colours()
-    text = table_source(colours)
+    colours = compute_kind_colours()
+    text = render_table(colours)
     if check:
         current = TABLE.read_text(encoding='utf-8').replace('\r\n', '\n') if TABLE.exists() else None
         print(f'{TABLE.name} ' + ('matches the sheets' if current == text else 'differs from the sheets: rerun without --check'))
