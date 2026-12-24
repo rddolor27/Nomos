@@ -4,7 +4,6 @@ import './blob-modal.css';
 
 export type CardRow = readonly [label: string, value: string];
 
-// Percent.
 export interface Need {
   name: string;
   percent: number;
@@ -13,7 +12,6 @@ export interface Need {
 // Already worded: panels/inspector.ts is the one module that may name a blob.
 export interface BlobCard {
   name: string;
-  // 0 to 95.
   look: number;
   now: readonly CardRow[];
   // A town that wanders has no needs and an empty personality.
@@ -24,12 +22,10 @@ export interface BlobCard {
 }
 
 const LOOK_NOTE = 'Looks are random at birth and change nothing in the sim.';
-// Screen readers only.
 const NEEDS_LABEL = 'Needs';
 const PERSONALITY_LABEL = 'Personality';
 const MORE_LABEL = 'More';
 const CLOSE_LABEL = 'Close';
-// CSS px per art px, then rounded to whole device px.
 const PORTRAIT_CSS_SCALE = 3;
 const NO_LOOK = -1;
 
@@ -45,7 +41,6 @@ function write(node: Element, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
 
-// Nodes are kept, so a refresh writes only what changed.
 class RowList {
   readonly root: HTMLDListElement;
 
@@ -124,8 +119,7 @@ class Life {
   }
 }
 
-// Not a true modal: camera, speed keys and Tab stay live. Focus moves in on open, and Escape closes it from anywhere and
-// returns focus to the view.
+// Not a true modal: camera, speed keys and Tab stay live, and Escape closes it from anywhere.
 export class BlobModal {
   private readonly view: HTMLElement;
   private readonly dialog: HTMLDialogElement;
@@ -138,10 +132,8 @@ export class BlobModal {
   private readonly disclosure: HTMLDetailsElement;
   private readonly scroller: HTMLElement;
   private readonly closeButton: HTMLButtonElement;
-  // Null until the atlas arrives.
   private portrait: BlobPortrait | null;
   private look: number;
-  // Look last drawn.
   private drawn: number;
 
   constructor(view: HTMLElement) {
@@ -191,12 +183,10 @@ export class BlobModal {
     this.closeButton.focus();
   }
 
-  // Leaves focus alone, as when the town changes under it.
   close(): void {
     if (this.dialog.open) this.dialog.close();
   }
 
-  // Returns focus to the view.
   hide(): void {
     if (!this.dialog.open) return;
     this.close();

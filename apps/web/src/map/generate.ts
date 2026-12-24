@@ -22,7 +22,6 @@ export interface TownAnswer {
 // Settlement 0, each world's capital, is replaced by Highcourt, where the sim starts (M2.2c Ruling 1).
 const HOME = 0;
 
-// Every buffer is transferred, so the page never copies a column.
 export function answerGenerate(msg: MapAppMessage, now: () => number): MapAnswer {
   const stageMs: Record<string, number> = {};
   let last = now();

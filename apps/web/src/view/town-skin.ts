@@ -54,7 +54,6 @@ class TownSkinMount {
   private readonly canvas: HTMLCanvasElement;
   private skin: TownSkin | null;
   private shown: { layout: PlaceLayout; name: string } | null;
-  // No feed until the town's first day ends.
   private stock: StockPips;
   private feed: EconomyMessage | null;
 
@@ -72,7 +71,6 @@ class TownSkinMount {
 
   async lend(): Promise<void> {
     const [home, page] = await Promise.all([requestTown(), loadTownAtlas()]);
-    // Follows the dots' backend, so ?canvas draws both in Canvas2D.
     const backend = this.app.renderer.backend === 'canvas2d' ? 'canvas2d' : 'auto';
     const { shown } = this;
     const skin = new TownSkin(this.canvas, shown?.layout ?? home, page, { backend }, this.stock.sites);
@@ -80,7 +78,6 @@ class TownSkinMount {
     if (shown) skin.canvas.setAttribute('aria-label', describeTownView(shown.name));
     this.skin = skin;
     this.showStock();
-    // A card may already be open.
     skin.setSelected(this.app.selected);
     this.app.renderer.setTown(skin);
     this.app.redraw();

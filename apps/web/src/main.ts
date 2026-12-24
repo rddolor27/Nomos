@@ -70,7 +70,6 @@ async function loadAfterFirstFrame(app: App, dev: boolean): Promise<void> {
   }
   performance.mark('app:interactive');
   mountEconomyPanel(app).catch((error: unknown) => console.error(error));
-  // Last, as nothing waits on it.
   await loadTownSkin(app);
 }
 

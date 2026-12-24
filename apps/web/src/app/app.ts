@@ -28,7 +28,6 @@ export interface Start {
   // ?tier= named it: the tier's whole count in stand-in homes.
   tierNamed: boolean;
   backend: 'auto' | 'canvas2d';
-  // No tick runs until Play, and the first frame shows tick 0.
   paused: boolean;
 }
 
@@ -42,11 +41,9 @@ export interface App {
   camera: Camera;
   // The user's choice or the reduced-motion start; a hidden tab does not change it.
   paused: boolean;
-  // Ticks per tick of wall time.
   speed: Speed;
   // Milliseconds, unordered.
   frameMs: number[];
-  // Resolves as frame:first is marked.
   firstFrame: Promise<void>;
   setPaused(paused: boolean): void;
   setSpeed(speed: Speed): void;
@@ -59,9 +56,7 @@ export interface App {
   readonly map: MapV1;
   // From open to opened; a query sent meanwhile is answered for the new town.
   opening: boolean;
-  // The new town's blobs come in its first snapshot.
   showTown(map: MapV1, layout: PlaceLayout, name: string): void;
-  // Called at once with the last town shown, if any.
   onTown(listener: TownListener): void;
   // Snapshot row, or -1; a skin that loads late reads it.
   selected: number;
@@ -81,7 +76,6 @@ interface Scene {
   map: MapV1;
   size: [number, number] | null;
   fitted: boolean;
-  // 0 until the first snapshot.
   snapshotAtMs: number;
   pushMs: number;
   dirty: boolean;
@@ -261,7 +255,6 @@ export async function startApp(boot: Boot, doc: Document, start: Start): Promise
     },
   };
 
-  // The page lifecycle resumes a hidden tab once it shows.
   const onReady = (agents: number): void => {
     app.agents = agents;
     performance.mark('sim:ready');

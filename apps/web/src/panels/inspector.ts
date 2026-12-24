@@ -109,7 +109,6 @@ function describeHousemates(members: readonly number[]): string {
   return members.length === 0 ? 'No one' : members.map((nameKey) => buildPersonName(nameKey)).join(', ');
 }
 
-// Sent strongest first, at most three.
 function listFriendNames(friends: readonly Friend[]): string {
   return friends.length === 0 ? 'No friends yet' : friends.map(({ nameKey }) => buildPersonName(nameKey)).join(', ');
 }
@@ -127,7 +126,6 @@ function describeVisit({ phase, hostKey }: Inspected): string {
   return `${TRIP_VERB.get(phase) ?? 'Going to'} ${host}'s`;
 }
 
-// reason is the need + 1.
 function describeStreetActivity(reply: Inspected): string {
   const { activity, phase, reason } = reply;
   if (reply.partner >= 0) return `Chatting with ${buildPersonName(reply.partnerKey)}`;
@@ -143,7 +141,6 @@ function describeActivity(reply: Inspected): string {
   return DOING.get(reply.action) ?? capitalise(ACTION_NAMES[reply.action]);
 }
 
-// A tie goes to the first need.
 function describeFeeling(needs: readonly number[]): string {
   const strongest = needs.reduce((best, level, need) => (level > needs[best] ? need : best), 0);
   return needs[strongest] > FELT_LEVEL ? NEED_WORDS[strongest][1] : 'Content';
@@ -162,12 +159,10 @@ function describePersonality(traits: readonly number[]): string {
   return capitalise(words.length === 0 ? 'easygoing' : words.join(', '));
 }
 
-// A town that wanders has no life to show.
 function hasLife(reply: Inspected): boolean {
   return reply.activity !== NO_ACTIVITY;
 }
 
-// Friends come from chats and visits, so only towns with streets.
 function buildFriendRows(reply: Inspected): CardRow[] {
   return hasLife(reply) ? [['Friends', listFriendNames(reply.friends)]] : [];
 }
@@ -267,7 +262,6 @@ export class Inspector {
     this.app.select(reply.agent);
   }
 
-  // A row the town no longer holds closes the card.
   private handleRefreshReply(reply: Inspected): void {
     if (!this.modal.isOpen) return;
     if (reply.agent === this.shown) {

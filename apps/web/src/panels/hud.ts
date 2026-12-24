@@ -79,7 +79,6 @@ function bindPlay(play: HTMLButtonElement, app: App): void {
   play.disabled = false;
 }
 
-// Through the app, so a paused view still redraws.
 function createSkinRenderer(app: App): SkinRenderer {
   return {
     setSkin(skin) {
@@ -94,7 +93,6 @@ function createSkinRenderer(app: App): SkinRenderer {
   };
 }
 
-// Loaded on demand (interfaces.md, In web).
 function showMap(app: App, button: HTMLElement): void {
   import('../map/map-view.ts')
     .then(({ openMap }) => openMap(app, button))
@@ -170,7 +168,6 @@ export function mountHud(root: HTMLElement, app: App, dev: boolean): void {
   const zoom = createReadout(root, 'hud-zoom');
   mountSkinToggle(root, createSkinRenderer(app), readSkinFromQuery(doc.location.search) ?? 'auto');
   const systems = dev ? new SystemRows(root, app) : null;
-  // The status line stays last.
   root.append(requireElement(doc, '#status'));
 
   const refresh = (): void => {

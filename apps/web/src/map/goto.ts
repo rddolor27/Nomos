@@ -5,7 +5,6 @@ import { TIER_NAMES, WONDER_NAMES, type WorldMap } from '@nomos/sim-protocol/wor
 export interface PlaceInfo {
   place: number;
   name: string;
-  // Or 'wonder'.
   kind: string;
   // '' outside any country.
   country: string;
@@ -18,7 +17,6 @@ export interface GoToGroup {
 
 // CSS px a cell, close enough to follow streets (owner, 9 October 2026).
 const CLOSE_CSS_PX = 64;
-// At least 12 CSS px where cells are under 8.
 const TAP_CELLS = 1.5;
 const TAP_CSS_PX = 12;
 
@@ -107,7 +105,6 @@ function getCountryName(names: readonly string[], country: number): string {
   return country > 0 ? names[country - 1] : '';
 }
 
-// names holds the countries, then settlements.
 export function describePlace(map: WorldMap, names: readonly string[], place: number): PlaceInfo {
   const { settlements, wonders } = map;
   if (place < settlements.cell.length) {

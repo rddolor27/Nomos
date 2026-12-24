@@ -27,7 +27,6 @@ import { OverflowMenu, addToolbarStyles, buildGroup, buildIconButton, zoomGroup 
 interface MapHook {
   open: boolean;
   view: MapView;
-  // renderer.draw and labels.update.
   frameMs: number;
   camera: MapCamera | null;
   map: WorldMap | null;
@@ -91,7 +90,6 @@ interface MapPanel {
   deviceHeight: number;
   dpr: number;
   frameAsked: boolean;
-  // Kept to build places on request.
   worker: Worker | null;
   pending: PendingPlace | null;
   // The place Enter opens, or -1.
@@ -190,7 +188,6 @@ function buildParts(doc: Document): Parts {
   return parts;
 }
 
-// mapButton is where the town's way back to Highcourt goes beside.
 function createPanel(app: App, mapButton: HTMLElement): MapPanel {
   const parts = buildParts(document);
   const town = [requireElementById(document, 'view'), requireElementById(document, 'hud')];
@@ -351,7 +348,6 @@ function makeWorld(panel: MapPanel): void {
   worker.postMessage(generate);
 }
 
-// An unknown message is left alone.
 function onWorkerMessage(panel: MapPanel, data: MapWorkerMessage | PlaceReply | PlaceError): void {
   if (data.type === 'place') acceptPlaceReply(panel, data);
   else if (data.type === 'place-error') failPlaceRequest(panel, data.place, data.message);
@@ -455,19 +451,16 @@ function enterTown(panel: MapPanel, info: PlaceInfo): void {
   );
 }
 
-// Works with the map closed.
 function enterHome(panel: MapPanel): void {
   if (panel.world) enterTown(panel, describePlace(panel.world.map, panel.world.names, HOME_PLACE));
 }
 
-// The HUD's alert covers a closed map.
 function failOpening(panel: MapPanel, why: string): void {
   panel.notice = why;
   showStatus(panel);
   panel.live.writeStatus(why);
 }
 
-// After a closing, the next show mounts it.
 function adoptWorld(panel: MapPanel, world: MapWorkerMessage): void {
   panel.world = world;
   panel.hook.map = world.map;
@@ -506,7 +499,6 @@ function setCamera(panel: MapPanel, camera: MapCamera): void {
   requestDraw(panel);
 }
 
-// Zooming past the closest step opens the place in reach.
 function zoom(panel: MapPanel, steps: number, deviceX: number, deviceY: number): void {
   if (steps <= 0 || panel.camera.cellPx < MAP_CELL_PX[MAP_CELL_PX.length - 1]) {
     setCamera(panel, zoomMapAt(panel.camera, steps, deviceX, deviceY));
@@ -570,7 +562,6 @@ function onSize(panel: MapPanel, width: number, height: number, dpr: number): vo
   drawNow(panel);
 }
 
-// Draws on demand.
 function requestDraw(panel: MapPanel): void {
   if (panel.frameAsked) return;
   panel.frameAsked = true;

@@ -71,7 +71,6 @@ function inspectAt(app: App, deviceX: number, deviceY: number): void {
 }
 
 function onKey(app: App, event: KeyboardEvent): void {
-  // Ctrl or Cmd with plus and minus is the browser's zoom.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const pan = PAN_KEYS.get(event.key);
   const zoom = ZOOM_KEYS.get(event.key);
@@ -112,7 +111,6 @@ export function bindCameraInput(view: HTMLElement, app: App): void {
     drag = { pointer: pointerId, x: clientX, y: clientY, downX: clientX, downY: clientY, clickable: drag === null };
     view.setPointerCapture(pointerId);
   };
-  // The camera moves against the pointer, so the world follows it.
   const onPointerMove = (event: PointerEvent): void => {
     const step = pinch.move(event.pointerId, event.clientX, event.clientY);
     if (pinch.active) {

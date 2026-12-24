@@ -2,7 +2,6 @@ import { parseMap, type AppMessage, type MapV1, type WorkerMessage } from '@nomo
 import type { PlaceLayout } from '@nomos/sim-protocol/place';
 import type { App } from '../app/app.ts';
 
-// The page starts in it (M2.2c Ruling 1).
 export const HOME_PLACE = 0;
 const HOME_NAME = 'Highcourt';
 
@@ -67,10 +66,8 @@ export class LiveTown {
   private bar: TownBar | null;
   private current: number;
   private asked: Asked | null;
-  // So a line something else wrote stays.
   private written: string;
 
-  // Only the map holds the places, so goHome asks it.
   constructor(app: App, parts: TownParts, goHome: () => void) {
     this.app = app;
     this.parts = parts;

@@ -18,7 +18,6 @@ export function findSpeedForKey(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | '
   return KEYS.get(event.key);
 }
 
-// show() follows a change made elsewhere, such as a key.
 export class SpeedBar {
   readonly root: HTMLElement;
   private readonly buttons: HTMLButtonElement[];

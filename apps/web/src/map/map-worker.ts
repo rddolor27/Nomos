@@ -13,7 +13,6 @@ const scope = self as unknown as { mapWorkerListening?: boolean };
 function onMessage(event: MessageEvent<MapAppMessage | PlaceRequest | TownRequest>): void {
   const msg = event.data;
   if (msg.type === 'place') {
-    // Never throws; failures come back as place-error.
     void answerPlace(msg, contexts, readClockMs).then(({ reply, transfer }) => self.postMessage(reply, { transfer }));
     return;
   }

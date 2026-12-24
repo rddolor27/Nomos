@@ -15,7 +15,6 @@ export function zoomView(app: App): { zoom: number } {
   };
 }
 
-// Loaded only for ?dev=1.
 export function mountControls(app: App): GUI {
   const gui = new GUI();
   gui.add(zoomView(app), 'zoom', MIN_ZOOM, MAX_ZOOM, 1).name('Zoom').listen();

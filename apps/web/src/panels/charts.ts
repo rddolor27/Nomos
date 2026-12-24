@@ -11,7 +11,6 @@ interface Sample {
   values: (number | null)[];
 }
 
-// Shared by the chart and its table.
 export interface Plot {
   caption: string;
   labels: string[];
@@ -33,7 +32,6 @@ const FRAME_CAPTION = 'Frame time (ms)';
 
 // Okabe-Ito and Tol Bright grey (round 3's colour-blind-safe palettes), each at least 3:1 on --ui-bg.
 const SERIES_COLOURS = ['#56B4E9', '#E69F00', '#BBBBBB', '#F0E442', '#009E73', '#D55E00', '#CC79A7'];
-// Whole ticks only.
 const TICK_INCREMENTS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000];
 // Days; 21 is the economy's month, when its series step.
 const DAY_INCREMENTS = [1, 7, 21, 42, 84];
@@ -126,7 +124,6 @@ export function buildDataTable(
   return buildElement('table', '', buildElement('caption', caption), buildElement('thead', '', buildElement('tr', '', ...columns)), tbody);
 }
 
-// Writes only changed cells.
 export function setRows(tbody: HTMLTableSectionElement, rows: readonly (readonly string[])[]): void {
   while (tbody.rows.length > rows.length) tbody.deleteRow(-1);
   for (let r = 0; r < rows.length; r++) {
@@ -189,7 +186,6 @@ export interface DaySpec {
   // Carries the unit.
   axis: string;
   labels: readonly string[];
-  // Indexes into SERIES_COLOURS.
   colours: readonly number[];
   range: keyof typeof DAY_RANGES;
 }
@@ -231,7 +227,6 @@ export class DayChart {
       this.views[0],
       host,
     );
-    // The data table has the same names, so assistive tech skips the legend.
     this.chart.root.querySelector('.u-legend')?.setAttribute('aria-hidden', 'true');
     fitWidth(this.chart, host);
   }
@@ -244,7 +239,6 @@ export class DayChart {
   }
 }
 
-// Draws nothing until the first stats, which name the systems.
 export function mountCharts(root: HTMLElement): Charts {
   let plots: [Plot, Plot] | null = null;
   let views: View[] | null = null;

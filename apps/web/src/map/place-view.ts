@@ -20,11 +20,9 @@ import { addToolbarStyles, buildGroup, buildIconButton, zoomGroup } from '../pan
 interface PlaceHook {
   open: boolean;
   place: number;
-  // A frame has drawn the sprites.
   ready: boolean;
   backend: string;
   scale: number;
-  // renderer.draw.
   frameMs: number;
 }
 
@@ -96,7 +94,6 @@ const CSS = `
 const KEYS =
   'Arrow keys pan the place, the plus and minus keys or buttons zoom it, Home fits it to the view, and Escape goes back ' +
   'to the map.';
-// Tiles.
 const ARROW_TILES = 2;
 const HOLDINGS: [part: string, one: string, many: string][] = [
   ['houses/', 'home', 'homes'],
@@ -255,7 +252,6 @@ function leave(view: PlaceView): void {
   view.returnFocus?.focus();
 }
 
-// Follows the map's backend.
 function openRenderer(view: PlaceView): PlaceRenderer {
   const renderer = createPlaceRenderer(view.canvas, { backend: view.host.backend });
   renderer.init();
@@ -353,7 +349,6 @@ function describeStatus(view: PlaceView): string {
   return `${info.name}, ${describeKind(info)}: ${out} out.`;
 }
 
-// Rewriting the same text would make some screen readers announce it again.
 function showStatus(view: PlaceView): void {
   const text = describeStatus(view);
   if (view.parts.status.textContent !== text) view.parts.status.textContent = text;
@@ -379,7 +374,6 @@ function moveCamera(view: PlaceView, camera: PlaceCamera): void {
   requestDraw(view);
 }
 
-// Zooming out past the smallest scale goes back.
 function zoom(view: PlaceView, steps: number, deviceX: number, deviceY: number): void {
   if (steps < 0 && view.camera.scale <= PLACE_SCALES[0]) leave(view);
   else moveCamera(view, zoomPlaceAt(view.camera, steps, deviceX, deviceY));
@@ -391,7 +385,6 @@ function fitPlaceToView(view: PlaceView): void {
   requestDraw(view);
 }
 
-// Drawn inside the observer, so a resize never shows a blank frame.
 function onSize(view: PlaceView, width: number, height: number, dpr: number): void {
   Object.assign(view, { deviceWidth: width, deviceHeight: height, dpr });
   if (!view.renderer || width === 0 || height === 0) return;

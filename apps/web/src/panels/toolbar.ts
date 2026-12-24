@@ -58,7 +58,6 @@ export function zoomGroup(doc: Document, zoomOut: HTMLElement, zoomIn: HTMLEleme
   return box;
 }
 
-// The visually hidden label still names the button.
 export function buildIconButton(doc: Document, icon: string, label: string, className: string): HTMLButtonElement {
   const button = doc.createElement('button');
   button.type = 'button';

@@ -25,7 +25,6 @@ function buildPipSite(map: MapV1, premises: Premises): PipSite {
 // M2.7 Ruling 8. The feed holds stock for the whole town, so every premises of a good shows one level, and a general shop
 // adds its goods up.
 export class StockPips {
-  // In listPremises order, as levels.
   readonly sites: PipSite[];
   readonly levels: Uint8Array;
   private readonly premises: Premises[];
@@ -36,7 +35,6 @@ export class StockPips {
     this.levels = new Uint8Array(this.premises.length);
   }
 
-  // The feed must hold a day.
   read(feed: EconomyMessage): Uint8Array {
     const newest = feed.days - 1;
     for (let p = 0; p < this.premises.length; p++) {

@@ -1,4 +1,3 @@
-// Shared by the map view and the town view.
 export interface MapInputTarget {
   // Each view decides what a step past its last does.
   zoom(steps: number, deviceX: number, deviceY: number): void;
@@ -36,7 +35,6 @@ function toDevicePoint(view: HTMLElement, clientX: number, clientY: number): [nu
   return [(clientX - box.left) * devicePixelRatio, (clientY - box.top) * devicePixelRatio];
 }
 
-// Midpoint in client px.
 function measureSpread(pointers: Map<number, [number, number]>): [number, number, number] {
   const [a, b] = [...pointers.values()];
   return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];

@@ -63,7 +63,6 @@ export const MEASURES: readonly Measure[] = [
   },
 ];
 
-// Returns the data table, newest first.
 export function fillSeries(message: EconomyMessage, measure: Measure, values: readonly Float64Array[]): string[][] {
   const { day, days } = message;
   const sources = measure.listSeries(message);

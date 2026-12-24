@@ -1,6 +1,5 @@
-// The town's −, + and Fit, the same group as the map's and the town view's bars (panels/toolbar.ts), in the view's corner
-// as the HUD fills its top. The toolbar's rules load with the map, so this chunk carries the few it needs. The map makes
-// the view inert while it covers it, and the last rule hides the bar then, so the page holds one set of zoom buttons.
+// The toolbar's CSS loads with the map, so this chunk carries the few rules it needs. The last one hides the bar while
+// the map makes the view inert, so the page holds one set of zoom buttons.
 const CSS = `
 .town-zoom { position: absolute; left: 8px; bottom: 8px; z-index: 1; display: flex; padding: 8px; border-radius: var(--ui-r);
   background: var(--ui-bar); }
