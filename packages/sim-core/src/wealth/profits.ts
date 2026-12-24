@@ -58,7 +58,6 @@ function sweepIntoPool(world: World, params: EconomyParams): void {
   }
 }
 
-// Cash shifted until the largest is under the limit; 1 each when nobody holds any.
 function weighByCash(world: World, households: number, weightLimit: number): void {
   const balance = world.cash.balance;
   const first = world.cash.firstWallet;
