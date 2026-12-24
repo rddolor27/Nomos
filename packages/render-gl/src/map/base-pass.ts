@@ -17,7 +17,8 @@ void main() {
   gl_Position = vec4(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0, 0.0, 1.0);
 }`;
 
-// Whole texels on whole pixels (web rules). The flat view hides water and routes, as countries.png does.
+// Whole texels on whole pixels (web rules). The flat view hides water and routes, as countries.png does. floorDiv divides
+// only non-negative numbers, since GLSL division never rounds a negative quotient down.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
