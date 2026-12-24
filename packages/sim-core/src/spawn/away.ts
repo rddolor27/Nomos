@@ -17,13 +17,11 @@ import {
   scaleRecord,
 } from './record.ts';
 
-// M2.2c Ruling 8: levels drift toward a live town's mean, since the first record sits off that mean.
-// No person or money moves between towns.
+// M2.2c Ruling 8: drift is toward a live town's mean, not the first record. No person or money moves between towns.
 
 // In the order away-rates.ts lists shares and noise.
 export const AWAY_FIELDS = /* @__PURE__ */ Uint8Array.of(LEDGER_EMPLOYED, LEDGER_PRICE, LEDGER_WAGE);
 
-// checkRecord's floor on price and wage.
 const MIN_POSTED_CENTS = 100;
 // Thousandths of a person or cent, so noise dithers the rounding and a pull under one unit still acts on average.
 const MILLI = 1_000;
@@ -72,8 +70,7 @@ function driftLevel(
   return floorDiv(meanMilli + (gapMilli < 0 ? -keptMilli : keptMilli) + noiseMilli + HALF_MILLI, MILLI);
 }
 
-// Two draws below n give a zero-mean triangle of variance (n^2 - 1) / 6, so n = sqrt(6 sigma^2 + 1). Sigma shrinks with
-// the square root of town size (inference).
+// Two draws below n give zero-mean noise of variance (n^2 - 1) / 6; sigma shrinks with sqrt(town size) (inference).
 function computeNoiseWidth(level: number, drift: number, people: number): number {
   const sigmaMilli = mulPpm(level * MILLI, AWAY_NOISE_PPM[drift]);
   return Math.round(Math.sqrt(1 + (6 * AWAY_FIT_PEOPLE * sigmaMilli * sigmaMilli) / people));
@@ -87,7 +84,6 @@ function keepWithinRecord(rows: Float64Array, first: number, people: number): vo
   rows[first + LEDGER_WAGE] = Math.max(MIN_POSTED_CENTS, rows[first + LEDGER_WAGE]);
 }
 
-// Firms hold the first record's cash, capped at the total, and households the rest, so the total is exact.
 function resetCashSplit(rows: Float64Array, first: number, anchor: Float64Array): void {
   const total = rows[first + LEDGER_HOUSEHOLD_CASH] + rows[first + LEDGER_FIRM_CASH];
   const firms = Math.min(total, anchor[LEDGER_FIRM_CASH]);
