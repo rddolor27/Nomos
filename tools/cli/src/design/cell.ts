@@ -74,7 +74,7 @@ function writeColumn(folder: string, name: string, values: Float64Array): void {
   writeFileSync(join(folder, `${name}.f64`), values);
 }
 
-function metaOf(cell: Cell, commit: string) {
+function buildMeta(cell: Cell, commit: string) {
   return {
     schema: FLOW_LOG_SCHEMA,
     commit,
@@ -103,5 +103,5 @@ export function writeCell(out: string, cell: Cell, run: CellRun, commit: string)
   writeColumn(folder, 'day', Float64Array.from({ length: cell.days }, (_, day) => day));
   writeColumn(folder, 'district', new Float64Array(cell.days));
   for (let slot = 0; slot < STATS; slot++) writeColumn(folder, STAT_NAMES[slot], run.columns[slot]);
-  writeFileSync(join(folder, 'meta.json'), `${JSON.stringify(metaOf(cell, commit), null, 2)}\n`);
+  writeFileSync(join(folder, 'meta.json'), `${JSON.stringify(buildMeta(cell, commit), null, 2)}\n`);
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { measureBandMiss, isInBand, judgeTarget, median } from './judge.ts';
+import { measureBandMiss, isInBand, judgeTarget, computeMedian } from './judge.ts';
 import { SUMMARY_COLUMNS, summarize, type SummaryColumns, type SummaryMeta, type TargetValues } from './summarize.ts';
 import { TARGETS, type BandTarget, type Target, type TargetId } from './targets.ts';
 
@@ -147,18 +147,18 @@ function formatGroupTable(group: Group): string[] {
 }
 
 function isMedianInBand(group: Group, target: BandTarget): boolean {
-  return isInBand(median(group.values[target.id]), target.low, target.high);
+  return isInBand(computeMedian(group.values[target.id]), target.low, target.high);
 }
 
 // Ruling 12: a point passes when every tier-1 median is in its band.
-function passesTierOne(group: Group): boolean {
+function hasPassedTierOne(group: Group): boolean {
   return TIER_ONE.every((target) => isMedianInBand(group, target));
 }
 
 // The sum, over tier-2 targets, of each median's distance outside its band over the band's width.
 function scoreTierTwo(group: Group): number {
   let score = 0;
-  for (const target of TIER_TWO) score += measureBandMiss(median(group.values[target.id]), target.low, target.high);
+  for (const target of TIER_TWO) score += measureBandMiss(computeMedian(group.values[target.id]), target.low, target.high);
   return score;
 }
 
@@ -192,7 +192,7 @@ function formatRankedLines(passing: readonly Group[], swept: readonly string[]):
 }
 
 function filterReport(groups: readonly Group[]): string[] {
-  const passing = groups.filter(passesTierOne);
+  const passing = groups.filter(hasPassedTierOne);
   const share = ((100 * passing.length) / groups.length).toFixed(1);
   return [
     `tier 1 on each point's median over its seeds: ${passing.length} of ${groups.length} points (${share}%) pass`,

@@ -14,7 +14,7 @@ function runEconomy(...args: string[]): string {
   return execFileSync(process.execPath, [CLI, 'economy', ...args], { encoding: 'utf8', stdio: 'pipe' });
 }
 
-function rowsOf(csv: string): number[][] {
+function parseRows(csv: string): number[][] {
   return csv
     .trim()
     .split('\n')
@@ -27,7 +27,7 @@ describe('the economy command', { timeout: 60_000 }, () => {
     const csv = runEconomy('--seed', '42', '--days', '63');
     const lines = csv.trim().split('\n');
     expect(lines[0].split(',')).toEqual(HEADER);
-    expect(rowsOf(csv).map((row) => row[0])).toEqual(Array.from({ length: 63 }, (_, day) => day));
+    expect(parseRows(csv).map((row) => row[0])).toEqual(Array.from({ length: 63 }, (_, day) => day));
     expect(runEconomy('--seed', '42', '--days', '63')).toBe(csv);
     expect(runEconomy('--seed', '43', '--days', '63')).not.toBe(csv);
   });
@@ -36,7 +36,7 @@ describe('the economy command', { timeout: 60_000 }, () => {
     const household = HEADER.indexOf('household_cash');
     const firm = HEADER.indexOf('firm_cash');
     const velocity = HEADER.indexOf('velocity');
-    for (const row of rowsOf(runEconomy('--days', '63'))) {
+    for (const row of parseRows(runEconomy('--days', '63'))) {
       expect(row[household] + row[firm], `day ${row[0]}`).toBe(OPENING_MONEY_CENTS);
       expect(row[velocity], `day ${row[0]}`).toBeGreaterThan(0);
     }
@@ -44,7 +44,7 @@ describe('the economy command', { timeout: 60_000 }, () => {
 
   it('issues fiat money at --fiat-ppm, and refuses a rate above 1% a month', () => {
     const issued = HEADER.indexOf('issued');
-    const rows = rowsOf(runEconomy('--days', '21', '--fiat-ppm', '5000'));
+    const rows = parseRows(runEconomy('--days', '21', '--fiat-ppm', '5000'));
     expect(rows[20][issued]).toBe(1_550_000);
     const refused = spawnSync(process.execPath, [CLI, 'economy', '--days', '21', '--fiat-ppm', '10001'], { encoding: 'utf8' });
     expect(refused.status).not.toBe(0);
@@ -57,8 +57,8 @@ describe('the economy command', { timeout: 60_000 }, () => {
     const city = runEconomy('--days', '21', '--preset', 'city');
     expect(runEconomy('--days', '21')).toBe(lengnick);
     // A first month's step moves a price by at most 2%, so each run's day 0 sits at its own preset's opening price.
-    expect(rowsOf(lengnick)[0][price]).toBeLessThan(CITY.openingPrice);
-    expect(rowsOf(city)[0][price]).toBeGreaterThanOrEqual(CITY.openingPrice);
+    expect(parseRows(lengnick)[0][price]).toBeLessThan(CITY.openingPrice);
+    expect(parseRows(city)[0][price]).toBeGreaterThanOrEqual(CITY.openingPrice);
     const refused = spawnSync(process.execPath, [CLI, 'economy', '--days', '21', '--preset', 'mark0'], { encoding: 'utf8' });
     expect(refused.status).not.toBe(0);
     expect(refused.stderr).toContain('--preset must be one of lengnick, city, not mark0');

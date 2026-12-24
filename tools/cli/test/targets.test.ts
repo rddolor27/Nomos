@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PORTIONS_PER_UNIT } from '@nomos/sim-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { measureBandMiss, isInBand, judge, judgeEverySeed, median, tQuantile95 } from '../src/targets/judge.ts';
+import { measureBandMiss, isInBand, judge, judgeEverySeed, computeMedian, computeTQuantile95 } from '../src/targets/judge.ts';
 import { runTargets } from '../src/targets/run.ts';
 import {
   SUMMARY_COLUMNS,
@@ -41,7 +41,7 @@ const META: SummaryMeta = {
 type FoodColumn = Extract<SummaryColumn, `${'sold_cents' | 'made' | 'spoiled'}_${string}` | 'eaten' | 'unmet'>;
 type Plan = Record<Exclude<SummaryColumn, 'stayers' | 'stayer_cuts' | FoodColumn>, number[]>;
 
-// M2.4's food columns, which columnsOf() fills with the same figures on every day of the window and of month 5, which Okun
+// M2.4's food columns, which buildColumns() fills with the same figures on every day of the window and of month 5, which Okun
 // compares month 6's output with. Bread alone sells, the other foods stay at 0.
 const FOOD_DAILY = { sold_cents_bread: 1_000, made_bread: 200, spoiled_bread: 10, eaten: 597, unmet: 3 } as const;
 // A month of that bread is 700 units of output, at PORTIONS_PER_UNIT portions to the unit.
@@ -109,7 +109,7 @@ function makeZeroColumns(): Record<SummaryColumn, Float64Array> {
   return Object.fromEntries(SUMMARY_COLUMNS.map((name) => [name, new Float64Array(DAYS)])) as Record<SummaryColumn, Float64Array>;
 }
 
-function columnsOf(plan: Plan): SummaryColumns {
+function buildColumns(plan: Plan): SummaryColumns {
   const columns = makeZeroColumns();
   for (let j = 0; j < 6; j++) {
     const first = (6 + j) * MONTH;
@@ -219,22 +219,22 @@ describe('the target table', () => {
 
 describe('summarize', () => {
   it('returns every target\'s known value for a built run', () => {
-    const values = summarize(columnsOf(BASE), META);
+    const values = summarize(buildColumns(BASE), META);
     expect(Object.keys(values).sort()).toEqual(TARGETS.map((target) => target.id).sort());
     expectValues(values, EXPECTED);
   });
 
   it('measures Okun on all output, whatever the units sold do', () => {
     const jaggedSales = { ...BASE, sales_units: [210_000, 90_000, 400_000, 100_000, 300_000, 50_000, 250_000] };
-    expect(summarize(columnsOf(jaggedSales), META).okun).toBeCloseTo(-1, 10);
+    expect(summarize(buildColumns(jaggedSales), META).okun).toBeCloseTo(-1, 10);
     // With output flat there is nothing to correlate, and NaN is in no band.
     const flatGoods = UNEMPLOYED.map(() => SALES_UNITS[0] - FOOD_UNITS_A_MONTH);
-    expect(summarize(columnsOf({ ...BASE, produced: flatGoods }), META).okun).toBeNaN();
+    expect(summarize(buildColumns({ ...BASE, produced: flatGoods }), META).okun).toBeNaN();
   });
 
   it('counts the food made with the goods, six portions to the unit', () => {
     // The goods make a flat 100,000 units a month and the food carries the cycle, so goods alone would give NaN.
-    const columns = columnsOf({ ...BASE, produced: UNEMPLOYED.map(() => 100_000) });
+    const columns = buildColumns({ ...BASE, produced: UNEMPLOYED.map(() => 100_000) });
     for (let i = 0; i < OUTPUT.length; i++) {
       const first = (5 + i) * MONTH;
       columns.made_bread.fill(((OUTPUT[i] - 100_000) * PORTIONS_PER_UNIT) / MONTH, first, first + MONTH);
@@ -243,30 +243,30 @@ describe('summarize', () => {
   });
 
   it('reads nothing from the warm-up, the partial month after the window, or a year end outside it', () => {
-    expectValues(summarize(polluteColumns(columnsOf(BASE)), META), EXPECTED);
+    expectValues(summarize(polluteColumns(buildColumns(BASE)), META), EXPECTED);
   });
 
   it('starts the window at the first month on or after warmUpDays and ends it at the last whole month', () => {
-    const columns = columnsOf(BASE);
+    const columns = buildColumns(BASE);
     expect(summarize(columns, { ...META, warmUpDays: WARM_UP_DAYS + 1 }).price_change_share).toBeCloseTo(52 / 500, 12);
     expect(summarize(columns, { ...META, days: DAYS - 6 }).price_change_share).toBeCloseTo(49 / 500, 12);
     expect(summarize(columns, { ...META, days: 12 * MONTH }).price_change_share).toBeCloseTo(60 / 600, 12);
   });
 
   it('counts only the year ends inside the window', () => {
-    const columns = columnsOf(BASE);
+    const columns = buildColumns(BASE);
     expect(summarize(columns, META).stayer_cut_share).toBeCloseTo(10 / 500, 12);
     expect(summarize(columns, { ...META, days: 230 }).stayer_cut_share).toBeNaN();
     expect(summarize(columns, { ...META, warmUpDays: 11 * MONTH }).stayer_cut_share).toBeNaN();
   });
 
   it('never starts the window in month 0, which has no month before it', () => {
-    const columns = columnsOf(BASE);
+    const columns = buildColumns(BASE);
     expect(summarize(columns, { ...META, warmUpDays: 0 })).toEqual(summarize(columns, { ...META, warmUpDays: MONTH }));
   });
 
   it('gives NaN, never a number, where a window has nothing to divide by', () => {
-    const empty = summarize(columnsOf(BASE), { ...META, days: WARM_UP_DAYS });
+    const empty = summarize(buildColumns(BASE), { ...META, days: WARM_UP_DAYS });
     expect(empty.price_change_share).toBeNaN();
     expect(empty.unemployment_mean).toBeNaN();
     expect(empty.no_crisis).toBe(0);
@@ -274,9 +274,9 @@ describe('summarize', () => {
 
   it('judges a crisis by unemployment above 0.90 on average or a standard deviation above 0.10', () => {
     const crisisMean = { ...BASE, unemployed: [950, 950, 950, 950, 950, 950, 950] };
-    expect(summarize(columnsOf(crisisMean), META).no_crisis).toBe(0);
+    expect(summarize(buildColumns(crisisMean), META).no_crisis).toBe(0);
     const swings = { ...BASE, unemployed: [0, 0, 500, 0, 500, 0, 500] };
-    const values = summarize(columnsOf(swings), META);
+    const values = summarize(buildColumns(swings), META);
     expect(values.unemployment_mean).toBeCloseTo(0.25, 12);
     expect(values.unemployment_sd).toBeGreaterThan(0.1);
     expect(values.no_crisis).toBe(0);
@@ -285,8 +285,8 @@ describe('summarize', () => {
 
 describe('tQuantile95 and judge', () => {
   it('matches the exact t quantile at 19 and 49 degrees of freedom', () => {
-    expect(Math.abs(tQuantile95(19) - 1.7291)).toBeLessThan(0.0005);
-    expect(Math.abs(tQuantile95(49) - 1.6766)).toBeLessThan(0.0005);
+    expect(Math.abs(computeTQuantile95(19) - 1.7291)).toBeLessThan(0.0005);
+    expect(Math.abs(computeTQuantile95(49) - 1.6766)).toBeLessThan(0.0005);
   });
 
   it('reports a sample\'s mean, 90% interval, median and range', () => {
@@ -325,13 +325,13 @@ describe('tQuantile95 and judge', () => {
     expect(judgement.median).toBe(0.1);
     expect(judgement.interval[0]).toBeNaN();
     expect(judge([0.1, 0.3, 0.2], 0.09, 0.12).median).toBe(0.2);
-    expect(median([4, 1, 3, 2])).toBe(2.5);
+    expect(computeMedian([4, 1, 3, 2])).toBe(2.5);
   });
 
   it('fails a sample holding an undefined value, and leaves it without a median', () => {
     const values = [...Array(19).fill(0.1), NaN];
     expect(judge(values, 0.09, 0.12).verdict).toBe('fails');
-    expect(median(values)).toBeNaN();
+    expect(computeMedian(values)).toBeNaN();
   });
 
   it('judges every-seed targets true or false on any number of seeds', () => {
@@ -376,7 +376,7 @@ function writeRun(cells: readonly CellSpec[]): string {
     mkdirSync(folder);
     const meta = { schema, ...META, params: { ...META.params, ...params } };
     writeFileSync(join(folder, 'meta.json'), JSON.stringify(meta));
-    const columns = columnsOf(plan);
+    const columns = buildColumns(plan);
     for (const name of SUMMARY_COLUMNS) writeFileSync(join(folder, `${name}.f64`), new Uint8Array(columns[name].buffer));
   }
   return root;
@@ -396,17 +396,17 @@ function capturePrinted(...args: string[]): string {
   return chunks.join('');
 }
 
-function rowOf(text: string, id: TargetId): string[] {
+function findRow(text: string, id: TargetId): string[] {
   const row = text.split('\n').find((line) => line.startsWith(`${id} `));
   if (row === undefined) throw new Error(`no row for ${id} in\n${text}`);
   return row.trim().split(/\s{2,}/);
 }
 
 const repeatSixTimes = (value: number): number[] => Array(6).fill(value);
-const cellsOf = (point: number, plans: readonly Plan[]): CellSpec[] =>
+const buildCells = (point: number, plans: readonly Plan[]): CellSpec[] =>
   plans.map((plan, i) => ({ point, seed: i + 1, plan, params: { priceChancePpm: 100_000 * (point + 1) } }));
-const seedsOf = (point: number, plan: Plan, count: number): CellSpec[] => cellsOf(point, Array(count).fill(plan));
-const withPriceChanges = (plan: Plan, times: number): Plan => ({ ...plan, price_changes: plan.price_changes.map((n) => n * times) });
+const buildSeeds = (point: number, plan: Plan, count: number): CellSpec[] => buildCells(point, Array(count).fill(plan));
+const scalePriceChanges = (plan: Plan, times: number): Plan => ({ ...plan, price_changes: plan.price_changes.map((n) => n * times) });
 
 describe('the targets command', () => {
   it('prints a table per group with each target\'s verdict over 20 seeds', () => {
@@ -418,7 +418,7 @@ describe('the targets command', () => {
     }));
     const text = capturePrinted(writeRun(cells));
     expect(text).toContain('p000-n1000-x0-k0: 20 seeds');
-    const readVerdict = (id: TargetId): string => rowOf(text, id).at(-1) ?? '';
+    const readVerdict = (id: TargetId): string => findRow(text, id).at(-1) ?? '';
     expect(readVerdict('price_change_share')).toBe('holds');
     expect(readVerdict('job_finding')).toBe('fails');
     expect(readVerdict('exit_rate')).toBe('inconclusive');
@@ -427,12 +427,12 @@ describe('the targets command', () => {
     expect(readVerdict('no_crisis')).toBe('holds');
     const reported = ['price_change_size', 'above_markup_share', 'visit_success', 'food_share', 'spoil_share', 'unmet_share'];
     expect(reported.map((id) => readVerdict(id as TargetId))).toEqual(reported.map(() => 'reported'));
-    expect(rowOf(text, 'job_finding')).toEqual(['job_finding', '1', '0.208 to 0.312', '0.2', '0.2 to 0.2', '0.2', '0.2 to 0.2', 'fails']);
+    expect(findRow(text, 'job_finding')).toEqual(['job_finding', '1', '0.208 to 0.312', '0.2', '0.2 to 0.2', '0.2', '0.2 to 0.2', 'fails']);
   });
 
   it('reports medians only for a group of fewer than 20 seeds', () => {
-    const text = capturePrinted(writeRun(seedsOf(0, BASE, 5)));
-    expect(rowOf(text, 'price_change_share')).toEqual([
+    const text = capturePrinted(writeRun(buildSeeds(0, BASE, 5)));
+    expect(findRow(text, 'price_change_share')).toEqual([
       'price_change_share',
       '1',
       '0.09 to 0.12',
@@ -442,11 +442,11 @@ describe('the targets command', () => {
       '-',
       'medians only',
     ]);
-    expect(rowOf(text, 'no_crisis').at(-1)).toBe('holds');
+    expect(findRow(text, 'no_crisis').at(-1)).toBe('holds');
   });
 
   it('prints one table per group in numeric point order, past three digits too', () => {
-    const text = capturePrinted(writeRun([...seedsOf(1000, BASE, 2), ...seedsOf(999, BASE, 2), ...seedsOf(2, BASE, 2)]));
+    const text = capturePrinted(writeRun([...buildSeeds(1000, BASE, 2), ...buildSeeds(999, BASE, 2), ...buildSeeds(2, BASE, 2)]));
     const at = ['p002', 'p999', 'p1000'].map((point) => text.indexOf(`${point}-n1000-x0-k0: 2 seeds`));
     expect(at.every((index) => index >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -459,11 +459,11 @@ describe('the targets command', () => {
     const shortSpells = { ...BASE, spell_months: [216, 252, 288, 216, 180, 144] };
     const text = capturePrinted(
       writeRun([
-        ...cellsOf(0, [withPriceChanges(BASE, 10), BASE, BASE]),
-        ...cellsOf(1, [shortExits, shortExits, withPriceChanges(shortExits, 10)]),
-        ...seedsOf(2, withPriceChanges(BASE, 3), 3),
-        ...seedsOf(3, shortSpells, 3),
-        ...seedsOf(4, shortSpells, 3),
+        ...buildCells(0, [scalePriceChanges(BASE, 10), BASE, BASE]),
+        ...buildCells(1, [shortExits, shortExits, scalePriceChanges(shortExits, 10)]),
+        ...buildSeeds(2, scalePriceChanges(BASE, 3), 3),
+        ...buildSeeds(3, shortSpells, 3),
+        ...buildSeeds(4, shortSpells, 3),
       ]),
       '--filter',
     );
@@ -479,7 +479,7 @@ describe('the targets command', () => {
 
   it('with --filter, names the tier-1 targets that no point meets', () => {
     const farPrices = { ...BASE, price_mean: repeatSixTimes(100_000).concat(100_000) };
-    const text = capturePrinted(writeRun([...seedsOf(0, farPrices, 3), ...seedsOf(1, farPrices, 3)]), '--filter');
+    const text = capturePrinted(writeRun([...buildSeeds(0, farPrices, 3), ...buildSeeds(1, farPrices, 3)]), '--filter');
     expect(text).toContain('0 of 2 points (0.0%)');
     expect(text).toContain('tier-1 targets no point meets: price_ratio');
     expect(text).toContain('no point passes tier 1');
@@ -498,7 +498,7 @@ describe('the targets command', () => {
   });
 
   it('ignores entries in the folder that are not cells', () => {
-    const root = writeRun(seedsOf(0, BASE, 2));
+    const root = writeRun(buildSeeds(0, BASE, 2));
     writeFileSync(join(root, 'grid.json'), '{}');
     mkdirSync(join(root, 'notes'));
     expect(capturePrinted(root)).toContain('p000-n1000-x0-k0: 2 seeds');

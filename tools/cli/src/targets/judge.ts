@@ -19,21 +19,21 @@ export interface Judgement extends SampleStats {
   readonly verdict: Verdict;
 }
 
-export function mean(values: ArrayLike<number>): number {
+export function computeMean(values: ArrayLike<number>): number {
   let total = 0;
   for (let i = 0; i < values.length; i++) total += values[i];
   return total / values.length;
 }
 
 export function computeSampleSd(values: ArrayLike<number>): number {
-  const center = mean(values);
+  const center = computeMean(values);
   let squares = 0;
   for (let i = 0; i < values.length; i++) squares += (values[i] - center) * (values[i] - center);
   return Math.sqrt(squares / (values.length - 1));
 }
 
 // A sample with an undefined value has no median, so it can never sit in a band.
-export function median(values: readonly number[]): number {
+export function computeMedian(values: readonly number[]): number {
   if (values.some(Number.isNaN)) return NaN;
   const sorted = Float64Array.from(values).sort();
   const middle = sorted.length >> 1;
@@ -41,12 +41,12 @@ export function median(values: readonly number[]): number {
 }
 
 export function computeSampleStats(values: readonly number[]): SampleStats {
-  return { n: values.length, mean: mean(values), median: median(values), min: Math.min(...values), max: Math.max(...values) };
+  return { n: values.length, mean: computeMean(values), median: computeMedian(values), min: Math.min(...values), max: Math.max(...values) };
 }
 
 // The Cornish-Fisher series for the 95th percentile of Student's t (Abramowitz and Stegun 26.7.5). From 19 degrees of
 // freedom it is within 0.0001 of the exact value (computed), and judge never asks for fewer.
-export function tQuantile95(degreesOfFreedom: number): number {
+export function computeTQuantile95(degreesOfFreedom: number): number {
   const z = Z_95;
   const z3 = z * z * z;
   const z5 = z3 * z * z;
@@ -56,11 +56,11 @@ export function tQuantile95(degreesOfFreedom: number): number {
 
 function computeConfidenceInterval(values: readonly number[], center: number): readonly [number, number] {
   if (values.length < MIN_SEEDS) return [NaN, NaN];
-  const half = (tQuantile95(values.length - 1) * computeSampleSd(values)) / Math.sqrt(values.length);
+  const half = (computeTQuantile95(values.length - 1) * computeSampleSd(values)) / Math.sqrt(values.length);
   return [center - half, center + half];
 }
 
-function verdictOf(stats: SampleStats, [lower, upper]: readonly [number, number], low: number, high: number): Verdict {
+function pickVerdict(stats: SampleStats, [lower, upper]: readonly [number, number], low: number, high: number): Verdict {
   if (stats.n < MIN_SEEDS) return 'medians only';
   if (!Number.isFinite(stats.mean)) return 'fails';
   if (low <= lower && upper <= high) return 'holds';
@@ -73,7 +73,7 @@ function verdictOf(stats: SampleStats, [lower, upper]: readonly [number, number]
 export function judge(values: readonly number[], low: number, high: number): Judgement {
   const stats = computeSampleStats(values);
   const interval = computeConfidenceInterval(values, stats.mean);
-  return { ...stats, interval, verdict: verdictOf(stats, interval, low, high) };
+  return { ...stats, interval, verdict: pickVerdict(stats, interval, low, high) };
 }
 
 export function judgeEverySeed(values: readonly number[]): Judgement {

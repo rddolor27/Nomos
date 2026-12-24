@@ -161,7 +161,7 @@ function runDesign(grid: string, out: string, threads: number): SpawnSyncReturns
   });
 }
 
-function readFilesOf(dir: string): string[] {
+function readFilesIn(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(dir, join(entry.parentPath, entry.name)))
@@ -169,8 +169,8 @@ function readFilesOf(dir: string): string[] {
 }
 
 function expectSameFiles(actual: string, expected: string): void {
-  const names = readFilesOf(expected);
-  expect(readFilesOf(actual)).toEqual(names);
+  const names = readFilesIn(expected);
+  expect(readFilesIn(actual)).toEqual(names);
   for (const name of names) {
     expect(readFileSync(join(actual, name)).equals(readFileSync(join(expected, name))), name).toBe(true);
   }
@@ -233,7 +233,7 @@ describe('the design command', { timeout: 300_000 }, () => {
       expect(run.status, run.stderr).toBe(0);
       const four = runDesign(grid, join(work, `${start}-4`), 4);
       expect(four.status, four.stderr).toBe(0);
-      expect(readFilesOf(join(work, `${start}-1`))).toHaveLength(8 * FILES_PER_CELL);
+      expect(readFilesIn(join(work, `${start}-1`))).toHaveLength(8 * FILES_PER_CELL);
       expectSameFiles(join(work, `${start}-4`), join(work, `${start}-1`));
     }
   });
@@ -307,12 +307,12 @@ describe('the design command', { timeout: 300_000 }, () => {
 
   it('refuses an --out folder that already holds files before any cell runs, and takes an empty one', () => {
     const used = join(work, 'hand-1');
-    const filesBefore = readFilesOf(used);
+    const filesBefore = readFilesIn(used);
     const refused = runDesign(handGrid, used, 1);
     expect(refused.status).toBe(1);
     expect(refused.stderr).toContain(`--out ${used} must be a new or empty folder`);
     expect(refused.stdout).toBe('');
-    expect(readFilesOf(used)).toEqual(filesBefore);
+    expect(readFilesIn(used)).toEqual(filesBefore);
 
     const oneCell = join(work, 'one-cell.json');
     writeFileSync(oneCell, JSON.stringify({ ...JSON.parse(readFileSync(handGrid, 'utf8')), seeds: [1], sizes: [1000], shocks: [BASE.shocks[0]] }));
@@ -320,7 +320,7 @@ describe('the design command', { timeout: 300_000 }, () => {
     mkdirSync(empty);
     const taken = runDesign(oneCell, empty, 1);
     expect(taken.status, taken.stderr).toBe(0);
-    expect(readFilesOf(empty)).toHaveLength(FILES_PER_CELL);
+    expect(readFilesIn(empty)).toHaveLength(FILES_PER_CELL);
   });
 
   it('refuses a missing --grid or --out, a bad --threads and a bad grid, naming what is wrong', () => {

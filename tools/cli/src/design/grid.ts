@@ -96,7 +96,7 @@ function requireAtLeast(value: unknown, path: string, min: number): number {
   return value;
 }
 
-function listOf<T>(value: unknown, path: string, read: (item: unknown, itemPath: string) => T): T[] {
+function parseList<T>(value: unknown, path: string, read: (item: unknown, itemPath: string) => T): T[] {
   return list(value, path).map((item, i) => read(item, `${path}[${i}]`));
 }
 
@@ -113,27 +113,27 @@ function requireOnlyFields(fields: Json, allowed: readonly string[], path: strin
   }
 }
 
-function presetOf(value: unknown): PresetName {
+function parsePreset(value: unknown): PresetName {
   if (!isPreset(value)) reject('grid.preset', `one of ${Object.keys(PRESETS).join(', ')}`, value);
   return value;
 }
 
-function startOf(value: unknown): Start {
+function parseStart(value: unknown): Start {
   if (value !== 'hand' && value !== 'spawn') reject('grid.start', 'hand or spawn', value);
   return value;
 }
 
-function seedOf(value: unknown, path: string): number {
+function parseSeed(value: unknown, path: string): number {
   return requireWholeNumber(value, path, 0, MAX_SEED);
 }
 
-function sizeOf(value: unknown, path: string): number {
+function parseSize(value: unknown, path: string): number {
   const size = requireWholeNumber(value, path, SIZE_STEP, MAX_SIZE);
   if (size % SIZE_STEP !== 0) reject(path, `a multiple of ${SIZE_STEP}`, size);
   return size;
 }
 
-function shockOf(value: unknown, path: string, days: number): Shock {
+function parseShock(value: unknown, path: string, days: number): Shock {
   const shock = requireObject(value, path);
   requireOnlyFields(shock, SHOCK_FIELDS, path);
   return {
@@ -142,7 +142,7 @@ function shockOf(value: unknown, path: string, days: number): Shock {
   };
 }
 
-function warmUpOf(value: unknown, days: number, preset: EconomyParams): number {
+function parseWarmUp(value: unknown, days: number, preset: EconomyParams): number {
   if (value !== undefined) return requireWholeNumber(value, 'grid.warmUpDays', 0, days - 1);
   if (preset.burnInDays >= days) {
     throw new RangeError(`grid.warmUpDays defaults to the preset's burnInDays, ${preset.burnInDays}, which is not below days ${days}; set it`);
@@ -155,7 +155,7 @@ function requireParam(name: string, path: string, preset: EconomyParams): void {
   if (SIZE_FIELDS.includes(name)) throw new RangeError(`${path} is set by the size, so a grid may not`);
 }
 
-function paramsOf(value: unknown, preset: EconomyParams): Record<string, number> {
+function parseParams(value: unknown, preset: EconomyParams): Record<string, number> {
   const params: Record<string, number> = {};
   if (value === undefined) return params;
   const given = requireObject(value, 'grid.params');
@@ -168,7 +168,7 @@ function paramsOf(value: unknown, preset: EconomyParams): Record<string, number>
   return params;
 }
 
-function rangeOf(knob: string, value: unknown, preset: EconomyParams, params: Json): Range {
+function parseRange(knob: string, value: unknown, preset: EconomyParams, params: Json): Range {
   const path = `grid.lhs.ranges.${knob}`;
   requireParam(knob, path, preset);
   if (Object.hasOwn(params, knob)) throw new RangeError(`${path} is also set in grid.params`);
@@ -196,7 +196,7 @@ function sampleLatinHypercube(n: number, seed: number, ranges: readonly Range[])
   return points;
 }
 
-function hypercubeOf(value: unknown, start: Start, preset: EconomyParams, params: Json) {
+function parseHypercube(value: unknown, start: Start, preset: EconomyParams, params: Json) {
   if (value === undefined) return NO_KNOBS;
   if (start === 'spawn') {
     throw new RangeError('grid.lhs is no use with start "spawn": a point changes the params, and a spawned city is the preset\'s own');
@@ -208,7 +208,7 @@ function hypercubeOf(value: unknown, start: Start, preset: EconomyParams, params
   const ranges = requireObject(lhs.ranges, 'grid.lhs.ranges');
   const knobs = Object.keys(ranges);
   if (knobs.length === 0) reject('grid.lhs.ranges', 'a range for at least one param', ranges);
-  return { knobs, points: sampleLatinHypercube(points, seed, knobs.map((knob) => rangeOf(knob, ranges[knob], preset, params))) };
+  return { knobs, points: sampleLatinHypercube(points, seed, knobs.map((knob) => parseRange(knob, ranges[knob], preset, params))) };
 }
 
 function pickTier(size: number): Tier {
@@ -237,27 +237,27 @@ function checkCells(grid: Grid): void {
 export function parseGrid(raw: unknown): Grid {
   const root = requireObject(raw, 'grid');
   requireOnlyFields(root, GRID_FIELDS, 'grid');
-  const preset = presetOf(root.preset);
-  const start = startOf(root.start);
+  const preset = parsePreset(root.preset);
+  const start = parseStart(root.start);
   const days = requireWholeNumber(root.days, 'grid.days', 1, MAX_DAYS);
-  const params = paramsOf(root.params, PRESETS[preset]);
+  const params = parseParams(root.params, PRESETS[preset]);
   const grid: Grid = {
     preset,
     start,
     days,
-    warmUpDays: warmUpOf(root.warmUpDays, days, PRESETS[preset]),
-    seeds: requireDistinct(listOf(root.seeds, 'grid.seeds', seedOf), 'grid.seeds'),
-    sizes: requireDistinct(listOf(root.sizes, 'grid.sizes', sizeOf), 'grid.sizes'),
-    policeShares: listOf(root.policeShares, 'grid.policeShares', (share, path) => requireAtLeast(share, path, 0)),
-    shocks: listOf(root.shocks, 'grid.shocks', (shock, path) => shockOf(shock, path, days)),
+    warmUpDays: parseWarmUp(root.warmUpDays, days, PRESETS[preset]),
+    seeds: requireDistinct(parseList(root.seeds, 'grid.seeds', parseSeed), 'grid.seeds'),
+    sizes: requireDistinct(parseList(root.sizes, 'grid.sizes', parseSize), 'grid.sizes'),
+    policeShares: parseList(root.policeShares, 'grid.policeShares', (share, path) => requireAtLeast(share, path, 0)),
+    shocks: parseList(root.shocks, 'grid.shocks', (shock, path) => parseShock(shock, path, days)),
     params,
-    ...hypercubeOf(root.lhs, start, PRESETS[preset], params),
+    ...parseHypercube(root.lhs, start, PRESETS[preset], params),
   };
   checkCells(grid);
   return grid;
 }
 
-function cellsAt(grid: Grid, point: number, size: number): Cell[] {
+function buildCellsAt(grid: Grid, point: number, size: number): Cell[] {
   const params = buildCellParams(grid, size, point);
   const tier = pickTier(size);
   const cells: Cell[] = [];
@@ -289,7 +289,7 @@ function cellsAt(grid: Grid, point: number, size: number): Cell[] {
 export function listCells(grid: Grid): Cell[] {
   const cells: Cell[] = [];
   for (let point = 0; point < grid.points.length; point++) {
-    for (const size of grid.sizes) cells.push(...cellsAt(grid, point, size));
+    for (const size of grid.sizes) cells.push(...buildCellsAt(grid, point, size));
   }
   return cells;
 }
