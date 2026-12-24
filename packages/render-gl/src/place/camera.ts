@@ -6,14 +6,12 @@ export interface PlaceCamera {
   scale: number;
 }
 
-// Whole device pixels per art pixel, each step about a third or more past the last.
 export const PLACE_SCALES: readonly number[] = [1, 2, 3, 4, 6, 8, 12, 16];
 
 // A place opens at 2 CSS px per art px or more, so its pixel art reads (M3.1's plan, Task 7).
 const OPEN_CSS_PX = 2;
 
-// | 0 turns the -0 Math.round gives just left of or above the place into 0, since -0 boxes into a heap number on
-// every call into GL or the canvas.
+// | 0 turns Math.round's -0 into 0, since -0 boxes into a heap number on every call into GL or the canvas.
 export function snapToDevice(at: number, scale: number): number {
   return Math.round(at * scale) | 0;
 }
@@ -22,7 +20,6 @@ function buildCentredCamera(width: number, height: number, deviceWidth: number, 
   return { x: (width - deviceWidth / scale) / 2, y: (height - deviceHeight / scale) / 2, scale };
 }
 
-// width and height are in art px; a view too small for any scale gets the smallest.
 export function fitPlaceCamera(width: number, height: number, deviceWidth: number, deviceHeight: number): PlaceCamera {
   let scale = PLACE_SCALES[0];
   for (const step of PLACE_SCALES) {
@@ -49,12 +46,10 @@ export function zoomPlaceAt(camera: PlaceCamera, steps: number, deviceX: number,
   return { x: pointX - deviceX / scale, y: pointY - deviceY / scale, scale };
 }
 
-// A positive delta moves the view right or down.
 export function panPlaceBy(camera: PlaceCamera, dxDevice: number, dyDevice: number): PlaceCamera {
   return { x: camera.x + dxDevice / camera.scale, y: camera.y + dyDevice / camera.scale, scale: camera.scale };
 }
 
-// The view's centre stays over the place, so no drag can lose it.
 export function clampPlaceCamera(camera: PlaceCamera, width: number, height: number, deviceWidth: number, deviceHeight: number): PlaceCamera {
   const halfX = deviceWidth / camera.scale / 2;
   const halfY = deviceHeight / camera.scale / 2;

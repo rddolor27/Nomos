@@ -49,8 +49,7 @@ export function buildFrameRecords(names: readonly string[], frames: Frames): Int
   return out;
 }
 
-// place.py's stem: walk_<facing>_<step> for a walker, else <pose>_<facing>. A stander's or sitter's step is 0; any
-// other step draws the same frame.
+// place.py's stem: walk_<facing>_<step> for a walker, else <pose>_<facing>, whose two steps draw the same frame.
 export function computeStemIndex(pose: number, facing: number, step: number): number {
   return (pose * FACINGS + facing) * 2 + step;
 }
@@ -65,7 +64,6 @@ function getBodyName(slot: number): string {
   return `characters/blob_${LOOK_HUES[Math.floor(slot / STEMS)]}_${getStemName(slot % STEMS)}`;
 }
 
-// looks.py's layers: only the resting faces vary with the eye shape.
 function getFaceName(slot: number): string | null {
   const facing = PLACE_FACINGS[slot % FACINGS];
   if (facing === 'up') return null;
@@ -85,33 +83,26 @@ function getJobName(slot: number): string {
   return `characters/job_${PLACE_JOBS[Math.floor(slot / STEMS)]}_${getStemName(slot % STEMS)}`;
 }
 
-// The two mouths the eating loop alternates; the face is not drawn facing up.
 function getChewName(slot: number): string | null {
   const facing = PLACE_FACINGS[slot % FACINGS];
   return facing === 'up' ? null : `characters/face_chew_${Math.floor(slot / FACINGS)}_${facing}`;
 }
 
-// Item code 0 carries nothing; code c carries ITEM_GOODS[c - 1].
 function carryName(code: number): string | null {
   return code === 0 ? null : `icons/carry_${ITEM_GOODS[code - 1]}`;
 }
 
-// Tables of indices into the records. NO_FRAME where the atlas has no sprite, such as a sitter facing up, or none is
-// worn, such as a plain pattern.
+// Indices into the records: NO_FRAME where the atlas has no sprite or none is worn.
 export interface PersonFrames {
   readonly records: Int16Array;
-  // By hue * STEMS + stem.
   readonly body: Int16Array;
   // By (pattern * HUES + hue) * STEMS + stem.
   readonly pattern: Int16Array;
   // By (expression * EYES + eyes) * FACINGS + facing.
   readonly face: Int16Array;
-  // By job * STEMS + stem.
   readonly job: Int16Array;
   readonly emote: Int16Array;
-  // By mouth * FACINGS + facing, the chewing face of the eating loop.
   readonly chew: Int16Array;
-  // By the visual word's item code.
   readonly carry: Int16Array;
 }
 

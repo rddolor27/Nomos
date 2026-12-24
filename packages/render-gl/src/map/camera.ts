@@ -21,7 +21,6 @@ export function pickMapView(current: MapView, cellPx: number, dpr: number): MapV
   return cellPx / dpr >= limit ? 'region' : 'country';
 }
 
-// A view too small for any step still gets the smallest.
 export function fitMapCamera(width: number, height: number, deviceWidth: number, deviceHeight: number): MapCamera {
   let cellPx = MAP_CELL_PX[0];
   for (const step of MAP_CELL_PX) {
@@ -38,12 +37,10 @@ export function zoomMapAt(camera: MapCamera, steps: number, deviceX: number, dev
   return { x: pointX - deviceX / next, y: pointY - deviceY / next, cellPx: next };
 }
 
-// A positive delta moves the view right or down.
 export function panMapBy(camera: MapCamera, dxDevice: number, dyDevice: number): MapCamera {
   return { x: camera.x + dxDevice / camera.cellPx, y: camera.y + dyDevice / camera.cellPx, cellPx: camera.cellPx };
 }
 
-// Draws snap to these whole device pixels, so each texel lands on whole pixels.
 export function toDeviceCamera(camera: MapCamera): [number, number] {
   return [Math.round(camera.x * camera.cellPx), Math.round(camera.y * camera.cellPx)];
 }

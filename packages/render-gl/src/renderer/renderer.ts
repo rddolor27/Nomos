@@ -14,7 +14,6 @@ interface RendererState {
   canvas: HTMLCanvasElement;
   painter: Painter | null;
   backend: Backend;
-  // While a context is lost, nothing reaches the GPU; the retained data still updates.
   lost: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
   drawn: number;
@@ -173,7 +172,6 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
       state.backend = 'canvas2d';
       return 'canvas2d';
     },
-    // The CSS size is the device size over dpr, so a canvas never shows rescaled.
     resize(deviceWidth, deviceHeight, dpr) {
       state.canvas.width = deviceWidth;
       state.canvas.height = deviceHeight;
@@ -196,7 +194,6 @@ export function createWorldRenderer(canvas: HTMLCanvasElement, options: Renderer
       const painter = state.painter;
       if (!painter || state.lost || state.canvas.width === 0 || state.canvas.height === 0) return;
       state.drawnSkin = pickSkinToDraw(state, camera);
-      // A lent town draws for the town skin, and hides its canvas for any other.
       state.drawn = state.town?.draw(camera, alpha, state) ?? painter.draw(camera, alpha);
     },
     setSkin(skin) {

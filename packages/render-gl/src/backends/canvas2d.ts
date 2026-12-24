@@ -8,7 +8,6 @@ import type { Camera, Painter, Retained } from '../renderer/types.ts';
 export const CANVAS2D_AGENT_CAP = 5000;
 
 const FLOATS_PER_AGENT = SNAPSHOT_BYTES / 4;
-// Outline, then rim, as the minimap's alpha flags them (0 outline, 255 rim).
 const EDGES = [OUTLINE, RIM];
 const OUTLINE_EDGE = 0;
 const RIM_EDGE = 1;

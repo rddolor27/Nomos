@@ -12,7 +12,6 @@ const FLAT_UNIT = 2;
 const OVERLAY_UNIT = 3;
 const PALETTE_SIZE = BAND + COUNTRY_COLOURS.length;
 
-// One oversized triangle covers the viewport.
 const VERTEX = `#version 300 es
 void main() {
   gl_Position = vec4(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0, 0.0, 1.0);
@@ -244,7 +243,6 @@ export function createBasePass(gl: WebGL2RenderingContext): BasePass {
     },
     setAtlas(page) {
       upload(state, ATLAS_UNIT, state.atlas, (context) => {
-        // Pixel art keeps its exact colours: no colour management on upload.
         context.pixelStorei(context.UNPACK_COLORSPACE_CONVERSION_WEBGL, context.NONE);
         context.texImage2D(context.TEXTURE_2D, 0, context.RGBA8, context.RGBA, context.UNSIGNED_BYTE, page.image);
       });

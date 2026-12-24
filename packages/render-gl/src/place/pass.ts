@@ -30,8 +30,7 @@ void main() {
 // Channels over 255, so the 8-bit colour comes back exactly.
 const SOLIDS = SOLID_COLOURS.map((rgb) => `vec3(${rgb >> 16}.0, ${(rgb >> 8) & 255}.0, ${rgb & 255}.0) / 255.0`).join(', ');
 
-// The sheets' alpha is 0 or 255, so discarding clear texels matches alpha_composite exactly. A negative atlas x
-// marks a solid quad.
+// The sheets' alpha is 0 or 255, so discarding clear texels matches alpha_composite exactly.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -61,12 +60,10 @@ void main() {
   colour = vec4(texel.rgb, 1.0);
 }`;
 
-// placedraw.py fills a place with the palette's OUTLINE.
 const BACKGROUND = [OUTLINE >> 16, (OUTLINE >> 8) & 255, OUTLINE & 255].map((channel) => channel / 255);
 
 export interface PlacePass {
   setAtlas(page: AtlasPage): void;
-  // left and top are in whole device px.
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;
   dispose(): void;
 }
@@ -119,7 +116,6 @@ export function createPlacePass(gl: WebGL2RenderingContext): PlacePass {
     setAtlas(page) {
       gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, atlas);
-      // Pixel art keeps its exact colours, and its fully clear texels stay clear.
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, page.image);
       paged = true;

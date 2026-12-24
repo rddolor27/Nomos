@@ -96,7 +96,6 @@ function createPeople(count: number): Required<PlacePeople> {
 }
 
 
-// The sim gives a sitter or chatter a facing of its own, so it doesn't turn to the way it last walked.
 function isStoppedByLife(action: number): boolean {
   return action === ACTION_SIT || action === ACTION_TALK;
 }
@@ -161,17 +160,14 @@ function writePerson(
   writeStreet(people, i, word, eatStep);
 }
 
-// Rewritten every draw from the two latest snapshots (owner request, 10 October 2026). World px are art px, and an
-// agent's point is its person's anchor, the ground under its feet.
+// World px are art px, and an agent's point is its person's anchor, the ground under its feet.
 export class TownPeople {
-  // Made again only when the agent count changes, so a draw allocates nothing.
   columns: Required<PlacePeople>;
 
   constructor() {
     this.columns = createPeople(0);
   }
 
-  // True when the columns were made again, so the place must take them.
   resizeTo(count: number): boolean {
     if (this.columns.x.length === count) return false;
     this.columns = createPeople(count);

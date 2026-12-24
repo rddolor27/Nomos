@@ -3,15 +3,11 @@
 export type Backend = 'webgl2' | 'canvas2d';
 
 export interface LifecycleOptions {
-  // 'auto' is the default.
   backend?: 'auto' | 'canvas2d';
-  // 3,000 ms by default.
   restoreTimeoutMs?: number;
 }
 
-// The app draws on demand, so the lifecycle redraws the last frame itself.
 export interface Scene<P extends { dispose(): void }> {
-  // May throw, such as on a shader that failed to link.
   openGl(canvas: HTMLCanvasElement): P | null;
   open2d(canvas: HTMLCanvasElement): P | null;
   adopt(painter: P): void;
@@ -19,11 +15,9 @@ export interface Scene<P extends { dispose(): void }> {
 }
 
 export interface Lifecycle<P> {
-  // The requested backend until init settles it.
   readonly backend: Backend;
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
-  // The painter to draw with: none before init, while the context is lost, or after dispose.
   readonly painter: P | null;
   init(): Backend;
   // resize fixes the canvas's CSS size, so callers observe its container, never the canvas.

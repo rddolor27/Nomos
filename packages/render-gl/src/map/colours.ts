@@ -4,8 +4,7 @@ import table from './map-colours.json';
 // map-only: no body, building, soldier or police officer ever wears one (Countries rule 5).
 export const COUNTRY_COLOURS: readonly number[] = table.countries.map(parseHexColour);
 
-// spritekit.py's palette OUTLINE, which test_worldgen.py holds the table's outline to: the dark outline characters wear
-// by day (web rules), and the ground placedraw.py fills a place with.
+// spritekit.py's palette OUTLINE (test_worldgen.py holds the table to it), which also fills a place's ground.
 export const OUTLINE = parseHexColour(table.outline);
 
 export const LINE_COLOURS = {

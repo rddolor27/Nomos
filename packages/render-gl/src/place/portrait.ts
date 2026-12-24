@@ -24,8 +24,7 @@ function createLonePerson(): PlacePeople {
   };
 }
 
-// The blob as the street shows it, from the place pass's own layers (owner request, 11 October 2026). Made once and
-// drawn again for each look.
+// The blob as the street shows it, from the place pass's own layers (owner request, 11 October 2026).
 export class BlobPortrait {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;

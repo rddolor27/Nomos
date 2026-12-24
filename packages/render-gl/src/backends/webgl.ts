@@ -22,15 +22,13 @@ const PREV = 1;
 const WORD = 2;
 const TILE_SHIFT = Math.log2(TILE_PX);
 
-// One oversized triangle covers the viewport.
 const MAP_VERTEX = `#version 300 es
 void main() {
   gl_Position = vec4(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0, 0.0, 1.0);
 }`;
 
-// floor((pixel + camDev) / zoom) and one texelFetch, so no colour is interpolated (R3 rendering notes §4). GLSL
-// division rounds negatives toward zero, so floorDiv only divides non-negative numbers. Comments stay out of the
-// shader strings, which ship in the first-load renderer chunk.
+// One texelFetch a pixel, so no colour is interpolated (R3 rendering notes §4). Comments stay out of the shader
+// strings, which ship in the first-load renderer chunk.
 const MAP_FRAGMENT = `#version 300 es
 precision highp float;
 precision highp int;
@@ -374,7 +372,6 @@ function closeGl(g: Gl): void {
   gl.getExtension('WEBGL_lose_context')?.loseContext();
 }
 
-// Also rebuilds a restored context, from the retained data.
 export function createGlPainter(canvas: HTMLCanvasElement, retained: Retained): Painter | null {
   const g = openGl(canvas);
   if (!g) return null;

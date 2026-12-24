@@ -1,24 +1,16 @@
 import type { PlaceLayout } from '@nomos/sim-protocol/place';
 import type { AtlasFrame, AtlasPage } from '../map/frames.ts';
 
-// Stock pips (M2.7 Part 1, Ruling 8): three beads over each shop and stall, and the closed stall in place of one that
-// holds nothing. They are standing sprites added to the town's layout once, so the place pass sorts them with the
-// buildings, and a new level only rewrites a sprite's frame in place.
-//
-// A pip sorts at its premises' own anchor row, so what stands behind, such as the building a stall abuts, cannot
-// cover it. A sprite draws at its sort row less its anchor, so each bead frame has a copy for every building anchor
-// height (addPipFrames), anchored above the top row.
+// Stock pips (M2.7 Part 1, Ruling 8) are standing sprites in the town's layout, so the place pass sorts them. A pip
+// sorts at its premises' anchor row, so nothing behind covers it: hence a bead frame copy per anchor height.
 
-// A level past MOST_BEADS, such as NO_LEVEL, draws no pip: there is no stock to show before the first day ends.
 export const MOST_BEADS = 3;
 export const NO_LEVEL = 255;
 const LEVELS = MOST_BEADS + 1;
 const BEAD_FRAMES = ['icons/pip_stock_0', 'icons/pip_stock_1', 'icons/pip_stock_2', 'icons/pip_stock_3'];
 const CLOSED_STALL = 'buildings/shop_market-stall_closed';
 const BUILDINGS = 'buildings/';
-// Clear rows between a pip's bottom row and its sprite's top row.
 const GAP = 1;
-// Off every view, where both painters skip a sprite.
 const HIDDEN_X = -4096;
 // A standing sprite is its frame, then its anchor's x and y.
 const SPRITE_INTS = 3;
@@ -35,7 +27,6 @@ function getBeadName(level: number, anchorY: number): string {
   return `${BEAD_FRAMES[level]}@${anchorY}`;
 }
 
-// Each bead copy stands GAP rows above the top row. An atlas without the beads gains none.
 export function addPipFrames(frames: AtlasPage['frames']): Record<string, AtlasFrame> {
   const out: Record<string, AtlasFrame> = { ...frames };
   const heights = new Set<number>();
@@ -55,7 +46,6 @@ function findOrAddFrame(names: string[], name: string): number {
   return found >= 0 ? found : names.push(name) - 1;
 }
 
-// An offset into `standing`, or -1.
 function findStandingAt(standing: Int32Array, frame: number, x: number, y: number): number {
   for (let at = 0; at < standing.length; at += SPRITE_INTS) {
     if (standing[at] === frame && standing[at + 1] === x && standing[at + 2] === y) return at;
@@ -64,13 +54,10 @@ function findStandingAt(standing: Int32Array, frame: number, x: number, y: numbe
 }
 
 export class TownPips {
-  // The town's own layout, or a copy with the pips and their frames added at the end.
   readonly layout: PlaceLayout;
   private readonly standing: Int32Array;
-  // For each site, its offset in `standing` and the x it shows at.
   private readonly pipAt: Int32Array;
   private readonly pipX: Int32Array;
-  // LEVELS frames to a site.
   private readonly beads: Int32Array;
   // For each site, its stall's offset in `standing` and open frame, or -1 with no stall to close.
   private readonly stallAt: Int32Array;
@@ -112,7 +99,6 @@ export class TownPips {
     this.layout = count === 0 ? layout : { ...layout, frames: names, standing };
   }
 
-  // In place, with nothing made. A stall closes at 0.
   setLevels(levels: ArrayLike<number>): void {
     const { standing, beads } = this;
     for (let i = 0; i < this.pipAt.length; i++) {

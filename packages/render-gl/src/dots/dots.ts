@@ -51,7 +51,6 @@ function isTouchingFill(mask: Uint8Array, side: number, x: number, y: number): b
   return false;
 }
 
-// (fill + 2)^2 cells, row-major: the fill inside a one-cell ring for the edge.
 export function buildDotMask(shape: Shape, fill: number): Uint8Array {
   const side = fill + 2;
   const half = (fill - 1) / 2;

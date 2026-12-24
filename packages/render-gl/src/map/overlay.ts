@@ -23,7 +23,7 @@ const LAKE = BIOME_NAMES.indexOf('lake');
 const MINOR = ROAD_CLASS_NAMES.indexOf('minor');
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 
-// mapdraw.py's sizes.
+// The sizes and the drawing below mirror mapdraw.py.
 const MARKS = {
   country: { tilePx: 8, river: 1, dash: 1, gap: 1, thick: 1, along: 4, across: 3, line: 1, band: 1 },
   region: { tilePx: 16, river: 2, dash: 2, gap: 2, thick: 2, along: 8, across: 5, line: 2, band: 2 },
@@ -50,7 +50,6 @@ function getCellCentre(pen: Pen, cell: number): [number, number] {
   return [x * tilePx + (tilePx >> 1), ((cell - x) / pen.map.width) * tilePx + (tilePx >> 1)];
 }
 
-// mapdraw.py's _dots: squares where k % period < dash, so 1 of 1 draws every step.
 function strokeLine(pen: Pen, a: number, b: number, size: number, dash: number, period: number, value: number): void {
   const [ax, ay] = getCellCentre(pen, a);
   const [bx, by] = getCellCentre(pen, b);
@@ -63,7 +62,6 @@ function strokeLine(pen: Pen, a: number, b: number, size: number, dash: number, 
   }
 }
 
-// Mirrors mapdraw.py's _rivers.
 function drawRivers(pen: Pen): void {
   const { river, receiver, biome } = pen.map;
   for (let cell = 0; cell < receiver.length; cell++) {
@@ -128,7 +126,6 @@ function drawBridges(pen: Pen): void {
   }
 }
 
-// Mirrors mapdraw.py's _strip.
 function drawStrip(pen: Pen, cell: number, vertical: boolean, start: number, width: number, value: number): void {
   const { tilePx } = pen.marks;
   const x = (cell % pen.map.width) * tilePx;

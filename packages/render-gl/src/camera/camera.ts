@@ -1,7 +1,6 @@
 import { TILE_PX } from '@nomos/sim-protocol';
 import type { Camera } from '../renderer/types.ts';
 
-// Device pixels per texel; the zoom is always whole.
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 16;
 
@@ -9,7 +8,6 @@ function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom)));
 }
 
-// A view smaller than the map still gets MIN_ZOOM.
 export function fitCamera(mapWidth: number, mapHeight: number, deviceWidth: number, deviceHeight: number): Camera {
   const mapPxWidth = mapWidth * TILE_PX;
   const mapPxHeight = mapHeight * TILE_PX;
@@ -21,7 +19,6 @@ export function toWorldPoint(camera: Camera, deviceX: number, deviceY: number): 
   return [camera.x + deviceX / camera.zoom, camera.y + deviceY / camera.zoom];
 }
 
-// The texel under the device pixel stays put.
 export function zoomAt(camera: Camera, zoom: number, deviceX: number, deviceY: number): Camera {
   const next = clampZoom(zoom);
   const [pointX, pointY] = toWorldPoint(camera, deviceX, deviceY);
@@ -43,7 +40,6 @@ export function computeCssPxPerTile(zoom: number, dpr: number): number {
   return (TILE_PX * zoom) / dpr;
 }
 
-// The map is sized in tiles.
 export function computeMapShareInView(
   camera: Camera,
   deviceWidth: number,

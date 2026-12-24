@@ -1,7 +1,6 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import { COUNTRY_COLOURS, LINE_COLOURS } from './colours.ts';
 
-// One RGBA pixel a cell.
 export function buildFlatFills(map: WorldMap): Uint8Array {
   const out = new Uint8Array(4 * map.country.length);
   for (let cell = 0; cell < map.country.length; cell++) {

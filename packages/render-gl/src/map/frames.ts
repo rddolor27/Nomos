@@ -24,7 +24,7 @@ export function getTilePx(view: MapView): number {
   return view === 'region' ? 16 : 8;
 }
 
-// Mirrors mapdraw.py's _tile.
+// These three mirror mapdraw.py's _tile, _overlays and _settlement_frame (M3.1's Part 3, Ruling 12).
 export function getTileFrame(biome: number, variant: number, view: MapView): string {
   const name = BIOME_NAMES[biome];
   const px = getTilePx(view);
@@ -34,14 +34,12 @@ export function getTileFrame(biome: number, variant: number, view: MapView): str
   return `map/map${px}_${name}`;
 }
 
-// Mirrors mapdraw.py's _overlays.
 export function getPeakFrame(biome: number, variant: number, view: MapView): string | null {
   const name = BIOME_NAMES[biome];
   if (name === 'peak') return `map/map${getTilePx(view)}_peak`;
   return name === 'mountain' && view === 'region' && (variant & 2) !== 0 ? 'map/map16_peak-low' : null;
 }
 
-// mapdraw.py's _settlement_frame (M3.1's Part 3, Ruling 12).
 export function getSettlementFrame(tier: number, view: MapView): string {
   const name = TIER_NAMES[tier];
   if (name === 'capital' || name === 'city') return `map/map${getTilePx(view)}_settlement_${name}-walled`;
@@ -63,7 +61,6 @@ async function fetchOk(url: string): Promise<Response> {
   return response;
 }
 
-// tools/atlas writes map.json and map.webp beside the town atlas.
 export async function loadAtlasPage(jsonUrl: string, imageUrl: string): Promise<AtlasPage> {
   const [index, pixels] = await Promise.all([
     fetchOk(jsonUrl).then((response) => response.json() as Promise<{ frames: Record<string, AtlasFrame> }>),

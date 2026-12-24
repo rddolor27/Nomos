@@ -3,14 +3,12 @@ import type { AtlasPage } from '../map/frames.ts';
 import { SOLID_COLOURS } from './solid.ts';
 import { INSTANCE_SHORTS, type PlaceSprites } from './sprites.ts';
 
-// In whole device px.
 export interface Canvas2dPainter {
   setAtlas(page: AtlasPage): void;
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;
   dispose(): void;
 }
 
-// placedraw.py fills a place with the palette's OUTLINE.
 const BACKGROUND = `#${OUTLINE.toString(16).padStart(6, '0')}`;
 const SOLIDS = SOLID_COLOURS.map((rgb) => `#${rgb.toString(16).padStart(6, '0')}`);
 

@@ -11,7 +11,6 @@ export type MapBackend = Backend;
 export type MapRendererOptions = LifecycleOptions;
 
 export interface MapRenderer {
-  // The requested backend until init settles it.
   readonly backend: MapBackend;
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;

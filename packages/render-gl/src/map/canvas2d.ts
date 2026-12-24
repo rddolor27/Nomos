@@ -11,7 +11,6 @@ export interface Canvas2dPainter {
   dispose(): void;
 }
 
-// One pixel a cell, scaled up with smoothing off.
 function buildFillsImage(map: WorldMap): HTMLCanvasElement {
   const image = document.createElement('canvas');
   image.width = map.width;

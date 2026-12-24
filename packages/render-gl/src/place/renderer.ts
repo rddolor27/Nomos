@@ -13,7 +13,6 @@ export type PlaceBackend = Backend;
 export type PlaceRendererOptions = LifecycleOptions;
 
 export interface PlaceRenderer {
-  // The requested backend until init settles it.
   readonly backend: PlaceBackend;
   // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;

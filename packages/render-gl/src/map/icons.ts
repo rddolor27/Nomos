@@ -3,7 +3,6 @@ import type { MapCamera, MapView } from './camera.ts';
 import { getLandmarkFrame, getPeakFrame, getSettlementFrame, getTilePx, getWonderFrame, type AtlasPage } from './frames.ts';
 import { link, createNearestTexture } from './gl.ts';
 
-// mapdraw.py's order on one row.
 const PEAKS = 0;
 const ICONS = 1;
 const TOWNS = 2;
@@ -59,7 +58,7 @@ function isLandFree(map: WorldMap, taken: Set<number>, x: number, y: number): bo
   return biome !== OCEAN && biome !== LAKE;
 }
 
-// mapdraw.py's _beside, for the Region view; lighthouses stay out.
+// mapdraw.py's _beside, without lighthouses.
 function listBesideIcons(map: WorldMap, page: AtlasPage, placed: readonly Placed[]): Placed[] {
   const taken = new Set(placed.filter((p) => p.layer !== PEAKS).map((p) => p.gy * map.width + p.gx));
   const out: Placed[] = [];
@@ -91,7 +90,7 @@ function compareByCodePoint(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
-// mapdraw.py's _place order: row, layer, column, frame. Anchors sit on the cell's bottom-centre.
+// mapdraw.py's _place order. Anchors sit on the cell's bottom-centre.
 export function buildIconSprites(map: WorldMap, page: AtlasPage, view: MapView): Int16Array {
   const placed = listOverlayIcons(map, view);
   if (view === 'region') placed.push(...listBesideIcons(map, page, placed));
@@ -268,7 +267,6 @@ export function createIconsPass(gl: WebGL2RenderingContext): IconsPass {
     setAtlas(page) {
       gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, state.atlas);
-      // Pixel art keeps its exact colours, and its fully clear texels stay clear.
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, page.image);
       state.page = page;

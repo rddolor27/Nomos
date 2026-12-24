@@ -23,10 +23,8 @@ export class TownSkin implements TownPainter {
   private height: number;
   private dpr: number;
   private shown: boolean;
-  // Bound once for requestAnimationFrame.
   private readonly redrawSoon: FrameRequestCallback;
 
-  // Sites are the shops and stalls that wear stock pips (M2.7).
   constructor(
     canvas: HTMLCanvasElement,
     layout: PlaceLayout,
@@ -47,7 +45,6 @@ export class TownSkin implements TownPainter {
     this.redrawSoon = this.redraw.bind(this);
     this.place.init();
     this.place.setAtlas({ image: page.image, frames: this.frames });
-    // Before any agent, so a frame the atlas lacks throws while the town loads, never in a draw.
     this.setPlace(this.pips);
   }
 
@@ -62,7 +59,6 @@ export class TownSkin implements TownPainter {
     this.pips = pips;
   }
 
-  // Levels 0 to 3; past 3 hides the pip. Allocates nothing.
   setPips(levels: ArrayLike<number>): void {
     this.pips.setLevels(levels);
   }
@@ -94,7 +90,6 @@ export class TownSkin implements TownPainter {
     this.place.dispose();
   }
 
-  // Taken again whenever the columns are remade; setPips rewrites the standing sprites in place.
   private setPlace(pips: TownPips): void {
     this.place.setPlace({ ...pips.layout, people: this.people.columns });
   }
