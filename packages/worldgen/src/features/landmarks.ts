@@ -168,7 +168,7 @@ function isHighGround(world: FeatureWorld, land: Land, cell: number, used: Uint8
 function isNearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
   for (const t of towns) {
     const d = computeSquaredDistance(x, y, t.x, t.y);
-    if (d >= 4 && d <= 16) return true;
+    if (d >= 2 * 2 && d <= 4 * 4) return true;
   }
   return false;
 }
