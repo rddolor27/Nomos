@@ -8,8 +8,7 @@ const KIND_COUNTRY = 0;
 const KIND_SETTLEMENT = 1;
 const NO_SETTLEMENT = -1;
 
-// The first attempt whose word nobody holds yet, as an index into PLACE_WORDS. Keyed on the place's cell, so a name
-// never depends on an id or a population rank.
+// Keyed on the place's cell, so a name never depends on an id or a population rank.
 function findFreeWord(seed: number, kind: number, cell: number, taken: Uint8Array): number {
   for (let attempt = 0; ; attempt++) {
     const word = (draw3(seed, NAME, kind, cell, attempt) >>> 0) % PLACE_WORDS.length;
@@ -47,7 +46,7 @@ function capitalise(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-// The K country names, then the settlement names in id order. Display text, outside the map and its fingerprint.
+// Display text, outside the map and its fingerprint.
 export function listPlaceNames(map: WorldMap): string[] {
   const indexes = pickPlaceWordIndexes(map);
   const names: string[] = [];
