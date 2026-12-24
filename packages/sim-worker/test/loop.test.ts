@@ -56,9 +56,8 @@ type Page = ReturnType<typeof createFakePage>;
 const TOWN_PEOPLE = 300;
 const OPENED_PEOPLE = 120;
 const SMALL_GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 64).fill(1) };
-// 07:00, when a town with streets is first shown, and 06:00, when a night slot ends.
-const OPENING_TICK = 420;
-const DAWN_TICK = 360;
+const OPENING_TICK = 7 * 60;
+const DAWN_TICK = 6 * 60;
 const STREET_SHOPS = createShops([{ doorX: 32, doorY: 32, goods: 0xfe, stall: false }]);
 const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
 

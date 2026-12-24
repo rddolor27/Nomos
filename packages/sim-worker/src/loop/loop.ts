@@ -61,8 +61,8 @@ export const SLEEP_MIN_MS = 4;
 export const NIGHT_SPEEDUP = 8;
 const NIGHT_FROM_MINUTE = 1_320;
 const NIGHT_TO_MINUTE = 360;
-// A town with streets is first shown at 07:00: at 06:00 every blob is indoors (coordinator, 11 October 2026). Pacing only.
-const FIRST_VIEW_MINUTE = 420;
+// Every blob is still indoors at 06:00 (coordinator, 11 October 2026). Pacing only.
+const FIRST_VIEW_MINUTE = 7 * 60;
 // 24 px: a walker is drawn 8 px off its sim line and its body reaches 22.6 px from the sim point (measured).
 const INSPECT_RADIUS_Q8 = 24 * SUBPIXELS;
 const NO_EMPLOYER = -1;
