@@ -37,7 +37,7 @@ def _check(rows, w, h, name):
         raise ValueError(f'{name}: grid must be {w}x{h}')
 
 
-def icon(rows, size, name):
+def draw_icon(rows, size, name):
     """A hand-drawn fill with a clear 1-px border, ringed with the shared outline."""
     _check(rows, size, size, name)
     if rows[0].strip('.') or rows[-1].strip('.') or any(r[0] != '.' or r[-1] != '.' for r in rows):
@@ -764,7 +764,7 @@ _METER = [  # three rising steps, numbered 1-3; each step is two pixels wide (li
 ]
 
 
-def _meter(filled, light, dark):
+def _build_meter(filled, light, dark):
     """A three-step wellbeing meter with the first `filled` steps lit (shape, not just colour)."""
     rows = []
     for row in _METER:
@@ -782,9 +782,9 @@ def _meter(filled, light, dark):
 
 
 PIPS = {
-    'suffering': _meter(1, 'p', 'M'),
-    'struggling': _meter(2, 'Y', 'b'),
-    'thriving': _meter(3, 'G', 'g'),
+    'suffering': _build_meter(1, 'p', 'M'),
+    'struggling': _build_meter(2, 'Y', 'b'),
+    'thriving': _build_meter(3, 'G', 'g'),
     'house': [
         "........",
         "...RR...",
@@ -822,7 +822,7 @@ PIPS = {
 BEADS = ((1, 5), (5, 5), (3, 1))
 
 
-def _beads(level):
+def _build_beads(level):
     rows = [['.'] * 8 for _ in range(8)]
     for i, (x, y) in enumerate(BEADS):
         for dy, line in enumerate(('WC', 'Cc') if i < level else ('12', '23')):
@@ -830,10 +830,10 @@ def _beads(level):
     return [''.join(row) for row in rows]
 
 
-STOCK_PIPS = [_beads(level) for level in range(4)]
+STOCK_PIPS = [_build_beads(level) for level in range(4)]
 
 
-def bubble(name):
+def draw_bubble(name):
     rows = [''.join(g if g != '.' else b for g, b in zip(glyph, base))
             for glyph, base in zip(EMOTES[name], BUBBLE)]
     _check(rows, 12, 12, f'emote {name}')
@@ -843,23 +843,23 @@ def bubble(name):
 def build():
     sheet = sk.Sheet('icons')
     for name in GOODS_16:
-        sheet.add(f'good_{name}_16', icon(GOODS_16[name], 16, name))
-        sheet.add(f'good_{name}_8', icon(GOODS_8[name], 8, name))
+        sheet.add(f'good_{name}_16', draw_icon(GOODS_16[name], 16, name))
+        sheet.add(f'good_{name}_8', draw_icon(GOODS_8[name], 8, name))
     for name in FOOD_16:
-        sheet.add(f'food_{name}_16', icon(FOOD_16[name], 16, name))
-        sheet.add(f'food_{name}_8', icon(FOOD_8[name], 8, name))
+        sheet.add(f'food_{name}_16', draw_icon(FOOD_16[name], 16, name))
+        sheet.add(f'food_{name}_8', draw_icon(FOOD_8[name], 8, name))
     for name, rows in FRESHNESS_8.items():
-        sheet.add(f'freshness_{name}_8', icon(rows, 8, name))
-    sheet.add('coin_16', icon(COIN_16, 16, 'coin'))
-    sheet.add('coin_8', icon(COIN_8, 8, 'coin'))
+        sheet.add(f'freshness_{name}_8', draw_icon(rows, 8, name))
+    sheet.add('coin_16', draw_icon(COIN_16, 16, 'coin'))
+    sheet.add('coin_8', draw_icon(COIN_8, 8, 'coin'))
     for name in EMOTES:
-        sheet.add(f'emote_{name}', bubble(name), anchor=BUBBLE_TIP)
+        sheet.add(f'emote_{name}', draw_bubble(name), anchor=BUBBLE_TIP)
     for name, rows in PIPS.items():
-        sheet.add(f'pip_{name}', icon(rows, 8, name))
+        sheet.add(f'pip_{name}', draw_icon(rows, 8, name))
     for name, rows in CARRY_8.items():
-        sheet.add(f'carry_{name}', icon(rows, 8, name))
+        sheet.add(f'carry_{name}', draw_icon(rows, 8, name))
     for level, rows in enumerate(STOCK_PIPS):
-        sheet.add(f'pip_stock_{level}', icon(rows, 8, f'stock {level}'))
+        sheet.add(f'pip_stock_{level}', draw_icon(rows, 8, f'stock {level}'))
     return sheet
 
 

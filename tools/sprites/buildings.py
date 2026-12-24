@@ -2367,7 +2367,7 @@ class MarketStall:
         c.prop(5, ct - 6, FISH_TRAY)
         c.prop(25, ct - 5, CRATE_FISH)
         c.prop(36, ct - 5, BUCKET)
-        fish = icons.icon(icons.CARRY_8['fish'], 8, 'fish')
+        fish = icons.draw_icon(icons.CARRY_8['fish'], 8, 'fish')
         for x, y in self.HANG:
             c.vline(x + 3, 14, y - 1, 'w')
             c.over.append((x, y, fish))

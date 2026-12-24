@@ -18,7 +18,7 @@ def check(rows, w, h, name):
     return rows
 
 
-def legs(body, strip):
+def swap_legs(body, strip):
     """Swap the bottom rows of a grid for a leg strip (one walk phase)."""
     return body[:len(body) - len(strip)] + strip
 
@@ -27,7 +27,7 @@ def render(rows, symbols):
     return add_outline(pad_image(render_ascii(rows, symbols)))
 
 
-def with_ripples(im, rows, symbols):
+def add_ripples(im, rows, symbols):
     """Lay unoutlined ripples over a swimming sprite: the last row replaces the outline under its waterline."""
     out = im.copy()
     out.alpha_composite(render_ascii(rows, symbols), (1, im.height - 1 - len(rows)))
@@ -953,7 +953,7 @@ def add_walker(sheet, name, symbols, views, size):
         check(idle, w, h, f'{name} {d}')
         frames = {'idle': render(idle, symbols)}
         for i, strip in enumerate(walk):
-            frames[f'walk_{i}'] = render(check(legs(idle, strip), w, h, f'{name} {d} walk {i}'), symbols)
+            frames[f'walk_{i}'] = render(check(swap_legs(idle, strip), w, h, f'{name} {d} walk {i}'), symbols)
         for f, im in frames.items():
             parts = (name, f, d) if f == 'idle' else (name, 'walk', d, f[-1])
             sheet.add('_'.join(parts), im)
@@ -1024,7 +1024,7 @@ def build():
     }, small)
     body = render(check(DUCK_SWIM, 14, 14, 'duck swim'), DUCK)
     for i, ripple in enumerate(DUCK_RIPPLES):
-        add_pair(sheet, 'duck_swim_{d}_' + str(i), with_ripples(body, ripple, DUCK))
+        add_pair(sheet, 'duck_swim_{d}_' + str(i), add_ripples(body, ripple, DUCK))
 
     add_pair(sheet, 'bird_idle_{d}', render(check(BIRD_LEFT, 6, 6, 'bird'), BIRD))
     add_pair(sheet, 'bird_peck_{d}', render(check(BIRD_LEFT_PECK, 6, 6, 'bird peck'), BIRD))
@@ -1032,12 +1032,12 @@ def build():
         sheet.add(f'bird_fly_{i}', render(check(rows, 6, 6, 'bird fly'), BIRD))
 
     for variant, mapping in (('fish', None), ('fish-silver', SILVER)):
-        def fish(rows):
+        def draw_fish(rows):
             im = render(check(rows, 14, 6, variant), FISH)
             return recolor(im, mapping) if mapping else im
-        add_pair(sheet, variant + '_idle_{d}', fish(FISH_LEFT))
+        add_pair(sheet, variant + '_idle_{d}', draw_fish(FISH_LEFT))
         for i, rows in enumerate(FISH_LEFT_SWIM):
-            add_pair(sheet, variant + '_swim_{d}_' + str(i), fish(rows))
+            add_pair(sheet, variant + '_swim_{d}_' + str(i), draw_fish(rows))
     return sheet
 
 
