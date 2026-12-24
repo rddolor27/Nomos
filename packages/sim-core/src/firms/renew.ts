@@ -18,9 +18,9 @@ export function closeFirmMonth(world: World, params: EconomyParams): void {
   const { exiting, pay, stats } = world.economyScratch;
   const count = firms.count[0];
   // Ruling 7: means are taken before any exit, so the order of exits cannot change them.
-  const foodPrice = meanPriceOf(firms, goods, count, true);
-  const goodsPrice = meanPriceOf(firms, goods, count, false);
-  const wage = Math.floor(sumOf(firms.wage, count) / count);
+  const foodPrice = computeMeanPrice(firms, goods, count, true);
+  const goodsPrice = computeMeanPrice(firms, goods, count, false);
+  const wage = Math.floor(sumColumn(firms.wage, count) / count);
   let exits = 0;
   let writtenOff = 0;
   for (let f = 0; f < count; f++) {
@@ -44,13 +44,13 @@ export function closeFirmMonth(world: World, params: EconomyParams): void {
   stats[STAT_WRITE_OFF] += writtenOff;
 }
 
-function sumOf(column: Float64Array, count: number): number {
+function sumColumn(column: Float64Array, count: number): number {
   let total = 0;
   for (let f = 0; f < count; f++) total += column[f];
   return total;
 }
 
-function meanPriceOf(firms: FirmStore, goods: GoodsStore, count: number, food: boolean): number {
+function computeMeanPrice(firms: FirmStore, goods: GoodsStore, count: number, food: boolean): number {
   let total = 0;
   let rows = 0;
   for (let f = 0; f < count; f++) {

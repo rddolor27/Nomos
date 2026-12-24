@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runEconomyDay } from '../src/economy/economy.ts';
-import { mser5 } from '../src/economy/mser5.ts';
+import { findMser5Cut } from '../src/economy/mser5.ts';
 import { LENGNICK } from '../src/economy/params.ts';
 import { STAT_PRICE_MEAN, STAT_UNEMPLOYED } from '../src/economy/stats.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES } from '../src/memory/tiers.ts';
@@ -69,7 +69,7 @@ function runDays(world: World): Run {
 
 // A truncation that is not found counts as the whole run.
 function findTruncationDays(series: Float64Array): number {
-  const days = mser5(series, RUN_DAYS);
+  const days = findMser5Cut(series, RUN_DAYS);
   return days === NOT_FOUND ? RUN_DAYS : days;
 }
 

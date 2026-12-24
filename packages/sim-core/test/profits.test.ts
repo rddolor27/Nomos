@@ -3,7 +3,7 @@ import { LENGNICK } from '../src/economy/params.ts';
 import { STAT_ISSUED, STAT_PROFITS_PAID } from '../src/economy/stats.ts';
 import { issueFiat } from '../src/money/fiat.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, PROFITS, firmAccount, issue, transfer, walletAccount } from '../src/money/ledger.ts';
+import { MINT, PROFITS, getFirmAccount, issue, transfer, getWalletAccount } from '../src/money/ledger.ts';
 import { mulPpmUp } from '../src/money/ppm.ts';
 import { draw3 } from '../src/random/draw.ts';
 import { distributeProfits } from '../src/wealth/profits.ts';
@@ -33,7 +33,7 @@ function buildWorldWith(firms: readonly Firm[]): World {
   firms.forEach((firm, f) => {
     world.firms.wage[f] = firm.wage ?? 0;
     world.firms.employees[f] = firm.employees ?? 0;
-    issue(world.cash, firmAccount(world.cash, f), firm.cash ?? 0);
+    issue(world.cash, getFirmAccount(world.cash, f), firm.cash ?? 0);
   });
   return world;
 }
@@ -41,12 +41,12 @@ function buildWorldWith(firms: readonly Firm[]): World {
 // Household 0 holds nothing, household 1 holds twice the rest, and a firm holds the pool to share.
 function buildUnevenWorld(pool: number): World {
   const world = buildWorldWith([{ cash: pool }]);
-  transfer(world.cash, walletAccount(world.cash, 0), walletAccount(world.cash, 1), OPENING_CENTS);
+  transfer(world.cash, getWalletAccount(world.cash, 0), getWalletAccount(world.cash, 1), OPENING_CENTS);
   return world;
 }
 
 function readFirmCash(world: World, f: number): number {
-  return world.cash.balance[firmAccount(world.cash, f)];
+  return world.cash.balance[getFirmAccount(world.cash, f)];
 }
 
 function computeGains(before: readonly number[], world: World): number[] {
@@ -123,7 +123,7 @@ describe('profits', () => {
   it('split evenly, leftover cents one each, when every household is out of cash', () => {
     const world = buildWorldWith([{ cash: 13 }, {}]);
     for (let i = 0; i < HOUSEHOLDS; i++) {
-      transfer(world.cash, walletAccount(world.cash, i), firmAccount(world.cash, 1), OPENING_CENTS);
+      transfer(world.cash, getWalletAccount(world.cash, i), getFirmAccount(world.cash, 1), OPENING_CENTS);
     }
     const before = listWalletCents(world, HOUSEHOLDS);
     expect(before.every((cents) => cents === 0)).toBe(true);
@@ -136,8 +136,8 @@ describe('profits', () => {
 
   it('scale the weights by a power of two, so cash finer than the scale is not paid for', () => {
     const world = buildWorldWith([{ cash: 1_000_000_007 }]);
-    issue(world.cash, walletAccount(world.cash, 0), 8_388_615 - OPENING_CENTS);
-    issue(world.cash, walletAccount(world.cash, 1), 8_388_608 - OPENING_CENTS);
+    issue(world.cash, getWalletAccount(world.cash, 0), 8_388_615 - OPENING_CENTS);
+    issue(world.cash, getWalletAccount(world.cash, 1), 8_388_608 - OPENING_CENTS);
     const before = listWalletCents(world, HOUSEHOLDS);
     distributeProfits(world, LENGNICK, 0);
     const shares = computeGains(before, world);
@@ -149,7 +149,7 @@ describe('profits', () => {
   it('stay exact at the widest pool and the widest weights', () => {
     const world = buildWorldWith([{ cash: TWO_33 - 1 }]);
     // Five households hold 2^40 cents and its fractions, so the weights come from a scale of 2^21 and top 2^19.
-    for (let i = 0; i < 5; i++) issue(world.cash, walletAccount(world.cash, i), Math.floor(TWO_40 / (i + 1)) + 7);
+    for (let i = 0; i < 5; i++) issue(world.cash, getWalletAccount(world.cash, i), Math.floor(TWO_40 / (i + 1)) + 7);
     const before = listWalletCents(world, HOUSEHOLDS);
     distributeProfits(world, LENGNICK, 0);
     const shares = computeGains(before, world);
@@ -168,7 +168,7 @@ describe('profits', () => {
     { pool: TWO_52, limit: 2 },
   ])('share a pool of $pool cents exactly, with weights under $limit', ({ pool, limit }) => {
     const world = buildWorldWith([{ cash: pool }]);
-    for (let i = 0; i < 5; i++) issue(world.cash, walletAccount(world.cash, i), Math.floor(TWO_40 / (i + 1)) + 7);
+    for (let i = 0; i < 5; i++) issue(world.cash, getWalletAccount(world.cash, i), Math.floor(TWO_40 / (i + 1)) + 7);
     const before = listWalletCents(world, HOUSEHOLDS);
     distributeProfits(world, LENGNICK, 0);
     expectApportioned(computeGains(before, world), pool, before, limit);
@@ -193,8 +193,8 @@ describe('profits', () => {
     const opening = listWalletCents(world, HOUSEHOLDS).reduce((total, cents) => total + cents, 0);
     for (let month = 0; month < 500; month++) {
       for (let k = 0; k < 6; k++) {
-        const payer = walletAccount(world.cash, draw3(42, SOAK_STREAM, month, k, 0) % HOUSEHOLDS);
-        const firm = firmAccount(world.cash, draw3(42, SOAK_STREAM, month, k, 1) % firms.length);
+        const payer = getWalletAccount(world.cash, draw3(42, SOAK_STREAM, month, k, 0) % HOUSEHOLDS);
+        const firm = getFirmAccount(world.cash, draw3(42, SOAK_STREAM, month, k, 1) % firms.length);
         transfer(world.cash, payer, firm, Math.min(world.cash.balance[payer], draw3(42, SOAK_STREAM, month, k, 2) % 5_000));
       }
       distributeProfits(world, fiat, month);

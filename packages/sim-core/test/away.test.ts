@@ -20,7 +20,7 @@ import {
   LEDGER_STOCK,
   LEDGER_UNEMPLOYED,
   checkRecord,
-  populationOf,
+  countPopulation,
   fillTownRecord,
 } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
@@ -110,7 +110,7 @@ describe('stepAwayTown', () => {
     }
 
     expect(wrong).toEqual([]);
-    expect(populationOf(table)).toBe(HIGHCOURT_BEDS);
+    expect(countPopulation(table)).toBe(HIGHCOURT_BEDS);
     expect(employed.size).toBeGreaterThan(30);
   });
 
@@ -236,7 +236,7 @@ describe('stepAwayTown', () => {
       expect(() => checkRecord(table, room), `month ${month}`).not.toThrow();
     }
 
-    expect([table[LEDGER_FIRMS], populationOf(table), sumRecordCashCents(table)]).toEqual([7, 7, sumRecordCashCents(first)]);
+    expect([table[LEDGER_FIRMS], countPopulation(table), sumRecordCashCents(table)]).toEqual([7, 7, sumRecordCashCents(first)]);
     expect(negative).toEqual([]);
     // Noise this wide for 7 people meets the cap of everyone employed.
     expect([employed.size > 2, employed.has(7)]).toEqual([true, true]);

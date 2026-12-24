@@ -3,7 +3,7 @@ import { FOOD_TRADES, logPurchase } from '../economy/scratch.ts';
 import { STAT_EATEN, STAT_SALES_CENTS, STAT_SOLD, STAT_SOLD_CENTS, STAT_UNMET } from '../economy/stats.ts';
 import { takeFood } from '../goods/food.ts';
 import { FOOD_LINKS, PORTIONS_PER_DAY } from '../goods/goods.ts';
-import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, transfer, getWalletAccount } from '../money/ledger.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
@@ -23,7 +23,7 @@ function buyPortions(world: World, household: number, link: number, wanted: numb
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];
   const price = firms.price[firm];
-  const wallet = walletAccount(cash, household);
+  const wallet = getWalletAccount(cash, household);
   const ask = Math.min(wanted, Math.floor(cash.balance[wallet] / price));
   if (ask < 1) return 0;
   firms.demand[firm] += ask;
@@ -32,7 +32,7 @@ function buyPortions(world: World, household: number, link: number, wanted: numb
   if (portions > 0) {
     const cents = portions * price;
     const stats = economyScratch.stats;
-    transfer(cash, wallet, firmAccount(cash, firm), cents);
+    transfer(cash, wallet, getFirmAccount(cash, firm), cents);
     stats[STAT_SALES_CENTS] += cents;
     stats[STAT_SOLD + goods.good[firm]] += portions;
     stats[STAT_SOLD_CENTS + goods.good[firm]] += cents;

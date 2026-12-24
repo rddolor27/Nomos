@@ -12,12 +12,12 @@ import {
   ROUNDING,
   TREASURY,
   createLedger,
-  firmAccount,
+  getFirmAccount,
   issue,
   retire,
-  sectorAccount,
+  getSectorAccount,
   transfer,
-  walletAccount,
+  getWalletAccount,
 } from '../src/money/ledger.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 
@@ -37,15 +37,15 @@ describe('the cash ledger', () => {
     expect([MINT, TREASURY, ROUNDING, PROFITS, NATIONAL_ACCOUNTS]).toEqual([0, 1, 2, 3, 16]);
     expect([HOUSEHOLDS, FIRMS, LOCAL_GOVERNMENT, POLICE_BUDGET]).toEqual([0, 1, 2, 3]);
     const cash = createLedger(reserveArena(65_536), 3, 5);
-    expect([cash.accounts, cash.firstWallet, walletAccount(cash, 0), walletAccount(cash, 4)]).toEqual([33, 28, 28, 32]);
+    expect([cash.accounts, cash.firstWallet, getWalletAccount(cash, 0), getWalletAccount(cash, 4)]).toEqual([33, 28, 28, 32]);
     expect(cash.balance).toHaveLength(33);
-    expect(sectorAccount(0, HOUSEHOLDS)).toBe(16);
-    expect(sectorAccount(2, POLICE_BUDGET)).toBe(27);
+    expect(getSectorAccount(0, HOUSEHOLDS)).toBe(16);
+    expect(getSectorAccount(2, POLICE_BUDGET)).toBe(27);
   });
 
   it('puts one account per firm after the wallets, and none unless asked', () => {
     const cash = createLedger(reserveArena(65_536), 3, 5, 2);
-    expect([cash.accounts, cash.firstWallet, cash.firstFirm, firmAccount(cash, 0), firmAccount(cash, 1)]).toEqual([
+    expect([cash.accounts, cash.firstWallet, cash.firstFirm, getFirmAccount(cash, 0), getFirmAccount(cash, 1)]).toEqual([
       35, 28, 33, 33, 34,
     ]);
     expect(cash.balance).toHaveLength(35);
@@ -55,12 +55,12 @@ describe('the cash ledger', () => {
 
   it('keeps firm cash inside the sum to zero', () => {
     const cash = createLedger(reserveArena(65_536), 3, 5, 2);
-    issue(cash, firmAccount(cash, 1), 500);
-    transfer(cash, firmAccount(cash, 1), walletAccount(cash, 4), 200);
-    transfer(cash, walletAccount(cash, 4), firmAccount(cash, 0), 50);
+    issue(cash, getFirmAccount(cash, 1), 500);
+    transfer(cash, getFirmAccount(cash, 1), getWalletAccount(cash, 4), 200);
+    transfer(cash, getWalletAccount(cash, 4), getFirmAccount(cash, 0), 50);
     expect([cash.balance[34], cash.balance[32], cash.balance[33], cash.balance[MINT]]).toEqual([300, 150, 50, -500]);
     expect(checkCash(cash)).toBe(OK);
-    cash.balance[firmAccount(cash, 0)] += 1;
+    cash.balance[getFirmAccount(cash, 0)] += 1;
     expect(checkCash(cash)).toBe(CASH_NOT_ZERO);
   });
 

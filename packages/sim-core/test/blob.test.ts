@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Blob } from '../src/agents/blob.ts';
-import { issue, walletAccount } from '../src/money/ledger.ts';
+import { issue, getWalletAccount } from '../src/money/ledger.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { takeCheckpoint, restoreWorld } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
@@ -16,7 +16,7 @@ describe('the Blob handle', () => {
     const { count, x, y, vx, vy, heading, action, facing, nameKey, employer } = agents;
     // Every wallet holds its own balance and employer, so a getter that reads a neighbour's shows.
     for (let i = 0; i < count[0]; i++) {
-      issue(cash, walletAccount(cash, i), i);
+      issue(cash, getWalletAccount(cash, i), i);
       employer[i] = 2 * i - 1;
     }
     for (let k = 0; k < ROWS; k++) {
@@ -28,7 +28,7 @@ describe('the Blob handle', () => {
       ]);
       expect(blob.nameKey).toBe(nameKey[i]);
       expect(blob.employer).toBe(employer[i]);
-      expect(blob.wallet).toBe(walletAccount(cash, i));
+      expect(blob.wallet).toBe(getWalletAccount(cash, i));
       expect(blob.cash).toBe(cash.balance[blob.wallet]);
 
       // Seven different values at every row, so two setters wired to each other's column would show.

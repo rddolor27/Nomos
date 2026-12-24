@@ -11,7 +11,7 @@ import {
   checkRecord,
   foldToLedger,
   layoutWorld,
-  populationOf,
+  countPopulation,
   spawnFromLedger,
   hashState,
 } from '@nomos/sim-core';
@@ -28,7 +28,7 @@ function layoutDesktopWorld(seed: number) {
 describe('the spawn bench city', { timeout: 120_000 }, () => {
   it('holds 100,000 people and 10,000 firms, and fits a desktop world', () => {
     const record = buildBenchRecord();
-    expect(populationOf(record)).toBe(100_000);
+    expect(countPopulation(record)).toBe(100_000);
     expect(record[LEDGER_FIRMS]).toBe(10_000);
     expect(Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual([12_000, 12_000, 6_000, 6_000, 2_000, 2_000]);
     expect(() => checkRecord(record, layoutDesktopWorld(1))).not.toThrow();

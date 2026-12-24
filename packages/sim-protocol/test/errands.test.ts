@@ -24,7 +24,7 @@ import {
   createShops,
   createTown,
   readCurrentTick,
-  firstMemberOf,
+  findFirstMember,
   isIndoorsPhase,
   isFood,
   restoreWorld,
@@ -103,7 +103,7 @@ function follow(world: World, blob: number, until: number): Stop[] {
 function findHome(world: World, blob: number): number {
   const { households } = world;
   let household = 0;
-  while (firstMemberOf(households, household) + households.size[household] <= blob) household++;
+  while (findFirstMember(households, household) + households.size[household] <= blob) household++;
   return households.home[household];
 }
 
@@ -112,7 +112,7 @@ function listPeople(world: World, home: number): number[] {
   const people: number[] = [];
   for (let household = 0; household < households.count[0]; household++) {
     if (households.home[household] !== home) continue;
-    const first = firstMemberOf(households, household);
+    const first = findFirstMember(households, household);
     for (let member = first; member < first + households.size[household]; member++) people.push(member);
   }
   return people;

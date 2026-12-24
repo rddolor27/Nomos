@@ -8,7 +8,7 @@ import {
   LEDGER_HOUSEHOLDS,
   LEDGER_UNEMPLOYED,
   canTierHoldFirms,
-  populationOf,
+  countPopulation,
   scaleRecord,
 } from '../src/spawn/record.ts';
 
@@ -47,12 +47,12 @@ describe('scaleRecord', () => {
     const out = copyScaled(MIXED, 1_000);
     // 981 people stand in the rounded households, so 19 more households of 1 make 1,000.
     expect(Array.from(out.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual([105, 86, 64, 64, 25, 25]);
-    expect([populationOf(out), out[LEDGER_EMPLOYED] + out[LEDGER_UNEMPLOYED]]).toEqual([1_000, 1_000]);
+    expect([countPopulation(out), out[LEDGER_EMPLOYED] + out[LEDGER_UNEMPLOYED]]).toEqual([1_000, 1_000]);
   });
 
   it('keeps 7 firms for 69 people, where 100 x 69 / 1,000 rounds down to 6', () => {
     const out = copyScaled(SETTLED, 69);
-    expect([out[LEDGER_FIRMS], populationOf(out), out[LEDGER_EMPLOYED] + out[LEDGER_UNEMPLOYED]]).toEqual([7, 69, 69]);
+    expect([out[LEDGER_FIRMS], countPopulation(out), out[LEDGER_EMPLOYED] + out[LEDGER_UNEMPLOYED]]).toEqual([7, 69, 69]);
   });
 });
 

@@ -27,7 +27,7 @@ import {
   standInGround,
   hashState,
   step,
-  walletAccount,
+  getWalletAccount,
   warmUp,
   type Ground,
   type Tier,
@@ -638,7 +638,7 @@ describe('the sim loop', () => {
     const { agents, cash } = page.world();
     // A blob past the first, holding a balance no other wallet holds, so an answer from the wrong row or wallet shows.
     const agent = 7;
-    issue(cash, walletAccount(cash, agent), 1_234);
+    issue(cash, getWalletAccount(cash, agent), 1_234);
     agents.look[agent] = 77;
     agents.action[agent] = ACTION_WALK;
     expect(findNearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
@@ -900,7 +900,7 @@ describe('the sim loop', () => {
     const { agents, cash } = page.world();
     // A row past the first, with its own name and its own wallet, so an answer from the wrong row shows.
     const agent = 7;
-    const wallet = walletAccount(cash, agent);
+    const wallet = getWalletAccount(cash, agent);
     issue(cash, wallet, 1_234);
     expect(findNearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
 

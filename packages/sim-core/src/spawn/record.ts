@@ -39,12 +39,12 @@ const MIN_POSTED_CENTS = 100;
 // Stock is an Int32Array.
 const MAX_STOCK = 2_147_483_647;
 
-export function populationOf(record: Float64Array): number {
-  return populationAt(record, 0);
+export function countPopulation(record: Float64Array): number {
+  return countPopulationAt(record, 0);
 }
 
 // 0 marks an unvisited town.
-export function populationAt(rows: Float64Array, first: number): number {
+export function countPopulationAt(rows: Float64Array, first: number): number {
   let people = 0;
   for (let size = 1; size <= MAX_HOUSEHOLD; size++) people += size * rows[first + LEDGER_HOUSEHOLDS + size - 1];
   return people;
@@ -53,13 +53,13 @@ export function populationAt(rows: Float64Array, first: number): number {
 // Counts and totals scale by people / population, rounded down; price and wage are means and stay. Dropped people join as
 // one-person households out of work, and a town keeps at least SUPPLIERS firms.
 export function scaleRecord(record: Float64Array, people: number, out: Float64Array): void {
-  const base = populationOf(record);
+  const base = countPopulation(record);
   for (let field = 0; field < LEDGER_FIELDS; field++) {
     out[field] = field === LEDGER_PRICE || field === LEDGER_WAGE ? record[field] : scaleDown(record[field], people, base);
   }
   out[LEDGER_FIRMS] = Math.max(SUPPLIERS, out[LEDGER_FIRMS]);
   out[LEDGER_UNEMPLOYED] = people - out[LEDGER_EMPLOYED];
-  out[LEDGER_HOUSEHOLDS] += people - populationOf(out);
+  out[LEDGER_HOUSEHOLDS] += people - countPopulation(out);
 }
 
 // floor(value x people / base), split at base so products stay exact past 2^53.
@@ -71,7 +71,7 @@ function scaleDown(value: number, people: number, base: number): number {
 
 // The firm cash at a month's start.
 export function computeFirstFirmCash(people: number): number {
-  return scaleDown(CITY_RECORD[LEDGER_FIRM_CASH], people, populationOf(CITY_RECORD));
+  return scaleDown(CITY_RECORD[LEDGER_FIRM_CASH], people, countPopulation(CITY_RECORD));
 }
 
 // Per mille of households of 1-6 people (M2.2c Ruling 3), mean 2.76. Unsourced; check against UN DESA before M2.5.
@@ -99,13 +99,13 @@ export function fillTownRecord(beds: number, largestHome: number, out: Float64Ar
 
 // Keeps a whole tier crowd's firms within the firm rows (checkRecord).
 export function canTierHoldFirms(record: Float64Array, tier: Tier): boolean {
-  return record[LEDGER_FIRMS] * TIER_AGENTS[tier] <= TIER_FIRMS[tier] * populationOf(record);
+  return record[LEDGER_FIRMS] * TIER_AGENTS[tier] <= TIER_FIRMS[tier] * countPopulation(record);
 }
 
 // What spawn needs to build a city that folds back into the record.
 export function checkRecord(record: Float64Array, world: World): void {
   for (let field = 0; field < LEDGER_FIELDS; field++) requireWhole(record, field);
-  const people = populationOf(record);
+  const people = countPopulation(record);
   requirePopulation(record, people, world.agents.capacity);
   requireFirms(record[LEDGER_FIRMS], Math.min(people, world.firms.capacity));
   requireAtLeast(record, LEDGER_PRICE, MIN_POSTED_CENTS);

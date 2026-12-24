@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LENGNICK } from '../src/economy/params.ts';
 import { STAT_WAGE_BILL } from '../src/economy/stats.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, firmAccount, issue, walletAccount } from '../src/money/ledger.ts';
+import { MINT, getFirmAccount, issue, getWalletAccount } from '../src/money/ledger.ts';
 import { mulPpm } from '../src/money/ppm.ts';
 import { draw3 } from '../src/random/draw.ts';
 import { WAGE_DRAW } from '../src/random/streams.ts';
@@ -140,7 +140,7 @@ function buildPayrollWorld(households: number, shops: Shop[]): World {
   world.firms.count[0] = shops.length;
   shops.forEach((shop, f) => {
     world.firms.wage[f] = shop.wage;
-    issue(world.cash, firmAccount(world.cash, f), shop.cash);
+    issue(world.cash, getFirmAccount(world.cash, f), shop.cash);
     for (const household of shop.workers) {
       world.agents.employer[household] = f;
       world.firms.employees[f]++;
@@ -150,7 +150,7 @@ function buildPayrollWorld(households: number, shops: Shop[]): World {
 }
 
 function firmCashOf(world: World, firm: number): number {
-  return world.cash.balance[firmAccount(world.cash, firm)];
+  return world.cash.balance[getFirmAccount(world.cash, firm)];
 }
 
 describe('payWages', () => {
@@ -225,14 +225,14 @@ function fillScatteredPayroll(world: World, trial: number): void {
   world.firms.employees.fill(0);
   world.economyScratch.stats.fill(0);
   for (let h = 0; h < TRIAL_HOUSEHOLDS; h++) {
-    issue(world.cash, walletAccount(world.cash, h), OPENING_CENTS);
+    issue(world.cash, getWalletAccount(world.cash, h), OPENING_CENTS);
     const employer = (draw3(9, 1, trial, h, 0) % (TRIAL_FIRMS + 1)) + NO_FIRM;
     world.agents.employer[h] = employer;
     if (employer >= 0) world.firms.employees[employer]++;
   }
   for (let f = 0; f < TRIAL_FIRMS; f++) {
     world.firms.wage[f] = 1 + (draw3(9, 2, trial, f, 0) % 5_000);
-    issue(world.cash, firmAccount(world.cash, f), draw3(9, 3, trial, f, 0) % 20_000);
+    issue(world.cash, getFirmAccount(world.cash, f), draw3(9, 3, trial, f, 0) % 20_000);
   }
 }
 

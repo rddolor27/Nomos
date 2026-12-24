@@ -23,7 +23,7 @@ export function createHouseholdStore(arena: Arena, capacity: number): HouseholdS
 }
 
 // Both lookups sum sizes from row 0: fine for a click, not for a tick.
-export function householdOf(households: HouseholdStore, agent: number): number {
+export function findHousehold(households: HouseholdStore, agent: number): number {
   const { count, size } = households;
   let end = 0;
   for (let h = 0; h < count[0]; h++) {
@@ -33,7 +33,7 @@ export function householdOf(households: HouseholdStore, agent: number): number {
   return NO_HOUSEHOLD;
 }
 
-export function firstMemberOf(households: HouseholdStore, household: number): number {
+export function findFirstMember(households: HouseholdStore, household: number): number {
   let first = 0;
   for (let h = 0; h < household; h++) first += households.size[h];
   return first;

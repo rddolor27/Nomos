@@ -1,5 +1,5 @@
 import { BREAD, FUEL, GENERIC, GOOD_COUNT, GOOD_NAMES, isFood } from '../goods/goods.ts';
-import { firmAccount, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, getWalletAccount } from '../money/ledger.ts';
 import type { World } from '../world/world.ts';
 
 // The day's flow-log row, unhashed: levels set at day end, then flows that clearFlows zeroes each morning. Any change to
@@ -115,7 +115,7 @@ function recordHouseholds(world: World): void {
   let cents = 0;
   for (let h = 0; h < households; h++) {
     if (agents.employer[h] < 0) unemployed++;
-    cents += cash.balance[walletAccount(cash, h)];
+    cents += cash.balance[getWalletAccount(cash, h)];
   }
   const stats = world.economyScratch.stats;
   stats[STAT_UNEMPLOYED] = unemployed;
@@ -140,7 +140,7 @@ function recordFirms(world: World): void {
     const good = goods.good[f];
     vacancies += firms.vacancy[f];
     wages += firms.wage[f];
-    cents += cash.balance[firmAccount(cash, f)];
+    cents += cash.balance[getFirmAccount(cash, f)];
     stats[STAT_GOOD_STOCK + good] += firms.stock[f];
     stats[STAT_GOOD_PRICE + good] += firms.price[f];
     squares += workers * workers;

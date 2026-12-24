@@ -16,7 +16,7 @@ import {
   STAT_UNMET } from '../src/economy/stats.ts';
 import { BREAD, MILK, PORTIONS_PER_DAY } from '../src/goods/goods.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { issue, retire, walletAccount } from '../src/money/ledger.ts';
+import { issue, retire, getWalletAccount } from '../src/money/ledger.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { GOODS, type World } from '../src/world/world.ts';
@@ -41,7 +41,7 @@ function listFoodStock(world: World): number[] {
 }
 
 function setWallet(world: World, household: number, cents: number): void {
-  const wallet = walletAccount(world.cash, household);
+  const wallet = getWalletAccount(world.cash, household);
   const change = cents - world.cash.balance[wallet];
   if (change > 0) issue(world.cash, wallet, change);
   else retire(world.cash, wallet, -change);
@@ -86,7 +86,7 @@ describe('eating', () => {
     setWallet(world, 4, 2 * OPENING_PORTION_CENTS - 1);
     buyFood(world, 0);
     expect([stats[STAT_EATEN], stats[STAT_UNMET]]).toEqual([5 * PORTIONS_PER_DAY + 1, PORTIONS_PER_DAY + 2]);
-    expect(world.cash.balance[walletAccount(world.cash, 4)]).toBe(OPENING_PORTION_CENTS - 1);
+    expect(world.cash.balance[getWalletAccount(world.cash, 4)]).toBe(OPENING_PORTION_CENTS - 1);
     expect(checkCash(world.cash)).toBe(OK);
   });
 

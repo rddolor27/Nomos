@@ -12,7 +12,7 @@ import {
   LEDGER_STOCK,
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
-  populationOf,
+  countPopulation,
 } from '../../src/spawn/record.ts';
 
 const RECORD_STREAM = 0x7f6;
@@ -39,8 +39,8 @@ export function fillRandomRecord(seed: number, index: number, out: Float64Array)
   for (let s = 1; s <= MAX_HOUSEHOLD; s++) {
     out[LEDGER_HOUSEHOLDS + s - 1] = pick(MOST_HOUSEHOLDS + 1, seed, index, LEDGER_HOUSEHOLDS + s - 1);
   }
-  out[LEDGER_HOUSEHOLDS] += Math.max(0, SUPPLIERS - populationOf(out));
-  const people = populationOf(out);
+  out[LEDGER_HOUSEHOLDS] += Math.max(0, SUPPLIERS - countPopulation(out));
+  const people = countPopulation(out);
   out[LEDGER_EMPLOYED] = pick(people + 1, seed, index, LEDGER_EMPLOYED);
   out[LEDGER_UNEMPLOYED] = people - out[LEDGER_EMPLOYED];
   out[LEDGER_FIRMS] = SUPPLIERS + pick(Math.min(MOST_FIRMS, people) - SUPPLIERS + 1, seed, index, LEDGER_FIRMS);

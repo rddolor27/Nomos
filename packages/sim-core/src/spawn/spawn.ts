@@ -6,9 +6,9 @@ import {
   CLOTH,
   FUEL,
   computeFoodWorkers,
-  goodOfLink,
+  getGoodOfLink,
   isFood,
-  openingPriceOf,
+  computeOpeningPrice,
   computeOutputPerWorkerDay,
   splitJobs,
 } from '../goods/goods.ts';
@@ -16,7 +16,7 @@ import { assignGoods, findRingSlot } from '../goods/store.ts';
 import { MAX_HOUSEHOLD } from '../households/store.ts';
 import { apportionByStride } from '../maths/apportion.ts';
 import { CASH_WEIGHTS, FIRM_SIZE_WEIGHTS, PRICE_WEIGHTS } from '../maths/tables.ts';
-import { firmAccount, issue, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, issue, getWalletAccount } from '../money/ledger.ts';
 import { draw2, draw3, draw4 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SPAWN_DRAW } from '../random/streams.ts';
@@ -34,7 +34,7 @@ import {
   LEDGER_STOCK,
   LEDGER_WAGE,
   checkRecord,
-  populationOf,
+  countPopulation,
 } from './record.ts';
 
 // SPAWN_DRAW purposes after HOME_ORDER (0). Keys are (place-and-day key, index, purpose) (M2.2 Ruling 6).
@@ -78,12 +78,12 @@ export function spawnFromLedger(
   if (params.goods === 1) {
     hireByGood(world, record, params, key);
     postPricesByGood(world, record, key);
-    stockByGood(world, record, params, key, day);
+    giveStockByGood(world, record, params, key, day);
     linkByGood(world, key);
   } else {
     hireBySize(world, record, key);
     postPrices(world, record, key);
-    stockFirms(world, record, params, key);
+    giveFirmsStock(world, record, params, key);
     linkSuppliers(world, record, key);
   }
   fundFirms(world, record, key);
@@ -177,7 +177,7 @@ function postPrices(world: World, record: Float64Array, key: number): void {
 }
 
 // Stock and cash follow workers + 1; last demand is a month of output.
-function stockFirms(world: World, record: Float64Array, params: EconomyParams, key: number): void {
+function giveFirmsStock(world: World, record: Float64Array, params: EconomyParams, key: number): void {
   const { firms, seed } = world;
   const { weights, shares } = world.economyScratch;
   const firmCount = firms.count[0];
@@ -195,7 +195,7 @@ function fundFirms(world: World, record: Float64Array, key: number): void {
   const firmCount = firms.count[0];
   for (let f = 0; f < firmCount; f++) weights[f] = firms.employees[f] + 1;
   apportionByStride(record[LEDGER_FIRM_CASH], weights, firmCount, shares, draw2(seed, SPAWN_DRAW, key, FIRM_CASH_SPLIT));
-  for (let f = 0; f < firmCount; f++) issue(cash, firmAccount(cash, f), shares[f]);
+  for (let f = 0; f < firmCount; f++) issue(cash, getFirmAccount(cash, f), shares[f]);
 }
 
 // Seven distinct firms per blob with odds (workers + 1) / (employed + F); a repeat steps to the next firm.
@@ -235,7 +235,7 @@ function hireByGood(world: World, record: Float64Array, params: EconomyParams, k
   const firmCount = record[LEDGER_FIRMS];
   firms.count[0] = firmCount;
   assignGoods(goods, firmCount);
-  splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(populationOf(record), params.unitsPerWorkerDay), goods.jobs);
+  splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(countPopulation(record), params.unitsPerWorkerDay), goods.jobs);
   shuffleByKey(world.economyScratch.order, agents.count[0], seed, SPAWN_DRAW, key, JOB_ORDER);
   let hired = 0;
   for (let good = BREAD; good <= FUEL; good++) hired = hireGood(world, key, good, hired);
@@ -269,13 +269,13 @@ function postPricesByGood(world: World, record: Float64Array, key: number): void
   const goodsRows = firmCount - firstGoodsRow;
   drawWeights(PRICE_WEIGHTS, goodsRows, weights, seed, key, PRICE, firstGoodsRow);
   apportionByStride(goodsRows * record[LEDGER_PRICE], weights, goodsRows, shares, draw2(seed, SPAWN_DRAW, key, PRICE_SPLIT));
-  for (let f = 0; f < firstGoodsRow; f++) firms.price[f] = openingPriceOf(goods.good[f], record[LEDGER_PRICE]);
+  for (let f = 0; f < firstGoodsRow; f++) firms.price[f] = computeOpeningPrice(goods.good[f], record[LEDGER_PRICE]);
   for (let i = 0; i < goodsRows; i++) firms.price[firstGoodsRow + i] = shares[i];
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
 // The record's stock is the goods firms'; food starts with a day of output in the ring.
-function stockByGood(world: World, record: Float64Array, params: EconomyParams, key: number, day: number): void {
+function giveStockByGood(world: World, record: Float64Array, params: EconomyParams, key: number, day: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
   const firmCount = firms.count[0];
@@ -305,7 +305,7 @@ function linkByGood(world: World, key: number): void {
   for (let p = 0; p < agents.count[0]; p++) {
     let hiredBefore = 0;
     for (let k = 0; k < SUPPLIERS; k++) {
-      const good = goodOfLink(k);
+      const good = getGoodOfLink(k);
       const jobs = goods.jobs[good];
       const u = scaleDraw(draw4(seed, SPAWN_DRAW, key, p, k, LINK), jobs + goods.rowCount[good]);
       suppliers[p * SUPPLIERS + k] = u < jobs ? firmOfHired[hiredBefore + u] : goods.firstRow[good] + u - jobs;
@@ -321,7 +321,7 @@ function fundHouseholds(world: World, record: Float64Array, key: number): void {
   drawWeights(CASH_WEIGHTS, people, weights, seed, key, CASH);
   apportionByStride(record[LEDGER_HOUSEHOLD_CASH], weights, people, shares, draw2(seed, SPAWN_DRAW, key, CASH_SPLIT));
   for (let p = 0; p < people; p++) {
-    issue(cash, walletAccount(cash, p), shares[p]);
+    issue(cash, getWalletAccount(cash, p), shares[p]);
     agents.reservationWage[p] = record[LEDGER_WAGE];
   }
 }

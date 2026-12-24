@@ -18,9 +18,9 @@ import {
   SHARE_PER_10K,
   SHOP_NAMES,
   computeFoodWorkers,
-  goodOfLink,
+  getGoodOfLink,
   isFood,
-  openingPriceOf,
+  computeOpeningPrice,
   computeOutputPerWorkerDay,
   splitByGood,
   splitJobs } from '../src/goods/goods.ts';
@@ -36,7 +36,7 @@ import {
   LEDGER_FIRM_CASH,
   LEDGER_HOUSEHOLD_CASH,
   LEDGER_PRICE,
-  populationOf,
+  countPopulation,
   scaleRecord } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
@@ -60,7 +60,7 @@ describe('the goods table', () => {
     expect(SHOP_NAMES).toEqual(['Shop', 'Bakery', 'Greengrocer', 'Fishmonger', 'Dairy', 'Draper', 'Smithy', 'Fuel Store']);
     expect(Array.from(DAYS_ON_SALE)).toEqual([0, 4, 7, 3, 14, 0, 0, 0]);
     expect(Array.from(DAYS_ON_SALE, (_, good) => isFood(good))).toEqual([false, true, true, true, true, false, false, false]);
-    expect([0, 1, 2, 3, 4, 5, 6].map(goodOfLink)).toEqual([BREAD, 2, FISH, MILK, CLOTH, 6, FUEL]);
+    expect([0, 1, 2, 3, 4, 5, 6].map(getGoodOfLink)).toEqual([BREAD, 2, FISH, MILK, CLOTH, 6, FUEL]);
   });
 
   it('shares rows and jobs in parts of 10,000: 4.5% to each food, then 27.33, 27.33 and 27.34%', () => {
@@ -71,7 +71,7 @@ describe('the goods table', () => {
   it('has a worker make 18 portions of food or 3 units of anything else, and prices a portion at a sixth', () => {
     expect([BREAD, MILK, CLOTH, FUEL].map((good) => computeOutputPerWorkerDay(good, 3))).toEqual([18, 18, 3, 3]);
     expect(computeOutputPerWorkerDay(BREAD, 5)).toBe(30);
-    expect([BREAD, FISH, CLOTH, 0].map((good) => openingPriceOf(good, 3_200))).toEqual([533, 533, 3_200, 3_200]);
+    expect([BREAD, FISH, CLOTH, 0].map((good) => computeOpeningPrice(good, 3_200))).toEqual([533, 533, 3_200, 3_200]);
   });
 });
 
@@ -261,7 +261,7 @@ function listLinkedGoods(world: World, blob: number): number[] {
 function listBlobsWithWrongLinks(world: World): number[] {
   const wrong: number[] = [];
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
-    if (listLinkedGoods(world, blob).some((good, link) => good !== goodOfLink(link))) wrong.push(blob);
+    if (listLinkedGoods(world, blob).some((good, link) => good !== getGoodOfLink(link))) wrong.push(blob);
   }
   return wrong;
 }
@@ -381,7 +381,7 @@ describe('a goods world spawned from a record', () => {
       const rows = new Int32Array(GOOD_COUNT);
       splitByGood(record[LEDGER_FIRMS], 1, rows);
       const jobs = new Int32Array(GOOD_COUNT);
-      splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(populationOf(record), CITY.unitsPerWorkerDay), jobs);
+      splitJobs(record[LEDGER_EMPLOYED], computeFoodWorkers(countPopulation(record), CITY.unitsPerWorkerDay), jobs);
       const staff = new Int32Array(firms.count[0]);
       for (let p = 0; p < agents.count[0]; p++) if (agents.employer[p] >= 0) staff[agents.employer[p]]++;
       expect(Array.from(firms.employees.subarray(0, firms.count[0])), `record ${index}`).toEqual(Array.from(staff));
@@ -404,7 +404,7 @@ describe('a goods world spawned from a record', () => {
       if (f < foodRows) {
         const made = FOOD_PER_WORKER * firms.employees[f];
         expect([firms.price[f], firms.stock[f], ring[findRingSlot(0, day - 1)]], `food row ${f}`).toEqual([
-          openingPriceOf(BREAD, record[LEDGER_PRICE]),
+          computeOpeningPrice(BREAD, record[LEDGER_PRICE]),
           made,
           made,
         ]);

@@ -5,8 +5,8 @@ import {
   TIER_AGENTS,
   TILE_PX,
   createStandInTown,
-  firstMemberOf,
-  householdOf,
+  findFirstMember,
+  findHousehold,
   findNearestAgent,
   step,
 } from '@nomos/sim-core';
@@ -106,8 +106,8 @@ function describeLook(look: number): string {
 // The names of the others in the blob's household, in household order.
 function listHousemates(agent: number): string[] {
   const { agents, households } = world;
-  const household = householdOf(households, agent);
-  const first = firstMemberOf(households, household);
+  const household = findHousehold(households, agent);
+  const first = findFirstMember(households, household);
   const others: string[] = [];
   for (let member = first; member < first + households.size[household]; member++) {
     if (member !== agent) others.push(buildPersonName(agents.nameKey[member]));
@@ -129,7 +129,7 @@ function cardOf(agent: number): Card {
       ['Job', employer < 0 ? 'Out of work' : `Works at ${SHOPS[goods.good[employer]]} ${employer + 1}`],
       ['Pay', employer < 0 ? 'None' : `${formatMoney(firms.wage[employer])} a month`],
       ['Wallet', formatMoney(blob.cash)],
-      ['Home', `House ${households.home[householdOf(households, agent)] + 1}`],
+      ['Home', `House ${households.home[findHousehold(households, agent)] + 1}`],
       ['Lives with', others.length === 0 ? 'No one' : others.join(', ')],
       // The page is held at tick 0, before the first economy day has sold anything.
       ['Bought today', 'Nothing yet'],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { runEconomyDay } from '../src/economy/economy.ts';
 import { LENGNICK } from '../src/economy/params.ts';
-import { firmAccount, transfer, walletAccount } from '../src/money/ledger.ts';
+import { getFirmAccount, transfer, getWalletAccount } from '../src/money/ledger.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
 import {
   LEDGER_EMPLOYED,
@@ -15,7 +15,7 @@ import {
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
   checkRecord,
-  populationOf } from '../src/spawn/record.ts';
+  countPopulation } from '../src/spawn/record.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { OPENING_CENTS, createWorld } from '../src/world/world.ts';
@@ -47,7 +47,7 @@ describe('the ledger record', () => {
   it('counts a population of s people for every household of s', () => {
     const record = new Float64Array(LEDGER_FIELDS);
     record.set([3, 2, 1, 0, 0, 1]);
-    expect(populationOf(record)).toBe(3 * 1 + 2 * 2 + 1 * 3 + 1 * 6);
+    expect(countPopulation(record)).toBe(3 * 1 + 2 * 2 + 1 * 3 + 1 * 6);
   });
 });
 
@@ -63,7 +63,7 @@ describe('foldToLedger', () => {
     households.size.set([2, 6, 3, 2]);
     agents.employer[5] = -1;
     agents.employer[6] = -1;
-    transfer(cash, walletAccount(cash, 1), firmAccount(cash, 3), 1_234);
+    transfer(cash, getWalletAccount(cash, 1), getFirmAccount(cash, 3), 1_234);
     firms.price[0] += 99;
     firms.wage[0] += 99;
     firms.stock[0] += 5;

@@ -16,7 +16,7 @@ import { fireOnNotice } from '../src/labour/notice.ts';
 import { updateReservationWages } from '../src/labour/reservation.ts';
 import { isSlowSearcher, drawSampledFirm, searchJobs } from '../src/labour/search.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { firmAccount, issue } from '../src/money/ledger.ts';
+import { getFirmAccount, issue } from '../src/money/ledger.ts';
 import { PPM } from '../src/money/ppm.ts';
 import { draw2, draw3, draw4 } from '../src/random/draw.ts';
 import { LABOUR_DRAW } from '../src/random/streams.ts';
@@ -657,7 +657,7 @@ function runMonths(world: World, months: number, afterEach: (month: number, call
 
 function buildFundedMonthWorld(): World {
   const world = buildLabourWorld(MONTH_HOUSEHOLDS, MONTH_FIRMS);
-  for (let f = 0; f < MONTH_FIRMS; f++) issue(world.cash, firmAccount(world.cash, f), 20_000_000);
+  for (let f = 0; f < MONTH_FIRMS; f++) issue(world.cash, getFirmAccount(world.cash, f), 20_000_000);
   return world;
 }
 

@@ -36,7 +36,7 @@ export function isFood(good: number): boolean {
 export const PORTIONS_PER_DAY = 3;
 export const FOOD_LINKS = MILK - BREAD + 1;
 
-export function goodOfLink(link: number): number {
+export function getGoodOfLink(link: number): number {
   return link + BREAD;
 }
 
@@ -44,7 +44,7 @@ export function computeOutputPerWorkerDay(good: number, unitsPerWorkerDay: numbe
   return isFood(good) ? PORTIONS_PER_UNIT * unitsPerWorkerDay : unitsPerWorkerDay;
 }
 
-export function openingPriceOf(good: number, unitPriceCents: number): number {
+export function computeOpeningPrice(good: number, unitPriceCents: number): number {
   return isFood(good) ? Math.floor(unitPriceCents / PORTIONS_PER_UNIT) : unitPriceCents;
 }
 

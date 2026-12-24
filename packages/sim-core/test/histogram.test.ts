@@ -4,10 +4,10 @@ import {
   BINS_PER_OCTAVE,
   HISTOGRAM_BINS,
   addValue,
-  binOf,
+  findBin,
   clearHistogram,
   createHistogram,
-  giniPpm,
+  computeGiniPpm,
   computeTopShare,
 } from '../src/money/histogram.ts';
 import { reserveArena } from '../src/memory/arena.ts';
@@ -40,7 +40,7 @@ function computeSortedSharePpm(values: number[], topPpm: number): number {
 function giniOf(values: number[]): number {
   const histogram = createHistogram(reserveArena(65_536));
   for (const v of values) addValue(histogram, v);
-  return giniPpm(histogram);
+  return computeGiniPpm(histogram);
 }
 
 // One holder among N, padded with N - 1 zeros.
@@ -61,7 +61,7 @@ describe('the log2 histogram', () => {
   it('bins 16 steps per octave', () => {
     expect(BINS_PER_OCTAVE).toBe(16);
     expect(HISTOGRAM_BINS).toBe(849);
-    expect([0, 1, 2, 3, Number.MAX_SAFE_INTEGER].map(binOf)).toEqual([0, 1, 17, 25, 848]);
+    expect([0, 1, 2, 3, Number.MAX_SAFE_INTEGER].map(findBin)).toEqual([0, 1, 17, 25, 848]);
   });
 
   it('bins like the binary digits at every step edge and across the 32-bit split', () => {
@@ -76,7 +76,7 @@ describe('the log2 histogram', () => {
       const wide = (draw2(7, 1, i, 0) % 2_097_152) * 4_294_967_296 + draw2(7, 1, i, 1);
       values.push(Math.floor(wide / 2 ** (draw2(7, 1, i, 2) % 53)));
     }
-    for (const v of values) expect(binOf(v), `${v}`).toBe(findBinByDigits(v));
+    for (const v of values) expect(findBin(v), `${v}`).toBe(findBinByDigits(v));
   });
 
   it('tallies count and sum per bin, keeps zeros in bin 0 and clears', () => {

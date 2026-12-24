@@ -28,15 +28,15 @@ export function createLedger(arena: Arena, settlements: number, wallets: number,
   return { accounts, firstWallet, firstFirm, balance: take(arena, Float64Array, accounts, true) };
 }
 
-export function sectorAccount(settlement: number, sector: number): number {
+export function getSectorAccount(settlement: number, sector: number): number {
   return NATIONAL_ACCOUNTS + settlement * SECTORS + sector;
 }
 
-export function walletAccount(ledger: Ledger, slot: number): number {
+export function getWalletAccount(ledger: Ledger, slot: number): number {
   return ledger.firstWallet + slot;
 }
 
-export function firmAccount(ledger: Ledger, firm: number): number {
+export function getFirmAccount(ledger: Ledger, firm: number): number {
   return ledger.firstFirm + firm;
 }
 

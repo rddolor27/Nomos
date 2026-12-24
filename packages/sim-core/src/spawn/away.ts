@@ -13,7 +13,7 @@ import {
   LEDGER_STOCK,
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
-  populationAt,
+  countPopulationAt,
   scaleRecord,
 } from './record.ts';
 
@@ -34,7 +34,7 @@ const HALF_MILLI = 500;
 // anchor is caller's scratch; a row with no people is unvisited.
 export function stepAwayTown(rows: Float64Array, town: number, seed: number, month: number, anchor: Float64Array): void {
   const first = town * LEDGER_FIELDS;
-  const people = populationAt(rows, first);
+  const people = countPopulationAt(rows, first);
   if (people === 0) return;
   scaleRecord(CITY_RECORD, people, anchor);
   for (let drift = 0; drift < AWAY_FIELDS.length; drift++) {

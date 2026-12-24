@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mser5 } from '../src/economy/mser5.ts';
+import { findMser5Cut } from '../src/economy/mser5.ts';
 import { draw2 } from '../src/random/draw.ts';
 
 const LENGTH = 2_000;
@@ -22,29 +22,29 @@ function buildRampThenNoise(length: number): Float64Array {
 
 describe('mser5', () => {
   it('truncates a ramp within 10% of where it ends', () => {
-    const truncation = mser5(buildRampThenNoise(LENGTH), LENGTH);
+    const truncation = findMser5Cut(buildRampThenNoise(LENGTH), LENGTH);
     expect(truncation % 5).toBe(0);
     expect(truncation).toBeGreaterThanOrEqual(450);
     expect(truncation).toBeLessThanOrEqual(550);
   });
 
   it('truncates a flat series at 0', () => {
-    expect(mser5(new Float64Array(LENGTH), LENGTH)).toBe(0);
-    expect(mser5(new Float64Array(LENGTH).fill(2_500.3), LENGTH)).toBe(0);
+    expect(findMser5Cut(new Float64Array(LENGTH), LENGTH)).toBe(0);
+    expect(findMser5Cut(new Float64Array(LENGTH).fill(2_500.3), LENGTH)).toBe(0);
   });
 
   it('returns -1 for a series still trending, or too short for one batch', () => {
     const trending = new Float64Array(1_000);
     for (let day = 0; day < trending.length; day++) trending[day] = day;
-    expect(mser5(trending, trending.length)).toBe(-1);
-    expect(mser5(new Float64Array(4), 4)).toBe(-1);
+    expect(findMser5Cut(trending, trending.length)).toBe(-1);
+    expect(findMser5Cut(new Float64Array(4), 4)).toBe(-1);
   });
 
   it('reads only the whole batches inside length', () => {
     const padded = new Float64Array(5_000).fill(1e9);
     padded.set(buildRampThenNoise(LENGTH));
-    const clean = mser5(buildRampThenNoise(LENGTH), LENGTH);
-    expect(mser5(padded, LENGTH)).toBe(clean);
-    expect(mser5(padded, LENGTH + 3)).toBe(clean);
+    const clean = findMser5Cut(buildRampThenNoise(LENGTH), LENGTH);
+    expect(findMser5Cut(padded, LENGTH)).toBe(clean);
+    expect(findMser5Cut(padded, LENGTH + 3)).toBe(clean);
   });
 });

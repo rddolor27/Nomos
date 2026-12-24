@@ -16,7 +16,7 @@ import {
   type HomeSite,
   type Homes,
 } from '../src/spawn/homes.ts';
-import { LEDGER_FIELDS, LEDGER_HOUSEHOLDS, populationOf } from '../src/spawn/record.ts';
+import { LEDGER_FIELDS, LEDGER_HOUSEHOLDS, countPopulation } from '../src/spawn/record.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
 
 const SEED = 42;
@@ -261,7 +261,7 @@ describe('fitHouseholds', () => {
     fitHouseholds(record, homes, SEED, 5);
 
     expect(householdsOf(record)).toEqual([6, 0, 0, 0, 2, 0]);
-    expect(populationOf(record)).toBe(16);
+    expect(countPopulation(record)).toBe(16);
     const size = sizesOf(record);
     const people = new Int32Array(homes.count);
     seat(size, homes, 5).forEach((home, h) => (people[home] += size[h]));

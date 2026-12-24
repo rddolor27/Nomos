@@ -1,10 +1,10 @@
 import { SUPPLIERS } from '../src/agents/store.ts';
-import { walletAccount } from '../src/money/ledger.ts';
+import { getWalletAccount } from '../src/money/ledger.ts';
 import { LEDGER_FIRM_CASH, LEDGER_HOUSEHOLD_CASH } from '../src/spawn/record.ts';
 import type { World } from '../src/world/world.ts';
 
 export function readWalletCents(world: World, household: number): number {
-  return world.cash.balance[walletAccount(world.cash, household)];
+  return world.cash.balance[getWalletAccount(world.cash, household)];
 }
 
 export function listWalletCents(world: World, households: number): number[] {

@@ -1,7 +1,7 @@
 import type { EconomyParams } from '../economy/params.ts';
 import { STAT_PROFITS_PAID } from '../economy/stats.ts';
 import { apportionByStride } from '../maths/apportion.ts';
-import { PROFITS, firmAccount, transfer } from '../money/ledger.ts';
+import { PROFITS, getFirmAccount, transfer } from '../money/ledger.ts';
 import { mulPpmUp } from '../money/ppm.ts';
 import { draw2 } from '../random/draw.ts';
 import { WEALTH_DRAW } from '../random/streams.ts';
@@ -31,7 +31,7 @@ export function distributeProfits(world: World, params: EconomyParams, month: nu
 function computeExcessCash(world: World, params: EconomyParams, f: number): number {
   const firms = world.firms;
   const buffer = mulPpmUp(firms.wage[f] * firms.employees[f], params.bufferPpm);
-  const excess = world.cash.balance[firmAccount(world.cash, f)] - buffer;
+  const excess = world.cash.balance[getFirmAccount(world.cash, f)] - buffer;
   return excess > 0 ? excess : 0;
 }
 
@@ -54,7 +54,7 @@ function sweepIntoPool(world: World, params: EconomyParams): void {
   const count = world.firms.count[0];
   for (let f = 0; f < count; f++) {
     const excess = computeExcessCash(world, params, f);
-    if (excess > 0) transfer(world.cash, firmAccount(world.cash, f), PROFITS, excess);
+    if (excess > 0) transfer(world.cash, getFirmAccount(world.cash, f), PROFITS, excess);
   }
 }
 

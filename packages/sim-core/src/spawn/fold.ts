@@ -1,6 +1,6 @@
 import { isFood } from '../goods/goods.ts';
 import { MAX_HOUSEHOLD } from '../households/store.ts';
-import { firmAccount, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, getWalletAccount } from '../money/ledger.ts';
 import { GOODS, type World } from '../world/world.ts';
 import {
   LEDGER_EMPLOYED,
@@ -45,7 +45,7 @@ function foldBlobs(world: World, out: Float64Array): void {
   let cents = 0;
   for (let b = 0; b < blobs; b++) {
     if (agents.employer[b] >= 0) employed++;
-    cents += cash.balance[walletAccount(cash, b)];
+    cents += cash.balance[getWalletAccount(cash, b)];
   }
   out[LEDGER_EMPLOYED] = employed;
   out[LEDGER_UNEMPLOYED] = blobs - employed;
@@ -64,7 +64,7 @@ function foldFirms(world: World, out: Float64Array): void {
   let cents = 0;
   for (let f = 0; f < count; f++) {
     wages += firms.wage[f];
-    cents += cash.balance[firmAccount(cash, f)];
+    cents += cash.balance[getFirmAccount(cash, f)];
     if (byGood && isFood(goods.good[f])) continue;
     prices += firms.price[f];
     stock += firms.stock[f];

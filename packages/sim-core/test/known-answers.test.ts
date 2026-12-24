@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { draw2 } from '../src/random/draw.ts';
-import { addValue, createHistogram, giniPpm } from '../src/money/histogram.ts';
+import { addValue, createHistogram, computeGiniPpm } from '../src/money/histogram.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { createLedger, issue, retire, transfer, walletAccount, type Ledger } from '../src/money/ledger.ts';
+import { createLedger, issue, retire, transfer, getWalletAccount, type Ledger } from '../src/money/ledger.ts';
 import { PPM, mulPpm } from '../src/money/ppm.ts';
 import { reserveArena } from '../src/memory/arena.ts';
 
@@ -42,18 +42,18 @@ function exchangeCash(cash: Ledger, a: number, b: number, sharePpm: number, savi
 function computeGiniAfterExchanges(savingPpm: number): number {
   const arena = reserveArena(131_072);
   const cash = createLedger(arena, 0, WALLETS);
-  for (let i = 0; i < WALLETS; i++) issue(cash, walletAccount(cash, i), START_CENTS);
+  for (let i = 0; i < WALLETS; i++) issue(cash, getWalletAccount(cash, i), START_CENTS);
   for (let round = 0; round < ROUNDS; round++) {
     for (let a = 0; a < WALLETS; a++) {
       const b = (a + 1 + (draw2(SEED, PARTNER_STREAM, round, a) % (WALLETS - 1))) % WALLETS;
       const sharePpm = draw2(SEED, SHARE_STREAM, round, a) % (PPM + 1);
-      exchangeCash(cash, walletAccount(cash, a), walletAccount(cash, b), sharePpm, savingPpm);
+      exchangeCash(cash, getWalletAccount(cash, a), getWalletAccount(cash, b), sharePpm, savingPpm);
     }
     expect(checkCash(cash), `round ${round}`).toBe(OK);
   }
   const histogram = createHistogram(arena);
-  for (let i = 0; i < WALLETS; i++) addValue(histogram, cash.balance[walletAccount(cash, i)]);
-  return giniPpm(histogram);
+  for (let i = 0; i < WALLETS; i++) addValue(histogram, cash.balance[getWalletAccount(cash, i)]);
+  return computeGiniPpm(histogram);
 }
 
 // Y = C + G with C = α₁(1 - θ)Y + α₂H₋₁ solves to Y = (G + α₂H₋₁) / (1 - α₁(1 - θ)).
@@ -85,8 +85,8 @@ describe('the known-answer economies', () => {
 
   it('Godley-Lavoie SIM follows its closed form to Y = 100 and household money of 80', () => {
     const cash = createLedger(reserveArena(65_536), 0, 2);
-    const households = walletAccount(cash, 0);
-    const firms = walletAccount(cash, 1);
+    const households = getWalletAccount(cash, 0);
+    const firms = getWalletAccount(cash, 1);
     const yCents: number[] = [];
     for (let period = 0; period < PERIODS; period++) {
       yCents.push(simulatePeriod(cash, households, firms));

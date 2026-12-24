@@ -1,5 +1,5 @@
 import { STAT_WAGE_BILL } from '../economy/stats.ts';
-import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, transfer, getWalletAccount } from '../money/ledger.ts';
 import type { World } from '../world/world.ts';
 
 // A15: a firm short of its payroll pays equal shares and keeps the remainder. Exact: whole cash under 2^53 over a whole
@@ -15,7 +15,7 @@ export function payWages(world: World): void {
   const pay = world.economyScratch.pay;
   const firmCount = firms.count[0];
   for (let f = 0; f < firmCount; f++) {
-    pay[f] = computePayPerWorkerCents(firms.wage[f], firms.employees[f], cash.balance[firmAccount(cash, f)]);
+    pay[f] = computePayPerWorkerCents(firms.wage[f], firms.employees[f], cash.balance[getFirmAccount(cash, f)]);
   }
   const employer = world.agents.employer;
   const households = world.agents.count[0];
@@ -23,7 +23,7 @@ export function payWages(world: World): void {
   for (let h = 0; h < households; h++) {
     const f = employer[h];
     if (f < 0) continue;
-    transfer(cash, firmAccount(cash, f), walletAccount(cash, h), pay[f]);
+    transfer(cash, getFirmAccount(cash, f), getWalletAccount(cash, h), pay[f]);
     billCents += pay[f];
   }
   world.economyScratch.stats[STAT_WAGE_BILL] += billCents;

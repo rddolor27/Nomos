@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTION_IDLE, ACTION_WALK, FACING_RIGHT, FACING_UP } from '../src/agents/actions.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { CASH_NOT_ZERO, OK, checkInvariants } from '../src/money/invariants.ts';
-import { HOUSEHOLDS, MINT, sectorAccount, walletAccount } from '../src/money/ledger.ts';
+import { HOUSEHOLDS, MINT, getSectorAccount, getWalletAccount } from '../src/money/ledger.ts';
 import { SYSTEM_NAMES, step, type SystemTimer } from '../src/step/step.ts';
 import { SPAWN } from '../src/random/streams.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
@@ -59,7 +59,7 @@ function computeWalkingShare(world: World): number {
 function listWalletsOffOpening(world: World): number[] {
   const slots: number[] = [];
   for (let i = 0; i < world.agents.count[0]; i++) {
-    if (world.cash.balance[walletAccount(world.cash, i)] !== OPENING_CENTS) slots.push(i);
+    if (world.cash.balance[getWalletAccount(world.cash, i)] !== OPENING_CENTS) slots.push(i);
   }
   return slots;
 }
@@ -183,7 +183,7 @@ describe('the world step', () => {
       expect(world.arena.top, tier).toBeLessThanOrEqual(TIER_MEMORY_BYTES[tier]);
       expect(balance[MINT], tier).toBe(-OPENING_CENTS * agents);
       expect(listWalletsOffOpening(world), tier).toEqual([]);
-      expect(balance[sectorAccount(0, HOUSEHOLDS)], tier).toBe(0);
+      expect(balance[getSectorAccount(0, HOUSEHOLDS)], tier).toBe(0);
       expect(balance.filter((cents) => cents !== 0), tier).toHaveLength(agents + 1);
       expect(checkInvariants(world.cash, world.claims), tier).toBe(OK);
     }

@@ -3,7 +3,7 @@ import { floorDiv } from '../maths/int.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SPAWN_DRAW } from '../random/streams.ts';
 import { openCells, type Ground } from '../world/ground.ts';
-import { LEDGER_HOUSEHOLDS, populationOf } from './record.ts';
+import { LEDGER_HOUSEHOLDS, countPopulation } from './record.ts';
 
 // SPAWN_DRAW purpose; spawn's own start at 1.
 export const HOME_ORDER = 0;
@@ -136,7 +136,7 @@ function takeRoom(s: number, wanted: number, homes: Homes): number {
 // Turns households the homes cannot seat into one-person households, largest first, keeping the people. key must be
 // spawnFromLedger's, since home order decides what fits.
 export function fitHouseholds(record: Float64Array, homes: Homes, seed: number, key: number): void {
-  const people = populationOf(record);
+  const people = countPopulation(record);
   prepareHomes(homes, seed, key);
   let seated = 0;
   for (let s = MAX_HOUSEHOLD; s >= 2; s--) {

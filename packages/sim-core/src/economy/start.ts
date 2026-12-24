@@ -1,8 +1,8 @@
 import { SUPPLIERS, isLinkedBefore } from '../agents/store.ts';
-import { goodOfLink, isFood, openingPriceOf, computeOutputPerWorkerDay } from '../goods/goods.ts';
+import { getGoodOfLink, isFood, computeOpeningPrice, computeOutputPerWorkerDay } from '../goods/goods.ts';
 import { assignGoods, findRingSlot } from '../goods/store.ts';
 import { NO_HOME } from '../households/store.ts';
-import { issue, retire, walletAccount } from '../money/ledger.ts';
+import { issue, retire, getWalletAccount } from '../money/ledger.ts';
 import { draw4, drawBelow4 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { START_DRAW } from '../random/streams.ts';
@@ -64,7 +64,7 @@ function openFirms(world: World, params: EconomyParams): void {
   for (let f = 0; f < params.firms; f++) {
     const good = goods.good[f];
     const dayOutput = computeOutputPerWorkerDay(good, params.unitsPerWorkerDay) * firms.employees[f];
-    firms.price[f] = openingPriceOf(good, params.openingPrice);
+    firms.price[f] = computeOpeningPrice(good, params.openingPrice);
     firms.wage[f] = params.openingWage;
     firms.stock[f] = dayOutput;
     firms.lastDemand[f] = DAYS_PER_MONTH * dayOutput;
@@ -94,7 +94,7 @@ function linkByGood(world: World, params: EconomyParams): void {
   const { firstRow, rowCount } = world.goods;
   for (let h = 0; h < params.households; h++) {
     for (let k = 0; k < SUPPLIERS; k++) {
-      const good = goodOfLink(k);
+      const good = getGoodOfLink(k);
       suppliers[h * SUPPLIERS + k] = firstRow[good] + drawBelow4(world.seed, START_DRAW, START_MONTH, h, k, LINKS, rowCount[good]);
     }
   }
@@ -104,7 +104,7 @@ function linkByGood(world: World, params: EconomyParams): void {
 function fundHouseholds(world: World, params: EconomyParams): void {
   const cash = world.cash;
   for (let h = 0; h < params.households; h++) {
-    const wallet = walletAccount(cash, h);
+    const wallet = getWalletAccount(cash, h);
     const change = params.openingCash - cash.balance[wallet];
     if (change > 0) issue(cash, wallet, change);
     else if (change < 0) retire(cash, wallet, -change);

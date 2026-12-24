@@ -1,6 +1,6 @@
 import { SUPPLIERS, isLinkedBefore } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
-import { goodOfLink } from '../goods/goods.ts';
+import { getGoodOfLink } from '../goods/goods.ts';
 import { PPM, mulPpm } from '../money/ppm.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
@@ -27,19 +27,19 @@ function fillWorkerPrefix(employees: Int32Array, prefix: Int32Array, firms: numb
 }
 
 // A goods world's link k only takes firms of good k + 1.
-function firstRowOfLink(world: World, link: number): number {
-  return world.globals[GOODS] === 1 ? world.goods.firstRow[goodOfLink(link)] : 0;
+function getFirstRowOfLink(world: World, link: number): number {
+  return world.globals[GOODS] === 1 ? world.goods.firstRow[getGoodOfLink(link)] : 0;
 }
 
 function endRowOfLink(world: World, link: number): number {
   if (world.globals[GOODS] === 0) return world.firms.count[0];
-  const good = goodOfLink(link);
+  const good = getGoodOfLink(link);
   return world.goods.firstRow[good] + world.goods.rowCount[good];
 }
 
 // A firm of the link's rows in proportion to workers, or uniform while nobody works.
 function drawFirmByWorkers(world: World, link: number, month: number, household: number, purpose: number): number {
-  const low = firstRowOfLink(world, link);
+  const low = getFirstRowOfLink(world, link);
   const end = endRowOfLink(world, link);
   const prefix = world.economyScratch.firmPrefix;
   const before = low > 0 ? prefix[low - 1] : 0;

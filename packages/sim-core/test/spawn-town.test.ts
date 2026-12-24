@@ -13,7 +13,7 @@ import {
   LEDGER_FIRM_CASH,
   LEDGER_HOUSEHOLDS,
   LEDGER_HOUSEHOLD_CASH,
-  populationOf,
+  countPopulation,
   scaleRecord,
   fillTownRecord } from '../src/spawn/record.ts';
 import { createStandInTown, createTown, spawnTown } from '../src/spawn/town.ts';
@@ -46,7 +46,7 @@ describe('fillTownRecord', () => {
     scaleRecord(CITY_RECORD, 2_688, scaled);
 
     expect(householdsOf(record)).toEqual([229, 272, 194, 165, 77, 48]);
-    expect(populationOf(record)).toBe(2_688);
+    expect(countPopulation(record)).toBe(2_688);
     expect(Array.from(record.subarray(LEDGER_EMPLOYED))).toEqual(Array.from(scaled.subarray(LEDGER_EMPLOYED)));
   });
 
@@ -54,7 +54,7 @@ describe('fillTownRecord', () => {
     const record = recordFor(1_200, 4);
 
     expect(householdsOf(record)).toEqual([408, 121, 86, 73, 0, 0]);
-    expect(populationOf(record)).toBe(1_200);
+    expect(countPopulation(record)).toBe(1_200);
   });
 });
 
@@ -65,7 +65,7 @@ describe('createStandInTown', () => {
     const got = createFoldedRecord(world);
 
     expect(Array.from(got)).toEqual(Array.from(want));
-    expect([world.agents.count[0], populationOf(got)]).toEqual([PEOPLE, PEOPLE]);
+    expect([world.agents.count[0], countPopulation(got)]).toEqual([PEOPLE, PEOPLE]);
     expect(world.cash.balance[MINT]).toBe(-(want[LEDGER_HOUSEHOLD_CASH] + want[LEDGER_FIRM_CASH]));
     expect(checkInvariants(world.cash, world.claims)).toBe(OK);
   });
@@ -173,7 +173,7 @@ describe('one blob to a bed', () => {
     const world = layoutWorld(1, 'phone', 1_024, 1 << 20);
     spawnTown(world, buildEvenHomes(300, 4));
 
-    expect([world.agents.count[0], populationOf(createFoldedRecord(world))]).toEqual([1_024, 1_024]);
+    expect([world.agents.count[0], countPopulation(createFoldedRecord(world))]).toEqual([1_024, 1_024]);
   });
 });
 
@@ -183,7 +183,7 @@ describe('spawnTown', () => {
     spawnTown(world, createStandInTownHomes(world.ground, 69));
     const got = createFoldedRecord(world);
 
-    expect([got[LEDGER_FIRMS], world.firms.count[0], populationOf(got)]).toEqual([7, 7, 69]);
+    expect([got[LEDGER_FIRMS], world.firms.count[0], countPopulation(got)]).toEqual([7, 7, 69]);
     expect(Array.from(got)).toEqual(Array.from(recordFor(69, 6)));
     expect(world.globals[TOWN]).toBe(1);
   });

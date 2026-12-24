@@ -4,7 +4,7 @@ import { GOODS_TRADES, logPurchase } from '../economy/scratch.ts';
 import { STAT_SALES_CENTS, STAT_SALES_UNITS, STAT_SOLD, STAT_SOLD_CENTS } from '../economy/stats.ts';
 import { FOOD_LINKS } from '../goods/goods.ts';
 import { floorDiv } from '../maths/int.ts';
-import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
+import { getFirmAccount, transfer, getWalletAccount } from '../money/ledger.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
@@ -34,7 +34,7 @@ function buyFrom(world: World, household: number, link: number, unmet: number): 
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];
   const price = firms.price[firm];
-  const wallet = walletAccount(cash, household);
+  const wallet = getWalletAccount(cash, household);
   const ask = Math.min(unmet, Math.floor(cash.balance[wallet] / price));
   if (ask < 1) return 0;
   firms.demand[firm] += ask;
@@ -44,7 +44,7 @@ function buyFrom(world: World, household: number, link: number, unmet: number): 
     const cents = units * price;
     const stats = economyScratch.stats;
     firms.stock[firm] -= units;
-    transfer(cash, wallet, firmAccount(cash, firm), cents);
+    transfer(cash, wallet, getFirmAccount(cash, firm), cents);
     stats[STAT_SALES_UNITS] += units;
     stats[STAT_SALES_CENTS] += cents;
     stats[STAT_SOLD + goods.good[firm]] += units;
@@ -56,7 +56,7 @@ function buyFrom(world: World, household: number, link: number, unmet: number): 
 }
 
 // firstLink skips a goods world's food links, which still take their turn, so draws match goods off.
-function shopFor(world: World, household: number, wanted: number, day: number, firstLink: number): void {
+function visitShops(world: World, household: number, wanted: number, day: number, firstLink: number): void {
   const visitOrder = drawBelow3(world.seed, SHOP_DRAW, day, household, SHOP_VISIT, VISIT_ORDERS);
   const step = 1 + floorDiv(visitOrder, SUPPLIERS);
   let link = visitOrder % SUPPLIERS;
@@ -77,6 +77,6 @@ export function runShopDay(world: World, params: EconomyParams, day: number): vo
   for (let turn = 0; turn < households; turn++) {
     const household = order[turn];
     const wanted = computeUnitsOnDay(world.agents.plannedUnits[household], dayInMonth);
-    if (wanted > 0) shopFor(world, household, wanted, day, firstLink);
+    if (wanted > 0) visitShops(world, household, wanted, day, firstLink);
   }
 }

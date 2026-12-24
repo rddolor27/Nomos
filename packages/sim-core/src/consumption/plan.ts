@@ -2,7 +2,7 @@ import { SUPPLIERS } from '../agents/store.ts';
 import type { EconomyParams } from '../economy/params.ts';
 import { FOOD_LINKS, PORTIONS_PER_DAY } from '../goods/goods.ts';
 import { exp2Floor, log2Q16Wide } from '../maths/log2.ts';
-import { walletAccount } from '../money/ledger.ts';
+import { getWalletAccount } from '../money/ledger.ts';
 import { mulPpm } from '../money/ppm.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
@@ -33,7 +33,7 @@ export function planConsumption(world: World, params: EconomyParams): void {
   const households = agents.count[0];
   const firstGoodsLink = world.globals[GOODS] === 1 ? FOOD_LINKS : 0;
   for (let i = 0; i < households; i++) {
-    let budget = cash.balance[walletAccount(cash, i)];
+    let budget = cash.balance[getWalletAccount(cash, i)];
     if (firstGoodsLink > 0) {
       const foodPrice = computeMeanLinkPrice(agents.suppliers, firms.price, i, 0, FOOD_LINKS);
       budget = Math.max(0, budget - MONTH_PORTIONS * foodPrice);

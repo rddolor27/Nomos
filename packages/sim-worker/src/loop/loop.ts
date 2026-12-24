@@ -12,9 +12,9 @@ import {
   SYSTEM_NAMES,
   takeCheckpoint,
   readCurrentTick,
-  firstMemberOf,
+  findFirstMember,
   listFriendRows,
-  householdOf,
+  findHousehold,
   computeNeedLevel,
   getMinuteOfDay,
   findNearestAgent,
@@ -419,7 +419,7 @@ function buildBlobReply(world: World, tick: number, agent: number): InspectedMes
   const { blob, households } = world;
   blob.at(agent);
   const employer = blob.employer;
-  const household = householdOf(households, agent);
+  const household = findHousehold(households, agent);
   return {
     type: 'inspected',
     tick,
@@ -455,7 +455,7 @@ function buildPurchase(world: World, firm: number): Purchase {
 function listHousemateKeys(world: World, household: number, agent: number): number[] {
   const keys: number[] = [];
   if (household === NO_HOUSEHOLD) return keys;
-  const first = firstMemberOf(world.households, household);
+  const first = findFirstMember(world.households, household);
   const end = first + world.households.size[household];
   for (let member = first; member < end; member++) {
     if (member !== agent) keys.push(world.agents.nameKey[member]);

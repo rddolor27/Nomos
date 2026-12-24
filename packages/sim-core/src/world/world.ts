@@ -4,7 +4,7 @@ import { createClaims, type Claims } from '../money/claims.ts';
 import { drawKeyedBelow, draw2 } from '../random/draw.ts';
 import { openCells, computePointInTileQ8, standInGround, type Ground } from './ground.ts';
 import { createInputLog, type InputLog } from './inputs.ts';
-import { createLedger, issue, walletAccount, type Ledger } from '../money/ledger.ts';
+import { createLedger, issue, getWalletAccount, type Ledger } from '../money/ledger.ts';
 import { reserveArena, take, type Arena } from '../memory/arena.ts';
 import { MAX_CULTURES, addAgent, createAgentStore, type AgentStore } from '../agents/store.ts';
 import { createFirmStore, type FirmStore } from '../firms/store.ts';
@@ -201,7 +201,7 @@ export function populate(world: World, people: number = world.agents.capacity): 
   if (open.length === 0) throw new RangeError('the ground has no walkable cell to spawn on');
   for (let id = 0; id < people; id++) {
     const slot = addAgent(agents, seed, id, STAND_IN_CULTURES, 0);
-    issue(world.cash, walletAccount(world.cash, slot), OPENING_CENTS);
+    issue(world.cash, getWalletAccount(world.cash, slot), OPENING_CENTS);
     const cell = open[drawKeyedBelow(open.length, seed, SPAWN, id, 0)];
     const spot = draw2(seed, SPAWN, id, 1);
     agents.x[slot] = computePointInTileQ8(cell % width, spot);

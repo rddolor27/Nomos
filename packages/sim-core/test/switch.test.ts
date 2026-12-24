@@ -21,7 +21,7 @@ import {
   LEDGER_PRICE,
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
-  populationOf,
+  countPopulation,
   scaleRecord,
   fillTownRecord,
 } from '../src/spawn/record.ts';
@@ -105,7 +105,7 @@ function sumWageBill(world: World): number {
 function computeUnemployment(world: World): number {
   const record = new Float64Array(LEDGER_FIELDS);
   foldToLedger(world, record);
-  return record[LEDGER_UNEMPLOYED] / populationOf(record);
+  return record[LEDGER_UNEMPLOYED] / countPopulation(record);
 }
 
 // Place 1 entered by the step on `day` and played to day 62: the wage bill the first payroll owed and what it paid, and the
@@ -314,7 +314,7 @@ describe('switchTown', () => {
     enter(world, 1, day, village);
 
     const got = Array.from(createFoldedRecord(world));
-    expect(populationOf(Float64Array.from(got))).toBe(26);
+    expect(countPopulation(Float64Array.from(got))).toBe(26);
     expect(dropCashSplit(got)).toEqual(dropCashSplit(Array.from(trimmed)));
   });
 

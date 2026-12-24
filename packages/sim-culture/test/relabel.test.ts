@@ -16,7 +16,7 @@ import {
   issue,
   layoutWorld,
   populate,
-  sectorAccount,
+  getSectorAccount,
   replaceCustom,
   type World,
 } from '@nomos/sim-core';
@@ -44,7 +44,7 @@ function viewArenaBytes(world: World): Uint8Array {
 }
 
 function payHouseholds(world: World, cents: number): void {
-  issue(world.cash, sectorAccount(0, HOUSEHOLDS), cents);
+  issue(world.cash, getSectorAccount(0, HOUSEHOLDS), cents);
 }
 
 function countMembers(world: World, c: number): number {

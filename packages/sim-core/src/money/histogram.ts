@@ -28,27 +28,27 @@ export function clearHistogram(h: Histogram): void {
 }
 
 // aligned has its leading one at bit 31; the next STEP_BITS bits pick the step.
-function binAt(octave: number, aligned: number): number {
+function composeBin(octave: number, aligned: number): number {
   const step = (aligned >>> (31 - STEP_BITS)) & (BINS_PER_OCTAVE - 1);
   return 1 + octave * BINS_PER_OCTAVE + step;
 }
 
 // For integers 0 <= v < 2^53.
-export function binOf(v: number): number {
+export function findBin(v: number): number {
   if (v < 1) return 0;
   const hi = Math.floor(v / TWO_POW_32);
   const lo = v >>> 0;
   if (hi === 0) {
     const loLead = Math.clz32(lo);
-    return binAt(31 - loLead, lo << loLead);
+    return composeBin(31 - loLead, lo << loLead);
   }
   // hi is under 2^21, so the shift of lo stays within 1 to 21 bits.
   const hiLead = Math.clz32(hi);
-  return binAt(63 - hiLead, (hi << hiLead) | (lo >>> (32 - hiLead)));
+  return composeBin(63 - hiLead, (hi << hiLead) | (lo >>> (32 - hiLead)));
 }
 
 export function addValue(h: Histogram, v: number): void {
-  const bin = binOf(v);
+  const bin = findBin(v);
   h.count[bin] += 1;
   h.sum[bin] += v;
 }
@@ -78,7 +78,7 @@ export function computeTopShare(h: Histogram, topPpm: number): number {
 }
 
 // 1 - 2 x the Lorenz area, bin members holding equal shares. Rounded, since floats give 1 - 9/10 as 0.09999999999999998.
-export function giniPpm(h: Histogram): number {
+export function computeGiniPpm(h: Histogram): number {
   let entries = 0;
   let total = 0;
   let trapezoids = 0;

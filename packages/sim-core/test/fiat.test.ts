@@ -3,7 +3,7 @@ import { LENGNICK } from '../src/economy/params.ts';
 import { STAT_ISSUED } from '../src/economy/stats.ts';
 import { issueFiat } from '../src/money/fiat.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, firmAccount, issue } from '../src/money/ledger.ts';
+import { MINT, getFirmAccount, issue } from '../src/money/ledger.ts';
 import { mulPpm } from '../src/money/ppm.ts';
 import { OPENING_CENTS, createWorld } from '../src/world/world.ts';
 import { sum, listWalletCents } from './books.ts';
@@ -38,7 +38,7 @@ describe('fiat money', () => {
 
   it('takes a share of the whole money stock, firms included, and adds to the total issued', () => {
     const world = createWorld(42, 'phone', undefined, HOUSEHOLDS);
-    issue(world.cash, firmAccount(world.cash, 0), 1_000_000);
+    issue(world.cash, getFirmAccount(world.cash, 0), 1_000_000);
     issueFiat(world, FIAT, 0);
     // 3,333 ppm of 5,000,000 cents is 16,665.
     const first = mulPpm(STOCK + 1_000_000, 3_333);
@@ -48,7 +48,7 @@ describe('fiat money', () => {
     const second = mulPpm(STOCK + 1_000_000 + first, 3_333);
     expect(world.economyScratch.stats[STAT_ISSUED]).toBe(first + second);
     expect(sum(listWalletCents(world, HOUSEHOLDS))).toBe(STOCK + first + second);
-    expect(world.cash.balance[firmAccount(world.cash, 0)]).toBe(1_000_000);
+    expect(world.cash.balance[getFirmAccount(world.cash, 0)]).toBe(1_000_000);
     expect(checkCash(world.cash)).toBe(OK);
   });
 

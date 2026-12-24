@@ -26,7 +26,7 @@ import {
   STAT_WAGE_MEAN,
 } from '../src/economy/stats.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, PROFITS, firmAccount, issue, walletAccount } from '../src/money/ledger.ts';
+import { MINT, PROFITS, getFirmAccount, issue, getWalletAccount } from '../src/money/ledger.ts';
 import { mulPpm, mulPpmUp } from '../src/money/ppm.ts';
 import { DAYS_PER_MONTH, getDayOfMonth } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
@@ -52,13 +52,13 @@ function runDays(world: World, params: EconomyParams, from: number, to: number):
 
 function sumHouseholdCash(world: World): number {
   let total = 0;
-  for (let h = 0; h < world.agents.count[0]; h++) total += world.cash.balance[walletAccount(world.cash, h)];
+  for (let h = 0; h < world.agents.count[0]; h++) total += world.cash.balance[getWalletAccount(world.cash, h)];
   return total;
 }
 
 function sumFirmCash(world: World): number {
   let total = 0;
-  for (let f = 0; f < world.firms.count[0]; f++) total += world.cash.balance[firmAccount(world.cash, f)];
+  for (let f = 0; f < world.firms.count[0]; f++) total += world.cash.balance[getFirmAccount(world.cash, f)];
   return total;
 }
 
@@ -172,11 +172,11 @@ describe('startEconomy', () => {
     const world = createStartedWorld(1);
     const { firms, cash } = world;
     for (let f = 0; f < FIRMS; f++) {
-      const row = [firms.stock[f], firms.lastDemand[f], firms.demand[f], cash.balance[firmAccount(cash, f)]];
+      const row = [firms.stock[f], firms.lastDemand[f], firms.demand[f], cash.balance[getFirmAccount(cash, f)]];
       expect(row, `firm ${f}`).toEqual([30, 630, 0, 0]);
     }
     expect(firms.price[FIRMS]).toBe(0);
-    for (let h = 0; h < HOUSEHOLDS; h++) expect(cash.balance[walletAccount(cash, h)], `household ${h}`).toBe(310_000);
+    for (let h = 0; h < HOUSEHOLDS; h++) expect(cash.balance[getWalletAccount(cash, h)], `household ${h}`).toBe(310_000);
     expect(cash.balance[MINT]).toBe(-310_000_000);
     expect(checkCash(cash)).toBe(OK);
   });
@@ -297,11 +297,11 @@ describe('runEconomyDay', () => {
 
   it('fails a day whose books do not balance, unless checks are off', () => {
     const world = createStartedWorld(5);
-    world.cash.balance[walletAccount(world.cash, 0)] += 1;
+    world.cash.balance[getWalletAccount(world.cash, 0)] += 1;
     expect(() => runEconomyDay(world, LENGNICK, 0)).toThrow('a money invariant failed');
     const unchecked = createStartedWorld(5);
     unchecked.checks = false;
-    unchecked.cash.balance[walletAccount(unchecked.cash, 0)] += 1;
+    unchecked.cash.balance[getWalletAccount(unchecked.cash, 0)] += 1;
     expect(() => runEconomyDay(unchecked, LENGNICK, 0)).not.toThrow();
   });
 
@@ -355,15 +355,15 @@ describe("the month's order", () => {
     runDays(world, LENGNICK, 0, LAST_DAY);
     firms.notice[0] = 1;
     firms.wage[0] = 150_000;
-    issue(cash, firmAccount(cash, 0), 2_000_000);
+    issue(cash, getFirmAccount(cash, 0), 2_000_000);
     const staff = Array.from({ length: HOUSEHOLDS }, (_, h) => h).filter((h) => agents.employer[h] === 0);
-    const before = staff.map((h) => cash.balance[walletAccount(cash, h)]);
+    const before = staff.map((h) => cash.balance[getWalletAccount(cash, h)]);
     // Profits only add to the pay, so each of the staff gains at least the wage.
     endMonth(world, LENGNICK, 0);
     expect(staff).toHaveLength(10);
     expect(staff.filter((h) => agents.employer[h] === -1)).toHaveLength(1);
     staff.forEach((h, i) => {
-      expect(cash.balance[walletAccount(cash, h)] - before[i], `household ${h}`).toBeGreaterThanOrEqual(150_000);
+      expect(cash.balance[getWalletAccount(cash, h)] - before[i], `household ${h}`).toBeGreaterThanOrEqual(150_000);
       expect(agents.reservationWage[h], `household ${h}`).toBe(150_000);
     });
   });

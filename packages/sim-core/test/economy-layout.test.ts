@@ -7,7 +7,7 @@ import * as stats from '../src/economy/stats.ts';
 import { createFirmStore } from '../src/firms/store.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { TIER_AGENTS, TIER_FIRMS, type Tier } from '../src/memory/tiers.ts';
-import { firmAccount } from '../src/money/ledger.ts';
+import { getFirmAccount } from '../src/money/ledger.ts';
 import {
   CULTURE,
   FESTIVAL,
@@ -422,7 +422,7 @@ describe('the economy layout of a world', () => {
     world.firms.count[0] = 6;
     world.firms.price[5] = 2_500;
     world.firms.idleMonths[5] = 2;
-    world.cash.balance[firmAccount(world.cash, 5)] = 99;
+    world.cash.balance[getFirmAccount(world.cash, 5)] = 99;
     world.economyScratch.order[1] = 8;
 
     const restored = restoreWorld(42, 'phone', takeCheckpoint(world));
@@ -432,7 +432,7 @@ describe('the economy layout of a world', () => {
     expect(restored.agents.suppliers[SUPPLIERS + 3]).toBe(4);
     expect(restored.agents.reservationWage[2]).toBe(142_800);
     expect([restored.firms.count[0], restored.firms.price[5], restored.firms.idleMonths[5]]).toEqual([6, 2_500, 2]);
-    expect(restored.cash.balance[firmAccount(restored.cash, 5)]).toBe(99);
+    expect(restored.cash.balance[getFirmAccount(restored.cash, 5)]).toBe(99);
     expect(restored.economyScratch.order[1]).toBe(8);
   });
 });

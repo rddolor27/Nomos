@@ -3,7 +3,7 @@ import { endMonth } from '../src/economy/economy.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
 import { STAT_ISSUED } from '../src/economy/stats.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, PROFITS, firmAccount, transfer, walletAccount, type Ledger } from '../src/money/ledger.ts';
+import { MINT, PROFITS, getFirmAccount, transfer, getWalletAccount, type Ledger } from '../src/money/ledger.ts';
 import { draw3 } from '../src/random/draw.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
 
@@ -55,7 +55,7 @@ function fillRandomFirms(world: World, c: number, count: number): void {
     firms.demand[f] = pick(c, f, DEMAND, 2) === 0 ? 0 : pick(c, f, DEMAND_UNITS, 2_000);
     firms.notice[f] = pick(c, f, NOTICE, 2);
     firms.idleMonths[f] = pick(c, f, IDLE, 3);
-    setBalance(cash, firmAccount(cash, f), pick(c, f, FIRM_CASH, 20_000_000));
+    setBalance(cash, getFirmAccount(cash, f), pick(c, f, FIRM_CASH, 20_000_000));
   }
 }
 
@@ -67,7 +67,7 @@ function fillRandomHouseholds(world: World, c: number, count: number, firmCount:
     agents.employer[h] = employer;
     if (employer >= 0) firms.employees[employer]++;
     agents.reservationWage[h] = pick(c, h, RESERVATION, 300_000);
-    setBalance(cash, walletAccount(cash, h), pick(c, h, BROKE, 4) === 0 ? 0 : pick(c, h, WALLET, 1_000_000));
+    setBalance(cash, getWalletAccount(cash, h), pick(c, h, BROKE, 4) === 0 ? 0 : pick(c, h, WALLET, 1_000_000));
   }
 }
 
@@ -84,16 +84,16 @@ function buildRandomWorld(c: number): World {
 function sumHeldCash(world: World): number {
   const { cash } = world;
   let total = 0;
-  for (let h = 0; h < world.agents.count[0]; h++) total += cash.balance[walletAccount(cash, h)];
-  for (let f = 0; f < world.firms.count[0]; f++) total += cash.balance[firmAccount(cash, f)];
+  for (let h = 0; h < world.agents.count[0]; h++) total += cash.balance[getWalletAccount(cash, h)];
+  for (let f = 0; f < world.firms.count[0]; f++) total += cash.balance[getFirmAccount(cash, f)];
   return total;
 }
 
 function countNegativeBalances(world: World): number {
   const { cash } = world;
   let negative = cash.balance[PROFITS] < 0 ? 1 : 0;
-  for (let h = 0; h < world.agents.count[0]; h++) if (cash.balance[walletAccount(cash, h)] < 0) negative++;
-  for (let f = 0; f < world.firms.count[0]; f++) if (cash.balance[firmAccount(cash, f)] < 0) negative++;
+  for (let h = 0; h < world.agents.count[0]; h++) if (cash.balance[getWalletAccount(cash, h)] < 0) negative++;
+  for (let f = 0; f < world.firms.count[0]; f++) if (cash.balance[getFirmAccount(cash, f)] < 0) negative++;
   return negative;
 }
 

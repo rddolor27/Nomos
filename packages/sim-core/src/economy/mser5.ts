@@ -9,7 +9,7 @@ function computeBatchMean(series: Float64Array, batch: number): number {
 
 // MSER-5 (White 1997): drop the k batches that minimise sum((Y_i - mean_k)^2) / (B - k)^2, ties to the smaller k.
 // Welford's update keeps a flat series at exactly 0. Returns 5k observations, or -1 when k hits floor(B / 2): too short.
-export function mser5(series: Float64Array, length: number): number {
+export function findMser5Cut(series: Float64Array, length: number): number {
   const batches = Math.floor(length / BATCH);
   const lastK = Math.floor(batches / 2);
   let bestK = lastK;

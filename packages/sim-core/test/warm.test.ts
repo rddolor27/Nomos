@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { mixToUint32 } from '../src/random/draw.ts';
-import { populationAt } from '../src/spawn/record.ts';
+import { countPopulationAt } from '../src/spawn/record.ts';
 import { switchTown } from '../src/spawn/switch.ts';
 import {
   WARM_AGENTS,
@@ -39,7 +39,7 @@ describe('the warm-up', () => {
     const calls = vi.mocked(switchTown).mock.calls;
     expect(calls).toHaveLength(1);
     const [warmed] = calls[0];
-    expect([warmed.focus[0], warmed.agents.count[0], populationAt(warmed.townRecords, 0)]).toEqual([
+    expect([warmed.focus[0], warmed.agents.count[0], countPopulationAt(warmed.townRecords, 0)]).toEqual([
       WARM_SWITCH_PLACE,
       WARM_AGENTS,
       WARM_AGENTS,

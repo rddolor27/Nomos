@@ -13,7 +13,7 @@ import {
   STAT_UNEMPLOYED,
   createWorld,
   runEconomyDay,
-  mser5,
+  findMser5Cut,
   startEconomy,
   type EconomyParams,
 } from '@nomos/sim-core';
@@ -144,8 +144,8 @@ function measureBurnIn(options: EconomyOptions): void {
       unemployment[day] += rows[day * STATS + STAT_UNEMPLOYED] / params.households / seeds;
     }
   }
-  const priceDays = mser5(price, days);
-  const unemploymentDays = mser5(unemployment, days);
+  const priceDays = findMser5Cut(price, days);
+  const unemploymentDays = findMser5Cut(unemployment, days);
   console.log(`price_mean truncation=${priceDays}`);
   console.log(`unemployment truncation=${unemploymentDays}`);
   if (priceDays < 0 || unemploymentDays < 0) {

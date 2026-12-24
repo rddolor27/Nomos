@@ -31,7 +31,7 @@ import {
   decideLives,
   fadeFriends,
   listFriendRows,
-  householdOf,
+  findHousehold,
   computeNeedLevel,
   meet,
   pairChats,
@@ -229,7 +229,7 @@ describe('the family at home', () => {
     const world = buildScene();
     const { life, errands, households } = world;
     const [a, b] = findPairs(world).family;
-    expect(life.housemates[a]).toBe(households.size[householdOf(households, a)] - 1);
+    expect(life.housemates[a]).toBe(households.size[findHousehold(households, a)] - 1);
     expect(life.housemates[a]).toBeGreaterThan(0);
 
     for (const blob of [a, b]) {

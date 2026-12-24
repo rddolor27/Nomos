@@ -19,7 +19,7 @@ import {
   LEDGER_STOCK,
   LEDGER_UNEMPLOYED,
   LEDGER_WAGE,
-  populationOf,
+  countPopulation,
 } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
@@ -54,7 +54,7 @@ function buildPhoneWorld(seed: number): World {
 
 // Beds for twice the people, which always seat a mix of sizes (homes.test.ts).
 function buildHomes(record: Float64Array): Homes {
-  return createStandInHomes(standInGround(), Math.ceil(populationOf(record) / 3));
+  return createStandInHomes(standInGround(), Math.ceil(countPopulation(record) / 3));
 }
 
 function recordAt(index: number): Float64Array {
@@ -322,7 +322,7 @@ describe('a spawned city', () => {
     const record = createFoldedRecord(world);
     expect(world.cash.balance[MINT]).toBe(-CITY_CASH);
     expect(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]).toBe(CITY_CASH);
-    expect(record[LEDGER_EMPLOYED] + record[LEDGER_UNEMPLOYED]).toBe(populationOf(CITY));
+    expect(record[LEDGER_EMPLOYED] + record[LEDGER_UNEMPLOYED]).toBe(countPopulation(CITY));
     expect(Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual(
       Array.from(CITY.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED)),
     );

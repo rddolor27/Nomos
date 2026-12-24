@@ -15,7 +15,7 @@ import { produce } from '../src/firms/produce.ts';
 import { closeFirmMonth } from '../src/firms/renew.ts';
 import { layOffExiting } from '../src/labour/layoffs.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { firmAccount, issue } from '../src/money/ledger.ts';
+import { getFirmAccount, issue } from '../src/money/ledger.ts';
 import { mulPpm } from '../src/money/ppm.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { createWorld, type World } from '../src/world/world.ts';
@@ -387,7 +387,7 @@ describe('firm turnover', () => {
   it('counts months running with no workers and no demand, and re-enters a firm on exactly its third', () => {
     const world = buildWorldWith(ROWS);
     const stats = world.economyScratch.stats;
-    issue(world.cash, firmAccount(world.cash, 0), 777);
+    issue(world.cash, getFirmAccount(world.cash, 0), 777);
     const idle = { price: 1_000, wage: 50_000, stock: 9, employees: 0, demand: 0, lastDemand: 0, vacancy: 1, notice: 1, monthsFull: 5 };
     for (const count of [1, 2]) {
       sell(world);
@@ -414,7 +414,7 @@ describe('firm turnover', () => {
     expect(stats[STAT_EXITS]).toBe(1);
     // The 9 units it held are written off, and stay out of the other firms' stock.
     expect(stats[STAT_WRITE_OFF]).toBe(9);
-    expect(world.cash.balance[firmAccount(world.cash, 0)]).toBe(777);
+    expect(world.cash.balance[getFirmAccount(world.cash, 0)]).toBe(777);
     expect(checkCash(world.cash)).toBe(OK);
     for (const f of [1, 2, 3]) expect(world.firms.idleMonths[f], `firm ${f}`).toBe(0);
     expect(rowOf(world, 1).stock).toBe(20);

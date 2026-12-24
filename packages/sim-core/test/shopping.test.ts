@@ -15,7 +15,7 @@ import { SHOP_ORDER, SHOP_VISIT, runShopDay } from '../src/consumption/shop.ts';
 import { LENGNICK, type EconomyParams } from '../src/economy/params.ts';
 import { STAT_SALES_CENTS, STAT_SALES_UNITS } from '../src/economy/stats.ts';
 import { OK, checkCash } from '../src/money/invariants.ts';
-import { MINT, transfer, walletAccount } from '../src/money/ledger.ts';
+import { MINT, transfer, getWalletAccount } from '../src/money/ledger.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
@@ -50,7 +50,7 @@ function buildMarketWorld(households: number, firms: readonly FirmSpec[]): World
 }
 
 function setCash(world: World, household: number, cents: number): void {
-  const wallet = walletAccount(world.cash, household);
+  const wallet = getWalletAccount(world.cash, household);
   transfer(world.cash, MINT, wallet, cents - world.cash.balance[wallet]);
 }
 
