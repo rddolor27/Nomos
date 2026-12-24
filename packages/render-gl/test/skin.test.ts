@@ -4,7 +4,6 @@ import { BUILT_SKINS, SKINS, pickAutoSkin, toBuiltSkin, readSkinFromQuery, type 
 type Level = 'dots' | 'town';
 type Sample = [pxPerTile: number, agentsInView: number];
 
-// The levels pickAutoSkin picks over a run of samples, each one starting from the level before it.
 function follow(start: Skin, samples: Sample[]): Level[] {
   let skin: Skin = start;
   return samples.map(([pxPerTile, agentsInView]) => {

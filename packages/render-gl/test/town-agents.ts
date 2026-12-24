@@ -13,7 +13,6 @@ import type { Retained } from '../src/renderer/types.ts';
 
 const FACINGS = [FACING_DOWN, FACING_LEFT, FACING_UP, FACING_RIGHT];
 
-// One agent of a snapshot: its world px and its visual word.
 type Row = [x: number, y: number, word: number];
 
 // The renderer's two latest snapshots, both the same so none has moved, holding these agents at this tick.
@@ -37,7 +36,7 @@ export function buildTownAgents(layout: PlaceLayout): Retained {
   return buildRetained(rows, 0);
 }
 
-// An agent of the street, as plain data a browser spec can send the harness: where it stands and what its word shows.
+// Plain data, so a browser spec can send it to the harness.
 export interface StreetAgent {
   x: number;
   y: number;

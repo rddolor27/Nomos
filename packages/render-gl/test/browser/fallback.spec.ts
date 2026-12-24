@@ -131,7 +131,6 @@ test('matches WebGL2 pixel for pixel', async ({ page }) => {
       harness.push(0);
       const width = 320 * devicePixelRatio;
       const height = 180 * devicePixelRatio;
-      // The map's centre, snapped to whole device pixels.
       harness.setView({
         x: Math.round((384 - width / (2 * zoom)) * zoom) / zoom,
         y: Math.round((224 - height / (2 * zoom)) * zoom) / zoom,

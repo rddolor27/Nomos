@@ -37,7 +37,6 @@ function getPipCorner(site: PipSite): [number, number] {
   return [site.x - 4, site.y - getAnchorY(site.frame) - 1 - 1 - 7];
 }
 
-// The standing sprites a layout holds, from the first one past `from`, as the frame's name and its anchor.
 function listStandingFrom(layout: PlaceLayout, from: number): [string, number, number][] {
   const found: [string, number, number][] = [];
   for (let at = 3 * from; at < layout.standing.length; at += 3) {
@@ -72,7 +71,6 @@ describe('stock pips', () => {
     expect(listFramesAt(pips.layout, 1560, 943)).toContain(CLOSED);
     expect(listFramesAt(pips.layout, 1224, 943)).toContain(STALL);
     expect(listFramesAt(pips.layout, 1408, 1103)).toContain(SHOP);
-    // The town's own sprites are all still there.
     expect(pips.layout.frames.slice(0, layout.frames.length)).toEqual(layout.frames);
 
     pips.setLevels([1, 2, 0]);

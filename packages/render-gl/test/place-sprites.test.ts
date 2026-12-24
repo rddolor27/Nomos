@@ -24,7 +24,6 @@ const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const PEOPLE = buildPersonFrames(FRAMES);
 
-// A sprite as drawn: its frame and its top-left art pixel.
 type Drawn = [name: string, x: number, y: number];
 
 function toDrawn(name: string, x: number, y: number): Drawn {
@@ -36,7 +35,6 @@ function toDrawn(name: string, x: number, y: number): Drawn {
 const EAT_ITEM = [0, 1, 2, 1];
 const EAT_MOUTH = [0, 1, 0, 1];
 
-// A street column's value for person j, 0 where the layout has no such column.
 function readStreetColumn(layout: PlaceLayout, column: 'item' | 'eat' | 'indoors', j: number): number {
   return layout.people[column]?.[j] ?? 0;
 }
@@ -87,7 +85,7 @@ function readSprite(layout: PlaceLayout, list: Int32Array, i: number): Drawn {
   return toDrawn(layout.frames[list[3 * i]], list[3 * i + 1], list[3 * i + 2]);
 }
 
-// placedraw.draw's order: tiles row by row, ground by y, then standing sprites and people by (y, index).
+// placedraw.draw's order.
 function buildReference(layout: PlaceLayout): Drawn[] {
   const out: Drawn[] = [];
   layout.tiles.forEach((frame, t) => {
@@ -122,9 +120,8 @@ function packSprites(layout: PlaceLayout): PlaceSprites {
   return sprites;
 }
 
-// A one-tile place whose people are given as rows of codes: look, pose, facing, step, expression, job, emote, x, y, and then,
-// where a row goes on, the street's item, eat and indoors. A crowd with no such row has no street columns at all, as a
-// layout from the map worker has none.
+// A row is look, pose, facing, step, expression, job, emote, x, y, then optionally item, eat and indoors. With no such
+// row there are no street columns, as in a layout from the map worker.
 function buildCrowd(rows: number[][], standing: number[] = []): PlaceLayout {
   const readColumn = (k: number): number[] => rows.map((row) => (k < row.length ? row[k] : 0));
   const street = rows.some((row) => row.length > 9);
@@ -155,7 +152,6 @@ const WALK = PLACE_POSES.indexOf('walk');
 const SIT = PLACE_POSES.indexOf('sit');
 const UP = PLACE_FACINGS.indexOf('up');
 
-// Every pose, facing and step the atlas draws.
 function listStems(): [pose: number, facing: number, step: number][] {
   const out: [number, number, number][] = [];
   PLACE_POSES.forEach((_, pose) => {
@@ -238,12 +234,10 @@ const DOWN = PLACE_FACINGS.indexOf('down');
 const LEFT = PLACE_FACINGS.indexOf('left');
 const RIGHT = PLACE_FACINGS.indexOf('right');
 
-// One person at (40, 30), of look 0, with the street's codes.
 function buildStreeter(pose: number, facing: number, item: number, eat = 0, indoors = 0, step = 0): number[] {
   return [0, pose, facing, step, 0, NO_CODE, NO_CODE, 40, 30, item, eat, indoors];
 }
 
-// The person layers a crowd draws, without the ground.
 function listDrawnLayers(rows: number[][]): Drawn[] {
   return readDrawn(packSprites(buildCrowd(rows))).filter(([name]) => name.startsWith('characters/') || name.startsWith('icons/'));
 }

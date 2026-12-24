@@ -12,8 +12,6 @@ const STAND: Pick<StreetAgent, 'x' | 'y' | 'look'> = { x: 120, y: 160, look: 0 }
 const ITEM_TOP = STAND.y - 20 + 15;
 const ITEM_LEFT: Record<'down' | 'left' | 'right', number> = { down: STAND.x - 9, left: STAND.x - 9, right: STAND.x - 9 + 10 };
 
-// What is wrong with where a frame with bread in hand differs from one without: it must paint most of the 8 x 8 cell at the
-// hold point, and nothing outside it.
 function findStrayedPixels(facing: keyof typeof ITEM_LEFT, box: Differing | null | undefined): string[] {
   if (!box) return [`${facing}: nothing drawn`];
   const left = ITEM_LEFT[facing];

@@ -24,8 +24,6 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-// The capital's skin swapped to a smaller town draws what a skin made on that town does, and swapped back draws the
-// capital's first picture again, to the pixel.
 for (const backend of ['webgl2', 'canvas2d'] as const) {
   test(`swaps to a smaller town and back, drawing each as a fresh skin does, through ${backend}`, async ({ page }) => {
     const shown = await page.evaluate(

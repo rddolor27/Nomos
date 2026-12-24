@@ -48,7 +48,6 @@ function toSortedCounts(stats: FrameStats): FrameStats {
   return { ...stats, counts };
 }
 
-// The camera on the map's centre, snapped to whole device pixels.
 function buildCentredCamera(
   mapWidth: number,
   mapHeight: number,
@@ -61,7 +60,6 @@ function buildCentredCamera(
   return snapCamera({ x, y, zoom });
 }
 
-// Replay frame 0 of 10,000 agents at every zoom, drawn by the engine's own backend and by Canvas2D.
 async function drawFrames(page: Page, width: number, height: number): Promise<Frame[]> {
   const [mapWidth, mapHeight] = await page.evaluate(async () => {
     await window.harness.boot();
@@ -88,7 +86,6 @@ async function drawFrames(page: Page, width: number, height: number): Promise<Fr
   );
 }
 
-// Colours on one side only, and counts more than max(8, 0.5%) off the golden's.
 function findMismatches(counts: Counts, golden: Counts): string[] {
   const out: string[] = [];
   for (const colour of new Set([...Object.keys(golden), ...Object.keys(counts)])) {

@@ -28,7 +28,6 @@ interface Layer {
   box: number[];
 }
 
-// A canvas that records what is drawn on it, as [x, y, width, height] of each layer in canvas pixels.
 function createFakeCanvas(nameAt: Map<number, string>) {
   const layers: Layer[] = [];
   const context = {

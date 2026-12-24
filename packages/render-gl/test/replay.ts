@@ -22,7 +22,6 @@ function hashToUint32(x: number): number {
   return (x ^ (x >>> 16)) >>> 0;
 }
 
-// 2% police and 5% merchants.
 function pickJob(roll: number): number {
   if (roll < 2) return POLICE_JOB;
   return roll < 7 ? MERCHANT_JOB : 0;

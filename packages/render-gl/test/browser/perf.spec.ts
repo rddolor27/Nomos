@@ -46,7 +46,6 @@ test('draws 10,000 dots within the frame budget', async ({ page, browser }) => {
   );
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_SLOWDOWN });
-  // Main-thread time of the push, every sixth frame, plus the draw; the replay frames are filled before timing starts.
   const times = await page.evaluate(
     ({ camera, agents, frames, perTick, replays }) => {
       const harness = window.harness;

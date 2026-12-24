@@ -27,7 +27,6 @@ import type { Retained } from '../src/renderer/types.ts';
 import { TownPeople } from '../src/town/people.ts';
 import { buildManifestFrames } from './manifest-frames.ts';
 
-// An agent in one snapshot: its world px, and its visual word.
 type Agent = [x: number, y: number, word: number];
 
 function buildWalker(look: number, facing = FACING_DOWN): number {
@@ -38,27 +37,22 @@ function buildIdler(look: number, facing = FACING_DOWN): number {
   return packVisual(look, ACTION_IDLE, 0, 0, facing, 0);
 }
 
-// A blob standing in the street: the good it carries, whether it eats and whether it is indoors.
 function buildStreeter(look: number, item: number, eating: number, indoors: number): number {
   return packVisual(look, ACTION_IDLE, 0, 0, FACING_DOWN, 0, indoors, item, eating);
 }
 
-// A blob at a counter, facing it, under an emote id of the word.
 function buildBubbler(look: number, emote: number): number {
   return packVisual(look, ACTION_IDLE, emote, 0, FACING_UP, 0);
 }
 
-// A blob the street sat at its doorstep or spot, facing a keyed way.
 function buildSitter(look: number, facing: number): number {
   return packVisual(look, ACTION_SIT, 0, 0, facing, 0);
 }
 
-// A blob in a chat, facing its partner, under the speech bubble every chatter shows.
 function buildChatter(look: number, facing: number): number {
   return packVisual(look, ACTION_TALK, EMOTE_SPEECH, 0, facing, 0);
 }
 
-// The renderer's two latest snapshots, slot 0 the current one, as pushSnapshot leaves them.
 function buildRetained(prev: Agent[], cur: Agent[], tick = 0): Retained {
   const copies = [cur, prev].map((agents) => {
     const bytes = new Uint8Array(agents.length * SNAPSHOT_BYTES);
@@ -124,7 +118,6 @@ function listDrawnNames(agents: Agent[], marked = NO_MARK): string[] {
   return names;
 }
 
-// The solid quads of one colour a ring draws, in order, each as its left, top, width and height in art px.
 function listSolidBoxes(agents: Agent[], marked: number, colour: number): number[][] {
   const sprites = packSprites(agents, marked);
   const boxes: number[][] = [];
@@ -147,7 +140,6 @@ function computeBounds(boxes: number[][]): number[] {
   ];
 }
 
-// A half of the ring's quads as listDrawnNames lists them, each as `solid` and the number of its colour, the dark edge first.
 function listRingNames(half: Int8Array): string[] {
   return Array.from({ length: half.length / QUAD_VALUES }, (_, q) => `solid ${half[QUAD_VALUES * q + 4]}`);
 }
@@ -155,12 +147,10 @@ function listRingNames(half: Int8Array): string[] {
 const BACK = listRingNames(RING_BACK);
 const FRONT = listRingNames(RING_FRONT);
 
-// A half's quads, each as its left, top, width, height and colour, from the ring's own table.
 function listQuads(half: Int8Array): number[][] {
   return Array.from({ length: half.length / QUAD_VALUES }, (_, q) => Array.from(half.subarray(QUAD_VALUES * q, QUAD_VALUES * (q + 1))));
 }
 
-// The whole ring as one list of quads: every run grown by a pixel in the dark edge, then each in cream over it.
 function buildWholeRing(): number[][] {
   const quads: number[][] = [];
   for (const [grow, colour] of [[1, SOLID_DARK], [0, SOLID_LIGHT]]) {
@@ -171,7 +161,6 @@ function buildWholeRing(): number[][] {
   return quads;
 }
 
-// What painting these quads in order leaves: each pixel and its colour, sorted.
 function paintPicture(quads: number[][]): string[] {
   const pixels = new Map<string, number>();
   for (const [x, y, w, h, colour] of quads) {
@@ -180,7 +169,6 @@ function paintPicture(quads: number[][]): string[] {
   return Array.from(pixels, ([pixel, colour]) => `${pixel} ${colour}`).sort();
 }
 
-// The top row of the one speech bubble a crowd draws, in art px.
 function findBubbleTop(agents: Agent[]): number {
   const sprites = packSprites(agents, NO_MARK);
   for (let i = sprites.fixed; i < sprites.count; i++) {

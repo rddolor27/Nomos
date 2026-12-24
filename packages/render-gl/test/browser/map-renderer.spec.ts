@@ -4,7 +4,6 @@ import type { MapCamera } from '../../src/map/camera.ts';
 
 const GRASS = 2;
 const PEAK = 10;
-// Two countries, a peak, a river, a road and two settlements: enough that every part of a frame shows.
 const biome = Array<number>(48).fill(GRASS);
 biome[9] = PEAK;
 const WORLD: WorldSpec = {

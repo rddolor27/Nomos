@@ -14,9 +14,8 @@ test.beforeEach(async ({ page }) => {
 
 test('opens the town at 07:00 with every agent on a walkable tile', async ({ page }) => {
   const spawn = await page.evaluate(() => window.workerHarness.spawn(42));
-  // The first snapshot is the morning, 07:00 (tick 420), where the worker's opening run stops. A stall's keeper stands at its
-  // counter, on the stall's own footprint one tile behind the door (M2.7 Ruling 7), the one place a blob is off the walk grid,
-  // and Highcourt's first keeper gets there at 07:30, so none is off it yet.
+  // The opening run stops at 07:00. A stall's keeper is the one blob off the walk grid (M2.7 Ruling 7), and Highcourt's
+  // first gets to its counter at 07:30, so none is off it yet.
   expect(spawn).toEqual({ agents: 1_720, tick: 420, count: 1_720, offWalk: 0 });
   expect(errors).toEqual([]);
 });

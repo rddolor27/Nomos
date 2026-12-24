@@ -17,7 +17,6 @@ interface Track {
   centres: number[][];
 }
 
-// After the pushes, the centre of agent 0's fill at each alpha, drawn by the engine's own backend, then by Canvas2D.
 // Agent 0 is the only citizen in view: any others stand far off the canvas.
 function recordTracks(page: Page, pushes: Push[], alphas: number[]): Promise<Track[]> {
   return page.evaluate(

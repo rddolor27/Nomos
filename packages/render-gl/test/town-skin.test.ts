@@ -19,7 +19,6 @@ const CAMERA: Camera = { x: 0, y: 0, zoom: 1 };
 // background in one call, is GROUND and its size.
 const GROUND = 'ground';
 type Drawn = [name: string, x: number, y: number];
-// A rectangle the painter filled: its colour, then its left, top, width and height in device px.
 type Fill = [style: string, x: number, y: number, w: number, h: number];
 
 interface FakeCanvas {
@@ -49,8 +48,6 @@ function createRecordingCanvas(log: Drawn[], fills: Fill[] = []): HTMLCanvasElem
   return canvas as unknown as HTMLCanvasElement;
 }
 
-// What one draw sent the Canvas2D painter: the ground's tiles and sprites it painted on the offscreen canvas, what it drew on
-// the town's own, and the rectangles it filled there, the background first.
 interface Frame {
   drawn: number | undefined;
   ground: Drawn[];
@@ -58,7 +55,6 @@ interface Frame {
   fills: Fill[];
 }
 
-// A skin on the Canvas2D backend with a recording canvas, and a way to draw one frame of agents with it.
 function createRig(layout: PlaceLayout): { skin: TownSkin; drawScene(agents: Retained): Frame } {
   const scene: Drawn[] = [];
   const ground: Drawn[] = [];
@@ -104,7 +100,6 @@ describe("the Town skin's swap", () => {
     expect(after.drawn).toBe(smallAgents.count);
     expect(countBodies(after.scene)).toBe(smallAgents.count);
     expect(after.ground).toHaveLength(small.tiles.length + small.ground.length / 3);
-    // The ground is painted once for the swap, never again by a frame.
     expect(swapped.drawScene(smallAgents)).toEqual({ ...made, ground: [] });
   });
 
@@ -132,7 +127,6 @@ describe("the Town skin's selection ring", () => {
 
   it('goes under the blob of the selected row from the next draw, as solid fills round its anchor, and is gone once cleared', () => {
     const { skin, drawScene } = createRig(layout);
-    // The first frame paints the ground, which no later frame does.
     drawScene(agents);
     const bare = drawScene(agents);
     skin.setSelected(ROW);

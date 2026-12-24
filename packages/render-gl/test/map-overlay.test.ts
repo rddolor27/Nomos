@@ -17,7 +17,6 @@ const TWO = { country: new Uint8Array([1, 2]), countries: { capital: new Int32Ar
 const FLOW = { river: new Uint8Array([1, 0, 0]), receiver: new Int32Array([1, -1, -1]) };
 const ROAD_0_1 = { roads: { offsets: new Int32Array([0, 2]), cells: new Int32Array([0, 1]) } };
 const BRIDGED = { roads: { offsets: new Int32Array([0, 3]), cells: new Int32Array([0, 1, 2]) }, bridges: new Int32Array([1]) };
-// A major road from cell 0 to cell 1, and a minor one on from cell 1 to cell 2.
 const CLASSED = {
   roads: { offsets: new Int32Array([0, 2, 4]), cells: new Int32Array([0, 1, 1, 2]) },
   roadClass: Uint8Array.from(['major', 'minor'] as const, (name) => ROAD_CLASS_NAMES.indexOf(name)),

@@ -12,8 +12,6 @@ const TILES: WorldSpec = {
   country: BIOMES.map((b) => (b <= 1 ? 0 : 1)),
   colour: [2],
 };
-// Two countries split down x 3, a river along the top row, a bridged minor road across the middle, and a sea lane
-// below beside a major road.
 const LINES: WorldSpec = {
   width: 6,
   height: 3,

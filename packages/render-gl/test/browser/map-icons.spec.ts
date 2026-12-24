@@ -5,8 +5,6 @@ import type { MapCamera, MapView } from '../../src/map/camera.ts';
 const GRASS = 2;
 const MOUNTAIN = 9;
 const PEAK = 10;
-// An 8 x 6 world: a peak, a mountain whose variant raises a low peak in the Region view, a capital with two in-place
-// landmarks, a village, a geyser and a lighthouse on a cell of its own (codes from sim-protocol's name tables).
 const biome = Array<number>(48).fill(GRASS);
 biome[9] = PEAK;
 biome[14] = MOUNTAIN;

@@ -18,7 +18,6 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-// Draws a fresh frame and reports the skin drawn and whether citizens' dots show in it.
 function drawFrame(page: Page): Promise<{ skin: string | undefined; dots: boolean }> {
   return page.evaluate((citizen) => {
     const harness = window.harness;
@@ -64,7 +63,6 @@ test('follows the parameter and the toggle', async ({ page }) => {
   expect(await drawFrame(page)).toEqual(dotsDrawn);
 });
 
-// A lent town draws instead of the dots for the town skin, and steps aside for any other, which the dots then draw.
 test('draws a lent town for the town skin alone', async ({ page }) => {
   await page.goto('/?skin=town');
   await page.evaluate(() => window.harness.boot({ agents: 1_000 }));

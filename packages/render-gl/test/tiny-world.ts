@@ -1,7 +1,5 @@
 import type { WorldMap } from '@nomos/sim-protocol/world-map';
 
-// A grassland world of one country, with nothing on it; a test patches in what it needs. Its roads are minor unless
-// the patch classes them.
 export function createTinyWorld(width: number, height: number, patch: Partial<WorldMap> = {}): WorldMap {
   const cells = width * height;
   const buildNoPaths = (): WorldMap['roads'] => ({ offsets: new Int32Array([0]), cells: new Int32Array(0) });
