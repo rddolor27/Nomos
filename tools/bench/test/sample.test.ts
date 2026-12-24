@@ -14,9 +14,7 @@ const ECONOMY_SYSTEM_MS = 0.4;
 const SHOPPING_MS = 1.1;
 const SHOPPING_TICK = 6;
 
-// The day system takes 1.0 ms at the boundary and 0.3 ms in each later slice, and the economy 0.4 ms in each of its ticks
-// but 1.1 ms in its 7th, which shops. Nothing else takes any time. The warm days' boundaries take 5.0 ms, as a cold first
-// day would, so a sample that kept them would show it.
+// The warm days' boundaries take 5.0 ms, as a cold first day would, so a sample that kept them would show it.
 function makeLapClock(slices: number): () => number {
   let reads = 0;
   let clockMs = 0;

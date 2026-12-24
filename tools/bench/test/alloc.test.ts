@@ -33,7 +33,7 @@ describe('the allocation window', { timeout: 120_000 }, () => {
     expect(heapGrowthPerTick).toBeLessThan(MAX_HEAP_GROWTH_BYTES_PER_TICK);
   });
 
-  // The stand-in town has no shops, so it never runs the street path: this world is the one that does, warmed up to its gate day.
+  // Only this world runs the street path; the stand-in town has no shops.
   it('sees no scavenge in a day of phone ticks with the crowd on its errands', async () => {
     const { world, view } = warmPhoneWorld(createStreetBenchWorld, STREET_ALLOCATION_DAYS[0]);
     const { scavenges, youngBytes, heapGrowthPerTick } = await measureAllocationWindow(world, TICKS_PER_DAY, view);
@@ -71,8 +71,7 @@ describe('the allocation window', { timeout: 120_000 }, () => {
   });
 });
 
-// A plain day runs 6 of the economy's 20 systems. A month's last day adds the 7 month-end systems and the month record, and
-// its next day the 5 month-start systems, so the gate needs both.
+// The gate needs both month days, since each runs systems the other doesn't.
 describe('the allocation days', () => {
   it('are a plain day, a month end and the next month start', () => {
     expect(ALLOCATION_DAYS).toEqual([1, 20, 21]);
@@ -91,8 +90,6 @@ describe('the allocation days', () => {
   });
 });
 
-// A plain day keeps the strict limit. The once-a-month systems box numbers in V8's cold tiers, so their two days have an
-// interim allowance until M6 (coordinator, 11 October 2026).
 describe('the allocation limits', () => {
   it('give a plain day 16 KiB and no scavenge, and a month end and start their allowance', () => {
     expect(pickAllocationLimit(1)).toEqual({ scavenges: 0, youngBytes: MAX_YOUNG_BYTES_PER_DAY });
