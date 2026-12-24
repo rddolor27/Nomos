@@ -100,7 +100,6 @@ describe('stock pips', () => {
   });
 });
 
-// One draw of the Town skin on a recording Canvas2D: the sprites it drew, in order, as a frame's name and its top-left art px.
 type Drawn = [name: string, x: number, y: number];
 
 interface FakeCanvas {

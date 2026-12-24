@@ -225,7 +225,6 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
         mostOnATile[kind] = Math.max(mostOnATile[kind], blobs);
       }
       busiest = Math.max(busiest, onTile.size);
-      // Every blob that holds a tile is counted once in the cells.
       if (readCurrentTick(world) % 60 === 0) expect(countHeld()).toBe(countHolding());
     }
 
@@ -429,7 +428,6 @@ describe('a site with little ground', () => {
     expect(started).toEqual([true, true, true, true, true]);
     expect(new Set(cells.slice(0, 2)).size).toBe(2);
     expect(cells.every((cell) => cell === first || cell === first + 1)).toBe(true);
-    // 5 blobs on 2 tiles: 3 and 2.
     expect([life.holds[first], life.holds[first + 1]].sort()).toEqual([2, 3]);
   });
 });
@@ -439,7 +437,6 @@ describe('a house front', () => {
   const DOOR = DOOR_AT * OPEN.width + DOOR_AT;
   const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => DOOR + dy * OPEN.width + dx));
 
-  // The first `blobs` blobs, all of the house whose door is DOOR, sit out one after another, and the cells they hold are returned.
   function sitAll(world: World, blobs: number): number[] {
     for (let blob = 0; blob < blobs; blob++) {
       world.errands.homeCell[blob] = DOOR;
@@ -455,12 +452,10 @@ describe('a house front', () => {
 
     expect(new Set(seats.slice(0, 9)).size).toBe(9);
     expect(seats.every((cell) => AROUND.includes(cell))).toBe(true);
-    // 12 blobs on 9 tiles: three tiles of two and six of one.
     expect(AROUND.map((cell) => life.holds[cell]).sort()).toEqual([1, 1, 1, 1, 1, 1, 2, 2, 2]);
     for (let blob = 0; blob < 12; blob++) {
       expect([errands.phase[blob], errands.activity[blob]]).toEqual([PHASE_STAYING, ACTIVITY_DOORSTEP]);
     }
-    // The first on a tile stands at its centre, a tile from the next, and no two blobs stand on one point.
     for (let blob = 0; blob < 9; blob++) {
       expect([agents.x[blob], agents.y[blob]]).toEqual([computePointInTileQ8(seats[blob] % OPEN.width, 2_048), computePointInTileQ8(Math.floor(seats[blob] / OPEN.width), 2_048)]);
     }

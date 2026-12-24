@@ -99,7 +99,6 @@ function listPairs(homes: number[]): [number, number][] {
   return pairs;
 }
 
-// The walk of a leg between two homes forced through the door of the hub that suits them, so out to it and back.
 function walkThroughHub(world: World, sites: number, a: number, b: number, runs: Uint8Array): Walked {
   const { ground, errands } = world;
   const [ax, bx] = [a % ground.width, b % ground.width];
@@ -134,7 +133,6 @@ describe("Highcourt's legs", () => {
     expect(problems).toEqual([]);
     expect([sites, errands.siteKind[22]]).toEqual([29, SITE_PLAZA]);
     expect(computeMean(detours)).toBeLessThan(1.1);
-    // Each blob starts in its home door's tile.
     const tiles = Array.from({ length: agents.count[0] }, (_, p) => toTile(agents.y[p]) * ground.width + toTile(agents.x[p]));
     expect(Array.from(errands.homeCell.subarray(0, agents.count[0]))).toEqual(tiles);
     expect(tiles.every((tile) => homes.includes(tile))).toBe(true);
@@ -185,7 +183,6 @@ describe("Highcourt's legs", () => {
   });
 });
 
-// '#' is a wall and any other character is open ground.
 function buildGround(rows: string[]): Ground {
   const width = rows[0].length;
   const walk = new Uint8Array(width * rows.length);

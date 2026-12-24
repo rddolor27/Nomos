@@ -96,7 +96,6 @@ function buildTownWorld(streets: boolean): World {
   return createTown(42, 'phone', SMALL_GROUND, createStandInTownHomes(SMALL_GROUND, PEOPLE), shops);
 }
 
-// Each blob's visual word, at 3 * blob + 2.
 function takeSnapshotWords(world: World): number[] {
   const view = takeViewOrThrow(createSnapshotPool(world.agents.capacity));
   writeSnapshot(world, view);
@@ -132,7 +131,6 @@ describe('the street in the snapshot', () => {
       [0, 0, 0],
       [0, FUEL, 0],
     ]);
-    // Only the blob buying at a counter wears the coin bubble.
     expect(errands.map((_, blob) => readEmote(words[blob]))).toEqual([0, 0, 0, 0, EMOTE_COIN, 0]);
     // The rest of a word is the blob's own, and a blob no errand has woken is asleep indoors with nothing in its hands.
     const { look, action, facing } = world.agents;

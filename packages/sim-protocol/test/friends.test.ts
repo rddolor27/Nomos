@@ -90,7 +90,6 @@ describe('the friends a blob remembers', () => {
     meet(life, 0, 7, CHAT_STRENGTH);
     expect([getFriendStrength(life, 0, 7), getFriendStrength(life, 7, 0)]).toEqual([0, CHAT_STRENGTH]);
 
-    // With one slot down to 20, a newcomer takes that one and the friend of 100 stays.
     life.friendStrength[2] = 20;
     meet(life, 0, 8, CHAT_STRENGTH);
     expect([getFriendStrength(life, 0, 3), getFriendStrength(life, 0, 8), getFriendStrength(life, 0, 2)]).toEqual([0, CHAT_STRENGTH, 100]);
@@ -98,7 +97,6 @@ describe('the friends a blob remembers', () => {
 
   it("lists the strongest friends first, the lower slot at a tie, as many as the list holds, and none under a friend's 48", () => {
     const life = buildLife(10);
-    // Rows 1 to 5 in slots 0 to 4 at 100, 100, 200, 47 and 48, and the sixth slot free.
     life.friendId.set([2, 3, 4, 5, 6, 0], 0);
     life.friendStrength.set([100, 100, 200, 47, 48, 0], 0);
     const three = new Int32Array(3);
@@ -118,7 +116,6 @@ describe('the friends a blob remembers', () => {
     expect([getFriendStrength(life, 0, 1), getFriendStrength(life, 0, 2)]).toEqual([100 - FADE_PER_DAY, 0]);
     expect(Array.from(life.friendId.subarray(0, FRIENDS))).toEqual([2, 0, 0, 0, 0, 0]);
     expect(Array.from(life.friendStrength.subarray(0, FRIENDS))).toEqual([100 - FADE_PER_DAY, 0, 0, 0, 0, 0]);
-    // Blob 1's own slot for 0 is untouched: only a blob's own morning fades its own slots.
     expect(getFriendStrength(life, 1, 0)).toBe(100);
   });
 });
@@ -373,7 +370,6 @@ describe('a visit to a friend', () => {
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(visitorCompany - eased);
 
-    // Then it walks home along the way it came and is free there.
     runUntilHome(world, a);
     expect(getTileIndex(world, a)).toBe(errands.homeCell[a]);
   });
@@ -382,13 +378,11 @@ describe('a visit to a friend', () => {
     const { world, visitor: a, host: b } = buildVisitScene('indoors');
     const { errands, life } = world;
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).not.toBe(-1);
-    // The friend was in when the visitor set off, and has gone to the plaza by the time it arrives.
     errands.phase[b] = PHASE_STAYING;
     errands.activity[b] = ACTIVITY_PLAZA;
     const hostRow = [life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)];
     const { tick: arrival } = runUntilArrival(world, a, b);
 
-    // It stands at the door, outside, for a moment under the question, and the host's row has not been written.
     const word = readSnapshotWord(world, a);
     expect([errands.phase[a], errands.activity[a], getTileIndex(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
@@ -405,7 +399,6 @@ describe('a visit to a friend', () => {
 
   it('is not chosen while no friend is in, or when it cannot be walked, stayed 60 ticks and walked home by 21:30', () => {
     const { world, visitor: a, host: b } = buildVisitScene('indoors');
-    // A friend not at home is not drawn, however lonely the visitor is.
     world.errands.activity[b] = ACTIVITY_SLEEP;
     expect(chooseVisit(world, a, VISIT_FROM, VISIT_FROM + 50)).toBe(-1);
     world.errands.activity[b] = ACTIVITY_STAY;

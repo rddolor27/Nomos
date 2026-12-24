@@ -175,7 +175,6 @@ test('closes the map and sends no open for the town already live', async ({ page
   await openHighcourt(page);
   await recordPosts(page);
   await showMap(page);
-  // The first country's capital is place 0, Highcourt.
   await enterFromMap(page, 0, 'Highcourt');
   await expect(page.locator('#map')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Map', exact: true })).toBeFocused();

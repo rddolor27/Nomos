@@ -503,7 +503,6 @@ describe('the sim loop', () => {
     while (readCurrentTick(twin) < landedAt) step(twin);
     expect(hashState(page.world())).toBe(hashState(twin));
 
-    // The panel starts over with the new town, so its first day comes alone, where the old feed would hold two.
     page.advance((ECONOMY_TICKS - 1) * TICK_MS);
     expect(page.listByType('economy').map(({ day, days }) => [day, days])).toEqual([
       [0, 1],
@@ -521,7 +520,6 @@ describe('the sim loop', () => {
     expect(page.listByType('opened')).toEqual([
       { type: 'opened', place: 1, agents: OPENED_PEOPLE, width: 64, height: 64, tick: landedAt },
     ]);
-    // A paused page still gets the new town to draw, as init gives it the spawn.
     expect(page.listByType('snapshot').map(({ tick, count }) => [tick, count])).toEqual([
       [0, TOWN_PEOPLE],
       [landedAt, OPENED_PEOPLE],

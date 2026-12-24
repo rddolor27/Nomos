@@ -144,7 +144,6 @@ describe("the Town skin's selection ring", () => {
     expect([edge.length, cream.length]).toEqual([14, 14]);
     expect([Math.min(...edge.map(([, x]) => x)), Math.max(...edge.map(([, x, , w]) => x + w))]).toEqual([anchorX - 12, anchorX + 12]);
     expect([Math.min(...edge.map(([, , y]) => y)), Math.max(...edge.map(([, , y, , h]) => y + h))]).toEqual([anchorY - 5, anchorY + 6]);
-    // The ring takes no sprite, so every sprite is drawn as before, and a cleared frame is the bare frame again.
     expect(ringed.scene).toEqual(bare.scene);
     expect(cleared).toEqual(bare);
   });

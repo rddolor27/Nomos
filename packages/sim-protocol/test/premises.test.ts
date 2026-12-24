@@ -33,7 +33,6 @@ function findFrame(name: string): number {
   return FRAMES.findIndex((key) => key.endsWith(`/${name}`));
 }
 
-// An entity one tile wide whose door lies below it, at the column x.
 function buildEntity(kind: MapEntity['kind'], name: string, x: number): MapEntity {
   const hours = kind === ENTITY_SHOP ? { opens: 360, closes: 840 } : { opens: 0, closes: 0 };
   return { kind, x, y: 1, w: 1, h: 1, doorX: x, doorY: 2, frame: findFrame(name), capacity: kind === ENTITY_HOME ? 4 : 0, ...hours };

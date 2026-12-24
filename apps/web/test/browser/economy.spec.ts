@@ -114,7 +114,6 @@ async function expectTrades(page: Page): Promise<void> {
 }
 
 async function expectNoAxeViolations(page: Page): Promise<void> {
-  // The data tables start closed, and axe skips what is not shown.
   for (const summary of await page.locator('#economy summary').all()) await summary.click();
   const results = await new AxeBuilder({ page }).include('#economy').analyze();
   const violations = results.violations.map(({ id, impact, nodes }) => ({

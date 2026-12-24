@@ -90,7 +90,6 @@ test('keeps the dots under Dots once the town is in, and draws the town again un
 test.describe('paused at tick 0', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  // The same snapshot drawn by the other backend, as the fallback must draw it.
   test('draws the same picture in Canvas2D as in WebGL2', async ({ page }) => {
     await page.goto(`${TOWN}&skin=town`);
     await waitForSkin(page, 'town');
@@ -100,7 +99,6 @@ test.describe('paused at tick 0', () => {
     await waitForSkin(page, 'town');
     expect(await page.evaluate(() => window.__app?.renderer.backend)).toBe('canvas2d');
     const canvas2d = await captureView(page);
-    // So the pictures compared hold the town, never the same blank.
     await page.goto(`${TOWN}&skin=dots`);
     await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
     const dots = await captureView(page);

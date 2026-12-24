@@ -246,7 +246,6 @@ async function readPortrait(page: Page, look: number): Promise<PortraitReading> 
       canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     const [drawn, expected] = [readPixelBytes(portrait), readPixelBytes(reference)];
     const style = getComputedStyle(portrait);
-    // Every fourth byte is a pixel's alpha.
     const painted = drawn.some((byte, i) => i % 4 === 3 && byte > 0);
     return {
       same: painted && drawn.length === expected.length && drawn.every((byte, i) => byte === expected[i]),
@@ -295,7 +294,6 @@ test('opens a card with the name, work, wallet, home, doing and look of the blob
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
   await expect(page.locator('#inspector')).toHaveText('');
   expect(await readPortrait(page, card.look)).toEqual({ same: true, scale: 3, cssWidth: 54, pixelated: 'pixelated' });
-  // Read against another look's layers, the same picture differs, so the comparison can tell.
   expect((await readPortrait(page, (card.look + 1) % 96)).same).toBe(false);
   await expect(dialog.locator('canvas')).toHaveAttribute('aria-hidden', 'true');
 });
@@ -362,7 +360,6 @@ test('keeps Bought today, Look and the looks note behind More, within 300 px and
   await page.waitForTimeout(REFRESH_WAIT_MS);
   await expect(note).toBeVisible();
 
-  // The keyboard works it too: More is a button for Enter and Space, and the focus stays on it as the rows hide.
   await more.press('Enter');
   await expect(note).toBeHidden();
   await expect(more).toBeFocused();

@@ -190,7 +190,6 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     const stops = follow(world, buyer, NIGHT);
 
     expect(stops.slice(0, 5).map((stop) => stop.phase)).toEqual([PHASE_LEAVING, PHASE_GOING, PHASE_BUYING, PHASE_COMING, PHASE_EATING]);
-    // It fetches the whole way there and home, eats, and is free once it has eaten: the day's trips are done.
     expect(stops.slice(0, 5).map((stop) => stop.activity)).toEqual([
       ACTIVITY_FETCH,
       ACTIVITY_FETCH,
@@ -199,16 +198,13 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
       ACTIVITY_EAT,
     ]);
     expect([ACTIVITY_STAY, ACTIVITY_DOORSTEP, ACTIVITY_PLAZA, ACTIVITY_GREEN]).toContain(stops[5].activity);
-    // The good is the one the economy sold it today, and the shop it walks to sells it, by its door.
     expect(good).toBe(goods.good[errands.dayFood[buyer] - 1]);
     expect((premises[shop].goods >> good) & 1).toBe(1);
     const door: [number, number] = [premises[shop].doorX, premises[shop].doorY];
     expect(stops[2].tile).toEqual(door);
     expect(stops[3].tick - stops[2].tick).toBe(BUY_TICKS);
-    // It carries the good from the shop's door to its own, eats it there, and has nothing in its hands once it has.
     expect(stops.slice(0, 6).map((stop) => stop.item)).toEqual([0, 0, 0, good, good, 0]);
     expect(stops.slice(0, 5).map((stop) => stop.indoors)).toEqual([true, false, false, false, false]);
-    // It eats on the door's own tile, and is next free at home or sitting out on the tiles round the door.
     expect(stops[4].tile).toEqual(home);
     expect(isWithinOneTile(stops[5].tile, home)).toBe(true);
     expect(stops[5].tick - stops[4].tick).toBe(EAT_TICKS);
@@ -238,7 +234,6 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     expect(stops.slice(0, 4).map((stop) => stop.activity)).toEqual(new Array<number>(4).fill(ACTIVITY_WORK));
     expect(stops[2].tile).toEqual([premises[shop].doorX, premises[shop].doorY - (keeping ? 1 : 0)]);
     expect(stops[2].indoors).toBe(!keeping);
-    // It arrives in the morning, leaves between 15:00 and 15:59, and reaches the door of its home, where it is done with work.
     expect(stops[2].tick).toBeLessThanOrEqual(MORNING + 60 + 300);
     expect(stops[3].tick).toBeGreaterThanOrEqual(900);
     expect(stops[3].tick).toBeLessThanOrEqual(960);

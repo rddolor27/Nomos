@@ -222,7 +222,6 @@ describe('two free walkers who meet', () => {
     expect(talked.length).toBeLessThanOrEqual(CHAT_MAX_TICKS);
     expect(talked.arrivals).toEqual(free.arrivals.map((arrived) => arrived + talked.length));
 
-    // They are each other's partner for the same length, and both have eased, so neither chats again.
     const { life, errands } = chatting;
     expect([life.chatWith[0], life.chatWith[1]]).toEqual([2, 1]);
     expect(life.chatUntil[0]).toBe(life.chatUntil[1]);
@@ -688,7 +687,6 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const day = collectDayOfChats(buildHighcourt(town, 7));
     const blobs = 1_720;
     expect(day.mostLooked).toBeLessThanOrEqual(Math.ceil(blobs / 4));
-    // Of the blobs free and out, a quarter are due to look and only the lonely ones do.
     expect(day.looks / day.eligible).toBeLessThan(0.26);
     expect(day.looks / day.eligible).toBeGreaterThan(0.05);
     expect(day.mostChecked).toBe(1);

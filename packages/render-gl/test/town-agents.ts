@@ -36,7 +36,6 @@ export function buildTownAgents(layout: PlaceLayout): Retained {
   return buildRetained(rows, 0);
 }
 
-// Plain data, so a browser spec can send it to the harness.
 export interface StreetAgent {
   x: number;
   y: number;

@@ -118,7 +118,6 @@ describe('the economy feed', () => {
         foodSpoiled += stats[STAT_SPOILED + good];
       }
     }
-    // Every portion eaten was sold that day.
     expect(feed.soldUnits[0][0]).toBeGreaterThan(0);
     expect(feed.eaten[0]).toBe(foodSold);
     expect(feed.eaten[0]).toBe(stats[STAT_EATEN]);
@@ -134,7 +133,6 @@ describe('the economy feed', () => {
     stats[STAT_SOLD + FISH] = 0;
     stats[STAT_SOLD_CENTS + FISH] = 0;
     stats[STAT_GOOD_PRICE + FISH] = 1_234.5;
-    // A good that sold is priced at its sales cents over its units, not at its posted mean.
     stats[STAT_SOLD + BREAD] = 4;
     stats[STAT_SOLD_CENTS + BREAD] = 2_222;
     stats[STAT_GOOD_PRICE + BREAD] = 999;

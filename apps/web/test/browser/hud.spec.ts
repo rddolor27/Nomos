@@ -191,7 +191,6 @@ test('zooms and pans', async ({ page }) => {
   const start = await readCamera(page);
   await view.press('ArrowRight');
   expect((await readCamera(page)).x).toBe(start.x + 16);
-  // A drag moves the world with the pointer, so the camera moves the other way.
   const at = await readCamera(page);
   await page.mouse.move(box.x + 300, box.y + 300);
   await page.mouse.down();

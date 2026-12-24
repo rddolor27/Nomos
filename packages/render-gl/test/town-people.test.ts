@@ -88,8 +88,6 @@ const FRAMES = buildManifestFrames();
 const NAME_AT = new Map(Object.entries(FRAMES).map(([name, frame]) => [frame.x, name]));
 const PEOPLE = buildPersonFrames(FRAMES);
 
-// The sprites the place pass is sent for these agents, standing still, over a one-tile place, with the selection ring under the
-// marked row if there is one, in drawing order.
 function packSprites(agents: Agent[], marked: number): PlaceSprites {
   const place: PlaceLayout = {
     width: 1,
@@ -130,7 +128,6 @@ function listSolidBoxes(agents: Agent[], marked: number, colour: number): number
   return boxes;
 }
 
-// The left, top, right and bottom, right and bottom exclusive, that boxes of left, top, width and height cover.
 function computeBounds(boxes: number[][]): number[] {
   return [
     Math.min(...boxes.map(([x]) => x)),
@@ -205,7 +202,6 @@ describe('the Town skin\'s people', () => {
 
   it("face the way they moved along its larger axis, and the word's way when still or after a jump", () => {
     const up = buildWalker(0, FACING_UP);
-    // From (50, 50) to each, with the word the current snapshot carries.
     const moves: Agent[] = [[54, 51, up], [46, 52, up], [51, 54, up], [52, 46, up], [50, 50, buildWalker(0, FACING_LEFT)], [90, 50, up], [53, 53, up]];
     const { columns } = writePeople(moves.map((): Agent => [50, 50, up]), moves);
 
@@ -257,7 +253,6 @@ describe('the Town skin\'s people', () => {
   });
 
   it('face a chatter and a sitter as the word says, though they moved to stop, and sit a sitter that faces up', () => {
-    // Each moved up to the point it stops at: a walker halted to chat with a partner on its left, and three that took a seat.
     const stopped: Agent[] = [
       [100, 50, buildChatter(1, FACING_LEFT)],
       [60, 50, buildSitter(2, FACING_DOWN)],
@@ -388,7 +383,6 @@ describe('the Town skin\'s people', () => {
 
     expect(Math.max(...back.map(([, y, , h]) => y + h))).toBeLessThanOrEqual(0);
     expect(Math.min(...front.map(([, y]) => y))).toBeGreaterThanOrEqual(0);
-    // Each half is cut from the same runs, so neither order of the two changes a pixel.
     expect(paintPicture([...back, ...front])).toEqual(paintPicture(buildWholeRing()));
     expect(paintPicture([...front, ...back])).toEqual(paintPicture(buildWholeRing()));
   });

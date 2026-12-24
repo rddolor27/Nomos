@@ -169,7 +169,6 @@ test.describe('in one engine', () => {
     await placeShown(page);
     await expect(page.getByRole('img', { name: new RegExp(`^${name}: `) })).toBeVisible();
     await page.keyboard.press('Escape');
-    // The town view's canvas has been swapped since the first entry, and the name stays on its wrapper.
     await enter.click();
     await placeShown(page);
     await expect(page.getByRole('img', { name: new RegExp(`^${name}: `) })).toHaveCount(1);

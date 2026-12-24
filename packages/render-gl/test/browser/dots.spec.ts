@@ -17,7 +17,6 @@ interface Track {
   centres: number[][];
 }
 
-// Agent 0 is the only citizen in view: any others stand far off the canvas.
 function recordTracks(page: Page, pushes: Push[], alphas: number[]): Promise<Track[]> {
   return page.evaluate(
     async ({ pushes, alphas, row, citizen }) => {
@@ -150,7 +149,6 @@ test('draws the map alone for 0 agents and grows for 20,000', async ({ page }) =
   });
   expect(result.none).toEqual({ counts: result.mapAlone, drawn: 0 });
   expect(result.all.counts[CITIZEN]).toBeGreaterThan(0);
-  // Canvas2D will draw only the agents in view, at most 5,000 (task 7).
   if (result.backend === 'webgl2') expect(result.all.drawn).toBe(20_000);
   else expect(result.all.drawn).toBeLessThanOrEqual(5_000);
 });
