@@ -66,9 +66,9 @@ const TILE_TICKS = countRunTicks(0, 1);
 
 // Scratch for one choice.
 const score = new Int32Array(OPTIONS);
-const siteOf = new Int32Array(OPTIONS).fill(NO_OPTION_SITE);
-const wayOf = new Int32Array(OPTIONS);
-const lowestOf = new Int32Array(OPTIONS);
+const siteByOption = new Int32Array(OPTIONS).fill(NO_OPTION_SITE);
+const wayByOption = new Int32Array(OPTIONS);
+const leastWayByOption = new Int32Array(OPTIONS);
 const optionMode = Uint8Array.from(OPTION_MODE);
 const urgency = new Int32Array(NEEDS);
 const bestOption = new Int32Array(TOP);
@@ -102,7 +102,7 @@ function computeAttitude(life: Life, blob: number, row: number): number {
 }
 
 function computeCrowdWeight(life: Life, option: number, row: number): number {
-  const site = siteOf[option];
+  const site = siteByOption[option];
   if (site === NO_OPTION_SITE || option === OPTION_VISIT) return MAX_Q16;
   return Math.min(MAX_Q16, OPTION_WEIGHTS[row + COL_CROWD_BASE] + Math.min(life.crowd[site], CROWD_CAP) * OPTION_WEIGHTS[row + COL_CROWD_STEP]);
 }
@@ -113,10 +113,10 @@ function getLeastStay(option: number): number {
 
 // 0 when there is no target or no time; the least way is the Chebyshev distance in ticks.
 function computeWayLeft(option: number, row: number, left: number): number {
-  const site = siteOf[option];
+  const site = siteByOption[option];
   if (site === NO_OPTION_SITE) return option >= OPTION_PLAZA ? 0 : MAX_Q16;
-  if (1 + 2 * lowestOf[option] + getLeastStay(option) > left) return 0;
-  return Math.max(0, MAX_Q16 - wayOf[option] * OPTION_WEIGHTS[row + COL_SLOPE]);
+  if (1 + 2 * leastWayByOption[option] + getLeastStay(option) > left) return 0;
+  return Math.max(0, MAX_Q16 - wayByOption[option] * OPTION_WEIGHTS[row + COL_SLOPE]);
 }
 
 function scoreOption(life: Life, blob: number, option: number, left: number): number {
@@ -134,16 +134,16 @@ function considerSite(world: World, site: number, option: number, fromX: number,
   const dy = Math.abs(errands.siteY[site] - fromY);
   const way = TILE_TICKS * (dx + dy);
   const reached = world.fields[site * ground.width * ground.height + fromY * ground.width + fromX] !== UNREACHED;
-  if (!reached || (siteOf[option] !== NO_OPTION_SITE && way >= wayOf[option])) return;
-  siteOf[option] = site;
-  wayOf[option] = way;
-  lowestOf[option] = TILE_TICKS * Math.max(dx, dy);
+  if (!reached || (siteByOption[option] !== NO_OPTION_SITE && way >= wayByOption[option])) return;
+  siteByOption[option] = site;
+  wayByOption[option] = way;
+  leastWayByOption[option] = TILE_TICKS * Math.max(dx, dy);
 }
 
 function findSites(world: World, sites: number, fromX: number, fromY: number): void {
   const kind = world.errands.siteKind;
-  siteOf[OPTION_PLAZA] = NO_OPTION_SITE;
-  siteOf[OPTION_GREEN] = NO_OPTION_SITE;
+  siteByOption[OPTION_PLAZA] = NO_OPTION_SITE;
+  siteByOption[OPTION_GREEN] = NO_OPTION_SITE;
   for (let site = 0; site < sites; site++) {
     if (kind[site] === SITE_PLAZA) considerSite(world, site, OPTION_PLAZA, fromX, fromY);
     else if (kind[site] === SITE_GREEN) considerSite(world, site, OPTION_GREEN, fromX, fromY);
@@ -152,16 +152,16 @@ function findSites(world: World, sites: number, fromX: number, fromY: number): v
 
 // No friend at home vetoes the visit; startVisit checks that a leg exists.
 function findFriend(world: World, blob: number, tick: number, fromX: number, fromY: number): void {
-  siteOf[OPTION_VISIT] = NO_OPTION_SITE;
+  siteByOption[OPTION_VISIT] = NO_OPTION_SITE;
   const friend = pickVisitee(world, blob, tick);
   if (friend === NO_FRIEND) return;
   const door = world.errands.homeCell[friend];
   const doorX = door % world.ground.width;
   const dx = Math.abs(doorX - fromX);
   const dy = Math.abs((door - doorX) / world.ground.width - fromY);
-  siteOf[OPTION_VISIT] = friend;
-  wayOf[OPTION_VISIT] = TILE_TICKS * (dx + dy);
-  lowestOf[OPTION_VISIT] = TILE_TICKS * Math.max(dx, dy);
+  siteByOption[OPTION_VISIT] = friend;
+  wayByOption[OPTION_VISIT] = TILE_TICKS * (dx + dy);
+  leastWayByOption[OPTION_VISIT] = TILE_TICKS * Math.max(dx, dy);
 }
 
 // The lower option wins a tie, so a pick depends on scores alone.
@@ -208,9 +208,9 @@ function pickReason(option: number): number {
 
 // An outing or visit with no way passes the turn: the blob stays in.
 function setOffFor(world: World, blob: number, tick: number, option: number, sites: number): boolean {
-  if (option === OPTION_PLAZA) return startOuting(world, blob, tick, siteOf[option], ACTIVITY_PLAZA, sites);
-  if (option === OPTION_GREEN) return startOuting(world, blob, tick, siteOf[option], ACTIVITY_GREEN, sites);
-  if (option === OPTION_VISIT) return startVisit(world, blob, tick, siteOf[option], sites);
+  if (option === OPTION_PLAZA) return startOuting(world, blob, tick, siteByOption[option], ACTIVITY_PLAZA, sites);
+  if (option === OPTION_GREEN) return startOuting(world, blob, tick, siteByOption[option], ACTIVITY_GREEN, sites);
+  if (option === OPTION_VISIT) return startVisit(world, blob, tick, siteByOption[option], sites);
   return false;
 }
 
