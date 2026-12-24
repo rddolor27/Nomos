@@ -11,25 +11,22 @@ import { SHOP_DRAW } from '../random/streams.ts';
 import { DAYS_PER_MONTH, getDayOfMonth } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
 
-// Purposes of the draws on SHOP_DRAW, after search.ts's 0 to 5. food.ts takes 8 and 9.
 export const SHOP_ORDER = 6;
 export const SHOP_VISIT = 7;
 
-// A9's 42 visit orders: a start link, and a step of 1 to 6 that reaches all 7 links because 7 is prime.
+// A9: a step of 1 to 6 reaches all 7 links because 7 is prime.
 const VISIT_ORDERS = SUPPLIERS * (SUPPLIERS - 1);
 
-// A9: a shopper is done at 95% met, which is 20 * unmet <= wanted.
 function isNinetyFivePercentMet(unmet: number, wanted: number): boolean {
   return 20 * unmet <= wanted;
 }
 
-// A6: day j of the month buys floor((j + 1) * plan / 21) - floor(j * plan / 21), so no unit of the plan is lost.
+// A6: no unit of the month's plan is lost to rounding.
 function computeUnitsOnDay(plan: number, dayInMonth: number): number {
   return floorDiv((dayInMonth + 1) * plan, DAYS_PER_MONTH) - floorDiv(dayInMonth * plan, DAYS_PER_MONTH);
 }
 
-// A7 and A10: asks for what the buyer can pay, and marks a firm that supplied less. The day's first seller is where the
-// second trip walks (M2.7).
+// A7, A10. The day's first seller is where the second trip walks (M2.7).
 function buyFrom(world: World, household: number, link: number, unmet: number): number {
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];

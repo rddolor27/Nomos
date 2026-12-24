@@ -7,10 +7,9 @@ import { mulPpm } from '../money/ppm.ts';
 import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
 
-// A month's food (M2.4 Ruling 2), which a goods world sets aside before it plans anything else.
+// M2.4 Ruling 2: food is set aside first, since a portion and a unit are not one price.
 const MONTH_PORTIONS = PORTIONS_PER_DAY * DAYS_PER_MONTH;
 
-// A5: the mean price of links [first, end), rounded down.
 function computeMeanLinkPrice(suppliers: Int32Array, price: Float64Array, household: number, first: number, end: number): number {
   const row = household * SUPPLIERS;
   let sum = 0;
@@ -27,7 +26,6 @@ function computePlannedUnits(cashCents: number, priceCents: number, powerPpm: nu
   return Math.min(exp2Floor(mulPpm(ratioQ16, powerPpm)), affordable);
 }
 
-// With goods on, a month of food is set aside first, since a portion and a unit are not one price.
 export function planConsumption(world: World, params: EconomyParams): void {
   const { agents, firms, cash } = world;
   const households = agents.count[0];

@@ -9,16 +9,14 @@ import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
 import { GOODS, type World } from '../world/world.ts';
 
-// Purposes of the draws on SHOP_DRAW, after shop.ts's 6 and 7: the order of the day's eaters and a blob's order of shops.
 export const FOOD_ORDER = 8;
 export const FOOD_VISIT = 9;
 
-// A9 for the foods: a start link and a step that reaches all 4 of them, which only 1 and 3 do, so 8 orders.
+// A9: only steps of 1 and 3 reach all 4 food links.
 const FOOD_STEPS = 2;
 const FOOD_VISIT_ORDERS = FOOD_LINKS * FOOD_STEPS;
 
-// A7 and A10: asks for what the eater can pay, sells what the shelf holds, and returns the portions bought. The day's
-// first seller is where the trip walks (M2.7).
+// A7, A10. The day's first seller is where the trip walks (M2.7).
 function buyPortions(world: World, household: number, link: number, wanted: number, day: number): number {
   const { agents, firms, goods, cash, economyScratch, errands } = world;
   const firm = agents.suppliers[household * SUPPLIERS + link];
@@ -42,7 +40,6 @@ function buyPortions(world: World, household: number, link: number, wanted: numb
   return portions;
 }
 
-// Food shops are visited in a keyed order until the day's portions are met; unmet ones wait for M3's needs.
 function eatDaysPortions(world: World, household: number, day: number): void {
   const visitOrder = drawBelow3(world.seed, SHOP_DRAW, day, household, FOOD_VISIT, FOOD_VISIT_ORDERS);
   const step = visitOrder < FOOD_LINKS ? 1 : FOOD_LINKS - 1;

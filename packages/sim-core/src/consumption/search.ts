@@ -26,7 +26,6 @@ function fillWorkerPrefix(employees: Int32Array, prefix: Int32Array, firms: numb
   }
 }
 
-// A goods world's link k only takes firms of good k + 1.
 function getFirstRowOfLink(world: World, link: number): number {
   return world.globals[GOODS] === 1 ? world.goods.firstRow[getGoodOfLink(link)] : 0;
 }
@@ -37,7 +36,6 @@ function endRowOfLink(world: World, link: number): number {
   return world.goods.firstRow[good] + world.goods.rowCount[good];
 }
 
-// A firm of the link's rows in proportion to workers, or uniform while nobody works.
 function drawFirmByWorkers(world: World, link: number, month: number, household: number, purpose: number): number {
   const low = getFirstRowOfLink(world, link);
   const end = endRowOfLink(world, link);
@@ -62,7 +60,6 @@ function countSet(bits: number): number {
   return count;
 }
 
-// The link of the nth set bit, counting from 0.
 function findNthSetBit(bits: number, n: number): number {
   let remaining = n;
   for (let k = 0; k < SUPPLIERS; k++) {
@@ -74,8 +71,7 @@ function findNthSetBit(bits: number, n: number): number {
   return -1;
 }
 
-// A11: switch to a worker-weighted firm if cheaper by xi, rounded down. An existing link is a miss. A switch clears the
-// stock-out bit, so A12 cannot replace the firm just found.
+// A11. A switch clears the stock-out bit, so A12 cannot replace the firm just found.
 function searchCheaper(world: World, params: EconomyParams, month: number, household: number): void {
   const { seed, agents, firms } = world;
   const first = household * SUPPLIERS;
@@ -89,7 +85,6 @@ function searchCheaper(world: World, params: EconomyParams, month: number, house
   }
 }
 
-// A12: replace a random stocked-out link, with A11's no-duplicate rule.
 function searchStockedOut(world: World, month: number, household: number): void {
   const { seed, agents } = world;
   const stockedOut = agents.stockedOut[household];
