@@ -41,7 +41,7 @@ Nothing is redrawn per season. `seasons.py` writes `assets/sprites/season_map.js
 - **Palette swaps:** `GRASS_L`, `GRASS` and `LEAF_D` swap to spring, autumn or winter colours, only on the sprites listed under `recolour`, so green roofs, flower boxes and icons keep their colours. Ground and foliage swap separately: autumn ground turns olive, so roads keep their contrast, and autumn leaves take the gold of `tree_autumn`.
 - **Sprite swaps:** deciduous trees go bare in winter, and the blossom and autumn trees show their colours only in their own season.
 - **Snow:** in winter, on places no warmer than `max_temperature`, snow tiles lie over grass, sand, soil and crops. Cover runs light, then full, then patchy over the season. Roads only ever get light snow, so the streets stay readable. Conifers swap to `tree_conifer_snow`, and every sprite with a `snow` field draws that overlay.
-- **Roof snow:** houses get one overlay per shape and style, which fits every roof colour. Buildings and military set pieces are drawn again under `buildings.snowfall()`, and the pixels that change become `<name>_snow`. The lowest eave row keeps the roof's own colour.
+- **Roof snow:** houses get one overlay per shape and style, which fits every roof colour. Buildings and military set pieces are drawn again under `buildings.lay_snow()`, and the pixels that change become `<name>_snow`. The lowest eave row keeps the roof's own colour.
 - **Season icons:** the HUD icons are one tree through the year, never a sun, leaf or flower, because those are culture emblems.
 
 ## Naming and layout
