@@ -38,8 +38,6 @@ function isSpacedApart(chosen: readonly Settlement[], s: Settlement, spacing: nu
   return true;
 }
 
-// Settlement ids: the largest first, then each town or larger in population order at least a spacing from every capital
-// chosen; the spacing shrinks by a quarter until k fit.
 export function pickCapitals(settlements: readonly Settlement[], k: number, landCells: number): number[] {
   const candidates = settlements.filter((s) => CAPITAL_TIERS.includes(s.tier));
   let spacing = isqrt(floorDiv(landCells, k));
@@ -55,7 +53,6 @@ export function pickCapitals(settlements: readonly Settlement[], k: number, land
   }
 }
 
-// In id order, never the first capital.
 function findSmallCapitals(ids: readonly number[], label: Int32Array, settlements: readonly Settlement[]): number[] {
   const held = new Int32Array(ids.length + 1);
   for (let i = 0; i < settlements.length; i++) held[label[settlements[i].uid]]++;
@@ -88,9 +85,7 @@ function growCapitals(
   }
 }
 
-// Each cell's country, 0 for water, and the countries in id order. A capital whose country would hold fewer than
-// MIN_SETTLEMENTS settlements is passed over for the next town in line, the least populous first and never the largest
-// settlement. Each capital takes the capital tier; nothing else changes.
+// A cell's country is 0 on water.
 export function foundCountries(
   seed: number,
   width: number,

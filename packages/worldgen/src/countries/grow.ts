@@ -10,8 +10,7 @@ export const RIVER_STEP = 30;
 export const WATER = 640;
 export const FAR = 1 << 30;
 
-// A diagonal from c to m past side cells a and b may not cut a water corner between two land cells, nor slip between
-// two river cells that flow into each other, as roads may not.
+// As for roads: a diagonal may not cut a water corner, nor slip between two river cells that flow into each other.
 export function canSlip(
   c: number,
   a: number,
@@ -31,7 +30,6 @@ function computeCountryEntryCosts(biome: Uint8Array, wet: Uint8Array): Int32Arra
   return enter;
 }
 
-// A river's size, 1 to 3.
 function computeStepCost(diagonal: boolean, enterCost: number, riverSize: number): number {
   return floorDiv((diagonal ? DIAGONAL : STRAIGHT) * enterCost, 16) + RIVER_STEP * riverSize;
 }
@@ -48,9 +46,8 @@ function plant(sources: readonly number[], cost: Int32Array, label: Int32Array, 
   }
 }
 
-// Each cell's cheapest source, water included, as labels 1.. in source order. The heap key (cost, cell) is unique, so a
-// tie goes to the source popped first, whatever the heap's internals. A cell whose open flag is 0 is never entered and
-// keeps label 0; null opens every cell, as countries.py grows.
+// The heap key (cost, cell) is unique, so a tie goes to the source popped first, whatever the heap's internals. A null
+// open enters every cell, as countries.py grows.
 export function grow(
   width: number,
   height: number,
