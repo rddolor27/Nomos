@@ -12,7 +12,7 @@ import { updateReservationWages } from '../labour/reservation.ts';
 import { searchJobs } from '../labour/search.ts';
 import { issueFiat } from '../money/fiat.ts';
 import { OK, checkInvariants, failInvariant } from '../money/invariants.ts';
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, dayOfMonth, dayOfYear, monthOf } from '../time/calendar.ts';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, getDayOfMonth, getDayOfYear, getMonth } from '../time/calendar.ts';
 import { payWages } from '../wages/payroll.ts';
 import { stepWages } from '../wages/wage-step.ts';
 import { distributeProfits } from '../wealth/profits.ts';
@@ -65,9 +65,9 @@ function openDay(world: World, day: number, layoffs: number): void {
 // A month's first-day systems fall due on its first day, its last-day systems and the month record on its last, and the
 // year record on a year's last. The rest run every day.
 function isDue(system: number, day: number): boolean {
-  if (system >= STEP_WAGES && system <= PLAN_CONSUMPTION) return dayOfMonth(day) === 0;
-  if (system >= PAY_WAGES && system <= RECORD_MONTH) return dayOfMonth(day) === LAST_DAY_OF_MONTH;
-  return system !== RECORD_YEAR || dayOfYear(day) === LAST_DAY_OF_YEAR;
+  if (system >= STEP_WAGES && system <= PLAN_CONSUMPTION) return getDayOfMonth(day) === 0;
+  if (system >= PAY_WAGES && system <= RECORD_MONTH) return getDayOfMonth(day) === LAST_DAY_OF_MONTH;
+  return system !== RECORD_YEAR || getDayOfYear(day) === LAST_DAY_OF_YEAR;
 }
 
 // System number `system` of the economy of day `day`, which a town's step runs on the day's tick of that number. Day 0 opens
@@ -80,7 +80,7 @@ export function runEconomySystem(
   layoffs: number,
 ): void {
   if (!isDue(system, day)) return;
-  const month = monthOf(day);
+  const month = getMonth(day);
   switch (system) {
     case OPEN_DAY:
       openDay(world, day, layoffs);

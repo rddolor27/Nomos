@@ -16,7 +16,7 @@ import {
   listFriendRows,
   householdOf,
   levelAt,
-  minuteOf,
+  getMinuteOfDay,
   findNearestAgent,
   requestTown,
   step,
@@ -218,7 +218,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
         writeEconomyFeed(world, feed);
         feedDue = true;
       }
-      if (night && minuteOf(readCurrentTick(world)) === NIGHT_TO_MINUTE) break;
+      if (night && getMinuteOfDay(readCurrentTick(world)) === NIGHT_TO_MINUTE) break;
     }
     return ran;
   }
@@ -320,12 +320,12 @@ function computeMeanMs(totalMs: number, count: number): number {
 
 function isStreetNight(world: World): boolean {
   if (world.globals[STREETS] !== 1) return false;
-  const minute = minuteOf(readCurrentTick(world));
+  const minute = getMinuteOfDay(readCurrentTick(world));
   return minute >= NIGHT_FROM_MINUTE || minute < NIGHT_TO_MINUTE;
 }
 
 function isBeforeFirstView(world: World): boolean {
-  return world.globals[STREETS] === 1 && minuteOf(readCurrentTick(world)) < FIRST_VIEW_MINUTE;
+  return world.globals[STREETS] === 1 && getMinuteOfDay(readCurrentTick(world)) < FIRST_VIEW_MINUTE;
 }
 
 // Runs with no snapshots; returns whether a day ended, so the next turn posts the feed rather than a day later.

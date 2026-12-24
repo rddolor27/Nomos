@@ -5,7 +5,7 @@ import { CELL_HIDDEN, NEED_COMPANY, TALLY_CHECKED, TALLY_LOOKED, TALLY_PAIRED } 
 import { CHAT_RELIEF_PER_TICK, CHAT_STRENGTH, LOOK_BASE, LOOK_STEP } from '../life/table.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
-import { TICKS_PER_DAY, dayOf, minuteOf } from '../time/calendar.ts';
+import { TICKS_PER_DAY, getDay, getMinuteOfDay } from '../time/calendar.ts';
 import { tileOf, isWalkableAt } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import { ACTIVITY_DOORSTEP, ACTIVITY_VISIT, PHASE_COMING, PHASE_STAYING, type Errands } from './errands.ts';
@@ -75,7 +75,7 @@ function estimateHomeTick(errands: Errands, blob: number): number {
 function drawChatLength(world: World, looker: number, waiter: number, tick: number): number {
   const { errands } = world;
   const wanted = CHAT_MIN_TICKS + drawBelow3(world.seed, LIFE_DRAW, looker, tick, DRAW_CHAT, CHAT_SPAN);
-  const night = dayOf(tick) * TICKS_PER_DAY + NIGHT_MINUTE;
+  const night = getDay(tick) * TICKS_PER_DAY + NIGHT_MINUTE;
   return Math.min(wanted, night - Math.max(estimateHomeTick(errands, looker), estimateHomeTick(errands, waiter)));
 }
 
@@ -201,7 +201,7 @@ export function pairChats(world: World): void {
   const tick = world.globals[TICK];
   const { agents, errands, life } = world;
   life.tally.fill(0);
-  const minute = minuteOf(tick);
+  const minute = getMinuteOfDay(tick);
   if (minute < OPENING_MINUTE || minute >= CHAT_LAST_MINUTE) return;
   const count = agents.count[0];
   for (let i = -tick & LOOK_MASK; i < count; i += LOOK_EVERY) {

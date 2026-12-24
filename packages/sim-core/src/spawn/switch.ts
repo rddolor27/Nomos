@@ -6,7 +6,7 @@ import { floorDiv } from '../maths/int.ts';
 import { firmAccount, retire, walletAccount } from '../money/ledger.ts';
 import { closeStreets, canFitStreets } from '../street/open.ts';
 import type { Shops } from '../street/shops.ts';
-import { DAYS_PER_MONTH, dayOf, dayOfMonth, monthOf } from '../time/calendar.ts';
+import { DAYS_PER_MONTH, getDay, getDayOfMonth, getMonth } from '../time/calendar.ts';
 import type { Ground } from '../world/ground.ts';
 import { FOCUS_PENDING, NO_PLACE, TICK, type World } from '../world/world.ts';
 import { stepAwayTown } from './away.ts';
@@ -44,7 +44,7 @@ export function switchTown(world: World, place: number): void {
   requireStreets(world, place, request.ground, request.shops);
   leaveTown(world);
   world.ground = request.ground;
-  enterTown(world, place, request.homes, request.shops, dayOf(world.globals[TICK]));
+  enterTown(world, place, request.homes, request.shops, getDay(world.globals[TICK]));
 }
 
 function requireSeats(world: World, place: number, homes: Homes): void {
@@ -94,7 +94,7 @@ function enterTown(world: World, place: number, homes: Homes, shops: Shops, day:
   const row = world.recordRow;
   if (populationAt(world.townRecords, place * LEDGER_FIELDS) === 0) openTown(world, place, homes, day);
   readRow(world.townRecords, place, row);
-  const dayInMonth = dayOfMonth(day);
+  const dayInMonth = getDayOfMonth(day);
   if (dayInMonth !== 0) fundPayroll(row, dayInMonth);
   seatTown(world, row, homes, place, day, shops);
   if (dayInMonth !== 0) startMidMonth(world, dayInMonth);
@@ -123,7 +123,7 @@ function openTown(world: World, place: number, homes: Homes, day: number): void 
   const row = world.recordRow;
   fillFirstRecord(world, homes, row);
   writeRow(world.townRecords, place, row);
-  const months = Math.max(0, monthOf(day - 1));
+  const months = Math.max(0, getMonth(day - 1));
   for (let month = 1; month <= months; month++) stepAwayTown(world.townRecords, place, world.seed, month, row);
 }
 

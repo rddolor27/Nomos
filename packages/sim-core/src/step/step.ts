@@ -1,4 +1,4 @@
-import { TICKS_PER_DAY, dayOf } from '../time/calendar.ts';
+import { TICKS_PER_DAY, getDay } from '../time/calendar.ts';
 import { runDayBoundary } from '../day/day.ts';
 import { CITY } from '../economy/city.ts';
 import { ECONOMY_TICKS, runEconomySystem } from '../economy/economy.ts';
@@ -60,5 +60,5 @@ function runEconomyTick(world: World): void {
   if (globals[TOWN] === 0) return;
   const tick = globals[TICK];
   const system = tick % TICKS_PER_DAY;
-  if (system < ECONOMY_TICKS) runEconomySystem(world, CITY, dayOf(tick), system, globals[DAY_LAYOFFS]);
+  if (system < ECONOMY_TICKS) runEconomySystem(world, CITY, getDay(tick), system, globals[DAY_LAYOFFS]);
 }

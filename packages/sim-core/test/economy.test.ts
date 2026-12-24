@@ -28,7 +28,7 @@ import {
 import { OK, checkCash } from '../src/money/invariants.ts';
 import { MINT, PROFITS, firmAccount, issue, walletAccount } from '../src/money/ledger.ts';
 import { mulPpm, mulPpmUp } from '../src/money/ppm.ts';
-import { DAYS_PER_MONTH, dayOfMonth } from '../src/time/calendar.ts';
+import { DAYS_PER_MONTH, getDayOfMonth } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 import { linksOf } from './books.ts';
@@ -118,7 +118,7 @@ function runCleanly(seed: number, days: number): number {
   let income = 0;
   for (let day = 0; day < days; day++) {
     runEconomyDay(world, LENGNICK, day);
-    if (dayOfMonth(day) !== LAST_DAY) continue;
+    if (getDayOfMonth(day) !== LAST_DAY) continue;
     expectCleanMonthEnd(world, books, `seed ${seed}, day ${day}`);
     if (day < LENGNICK.burnInDays) continue;
     if (Number.isNaN(savedFrom)) savedFrom = books.households;
@@ -326,7 +326,7 @@ describe('runEconomyDay', () => {
     let issued = 0;
     for (let day = 0; day < 20 * DAYS_PER_MONTH; day++) {
       runEconomyDay(world, fiat, day);
-      if (dayOfMonth(day) === LAST_DAY) issued += world.economyScratch.stats[STAT_ISSUED];
+      if (getDayOfMonth(day) === LAST_DAY) issued += world.economyScratch.stats[STAT_ISSUED];
     }
     // The stock only grows, so every month issues at least the first month's 0.5% of 310,000,000 cents.
     expect(issued).toBeGreaterThanOrEqual(20 * mulPpm(310_000_000, 5_000));

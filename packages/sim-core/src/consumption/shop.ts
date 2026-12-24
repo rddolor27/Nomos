@@ -8,7 +8,7 @@ import { firmAccount, transfer, walletAccount } from '../money/ledger.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { shuffleByKey } from '../random/shuffle.ts';
 import { SHOP_DRAW } from '../random/streams.ts';
-import { DAYS_PER_MONTH, dayOfMonth } from '../time/calendar.ts';
+import { DAYS_PER_MONTH, getDayOfMonth } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
 
 // Purposes of the draws on SHOP_DRAW, after search.ts's 0 to 5. food.ts takes 8 and 9.
@@ -73,7 +73,7 @@ export function runShopDay(world: World, params: EconomyParams, day: number): vo
   const order = world.economyScratch.order;
   const firstLink = world.globals[GOODS] === 1 ? FOOD_LINKS : 0;
   shuffleByKey(order, households, world.seed, SHOP_DRAW, day, SHOP_ORDER);
-  const dayInMonth = dayOfMonth(day);
+  const dayInMonth = getDayOfMonth(day);
   for (let turn = 0; turn < households; turn++) {
     const household = order[turn];
     const wanted = computeUnitsOnDay(world.agents.plannedUnits[household], dayInMonth);

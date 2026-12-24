@@ -6,20 +6,20 @@ import {
   SUNRISE,
   SUNSET,
   TICKS_PER_YEAR,
-  dayOf,
-  dayOfSeason,
+  getDay,
+  getDayOfSeason,
   isRestDay,
-  minuteOf,
-  seasonOf,
-  tickAt,
-  weekdayOf,
-  yearOf,
+  getMinuteOfDay,
+  getSeason,
+  computeTick,
+  getWeekday,
+  getYear,
 } from '../src/time/calendar.ts';
 import { buildDayLengthTable } from '../scripts/day-length.ts';
 
 function dateOf(tick: number): number[] {
-  const day = dayOf(tick);
-  return [yearOf(day), seasonOf(day), dayOfSeason(day), minuteOf(tick)];
+  const day = getDay(tick);
+  return [getYear(day), getSeason(day), getDayOfSeason(day), getMinuteOfDay(tick)];
 }
 
 describe('the calendar', () => {
@@ -27,8 +27,8 @@ describe('the calendar', () => {
     const ticks = [-1, 0, 1439, 1440, 161_279, 161_280];
     for (let tick = -2 * TICKS_PER_YEAR; tick <= 3 * TICKS_PER_YEAR; tick += 997) ticks.push(tick);
     const broken = ticks.filter((tick) => {
-      const day = dayOf(tick);
-      return tickAt(yearOf(day), seasonOf(day), dayOfSeason(day), minuteOf(tick)) !== tick;
+      const day = getDay(tick);
+      return computeTick(getYear(day), getSeason(day), getDayOfSeason(day), getMinuteOfDay(tick)) !== tick;
     });
     expect(broken).toEqual([]);
   });
@@ -38,7 +38,7 @@ describe('the calendar', () => {
     expect(DAYS_PER_YEAR).toBe(4 * DAYS_PER_SEASON);
     for (let year = 1; year <= 3; year++) {
       for (let season = 0; season < 4; season++) {
-        expect(weekdayOf(dayOf(tickAt(year, season, 1, 0))), `year ${year}, season ${season}`).toBe(0);
+        expect(getWeekday(getDay(computeTick(year, season, 1, 0))), `year ${year}, season ${season}`).toBe(0);
       }
     }
   });

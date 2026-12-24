@@ -1,5 +1,5 @@
 import { ACTION_WALK } from '../agents/actions.ts';
-import { dayOf } from '../time/calendar.ts';
+import { getDay } from '../time/calendar.ts';
 import type { Tier } from '../memory/tiers.ts';
 import {
   DAY_AGENTS,
@@ -108,7 +108,7 @@ function foldAgents(world: World, from: number, to: number): void {
 }
 
 function commitRecord(world: World): void {
-  world.record[findBackRecordOffset(world) + RECORD_DAY] = dayOf(world.globals[TICK]);
+  world.record[findBackRecordOffset(world) + RECORD_DAY] = getDay(world.globals[TICK]);
   world.globals[RECORD_FRONT] = 1 - world.globals[RECORD_FRONT];
 }
 

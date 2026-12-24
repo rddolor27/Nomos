@@ -1,6 +1,6 @@
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
-import { TICKS_PER_DAY, dayOf } from '../time/calendar.ts';
+import { TICKS_PER_DAY, getDay } from '../time/calendar.ts';
 import { tileOf } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import { ACTIVITY_GREEN, ACTIVITY_PLAZA, countSites } from '../street/errands.ts';
@@ -223,10 +223,10 @@ function takeOption(world: World, blob: number, tick: number, option: number, si
 function decide(world: World, blob: number, tick: number): void {
   const left = computeLifeEndTick(tick) - tick;
   if (left < MIN_STAY_TICKS) {
-    sleepUntil(world, blob, dayOf(tick) + 1);
+    sleepUntil(world, blob, getDay(tick) + 1);
     return;
   }
-  const opens = dayOf(tick) * TICKS_PER_DAY + OPENING_MINUTE;
+  const opens = getDay(tick) * TICKS_PER_DAY + OPENING_MINUTE;
   if (tick < opens) {
     world.errands.endTick[blob] = opens;
     return;

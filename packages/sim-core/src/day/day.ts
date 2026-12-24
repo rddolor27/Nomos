@@ -3,7 +3,7 @@ import type { Homes } from '../spawn/homes.ts';
 import { canSeatTown, switchTown } from '../spawn/switch.ts';
 import { canFitStreets } from '../street/open.ts';
 import { NO_SHOPS, type Shops } from '../street/shops.ts';
-import { dayOf, dayOfMonth, dayOfYear, monthOf, yearOf } from '../time/calendar.ts';
+import { getDay, getDayOfMonth, getDayOfYear, getMonth, getYear } from '../time/calendar.ts';
 import type { Ground } from '../world/ground.ts';
 import { INPUT_CAPACITY, INPUT_FOCUS, INPUT_LAYOFFS } from '../world/inputs.ts';
 import { openDayWindow } from './slices.ts';
@@ -75,10 +75,10 @@ export function runDayBoundary(world: World): void {
   }
   log.cursor[APPLIED] = logged;
   world.globals[DAY_LAYOFFS] = layoffs;
-  const day = dayOf(world.globals[TICK]);
+  const day = getDay(world.globals[TICK]);
   if (focused) applyFocus(world, focus);
   advanceAwayTowns(world, day);
-  if (dayOfYear(day) === 0) rekeyStride(world.stride, world.seed, yearOf(day));
+  if (getDayOfYear(day) === 0) rekeyStride(world.stride, world.seed, getYear(day));
   openDayWindow(world);
 }
 
@@ -90,6 +90,6 @@ function applyFocus(world: World, place: number): void {
 
 // Away towns step after any switch, so the town just left is stepped and the one entered is not (M2.2c Ruling 8).
 function advanceAwayTowns(world: World, day: number): void {
-  if (world.globals[TOWN] !== 1 || day === 0 || dayOfMonth(day) !== 0) return;
-  stepAwayTowns(world.townRecords, world.focus[0], world.seed, monthOf(day), world.recordRow);
+  if (world.globals[TOWN] !== 1 || day === 0 || getDayOfMonth(day) !== 0) return;
+  stepAwayTowns(world.townRecords, world.focus[0], world.seed, getMonth(day), world.recordRow);
 }

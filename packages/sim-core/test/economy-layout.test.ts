@@ -23,7 +23,7 @@ import {
   WEALTH_DRAW,
   layerOf,
 } from '../src/random/streams.ts';
-import { DAYS_PER_MONTH, dayOfMonth, monthOf } from '../src/time/calendar.ts';
+import { DAYS_PER_MONTH, getDayOfMonth, getMonth } from '../src/time/calendar.ts';
 import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
 
@@ -46,9 +46,9 @@ function expectAccepted(change: Partial<EconomyParams>, tier: Tier = 'phone'): v
 describe('the economy month', () => {
   it('is 21 days, counted from 0', () => {
     expect(DAYS_PER_MONTH).toBe(21);
-    expect([0, 20, 21, 41, 42].map(monthOf)).toEqual([0, 0, 1, 1, 2]);
-    expect([0, 20, 21, 41, 42].map(dayOfMonth)).toEqual([0, 20, 0, 20, 0]);
-    for (let day = 0; day < 1_000; day++) expect(monthOf(day) * DAYS_PER_MONTH + dayOfMonth(day)).toBe(day);
+    expect([0, 20, 21, 41, 42].map(getMonth)).toEqual([0, 0, 1, 1, 2]);
+    expect([0, 20, 21, 41, 42].map(getDayOfMonth)).toEqual([0, 20, 0, 20, 0]);
+    for (let day = 0; day < 1_000; day++) expect(getMonth(day) * DAYS_PER_MONTH + getDayOfMonth(day)).toBe(day);
   });
 });
 

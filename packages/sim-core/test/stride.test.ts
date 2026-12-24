@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR, dayOfYear, yearOf } from '../src/time/calendar.ts';
+import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR, getDayOfYear, getYear } from '../src/time/calendar.ts';
 import { runDayBoundary } from '../src/day/day.ts';
 import { draw2, mix } from '../src/random/draw.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
@@ -80,7 +80,7 @@ function runStrided(visit: Visit): number {
   const state = buildStartingState();
   let hash = 0;
   for (let day = 0; day < TOY_DAYS; day++) {
-    if (dayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, yearOf(day));
+    if (getDayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, getYear(day));
     const ones = countOnes(state);
     const first = findFirstDueAgent(stride, day);
     for (const agent of visit(listDueAgents(first), day)) {
@@ -98,7 +98,7 @@ function runDirect(visit: Visit, live: boolean): number {
   const state = buildStartingState();
   let hash = 0;
   for (let day = 0; day < TOY_DAYS; day++) {
-    if (dayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, yearOf(day));
+    if (getDayOfYear(day) === 0) rekeyStride(stride, TOY_SEED, getYear(day));
     let ones = countOnes(state);
     for (const agent of visit(listDueAgents(findFirstDueAgent(stride, day)), day)) {
       const next = decide(agent, day, ones);

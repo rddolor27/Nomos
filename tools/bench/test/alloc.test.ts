@@ -1,6 +1,6 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { DAYS_PER_MONTH, FIRST_WALKING, TICKS_PER_DAY, TIER_AGENTS, dayOfMonth } from '@nomos/sim-core';
+import { DAYS_PER_MONTH, FIRST_WALKING, TICKS_PER_DAY, TIER_AGENTS, getDayOfMonth } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
 import { measureAllocationWindow, runTicks } from '../src/compute/allocation.ts';
 import {
@@ -76,7 +76,7 @@ describe('the allocation window', { timeout: 120_000 }, () => {
 describe('the allocation days', () => {
   it('are a plain day, a month end and the next month start', () => {
     expect(ALLOCATION_DAYS).toEqual([1, 20, 21]);
-    expect(ALLOCATION_DAYS.map((day) => dayOfMonth(day))).toEqual([1, DAYS_PER_MONTH - 1, 0]);
+    expect(ALLOCATION_DAYS.map((day) => getDayOfMonth(day))).toEqual([1, DAYS_PER_MONTH - 1, 0]);
   });
 
   it('come in order and after the warm days, which the gate walks through once', () => {

@@ -1,6 +1,6 @@
 import { openLife } from '../life/store.ts';
 import type { Homes } from '../spawn/homes.ts';
-import { dayOf } from '../time/calendar.ts';
+import { getDay } from '../time/calendar.ts';
 import type { Ground } from '../world/ground.ts';
 import { STREETS, TICK, type World } from '../world/world.ts';
 import { MAX_PREMISES, buildFields, requireFields } from './fields.ts';
@@ -89,7 +89,7 @@ export function createStreets(world: World, shops: Shops, homes: Homes): void {
   fillHomes(world, homes);
   openLife(world.life, shops, ground, world.agents.count[0], globals[TICK], world.seed);
   globals[STREETS] = 1;
-  const day = dayOf(globals[TICK]);
+  const day = getDay(globals[TICK]);
   for (let i = 0; i < world.agents.count[0]; i++) sleepUntil(world, i, day);
 }
 

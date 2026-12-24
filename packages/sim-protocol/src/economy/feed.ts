@@ -19,7 +19,7 @@ import {
   TICKS_PER_DAY,
   TOWN,
   copyPurchases,
-  dayOf,
+  getDay,
   type World,
 } from '@nomos/sim-core';
 import type { EconomyMessage } from '../messages/messages.ts';
@@ -105,7 +105,7 @@ export function writeEconomyFeed(world: World, feed: EconomyMessage): void {
   if (feed.days === FEED_DAYS) dropOldestDay(feed);
   else feed.days++;
   const newest = feed.days - 1;
-  feed.day = dayOf(world.globals[TICK] - 1);
+  feed.day = getDay(world.globals[TICK] - 1);
   feed.meanWageCents[newest] = stats[STAT_WAGE_MEAN];
   feed.unemploymentPpm[newest] = Math.floor((stats[STAT_UNEMPLOYED] * PPM) / world.agents.count[0]);
   writeGoods(stats, feed, newest);

@@ -1,4 +1,4 @@
-import { DAYS_PER_MONTH, dayOfMonth, type Tier } from '@nomos/sim-core';
+import { DAYS_PER_MONTH, getDayOfMonth, type Tier } from '@nomos/sim-core';
 
 // A system's budget in reference-machine ms a tick, keyed by scale so that M7 can add 1k and 10k country rows. A mean
 // row gates the day's average tick and a max row its worst, as the day slices need (R6).
@@ -69,7 +69,7 @@ const MONTH_END: AllocationLimit = { scavenges: 2, youngBytes: 1_114_112 };
 const MONTH_START: AllocationLimit = { scavenges: 0, youngBytes: 262_144 };
 
 export function pickAllocationLimit(day: number): AllocationLimit {
-  const dayInMonth = dayOfMonth(day);
+  const dayInMonth = getDayOfMonth(day);
   if (dayInMonth === DAYS_PER_MONTH - 1) return MONTH_END;
   if (dayInMonth === 0) return MONTH_START;
   return PLAIN_DAY;

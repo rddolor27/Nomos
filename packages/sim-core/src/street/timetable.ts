@@ -6,7 +6,7 @@ import { recordMealEaten, settleNeeds } from '../life/needs.ts';
 import { endVisit, startVisiting } from '../life/visits.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { STREET_DRAW } from '../random/streams.ts';
-import { TICKS_PER_DAY, dayOf, isRestDay } from '../time/calendar.ts';
+import { TICKS_PER_DAY, getDay, isRestDay } from '../time/calendar.ts';
 import { tileOf } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import {
@@ -122,7 +122,7 @@ function planWork(world: World, i: number, day: number): boolean {
 // A keyed start over the trip's spread, or over what is left when less: clamping to the last moment would pile long trips on
 // one tick. Never `tick` itself, since walkStreets has passed this blob, so the start would run a tick late.
 export function startOf(world: World, i: number, tick: number, purpose: number, ticks: number): number {
-  const day = dayOf(tick);
+  const day = getDay(tick);
   const earliest = Math.max(tick + 1, day * TICKS_PER_DAY + OPENING_MINUTE);
   const latest = day * TICKS_PER_DAY + NIGHT_MINUTE - STAY_TICKS[purpose] - 2 * ticks;
   if (latest < earliest) return NO_START;
@@ -147,7 +147,7 @@ function planShopping(world: World, i: number, tick: number, purpose: number): b
 
 // The one wake a blob has a day, so it is where its friends fade (Ruling 4).
 function planDay(world: World, i: number, tick: number): void {
-  const day = dayOf(tick);
+  const day = getDay(tick);
   fadeFriends(world.life, i);
   if (planWork(world, i, day) || planShopping(world, i, tick, PURPOSE_FOOD) || planShopping(world, i, tick, PURPOSE_GOODS)) return;
   parkFree(world, i, tick);
@@ -159,7 +159,7 @@ function continueAfterWork(world: World, i: number, tick: number): void {
 
 // A rest day has a second trip, for goods.
 function continueAfterFood(world: World, i: number, tick: number): void {
-  if (!isRestDay(dayOf(tick)) || !planShopping(world, i, tick, PURPOSE_GOODS)) parkFree(world, i, tick);
+  if (!isRestDay(getDay(tick)) || !planShopping(world, i, tick, PURPOSE_GOODS)) parkFree(world, i, tick);
 }
 
 function depart(world: World, i: number, tick: number): void {
@@ -178,7 +178,7 @@ function isCounterFree(errands: Errands, shop: number): boolean {
 function startWork(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
-  const day = dayOf(tick);
+  const day = getDay(tick);
   errands.endTick[i] = Math.max(tick + 1, day * TICKS_PER_DAY + WORK_IN_MINUTE + drawMinute(world, i, day, DRAW_WORK_IN, WORK_IN_SPREAD));
   errands.phase[i] = PHASE_WORKING;
   halt(world, i, FACING_DOWN);
@@ -192,7 +192,7 @@ function startBuying(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const shop = errands.shop[i];
   const purpose = isFood(errands.good[i]) ? PURPOSE_FOOD : PURPOSE_GOODS;
-  placeAtSpot(world, i, errands.siteX[shop], errands.siteY[shop], drawSpot(world, i, dayOf(tick), DRAW_SHOP_SPOT + purpose));
+  placeAtSpot(world, i, errands.siteX[shop], errands.siteY[shop], drawSpot(world, i, getDay(tick), DRAW_SHOP_SPOT + purpose));
   halt(world, i, FACING_UP);
   errands.phase[i] = PHASE_BUYING;
   errands.endTick[i] = tick + BUY_TICKS;
@@ -209,7 +209,7 @@ function startHome(world: World, i: number, tick: number): void {
 function startEating(world: World, i: number, tick: number): void {
   const { agents, errands } = world;
   recordMealEaten(world.life, errands, i, tick);
-  placeAtSpot(world, i, tileOf(agents.x[i]), tileOf(agents.y[i]), drawSpot(world, i, dayOf(tick), DRAW_HOME_SPOT));
+  placeAtSpot(world, i, tileOf(agents.x[i]), tileOf(agents.y[i]), drawSpot(world, i, getDay(tick), DRAW_HOME_SPOT));
   halt(world, i, FACING_DOWN);
   errands.phase[i] = PHASE_EATING;
   errands.activity[i] = ACTIVITY_EAT;

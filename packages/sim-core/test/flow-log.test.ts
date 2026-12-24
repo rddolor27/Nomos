@@ -11,7 +11,7 @@ import {
   clearFlows,
   recordMonth,
   recordYear } from '../src/economy/stats.ts';
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, dayOfMonth, dayOfYear } from '../src/time/calendar.ts';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, getDayOfMonth, getDayOfYear } from '../src/time/calendar.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 import { createStartedWorld } from './start.ts';
 
@@ -126,10 +126,10 @@ describe('the flow log', () => {
     const stats = world.economyScratch.stats;
     for (let day = 0; day < 2 * DAYS_PER_YEAR; day++) {
       runEconomyDay(world, LENGNICK, day);
-      if (dayOfMonth(day) !== LAST_DAY_OF_MONTH) {
+      if (getDayOfMonth(day) !== LAST_DAY_OF_MONTH) {
         expect([stats[STAT_SPELL_MONTHS], stats[STAT_LONG_SPELLS]], `day ${day}`).toEqual([0, 0]);
       }
-      if (dayOfYear(day) !== LAST_DAY_OF_YEAR) {
+      if (getDayOfYear(day) !== LAST_DAY_OF_YEAR) {
         expect([stats[STAT_STAYERS], stats[STAT_STAYER_CUTS]], `day ${day}`).toEqual([0, 0]);
       }
     }
@@ -143,7 +143,7 @@ describe('the flow log', () => {
     let wages = new Float64Array(firms.count[0]);
     for (let day = 0; day < 2 * DAYS_PER_YEAR; day++) {
       runEconomyDay(world, LENGNICK, day);
-      if (dayOfYear(day) !== LAST_DAY_OF_YEAR) continue;
+      if (getDayOfYear(day) !== LAST_DAY_OF_YEAR) continue;
       let stayers = 0;
       let cuts = 0;
       for (let h = 0; h < agents.count[0]; h++) {

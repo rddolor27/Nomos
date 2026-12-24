@@ -1,6 +1,6 @@
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
-import { TICKS_PER_DAY, dayOf } from '../time/calendar.ts';
+import { TICKS_PER_DAY, getDay } from '../time/calendar.ts';
 import { tileOf } from '../world/ground.ts';
 import type { World } from '../world/world.ts';
 import {
@@ -40,7 +40,7 @@ const FACINGS = 4;
 
 // The last tick a choice made at `tick` may run to.
 export function computeLifeEndTick(tick: number): number {
-  return dayOf(tick) * TICKS_PER_DAY + LIFE_END_MINUTE;
+  return getDay(tick) * TICKS_PER_DAY + LIFE_END_MINUTE;
 }
 
 // Waits indoors for the life system, which chooses this same tick. The row stays due, and the reason is cleared so a
