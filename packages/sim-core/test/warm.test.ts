@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { mix } from '../src/random/draw.ts';
+import { mixToUint32 } from '../src/random/draw.ts';
 import { populationAt } from '../src/spawn/record.ts';
 import { switchTown } from '../src/spawn/switch.ts';
 import {
@@ -55,6 +55,6 @@ describe('the warm-up', () => {
   // The keyed draw hashes the seed first with draw.ts's golden-ratio constant. Seed 0 gives 33350994, which would warm the
   // code for small integers.
   it('seeds its throwaway world so the first mix of the seed is 2^31 or more', () => {
-    expect(mix(WARM_SEED ^ 0x9e3779b9)).toBeGreaterThanOrEqual(2 ** 31);
+    expect(mixToUint32(WARM_SEED ^ 0x9e3779b9)).toBeGreaterThanOrEqual(2 ** 31);
   });
 });

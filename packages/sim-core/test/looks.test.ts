@@ -13,7 +13,7 @@ import {
   getCustom,
   replaceCustom,
 } from '../src/agents/store.ts';
-import { AGENT_SALT, CULTURE, LEDGER_SALT, LOOK, layerOf } from '../src/random/streams.ts';
+import { AGENT_SALT, CULTURE, LEDGER_SALT, LOOK, getStreamLayer } from '../src/random/streams.ts';
 import { chiSquared, chiSquaredIndependence } from './chi-squared.ts';
 
 interface Vectors {
@@ -85,9 +85,9 @@ describe('looks and cultures', () => {
     expect(new Set([...worldStreams, CULTURE]).size).toBe(worldStreams.length + 1);
     for (const [name, stream] of Object.entries(vectors.streams)) expect(stream, name).toBeLessThan(AGENT_SALT);
     expect(vectors.streams.LOOK).toBe(LOOK);
-    expect([LOOK, AGENT_SALT - 1].map(layerOf)).toEqual(['world', 'world']);
-    expect([AGENT_SALT, CULTURE, LEDGER_SALT - 1].map(layerOf)).toEqual(['agent', 'agent', 'agent']);
-    expect([LEDGER_SALT, LEDGER_SALT + 1].map(layerOf)).toEqual(['ledger', 'ledger']);
+    expect([LOOK, AGENT_SALT - 1].map(getStreamLayer)).toEqual(['world', 'world']);
+    expect([AGENT_SALT, CULTURE, LEDGER_SALT - 1].map(getStreamLayer)).toEqual(['agent', 'agent', 'agent']);
+    expect([LEDGER_SALT, LEDGER_SALT + 1].map(getStreamLayer)).toEqual(['ledger', 'ledger']);
   });
 
   it('refuses a bad culture count or a full store', () => {

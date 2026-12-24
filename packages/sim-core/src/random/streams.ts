@@ -27,7 +27,7 @@ export const LIFE_DRAW = AGENT_SALT + 16;
 // Away towns' summary months, keyed (town, month, field), so live agents' draws never shift them (M2.2c Ruling 8).
 export const AWAY_DRAW = LEDGER_SALT + 1;
 
-export function layerOf(stream: number): 'world' | 'agent' | 'ledger' {
+export function getStreamLayer(stream: number): 'world' | 'agent' | 'ledger' {
   if (stream < AGENT_SALT) return 'world';
   return stream < LEDGER_SALT ? 'agent' : 'ledger';
 }

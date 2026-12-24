@@ -1,4 +1,4 @@
-import { below, draw2 } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, draw2 } from '@nomos/sim-core/kernels';
 import { CONIFER, DECIDUOUS, HILLS, MOUNTAIN, findWetCells } from '../climate/biomes.ts';
 import { measureSlopes } from '../climate/climate.ts';
 import { type Adjacency, computeSquaredDistance, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
@@ -63,7 +63,7 @@ export function surveyLand(world: FeatureWorld): Land {
     big: measureDistances(nbrs, big, null, 12),
     wet: measureDistances(nbrs, listUnionCells(water, world.river), null, 8),
     hotspot: hotspotOf(world),
-    hotReach: 6 + below(5, world.seed, WONDER, HOT_REACH),
+    hotReach: 6 + drawKeyedBelow(5, world.seed, WONDER, HOT_REACH),
   };
 }
 

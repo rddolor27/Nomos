@@ -1,4 +1,4 @@
-import { below, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { CROWD } from '../random/streams.ts';
 import { placeHerds } from './animals.ts';
@@ -304,7 +304,7 @@ function hasRoomFor(site: Site, x: number, y: number, wide: boolean): boolean {
 function placeVisitors(site: Site, box: readonly Cell[], facing: string): void {
   const seed = site.ctx.seed;
   const [lo, hi] = VISITORS;
-  const count = lo + below(hi - lo + 1, seed, CROWD, COUNT);
+  const count = lo + drawKeyedBelow(hi - lo + 1, seed, CROWD, COUNT);
   const spots = box.filter(([x, y]) => site.isStandable(x, y));
   const inView = new Set(spots.map(([x, y]) => site.cellAt(x, y)));
   const roads: Cell[] = [];
@@ -315,7 +315,7 @@ function placeVisitors(site: Site, box: readonly Cell[], facing: string): void {
     }
   }
   const pickVisitorFacing = (i: number): string => {
-    const r = below(10, seed, CROWD, POSE, i, 6);
+    const r = drawKeyedBelow(10, seed, CROWD, POSE, i, 6);
     return r < 6 ? facing : GLANCES[r - 6];
   };
   populate(site, count, [], [...spots, ...roads.slice(0, 4)], pickVisitorFacing, VISITOR_EMOTES);

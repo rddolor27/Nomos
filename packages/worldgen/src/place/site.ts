@@ -1,4 +1,4 @@
-import { below as keyedBelow, draw, fbm, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow as keyedBelow, draw, sampleFbm, floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { xOf, yOf } from '../grid/grid.ts';
 import { rollChance as keyedChance } from '../random/keyed.ts';
@@ -231,7 +231,7 @@ export class Site {
   }
 
   sampleNoise(sub: number, x: number, y: number, cell: number, octaves = 3): number {
-    return fbm(this.draw(sub), PLACE, x * TILE, y * TILE, cell, octaves);
+    return sampleFbm(this.draw(sub), PLACE, x * TILE, y * TILE, cell, octaves);
   }
 
   sampleNoiseGrid(sub: number, cell: number, octaves = 3): Int32Array {

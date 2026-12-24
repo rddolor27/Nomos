@@ -1,4 +1,4 @@
-import { below, draw2, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, draw2, floorDiv } from '@nomos/sim-core/kernels';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
 import { SETTLEMENT } from '../random/streams.ts';
@@ -82,7 +82,7 @@ export function pickSites(
   score: Int32Array,
   landCells: number,
 ): [number, number][] {
-  const target = Math.max(4, floorDiv(landCells, 50 + below(21, seed, SETTLEMENT, PER)));
+  const target = Math.max(4, floorDiv(landCells, 50 + drawKeyedBelow(21, seed, SETTLEMENT, PER)));
   const ranked = rankCells(seed, score);
   let spacing = floorDiv(landCells * 64, target * 100);
   for (;;) {
@@ -114,11 +114,11 @@ export function settle(
   landCells: number,
 ): Settlement[] {
   const spots = pickSites(seed, width, height, score, landCells);
-  const top = 150_000 + below(350_001, seed, SETTLEMENT, CAPITAL_PEOPLE);
+  const top = 150_000 + drawKeyedBelow(350_001, seed, SETTLEMENT, CAPITAL_PEOPLE);
   const people: number[] = [];
   for (let k = 1; k <= spots.length; k++) {
     const [x, y] = spots[k - 1];
-    const sizePermille = 750 + below(501, seed, SETTLEMENT, SIZE, y * width + x);
+    const sizePermille = 750 + drawKeyedBelow(501, seed, SETTLEMENT, SIZE, y * width + x);
     people.push(floorDiv(floorDiv(top, rankOf(k)) * sizePermille, 1000));
   }
   const order = spots.map((_, k) => k).sort((a, b) => people[b] - people[a] || a - b);

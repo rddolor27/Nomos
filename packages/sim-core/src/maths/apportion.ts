@@ -1,4 +1,4 @@
-import { mix } from '../random/draw.ts';
+import { mixToUint32 } from '../random/draw.ts';
 import { take, type Arena } from '../memory/arena.ts';
 
 // While total x max weight stays below 2^53, the product and its floor division are exact (R4 §3).
@@ -46,7 +46,7 @@ export function apportionByStride(
   // With n = 0 the stride search would never return.
   if (n < 1) throw new RangeError(`apportionByStride needs at least one weight, not ${n}`);
   let leftover = writeFloors(total, weights, n, out, null);
-  const stride = findCoprimeStride(1 + (mix(word) % n), n);
+  const stride = findCoprimeStride(1 + (mixToUint32(word) % n), n);
   for (let i = word % n; leftover > 0; i = (i + stride) % n) {
     if (weights[i] === 0) continue;
     out[i] += 1;

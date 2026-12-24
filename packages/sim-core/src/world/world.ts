@@ -1,7 +1,7 @@
 import { ACTION_WALK } from '../agents/actions.ts';
 import { Blob } from '../agents/blob.ts';
 import { createClaims, type Claims } from '../money/claims.ts';
-import { below, draw2 } from '../random/draw.ts';
+import { drawKeyedBelow, draw2 } from '../random/draw.ts';
 import { openCells, computePointInTileQ8, standInGround, type Ground } from './ground.ts';
 import { createInputLog, type InputLog } from './inputs.ts';
 import { createLedger, issue, walletAccount, type Ledger } from '../money/ledger.ts';
@@ -202,7 +202,7 @@ export function populate(world: World, people: number = world.agents.capacity): 
   for (let id = 0; id < people; id++) {
     const slot = addAgent(agents, seed, id, STAND_IN_CULTURES, 0);
     issue(world.cash, walletAccount(world.cash, slot), OPENING_CENTS);
-    const cell = open[below(open.length, seed, SPAWN, id, 0)];
+    const cell = open[drawKeyedBelow(open.length, seed, SPAWN, id, 0)];
     const spot = draw2(seed, SPAWN, id, 1);
     agents.x[slot] = computePointInTileQ8(cell % width, spot);
     agents.y[slot] = computePointInTileQ8(Math.floor(cell / width), spot >>> 12);

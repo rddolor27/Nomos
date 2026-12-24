@@ -1,4 +1,4 @@
-import { below, draw2, draw3 } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, draw2, draw3 } from '@nomos/sim-core/kernels';
 import { LANDMARK_NAMES } from '@nomos/sim-protocol/world-map';
 import { FARMLAND, GRASSLAND, HILLS, HILLS_AT, MOUNTAIN, OCEAN, PEAK } from '../climate/biomes.ts';
 import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
@@ -196,7 +196,7 @@ function rankLookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lo
 // One or two per world, apart from each other.
 function findObservatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[] {
   const sites = rankLookoutSites(world, land, used);
-  const wanted = 1 + below(2, world.seed, LANDMARK, LOOKOUTS);
+  const wanted = 1 + drawKeyedBelow(2, world.seed, LANDMARK, LOOKOUTS);
   const out: Spot[] = [];
   for (const [, i] of sites) {
     const x = xOf(i, world.width);

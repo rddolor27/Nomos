@@ -1,4 +1,4 @@
-import { below, floorDiv, floorMod, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv, floorMod, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
 import { TEMPLATE_NAMES } from '@nomos/sim-protocol/world-map';
 import { computeSquaredDistance } from '../grid/grid.ts';
 import { SHAPE } from '../random/streams.ts';
@@ -94,7 +94,7 @@ function drawLobe(
   reach: number,
   size: number,
 ): Int32Array {
-  const [bx, by] = BEARINGS[below(16, seed, SHAPE, LOBE, j)];
+  const [bx, by] = BEARINGS[drawKeyedBelow(16, seed, SHAPE, LOBE, j)];
   return drawBlob(
     width,
     height,
@@ -107,34 +107,34 @@ function drawLobe(
 
 // One body with two lobes on keyed bearings and a bay bitten out of its rim.
 export function shapeContinent(seed: number, width: number, height: number): Int32Array {
-  const cx = floorDiv(width, 2) + below(floorDiv(width, 5) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(width, 10);
-  const cy = floorDiv(height, 2) + below(floorDiv(height, 5) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(height, 10);
-  const rx = floorDiv(width * (30 + below(8, seed, SHAPE, RADIUS, 0)), 100);
-  const ry = floorDiv(height * (30 + below(8, seed, SHAPE, RADIUS, 1)), 100);
+  const cx = floorDiv(width, 2) + drawKeyedBelow(floorDiv(width, 5) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(width, 10);
+  const cy = floorDiv(height, 2) + drawKeyedBelow(floorDiv(height, 5) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(height, 10);
+  const rx = floorDiv(width * (30 + drawKeyedBelow(8, seed, SHAPE, RADIUS, 0)), 100);
+  const ry = floorDiv(height * (30 + drawKeyedBelow(8, seed, SHAPE, RADIUS, 1)), 100);
   const out = drawBlob(width, height, cx, cy, rx, ry);
   for (let j = 0; j < 2; j++) {
-    const reach = 55 + below(30, seed, SHAPE, LOBE, j, 0);
-    const size = 40 + below(25, seed, SHAPE, LOBE, j, 1);
+    const reach = 55 + drawKeyedBelow(30, seed, SHAPE, LOBE, j, 0);
+    const size = 40 + drawKeyedBelow(25, seed, SHAPE, LOBE, j, 1);
     const lobe = drawLobe(seed, width, height, cx, cy, rx, ry, j, reach, size);
     for (let i = 0; i < out.length; i++) out[i] = Math.max(out[i], lobe[i]);
   }
-  const bayReach = 95 + below(20, seed, SHAPE, LOBE, 2, 0);
-  const baySize = 22 + below(18, seed, SHAPE, LOBE, 2, 1);
+  const bayReach = 95 + drawKeyedBelow(20, seed, SHAPE, LOBE, 2, 0);
+  const baySize = 22 + drawKeyedBelow(18, seed, SHAPE, LOBE, 2, 1);
   const bay = drawLobe(seed, width, height, cx, cy, rx, ry, 2, bayReach, baySize);
   for (let i = 0; i < out.length; i++) out[i] -= 2 * Math.max(0, bay[i]);
   return out;
 }
 
 export function shapePeninsula(seed: number, width: number, height: number): Int32Array {
-  const root = below(4, seed, SHAPE, SIDE);
+  const root = drawKeyedBelow(4, seed, SHAPE, SIDE);
   const rootIsNorthOrSouth = root === 0 || root === 2;
   const along = rootIsNorthOrSouth ? height : width;
   const across = rootIsNorthOrSouth ? width : height;
-  const length = floorDiv(along * (68 + below(18, seed, SHAPE, RADIUS, 0)), 100);
-  const base = floorDiv(across * (28 + below(10, seed, SHAPE, RADIUS, 1)), 100);
-  const tip = Math.max(3, floorDiv(base * (30 + below(20, seed, SHAPE, RADIUS, 2)), 100));
-  const mid = floorDiv(across, 2) + below(floorDiv(across, 4) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(across, 8);
-  const slant = below(floorDiv(across, 3) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(across, 6);
+  const length = floorDiv(along * (68 + drawKeyedBelow(18, seed, SHAPE, RADIUS, 0)), 100);
+  const base = floorDiv(across * (28 + drawKeyedBelow(10, seed, SHAPE, RADIUS, 1)), 100);
+  const tip = Math.max(3, floorDiv(base * (30 + drawKeyedBelow(20, seed, SHAPE, RADIUS, 2)), 100));
+  const mid = floorDiv(across, 2) + drawKeyedBelow(floorDiv(across, 4) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(across, 8);
+  const slant = drawKeyedBelow(floorDiv(across, 3) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(across, 6);
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
@@ -162,8 +162,8 @@ function computeCoastFalloff(seas: readonly number[], x: number, y: number, widt
 
 // _coast, renamed since `coasts` names the climate stage.
 export function shapeCoast(seed: number, width: number, height: number): Int32Array {
-  const mode = below(3, seed, SHAPE, SIDE, 0);
-  const first = below(4, seed, SHAPE, SIDE, 1);
+  const mode = drawKeyedBelow(3, seed, SHAPE, SIDE, 0);
+  const first = drawKeyedBelow(4, seed, SHAPE, SIDE, 1);
   const seas = mode === 0 ? [first] : [first, floorMod(first + 1 + floorMod(mode, 2), 4)];
   const out = new Int32Array(width * height);
   let i = 0;
@@ -220,8 +220,8 @@ function placeIsland(
   let bestY = 0;
   let bestGap = 0;
   for (let t = 0; t < 16; t++) {
-    const x = rx + 2 + below(Math.max(1, width - 2 * rx - 4), seed, SHAPE, ISLAND, j, t, 0);
-    const y = ry + 2 + below(Math.max(1, height - 2 * ry - 4), seed, SHAPE, ISLAND, j, t, 1);
+    const x = rx + 2 + drawKeyedBelow(Math.max(1, width - 2 * rx - 4), seed, SHAPE, ISLAND, j, t, 0);
+    const y = ry + 2 + drawKeyedBelow(Math.max(1, height - 2 * ry - 4), seed, SHAPE, ISLAND, j, t, 1);
     const gap = findNearestGap(x, y, rx, ry, spots);
     if (t === 0 || gap > bestGap) {
       bestX = x;
@@ -233,12 +233,12 @@ function placeIsland(
 }
 
 export function shapeArchipelago(seed: number, width: number, height: number, landPermille: number): Int32Array {
-  const count = 3 + below(4, seed, SHAPE, ISLAND);
+  const count = 3 + drawKeyedBelow(4, seed, SHAPE, ISLAND);
   const area = floorDiv(floorDiv(width * height * landPermille * 5, 4000), count);
   const spots: Spot[] = [];
   for (let j = 0; j < count; j++) {
-    const r = floorDiv(isqrt(floorDiv(area * 113, 355)) * (85 + below(31, seed, SHAPE, RADIUS, j)), 100);
-    const rx = Math.max(3, floorDiv(r * (85 + below(31, seed, SHAPE, LOBE, j)), 100));
+    const r = floorDiv(isqrt(floorDiv(area * 113, 355)) * (85 + drawKeyedBelow(31, seed, SHAPE, RADIUS, j)), 100);
+    const rx = Math.max(3, floorDiv(r * (85 + drawKeyedBelow(31, seed, SHAPE, LOBE, j)), 100));
     const ry = Math.max(3, Math.min(floorDiv(height, 2) - 3, floorDiv(r * r, rx)));
     spots.push(placeIsland(seed, width, height, j, rx, ry, spots));
   }
@@ -254,15 +254,15 @@ const TWIN_ENDS: readonly (readonly (readonly [number, number])[])[] = [
 
 export function shapeTwinIsles(seed: number, width: number, height: number, landPermille: number): Int32Array {
   const r = isqrt(floorDiv(floorDiv(width * height * landPermille * 5, 8000) * 113, 355));
-  const big = 90 + below(21, seed, SHAPE, RADIUS);
-  const ends = TWIN_ENDS[below(3, seed, SHAPE, CENTRE)];
+  const big = 90 + drawKeyedBelow(21, seed, SHAPE, RADIUS);
+  const ends = TWIN_ENDS[drawKeyedBelow(3, seed, SHAPE, CENTRE)];
   const sizes = [big, 200 - big];
   const spots: Spot[] = [];
   for (let j = 0; j < 2; j++) {
     const [px, py] = ends[j];
     const rr = floorDiv(r * sizes[j], 100);
-    const x = floorDiv(width * px, 100) + below(7, seed, SHAPE, CENTRE, j, 0) - 3;
-    const y = floorDiv(height * py, 100) + below(7, seed, SHAPE, CENTRE, j, 1) - 3;
+    const x = floorDiv(width * px, 100) + drawKeyedBelow(7, seed, SHAPE, CENTRE, j, 0) - 3;
+    const y = floorDiv(height * py, 100) + drawKeyedBelow(7, seed, SHAPE, CENTRE, j, 1) - 3;
     spots.push([x, y, floorDiv(rr * 6, 5), Math.min(floorDiv(height, 2) - 3, floorDiv(rr * 5, 6))]);
   }
   return joinIslands(width, height, spots);
@@ -292,7 +292,7 @@ function computeSeaRim(root: number, x: number, y: number, width: number, height
 // Coast wiggle from one octave of value noise, and sea along the map edges a template keeps clear: all of them for
 // islands, all but the root for a peninsula.
 export function buildEdgeNoise(seed: number, width: number, height: number, template: number): Int32Array {
-  const root = template === PENINSULA ? below(4, seed, SHAPE, SIDE) : -1;
+  const root = template === PENINSULA ? drawKeyedBelow(4, seed, SHAPE, SIDE) : -1;
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
@@ -305,12 +305,12 @@ export function buildEdgeNoise(seed: number, width: number, height: number, temp
 }
 
 export function templateOf(seed: number): number {
-  return below(TEMPLATE_NAMES.length, seed, SHAPE, PICK);
+  return drawKeyedBelow(TEMPLATE_NAMES.length, seed, SHAPE, PICK);
 }
 
 export function landPermilleOf(seed: number, template: number): number {
   const [lo, hi] = LAND_PERMILLE[template];
-  return lo + below(hi - lo + 1, seed, SHAPE, LAND);
+  return lo + drawKeyedBelow(hi - lo + 1, seed, SHAPE, LAND);
 }
 
 export function falloffOf(

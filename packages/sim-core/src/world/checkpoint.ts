@@ -1,5 +1,5 @@
 import { TIER_AGENTS, TIER_MEMORY_BYTES, type Tier } from '../memory/tiers.ts';
-import { mix } from '../random/draw.ts';
+import { mixToUint32 } from '../random/draw.ts';
 import { LEDGER_FIELDS, populationAt } from '../spawn/record.ts';
 import type { Ground } from './ground.ts';
 import { GOODS, MAX_TOWNS, STREETS, TOWN, layoutWorld, type World } from './world.ts';
@@ -48,16 +48,16 @@ function mixTowns(world: World, words: Uint32Array, from: number): number {
   for (let town = 0; town < MAX_TOWNS; town++) {
     const first = town * LEDGER_FIELDS;
     if (populationAt(rows, first) === 0) continue;
-    h = mixRegion(words, mix(h ^ town), rows.byteOffset + first * Float64Array.BYTES_PER_ELEMENT, ROW_BYTES);
+    h = mixRegion(words, mixToUint32(h ^ town), rows.byteOffset + first * Float64Array.BYTES_PER_ELEMENT, ROW_BYTES);
     visited++;
   }
-  return visited === 0 ? from : mix(h ^ world.focus[0]);
+  return visited === 0 ? from : mixToUint32(h ^ world.focus[0]);
 }
 
 function mixRegion(words: Uint32Array, from: number, byteOffset: number, byteLength: number): number {
   let h = from;
   const end = (byteOffset + byteLength) / 4;
-  for (let word = byteOffset / 4; word < end; word++) h = mix(h ^ words[word]);
+  for (let word = byteOffset / 4; word < end; word++) h = mixToUint32(h ^ words[word]);
   return h;
 }
 

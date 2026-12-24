@@ -1,4 +1,4 @@
-import { below, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv } from '@nomos/sim-core/kernels';
 import { isInside, ORTHO, xOf, yOf } from '../grid/grid.ts';
 import { MOISTURE } from '../random/streams.ts';
 
@@ -44,11 +44,11 @@ export function simulateRain(
   elevation: Int32Array,
   water: Uint8Array,
 ): { rain: Int32Array; wind: number } {
-  const side = below(4, seed, MOISTURE, WIND);
+  const side = drawKeyedBelow(4, seed, MOISTURE, WIND);
   const [ux, uy] = ORTHO[side];
   const lx = -uy;
   const ly = ux;
-  const incoming = 170 + below(80, seed, MOISTURE, WET);
+  const incoming = 170 + drawKeyedBelow(80, seed, MOISTURE, WET);
   const carry = new Int32Array(width * height);
   const out = new Int32Array(width * height);
   const order = sortCellsDownwind(width, height, ux, uy);

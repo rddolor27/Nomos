@@ -1,4 +1,4 @@
-import { below, floorDiv, isqrt } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv, isqrt } from '@nomos/sim-core/kernels';
 import { LAKE, OCEAN } from '../climate/biomes.ts';
 import { computeSquaredDistance } from '../grid/grid.ts';
 import { shuffle } from '../random/keyed.ts';
@@ -28,7 +28,7 @@ interface Grown {
 }
 
 export function count(seed: number): number {
-  return 3 + below(3, seed, COUNTRY, COUNT);
+  return 3 + drawKeyedBelow(3, seed, COUNTRY, COUNT);
 }
 
 function isSpacedApart(chosen: readonly Settlement[], s: Settlement, spacing: number): boolean {

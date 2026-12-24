@@ -1,4 +1,4 @@
-import { mix } from '@nomos/sim-core/kernels';
+import { mixToUint32 } from '@nomos/sim-core/kernels';
 
 export type Part = number | ArrayLike<number>;
 
@@ -6,14 +6,14 @@ const FOLD_SEED = 0x57a6e;
 
 // goldens.py's fold: each part's length, then its values, so [1], [2] and [1, 2] differ.
 export function fold(...parts: Part[]): number {
-  let h = mix(FOLD_SEED);
+  let h = mixToUint32(FOLD_SEED);
   for (const part of parts) {
     if (typeof part === 'number') {
-      h = mix(mix(h ^ 1) ^ part);
+      h = mixToUint32(mixToUint32(h ^ 1) ^ part);
       continue;
     }
-    h = mix(h ^ part.length);
-    for (let i = 0; i < part.length; i++) h = mix(h ^ part[i]);
+    h = mixToUint32(h ^ part.length);
+    for (let i = 0; i < part.length; i++) h = mixToUint32(h ^ part[i]);
   }
   return h;
 }

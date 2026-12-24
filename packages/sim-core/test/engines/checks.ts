@@ -1,6 +1,6 @@
 // Free of Node imports, so the same file runs in Node and, bundled, in the browser.
-import { below, draw, draw1, mix } from '../../src/random/draw.ts';
-import { fade, fbm, sampleValueNoise } from '../../src/random/noise.ts';
+import { drawKeyedBelow, draw, draw1, mixToUint32 } from '../../src/random/draw.ts';
+import { computeSmoothstep, sampleFbm, sampleValueNoise } from '../../src/random/noise.ts';
 import { step } from '../../src/step/step.ts';
 import { LOOKS } from '../../src/agents/store.ts';
 import { LOOK } from '../../src/random/streams.ts';
@@ -105,14 +105,14 @@ function checkCase(
 
 export function checkKernels(fixture: KernelFixture): EngineReport {
   const report: EngineReport = { cases: 0, failures: [] };
-  for (const [x, out] of fixture.mix) checkCase(report, 'mix', x, mix(x), out);
+  for (const [x, out] of fixture.mix) checkCase(report, 'mix', x, mixToUint32(x), out);
   for (const c of fixture.draw) checkCase(report, 'draw', c, draw(c.seed, c.stream, ...c.keys), c.out);
-  for (const c of fixture.below) checkCase(report, 'below', c, below(c.n, c.seed, c.stream, ...c.keys), c.out);
-  for (const [t, out] of fixture.fade) checkCase(report, 'fade', t, fade(t), out);
+  for (const c of fixture.below) checkCase(report, 'below', c, drawKeyedBelow(c.n, c.seed, c.stream, ...c.keys), c.out);
+  for (const [t, out] of fixture.fade) checkCase(report, 'fade', t, computeSmoothstep(t), out);
   for (const c of fixture.value) {
     checkCase(report, 'value', c, sampleValueNoise(c.seed, c.stream, c.x, c.y, c.cell, c.octave), c.out);
   }
-  for (const c of fixture.fbm) checkCase(report, 'fbm', c, fbm(c.seed, c.stream, c.x, c.y, c.cell, c.octaves), c.out);
+  for (const c of fixture.fbm) checkCase(report, 'fbm', c, sampleFbm(c.seed, c.stream, c.x, c.y, c.cell, c.octaves), c.out);
   for (const c of fixture.look) checkCase(report, 'look', c, draw1(c.seed, LOOK, c.id) % LOOKS, c.out);
   return report;
 }

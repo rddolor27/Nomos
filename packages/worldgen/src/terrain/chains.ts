@@ -1,4 +1,4 @@
-import { below, fbm, floorDiv, floorMod, isqrt } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, sampleFbm, floorDiv, floorMod, isqrt } from '@nomos/sim-core/kernels';
 import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
 import { RIDGES } from '../random/streams.ts';
 import { BEARING, BEARINGS, CENTRE_AT, CHAINS, JOINTS, LENGTH, LIFT, ONE, TURN, WIDTH } from './templates.ts';
@@ -13,8 +13,8 @@ interface ChainRange {
 // A bent polyline in 1/16 cells, walked both ways from an inland centre: the x and y of its 2 * JOINTS + 1 points, the
 // far end of the second half first and the far end of the first half last.
 export function traceChainPoints(seed: number, j: number, cx: number, cy: number): Int32Array {
-  const bearing = below(16, seed, RIDGES, BEARING, j);
-  const step = floorDiv((16 + below(26, seed, RIDGES, LENGTH, j)) * 16, 2 * JOINTS);
+  const bearing = drawKeyedBelow(16, seed, RIDGES, BEARING, j);
+  const step = floorDiv((16 + drawKeyedBelow(26, seed, RIDGES, LENGTH, j)) * 16, 2 * JOINTS);
   const centreX = cx * 16 + 8;
   const centreY = cy * 16 + 8;
   const points = new Int32Array(2 * (2 * JOINTS + 1));
@@ -25,7 +25,7 @@ export function traceChainPoints(seed: number, j: number, cx: number, cy: number
     let x = centreX;
     let y = centreY;
     for (let k = 0; k < JOINTS; k++) {
-      b = floorMod(b + below(3, seed, RIDGES, TURN, j, half, k) - 1, 16);
+      b = floorMod(b + drawKeyedBelow(3, seed, RIDGES, TURN, j, half, k) - 1, 16);
       x += floorDiv(BEARINGS[b][0] * step, 16);
       y += floorDiv(BEARINGS[b][1] * step, 16);
       const slot = half === 0 ? JOINTS + 1 + k : JOINTS - 1 - k;
@@ -111,7 +111,7 @@ function pickCentre(
   let best = 0;
   let bestScore = 0;
   for (let t = 0; t < 16; t++) {
-    const i = below(width * height, seed, RIDGES, CENTRE_AT, j, t);
+    const i = drawKeyedBelow(width * height, seed, RIDGES, CENTRE_AT, j, t);
     const score = scoreCentre(width, height, rise, i, centres);
     if (t === 0 || score > bestScore) {
       best = i;
@@ -124,12 +124,12 @@ function pickCentre(
 function buildChainRanges(seed: number, width: number, height: number, rise: Int32Array): ChainRange[] {
   const centres: number[] = [];
   const ranges: ChainRange[] = [];
-  const count = 1 + below(3, seed, RIDGES, CHAINS);
+  const count = 1 + drawKeyedBelow(3, seed, RIDGES, CHAINS);
   for (let j = 0; j < count; j++) {
     const centre = pickCentre(seed, width, height, rise, j, centres);
     centres.push(centre);
-    const reach = (3 + below(4, seed, RIDGES, WIDTH, j)) * 16;
-    const lift = floorDiv((85 + below(51, seed, RIDGES, LIFT, j)) * ONE, 100);
+    const reach = (3 + drawKeyedBelow(4, seed, RIDGES, WIDTH, j)) * 16;
+    const lift = floorDiv((85 + drawKeyedBelow(51, seed, RIDGES, LIFT, j)) * ONE, 100);
     ranges.push({ points: traceChainPoints(seed, j, xOf(centre, width), yOf(centre, width)), reach, lift });
   }
   return ranges;
@@ -152,7 +152,7 @@ function measureTentHeight(ranges: readonly ChainRange[], x: number, y: number):
 
 // A tent broken into peaks and passes by noise, and faded out towards the coast by land.
 function breakIntoPeaks(seed: number, x: number, y: number, h: number, land: number): number {
-  const crest = floorDiv(ONE * 4, 5) + floorDiv((fbm(seed, RIDGES, x, y, 8, 3) - 32768) * 4, 3);
+  const crest = floorDiv(ONE * 4, 5) + floorDiv((sampleFbm(seed, RIDGES, x, y, 8, 3) - 32768) * 4, 3);
   return floorDiv(floorDiv(h * Math.min(ONE, Math.max(floorDiv(ONE * 9, 20), crest)), ONE) * land, ONE);
 }
 

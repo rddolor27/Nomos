@@ -4,7 +4,7 @@ import { CITY_RECORD } from '../src/economy/city-record.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES } from '../src/memory/tiers.ts';
 import { PPM } from '../src/money/ppm.ts';
 import * as streams from '../src/random/streams.ts';
-import { AWAY_DRAW, layerOf } from '../src/random/streams.ts';
+import { AWAY_DRAW, getStreamLayer } from '../src/random/streams.ts';
 import { AWAY_FIELDS, stepAwayTown, stepAwayTowns } from '../src/spawn/away.ts';
 import { AWAY_LEVEL_PPM, AWAY_NOISE_PPM, AWAY_SHARE_PPM } from '../src/spawn/away-rates.ts';
 import { foldToLedger } from '../src/spawn/fold.ts';
@@ -86,7 +86,7 @@ function stepHighcourtOnce(seed: number, month: number, town: number): number[] 
 describe('the away stream', () => {
   it('is the first ledger stream, and no other stream shares it', () => {
     expect(AWAY_DRAW).toBe(0x201);
-    expect(layerOf(AWAY_DRAW)).toBe('ledger');
+    expect(getStreamLayer(AWAY_DRAW)).toBe('ledger');
     expect(Object.values(streams).filter((stream) => stream === AWAY_DRAW)).toHaveLength(1);
   });
 });

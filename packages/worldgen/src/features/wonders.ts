@@ -1,4 +1,4 @@
-import { below, draw2, draw3, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, draw2, draw3, floorDiv } from '@nomos/sim-core/kernels';
 import { WONDER_NAMES } from '@nomos/sim-protocol/world-map';
 import { CLIFFS, HILLS, HILLS_AT, LAKE, MOUNTAIN, OCEAN, PEAK, SAND } from '../climate/biomes.ts';
 import { computeSquaredDistance, ORTHO, sum, xOf, yOf } from '../grid/grid.ts';
@@ -187,7 +187,7 @@ function findBestSite(world: FeatureWorld, land: Land, kind: number, placed: rea
 export function placeWonders(world: FeatureWorld, land: Land): Spot[] {
   const { seed, width, height } = world;
   const landCells = width * height - sum(land.water);
-  const wanted = Math.max(4, Math.min(8, 2 + floorDiv(landCells, 900) + below(3, seed, WONDER, COUNT)));
+  const wanted = Math.max(4, Math.min(8, 2 + floorDiv(landCells, 900) + drawKeyedBelow(3, seed, WONDER, COUNT)));
   const placed: Spot[] = [];
   for (const kind of shuffle(KINDS, seed, WONDER, ORDER)) {
     if (placed.length === wanted) break;

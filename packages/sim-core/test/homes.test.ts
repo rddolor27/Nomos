@@ -3,7 +3,7 @@ import { MAX_HOUSEHOLD, NO_HOME } from '../src/households/store.ts';
 import { draw2 } from '../src/random/draw.ts';
 import { shuffleByKey } from '../src/random/shuffle.ts';
 import * as streams from '../src/random/streams.ts';
-import { SPAWN_DRAW, layerOf } from '../src/random/streams.ts';
+import { SPAWN_DRAW, getStreamLayer } from '../src/random/streams.ts';
 import {
   HOME_ORDER,
   countBeds,
@@ -94,7 +94,7 @@ function listOverfull(size: Uint8Array, home: Int32Array, homes: Homes): number[
 describe('the spawn stream', () => {
   it('is an agent stream of its own, with the home order as its purpose 0', () => {
     expect(SPAWN_DRAW).toBe(0x10d);
-    expect(layerOf(SPAWN_DRAW)).toBe('agent');
+    expect(getStreamLayer(SPAWN_DRAW)).toBe('agent');
     expect(Object.values(streams).filter((stream) => stream === SPAWN_DRAW)).toHaveLength(1);
     expect(HOME_ORDER).toBe(0);
   });

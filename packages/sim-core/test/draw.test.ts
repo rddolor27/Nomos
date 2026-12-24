@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { below, draw, draw1, draw2, draw3, draw4, drawBelow2, drawBelow3, drawBelow4, mix } from '../src/index.ts';
+import { drawKeyedBelow, draw, draw1, draw2, draw3, draw4, drawBelow2, drawBelow3, drawBelow4, mixToUint32 } from '../src/index.ts';
 import { chiSquared } from './chi-squared.ts';
 
 interface DrawCase {
@@ -40,9 +40,9 @@ function drawByArity({ seed, stream, keys }: DrawCase): number {
 
 describe('the keyed draw', () => {
   it('matches the Python vectors for mix, draw and below', () => {
-    for (const [x, out] of vectors.mix) expect(mix(x), `mix(${x})`).toBe(out);
+    for (const [x, out] of vectors.mix) expect(mixToUint32(x), `mix(${x})`).toBe(out);
     for (const c of vectors.draw) expect(draw(c.seed, c.stream, ...c.keys), JSON.stringify(c)).toBe(c.out);
-    for (const c of vectors.below) expect(below(c.n, c.seed, c.stream, ...c.keys), JSON.stringify(c)).toBe(c.out);
+    for (const c of vectors.below) expect(drawKeyedBelow(c.n, c.seed, c.stream, ...c.keys), JSON.stringify(c)).toBe(c.out);
   });
 
   it('gives the fixed-arity draws the same values', () => {

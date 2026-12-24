@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR, TICKS_PER_DAY, TICKS_PER_YEAR, getDayOfYear, getYear } from '../src/time/calendar.ts';
 import { runDayBoundary } from '../src/day/day.ts';
-import { draw2, mix } from '../src/random/draw.ts';
+import { draw2, mixToUint32 } from '../src/random/draw.ts';
 import { PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { STRIDE } from '../src/random/streams.ts';
 import {
@@ -66,7 +66,7 @@ function countOnes(state: Uint8Array): number {
 
 function hashColumn(column: Uint8Array): number {
   let hash = 0;
-  for (let i = 0; i < column.length; i++) hash = mix(hash ^ column[i]);
+  for (let i = 0; i < column.length; i++) hash = mixToUint32(hash ^ column[i]);
   return hash;
 }
 
@@ -87,7 +87,7 @@ function runStrided(visit: Visit): number {
       setChange(stride, (agent - first) / STRIDE_DAYS, decide(agent, day, ones));
     }
     applyChanges(stride, day, TOY_AGENTS, state);
-    hash = mix(hash ^ hashColumn(state));
+    hash = mixToUint32(hash ^ hashColumn(state));
   }
   return hash;
 }
@@ -105,7 +105,7 @@ function runDirect(visit: Visit, live: boolean): number {
       if (live) ones += next - state[agent];
       state[agent] = next;
     }
-    hash = mix(hash ^ hashColumn(state));
+    hash = mixToUint32(hash ^ hashColumn(state));
   }
   return hash;
 }

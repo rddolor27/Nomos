@@ -1,4 +1,4 @@
-import { below, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { CROWD } from '../random/streams.ts';
 import { COUNT, EMOTE, FACE, JOB, POSE, SPOT } from './keys.ts';
@@ -36,7 +36,7 @@ interface Crowd {
 }
 
 function drawCrowdBelow(site: Site, n: number, sub: number, ...key: number[]): number {
-  return below(n, site.ctx.seed, CROWD, sub, ...key);
+  return drawKeyedBelow(n, site.ctx.seed, CROWD, sub, ...key);
 }
 
 // Jobs come first.

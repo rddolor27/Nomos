@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CallAuction } from '../src/market/wholesale.ts';
 import { reserveArena } from '../src/memory/arena.ts';
-import { draw3, draw4, mix } from '../src/random/draw.ts';
+import { draw3, draw4, mixToUint32 } from '../src/random/draw.ts';
 
 const SEED = 42;
 const RANK_STREAM = 3;
@@ -206,9 +206,9 @@ function hasPartialFill(auction: CallAuction): boolean {
 }
 
 function foldDigest(auction: CallAuction, price: number, digest: number): number {
-  let h = mix(digest ^ price);
-  for (let i = 0; i < auction.bidCount; i++) h = mix(h ^ auction.bidFilled[i]);
-  for (let i = 0; i < auction.askCount; i++) h = mix(h ^ auction.askFilled[i]);
+  let h = mixToUint32(digest ^ price);
+  for (let i = 0; i < auction.bidCount; i++) h = mixToUint32(h ^ auction.bidFilled[i]);
+  for (let i = 0; i < auction.askCount; i++) h = mixToUint32(h ^ auction.askFilled[i]);
   return h;
 }
 

@@ -21,7 +21,7 @@ import {
   WAGE_DRAW,
   WANDER,
   WEALTH_DRAW,
-  layerOf,
+  getStreamLayer,
 } from '../src/random/streams.ts';
 import { DAYS_PER_MONTH, getDayOfMonth, getMonth } from '../src/time/calendar.ts';
 import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
@@ -56,7 +56,7 @@ describe('the economy streams', () => {
   it('give each drawing folder an agent stream of its own after PERSON_NAME', () => {
     const economy = [FIRM_DRAW, WAGE_DRAW, LABOUR_DRAW, SHOP_DRAW, WEALTH_DRAW, START_DRAW];
     expect(economy).toEqual([0x107, 0x108, 0x109, 0x10a, 0x10b, 0x10c]);
-    expect(economy.map(layerOf)).toEqual(economy.map(() => 'agent'));
+    expect(economy.map(getStreamLayer)).toEqual(economy.map(() => 'agent'));
     const taken = [CULTURE, SPAWN, WANDER, STRIDE, FESTIVAL, PERSON_NAME];
     expect(new Set([...taken, ...economy]).size).toBe(taken.length + economy.length);
   });

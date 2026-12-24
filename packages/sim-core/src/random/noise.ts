@@ -13,7 +13,7 @@ function lerp(a: number, b: number, tQ15: number): number {
 }
 
 // Smoothstep for t in 0..ONE.
-export function fade(t: number): number {
+export function computeSmoothstep(t: number): number {
   return mulQ15(mulQ15(t, t), 3 * ONE - 2 * t);
 }
 
@@ -25,8 +25,8 @@ function drawLatticeValue(seed: number, stream: number, octave: number, ix: numb
 export function sampleValueNoise(seed: number, stream: number, x: number, y: number, cell: number, octave = 0): number {
   const ix = floorDiv(x, cell);
   const iy = floorDiv(y, cell);
-  const tx = fade(floorDiv(floorMod(x, cell) * ONE, cell));
-  const ty = fade(floorDiv(floorMod(y, cell) * ONE, cell));
+  const tx = computeSmoothstep(floorDiv(floorMod(x, cell) * ONE, cell));
+  const ty = computeSmoothstep(floorDiv(floorMod(y, cell) * ONE, cell));
   const a = drawLatticeValue(seed, stream, octave, ix, iy);
   const b = drawLatticeValue(seed, stream, octave, ix + 1, iy);
   const c = drawLatticeValue(seed, stream, octave, ix, iy + 1);
@@ -35,7 +35,7 @@ export function sampleValueNoise(seed: number, stream: number, x: number, y: num
 }
 
 // Each octave halves cell (at least 1) and weight, on its own lattice.
-export function fbm(seed: number, stream: number, x: number, y: number, cell: number, octaves = 5): number {
+export function sampleFbm(seed: number, stream: number, x: number, y: number, cell: number, octaves = 5): number {
   let total = 0;
   let weight = 0;
   let amp = 1 << octaves;

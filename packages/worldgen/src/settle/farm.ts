@@ -1,4 +1,4 @@
-import { below, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, floorDiv } from '@nomos/sim-core/kernels';
 import { DECIDUOUS, FARMLAND, GRASSLAND } from '../climate/biomes.ts';
 import { computeSquaredDistance } from '../grid/grid.ts';
 import { SETTLEMENT } from '../random/streams.ts';
@@ -25,7 +25,7 @@ function sowFields(
       const i = y * width + x;
       const cover = biome[i];
       if (homes[i] !== 0 || (cover !== GRASSLAND && cover !== DECIDUOUS)) continue;
-      if (computeSquaredDistance(x, y, s.x, s.y) <= r * r + below(3, seed, SETTLEMENT, FIELD, i)) out[i] = FARMLAND;
+      if (computeSquaredDistance(x, y, s.x, s.y) <= r * r + drawKeyedBelow(3, seed, SETTLEMENT, FIELD, i)) out[i] = FARMLAND;
     }
   }
 }

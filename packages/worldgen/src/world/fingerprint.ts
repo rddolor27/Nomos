@@ -1,9 +1,9 @@
-import { floorDiv, floorMod, mix } from '@nomos/sim-core/kernels';
+import { floorDiv, floorMod, mixToUint32 } from '@nomos/sim-core/kernels';
 import { LANDMARK_SLOTS, NO_LANDMARK, type PathTable, type WorldMap } from '@nomos/sim-protocol/world-map';
 
 // world.py's fingerprint, read back from the map: the same values fed in the same order, so the two agree exactly.
 export function computeWorldFingerprint(map: WorldMap): number {
-  let h = feed(feed(mix(map.seed), map.width), map.height);
+  let h = feed(feed(mixToUint32(map.seed), map.width), map.height);
   for (const column of [map.elevation, map.biome, map.temperature, map.moisture, map.river, map.receiver, map.coast]) {
     h = feedColumn(h, column);
   }
@@ -19,7 +19,7 @@ export function computeWorldFingerprint(map: WorldMap): number {
 }
 
 function feed(h: number, value: number): number {
-  return mix(h ^ value);
+  return mixToUint32(h ^ value);
 }
 
 function feedColumn(h: number, column: ArrayLike<number>): number {

@@ -1,4 +1,4 @@
-import { below, fbm, floorDiv } from '@nomos/sim-core/kernels';
+import { drawKeyedBelow, sampleFbm, floorDiv } from '@nomos/sim-core/kernels';
 import { SIDE_NAMES } from '@nomos/sim-protocol/world-map';
 import { hasFlaggedNeighbour, measureDistances, listNeighbours, listUnionCells } from '../grid/grid.ts';
 import { MOISTURE, TEMPERATURE } from '../random/streams.ts';
@@ -20,9 +20,9 @@ export function computeTemperature(
   height: number,
   elevation: Int32Array,
 ): { temperature: Uint8Array; cold: number } {
-  const coldSide = below(2, seed, TEMPERATURE, EDGE) !== 0 ? SOUTH : NORTH;
-  const cold = 40 + below(60, seed, TEMPERATURE, COLD);
-  const warm = Math.min(250, cold + 90 + below(60, seed, TEMPERATURE, SPAN));
+  const coldSide = drawKeyedBelow(2, seed, TEMPERATURE, EDGE) !== 0 ? SOUTH : NORTH;
+  const cold = 40 + drawKeyedBelow(60, seed, TEMPERATURE, COLD);
+  const warm = Math.min(250, cold + 90 + drawKeyedBelow(60, seed, TEMPERATURE, SPAN));
   const out = new Uint8Array(width * height);
   for (let y = 0; y < height; y++) {
     const reach = coldSide === SOUTH ? height - 1 - y : y;
@@ -30,7 +30,7 @@ export function computeTemperature(
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       const lapse = floorDiv(Math.max(0, elevation[i]) * 110, 1000);
-      const wobble = floorDiv(fbm(seed, TEMPERATURE, x, y, 32, 2) - 32768, 1024);
+      const wobble = floorDiv(sampleFbm(seed, TEMPERATURE, x, y, 32, 2) - 32768, 1024);
       out[i] = Math.max(0, Math.min(255, base - lapse + wobble));
     }
   }
@@ -52,7 +52,7 @@ export function computeMoisture(
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
-      const wobble = floorDiv(fbm(seed, MOISTURE, x, y, 16, 3) - 32768, 150);
+      const wobble = floorDiv(sampleFbm(seed, MOISTURE, x, y, 16, 3) - 32768, 150);
       out[i] = Math.max(0, Math.min(255, floorDiv(rain[i] * 7, 8) + wobble + (4 - near[i]) * 12));
     }
   }

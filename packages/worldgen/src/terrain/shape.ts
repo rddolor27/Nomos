@@ -1,4 +1,4 @@
-import { draw2, fbm, floorDiv } from '@nomos/sim-core/kernels';
+import { draw2, sampleFbm, floorDiv } from '@nomos/sim-core/kernels';
 import { type Adjacency, listNeighbours, labelParts } from '../grid/grid.ts';
 import { ELEVATION } from '../random/streams.ts';
 import { raiseMountainChains } from './chains.ts';
@@ -29,7 +29,7 @@ export function reliefOf(seed: number, width: number, height: number): Int32Arra
   let i = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      out[i++] = floorDiv((fbm(seed, ELEVATION, x, y, 24, 5) - 32768) * RELIEF, 16);
+      out[i++] = floorDiv((sampleFbm(seed, ELEVATION, x, y, 24, 5) - 32768) * RELIEF, 16);
     }
   }
   return out;

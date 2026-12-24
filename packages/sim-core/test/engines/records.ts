@@ -1,7 +1,7 @@
 // Free of Node imports, so the engine harness replays spawns from the same records in Node and the browser.
 import { SUPPLIERS } from '../../src/agents/store.ts';
 import { MAX_HOUSEHOLD } from '../../src/households/store.ts';
-import { below, draw } from '../../src/random/draw.ts';
+import { drawKeyedBelow, draw } from '../../src/random/draw.ts';
 import {
   LEDGER_EMPLOYED,
   LEDGER_FIRMS,
@@ -24,7 +24,7 @@ const MOST_WAGE = 10_000_000;
 const TWO_32 = 2 ** 32;
 
 function pick(n: number, seed: number, index: number, field: number): number {
-  return below(n, seed, RECORD_STREAM, index, field);
+  return drawKeyedBelow(n, seed, RECORD_STREAM, index, field);
 }
 
 // Whole cents below 2^bits, for bits from 32 to 52: a draw for the high bits, then one for the low 32.
