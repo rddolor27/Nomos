@@ -507,11 +507,11 @@ SHORE_SAND = {
 }
 
 
-def cells(rows, ch):
+def list_cells(rows, ch):
     return [(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == ch]
 
 
-def groups(points):
+def group_points(points):
     """8-connected groups of (x, y) points."""
     left, out = set(points), []
     while left:
@@ -527,10 +527,10 @@ def groups(points):
     return out
 
 
-def crest_pairs():
+def find_crest_pairs():
     """Each crest of terrain_water_0 with the line it flattens into in terrain_water_1, so a crest
     that the coast would cut is dropped from both frames together."""
-    crests, flats = groups(cells(nature.WATER[0], 'A')), groups(cells(nature.WATER[1], 'A'))
+    crests, flats = group_points(list_cells(nature.WATER[0], 'A')), group_points(list_cells(nature.WATER[1], 'A'))
     pairs, glints = [], []
     for c in crests:
         xs, base = {x for x, _ in c}, max(y for _, y in c)
@@ -544,7 +544,7 @@ def crest_pairs():
     return pairs + [a + b for a, b in zip(glints, flats)]
 
 
-CRESTS = crest_pairs()
+CRESTS = find_crest_pairs()
 
 
 def grow(mask):
@@ -561,7 +561,7 @@ def grow(mask):
     return out
 
 
-def calm_water(rows, frame):
+def build_calm_water(rows, frame):
     """terrain_water_<frame> with every crest within two pixels of the coast dropped whole."""
     calm = grow(grow(np.array([[ch != '.' for ch in r] for r in rows])))
     water = [list(r) for r in nature.WATER[frame]]
@@ -572,24 +572,24 @@ def calm_water(rows, frame):
     return water
 
 
-def land_texture(rows, texture, base):
+def build_land_texture(rows, texture, base):
     """The plain tile's texture with every tuft or fleck the coast would cut dropped whole."""
     tex = [list(r) for r in texture]
     near = grow(np.array([[ch != '#' for ch in r] for r in rows]))
-    for fleck in groups([(x, y) for y, r in enumerate(texture) for x, c in enumerate(r) if c != base]):
+    for fleck in group_points([(x, y) for y, r in enumerate(texture) for x, c in enumerate(r) if c != base]):
         if any(near[y, x] for x, y in fleck):
             for x, y in fleck:
                 tex[y][x] = base
     return tex
 
 
-def water_tile(rows, frame, texture=None, base=None):
+def build_water_tile(rows, frame, texture=None, base=None):
     """One frame of a tile that shows water: the water frame where '.', the land texture where
     '#', the drawn pixels elsewhere. Water and land stay pixel for pixel the plain tiles' own."""
     if len(rows) != TILE or any(len(r) != TILE for r in rows):
         raise ValueError(f'water tile is not {TILE}x{TILE}')
-    water = calm_water(rows, frame)
-    tex = land_texture(rows, texture, base) if texture else None
+    water = build_calm_water(rows, frame)
+    tex = build_land_texture(rows, texture, base) if texture else None
     im = Image.new('RGBA', (TILE, TILE))
     px = im.load()
     for y, r in enumerate(rows):
@@ -610,7 +610,7 @@ def water_tile(rows, frame, texture=None, base=None):
 def add_shores(sheet, kind, grids, textures, base):
     for i, shape in enumerate(SHAPES):
         for frame in (0, 1):
-            im = water_tile(grids[shape], frame, textures[i % len(textures)], base)
+            im = build_water_tile(grids[shape], frame, textures[i % len(textures)], base)
             sheet.add(f'shore_{kind}_{shape}_{frame}', im, corners=CORNERS[shape])
 
 
@@ -768,7 +768,7 @@ def add_cliffs(sheet):
     sheet.add('cliff_corner-right', tile(CLIFF_CORNER_RIGHT))
     sheet.add('cliff_foot', tile(CLIFF_FOOT))
     for frame in (0, 1):
-        sheet.add(f'cliff_foot-water_{frame}', water_tile(CLIFF_FOOT_WATER, frame))
+        sheet.add(f'cliff_foot-water_{frame}', build_water_tile(CLIFF_FOOT_WATER, frame))
 
 
 # --------------------------------------------------------------------------- meadows
@@ -1019,13 +1019,13 @@ BEACH_ROCKS = [
 ]
 
 
-def railing():
+def draw_railing():
     out = add_outline(grid(RAIL_BARS, (TILE, TILE)))
     out.alpha_composite(add_outline(grid(RAIL_POSTS, (TILE, TILE))))
     return out
 
 
-def steps():
+def draw_steps():
     """Steps cut into a one-row cliff face, from its foot to the rim. The outline's top row is
     left off, so the top tread runs straight onto the grass above instead of ending in a line."""
     im = outlined(STONE_STEPS)
@@ -1035,13 +1035,13 @@ def steps():
 
 
 def add_props(sheet):
-    sheet.add('prop_viewpoint-rail', railing())
+    sheet.add('prop_viewpoint-rail', draw_railing())
     sheet.add('prop_viewer', outlined(VIEWER))
     sheet.add('prop_picnic-table', outlined(PICNIC_TABLE))
     sheet.add('prop_reeds', outlined(REEDS))
     sheet.add('prop_beach-rocks', outlined(BEACH_ROCKS))
     # people walk over these, so they are drawn with the ground, under people, not y-sorted
-    sheet.add('prop_stone-steps', steps(), layer='ground')
+    sheet.add('prop_stone-steps', draw_steps(), layer='ground')
     sheet.add('prop_footbridge', outlined(FOOTBRIDGE), layer='ground')
     sheet.add('prop_stepping-stones', outlined(STEPPING_STONES), layer='ground')
     for i, rows in enumerate(LILY_PADS):
@@ -1073,11 +1073,11 @@ CUTWATER = [                            # a pier's cutwater pointing west, seen 
 CUTWATER_EAST = ['KKK..', 'kkkK.', 'kkkkK', 'kkkkk', 'kkkkx', 'kkkxx', 'xxxx.', 'xxx..']
 
 
-def deck_surface(road, i):
+def pick_deck_surface(road, i):
     return nature.CUT_STONE if road == 'main' else nature.GRAVEL[i % 2]
 
 
-def arch(c, top, bottom):
+def draw_arch(c, top, bottom):
     """A span's face under the deck: coursed stone round one arch, its vault in shadow and the river
     showing below; piers stand on the tile edges, so arches side by side share them."""
     c.tile(0, top, TILE - 1, bottom, COURSE, stagger=4)
@@ -1092,16 +1092,16 @@ def arch(c, top, bottom):
     c.hline(VAULT[3][1] + 1, VAULT[4][1] + 1, crown, 'x')
 
 
-def capped(c, x0, x1, y):
+def draw_cap(c, x0, x1, y):
     """A parapet's cap, seen from above: two rows of stone, or snow."""
     lit, plain, shade = get_top_symbols()
     c.hline(x0, x1, y, lit)
     c.hline(x0, x1, y + 1, shade if is_snowing() else plain)
 
 
-def pillar(c, x, top, base):
+def draw_pillar(c, x, top, base):
     """A 4-px pillar ending a parapet: its cap, then its face down to its base."""
-    capped(c, x, x + 3, top)
+    draw_cap(c, x, x + 3, top)
     c.rect(x, top + 2, x + 3, base, 'k')
     c.vline(x, top + 2, base, 'K')
     c.vline(x + 3, top + 2, base, 'x')
@@ -1133,7 +1133,7 @@ class BridgePiece(ABC):
         self.stone(c)
         im = c.image()
         for i, (x, y) in enumerate(self.tiles()):
-            im.paste(nature.tile(deck_surface(self.road, x // TILE + y // TILE)), (x, y))
+            im.paste(nature.tile(pick_deck_surface(self.road, x // TILE + y // TILE)), (x, y))
             if is_snowing():
                 im.alpha_composite(draw_snow_tile('light', i), (x, y))
         return im
@@ -1160,14 +1160,14 @@ class AcrossBridge(BridgePiece):
     def stone(self, c):
         top, b = self.RISE, self.deck[3] - 1
         x0, x1 = {'span': (0, TILE - 1), 'end-left': (1, TILE - 1), 'end-right': (0, TILE - 2)}[self.part]
-        capped(c, x0, x1, top - 7)                                       # north parapet
+        draw_cap(c, x0, x1, top - 7)                                       # north parapet
         c.tile(x0, top - 5, x1, top - 1, COURSE, stagger=4, oy=3)
-        capped(c, x0, x1, b - 2)                                         # south parapet
+        draw_cap(c, x0, x1, b - 2)                                         # south parapet
         c.tile(x0, b, x1, b + 3, COURSE, stagger=4)
         if self.part == 'span':
             c.hline(0, TILE - 1, b + 4, 'K')                             # string course
             c.hline(0, TILE - 1, b + 5, 'x')
-            arch(c, b + 6, b + self.DROP - 1)
+            draw_arch(c, b + 6, b + self.DROP - 1)
             return
         left = self.part == 'end-left'
         for x in range(3, TILE) if left else range(0, TILE - 3):         # the abutment's wing wall
@@ -1176,8 +1176,8 @@ class AcrossBridge(BridgePiece):
             c.put(x, b + 5, 'x')
             c.tile(x, b + 6, x, b + depth, COURSE, stagger=4, ox=x)
         px = 1 if left else TILE - 5
-        pillar(c, px, top - 9, top - 1)                                  # 2 px over the parapets
-        pillar(c, px, b - 4, b + 3)
+        draw_pillar(c, px, top - 9, top - 1)                                  # 2 px over the parapets
+        draw_pillar(c, px, b - 4, b + 3)
 
 
 class DownBridge(BridgePiece):
@@ -1209,7 +1209,7 @@ class DownBridge(BridgePiece):
             return
         py = 1 if self.part == 'end-top' else 9
         for x in (west, east):
-            pillar(c, x, py, py + 5)
+            draw_pillar(c, x, py, py + 5)
 
 
 BRIDGES = [cls(road, part) for road in ROADS
