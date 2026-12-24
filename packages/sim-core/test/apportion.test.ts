@@ -28,7 +28,6 @@ function compareRemainders(remainders: bigint[], a: number, b: number): number {
   return a - b;
 }
 
-// Totals by c % 4: below 2^20, below 2^40, in [2^53 / 4,095, 2^45) or in [2^45, 2^53).
 function drawTotal(c: number): number {
   const below53 = (draw2(42, STREAM, c, 1) >>> 11) * TWO_32 + draw2(42, STREAM, c, 2);
   switch (c % 4) {

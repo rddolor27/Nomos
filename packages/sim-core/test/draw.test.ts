@@ -89,7 +89,6 @@ describe('the keyed draw', () => {
     for (let i = 0; i < 20_000; i++) {
       const seed = seeds[i % seeds.length];
       const n = moduli[i % moduli.length];
-      // Keys that are negative, 2^31 or more, and small, as the callers' months, ids and draw words are.
       const a = i - 10_000;
       const b = Math.imul(i, 0x9e3779b1);
       const c = i % 21;
@@ -107,7 +106,6 @@ describe('the keyed draw', () => {
     expect(high).toBeGreaterThan(9_000);
   });
 
-  // task.md, Verify first: the prototype's seed ^ entity only shuffled draws between seeds that differ in low bits.
   it('gives neighbouring seeds unrelated draws', () => {
     for (const [s1, s2] of [[0, 1], [42, 43], [0x7fffffff, 0x80000000]]) {
       const firstWorld = new Set<number>();

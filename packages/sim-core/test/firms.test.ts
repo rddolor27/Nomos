@@ -39,9 +39,7 @@ type Column =
   | 'idleMonths';
 type Row = Partial<Record<Column, number>>;
 
-// At the preset's wage of 142,800 a month of one worker's output costs 142,800, and 63 x price must sit under 164,220 for
-// a price to rise and over 146,370 for it to fall: 2,606 is the highest price that rises and 2,324 the lowest that falls.
-// The cost floor is ceil(142,800 / 63) = 2,267.
+// At a wage of 142,800, 2,606 is the highest price that rises, 2,324 the lowest that falls and 2,267 the cost floor.
 const BASE = { price: 2_500, wage: 142_800 };
 // A price of 1,000,000 cents makes a step of eta ppm exactly eta cents, so a change reads off as its size.
 const WHOLE = { price: 1_000_000, wage: 60_000_000, employees: 5 };
@@ -121,7 +119,6 @@ describe('the stock band', () => {
 
   it("tops out at one month's demand for the replication, and at 1.6 months for the city", () => {
     expect(LENGNICK.stockHighPpm).toBe(0);
-    // A month's demand of 1,000 puts the replication's band at 250 to 1,000 and the city's at 800 to 1,600.
     const rows = [799, 800, 1_000, 1_600, 1_601].map((stock) => ({ ...BASE, lastDemand: 1_000, stock, employees: 3 }));
     const replication = buildWorldWith(rows);
     decideFirms(replication, STILL, 0);
@@ -229,7 +226,6 @@ describe('the price rule', () => {
       { price: 0, wage: 0, stock: 30 },
     ]);
     decideFirms(world, STILL, 0);
-    // 63,000 over 63 is exactly 1,000, which needs no rounding up.
     expect(listPrices(world)).toEqual([2_267, 2_267, 2_267, 1_000, 1_000, 1]);
   });
 
@@ -281,7 +277,6 @@ describe('the price rule', () => {
   });
 
   it('stops a rise at the markup ceiling and a cut at its floor when the clamp is on, and overshoots when it is off', () => {
-    // At the preset's wage the band is 146,370 to 164,220: the highest price inside it is 2,606 and the lowest 2,324.
     const rising = { ...BASE, price: 2_600, stock: 0, employees: 3 };
     const falling = { ...BASE, price: 2_330, stock: 100, employees: 3 };
     const repriceCrowd = (row: Row, params: EconomyParams): World => {
@@ -303,7 +298,6 @@ describe('the price rule', () => {
   });
 
   it('reaches the band edge exactly when a wage divides it, and lets the cost floor lift a price past the ceiling', () => {
-    // At a wage of 63,000 the edges are 63 x 1,150 and 63 x 1,025, so a clamped step reaches them and stops.
     const clamped = { ...SURE, markupClamp: 1 };
     const up = buildCrowd(FIRMS, { wage: 63_000, price: 1_149, stock: 0, employees: 3 });
     decideFirms(up, clamped, 0);
@@ -319,12 +313,10 @@ describe('the price rule', () => {
   });
 
   it('counts the firms left above the markup ceiling once they have repriced', () => {
-    // At the preset's wage the ceiling is 164,220 cents a worker's month, which 63 x price passes from a price of 2,607.
     const still = buildWorldWith([2_500, 2_606, 2_607, 2_608, 3_000].map((price) => ({ ...BASE, price, stock: 30, employees: 3 })));
     decideFirms(still, STILL, 0);
     expect(still.economyScratch.stats[STAT_ABOVE_MARKUP]).toBe(3);
 
-    // A firm at 2,606 with no stock may rise past the ceiling, and counts from the price it ends on.
     const rising = buildCrowd(FIRMS, { ...BASE, price: 2_606, stock: 0, employees: 3 });
     decideFirms(rising, SURE, 0);
     const above = listPrices(rising).filter((price) => 63 * price > 164_220).length;
@@ -362,7 +354,6 @@ describe('production', () => {
 });
 
 describe('firm turnover', () => {
-  // The first firm is idle for good. The others are not: one has workers and sells nothing, one has no workers and sells.
   const ROWS: Row[] = [
     { price: 1_000, wage: 50_000, stock: 9, lastDemand: 7, vacancy: 1, notice: 1, monthsFull: 5 },
     { price: 3_000, wage: 150_001, stock: 20, employees: 2 },
@@ -370,7 +361,6 @@ describe('firm turnover', () => {
     { price: 2_501, wage: 140_000, stock: 3 },
   ];
 
-  // Shopping refills these every month.
   function sell(world: World): void {
     world.firms.demand[1] = 40;
     world.firms.demand[3] = 10;
@@ -412,7 +402,6 @@ describe('firm turnover', () => {
       idleMonths: 0,
     });
     expect(stats[STAT_EXITS]).toBe(1);
-    // The 9 units it held are written off, and stay out of the other firms' stock.
     expect(stats[STAT_WRITE_OFF]).toBe(9);
     expect(world.cash.balance[getFirmAccount(world.cash, 0)]).toBe(777);
     expect(checkCash(world.cash)).toBe(OK);
@@ -484,7 +473,6 @@ describe('firm turnover', () => {
     const NO_FIRM = -1;
     const EXIT_AT_ALL = { ...LENGNICK, shortPayExitPpm: 1_000_000 };
 
-    // Firm 0 has three workers (people 0-2), firm 1 two (people 3-4), and firm 2 none. Each of the first two has sold.
     function buildShortPayWorld(pay: readonly number[]): World {
       const world = buildWorldWith([
         { price: 3_000, wage: WAGE, stock: 12, employees: 3, demand: 10 },
@@ -505,7 +493,6 @@ describe('firm turnover', () => {
       const stats = world.economyScratch.stats;
       expect(Array.from(world.economyScratch.exiting.subarray(0, 3))).toEqual([1, 0, 0]);
       expect([stats[STAT_EXITS], stats[STAT_WRITE_OFF]]).toEqual([1, 12]);
-      // The row re-enters as an entrant at the firms' means, with no stock and the demand floor for last month's demand.
       expect(readFirm(world, 0)).toMatchObject({ price: 2_000, wage: WAGE, stock: 0, demand: 0, lastDemand: 63, idleMonths: 0 });
       expect(readFirm(world, 1)).toMatchObject({ price: 2_000, stock: 7, lastDemand: 10 });
 
@@ -562,7 +549,6 @@ describe('firm turnover', () => {
   it('moves no money when firms exit, and does nothing with no firms', () => {
     const world = buildWorldWith(ROWS);
     const before = Array.from(world.cash.balance);
-    // Nothing sells, so the first and last firms are idle for three months and both exit.
     for (let month = 0; month < 3; month++) closeFirmMonth(world, LENGNICK);
     expect(world.economyScratch.stats[STAT_EXITS]).toBe(2);
     expect(world.economyScratch.stats[STAT_WRITE_OFF]).toBe(9 + 3);

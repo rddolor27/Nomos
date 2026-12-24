@@ -10,8 +10,6 @@ import { run } from './run.ts';
 import { buildStandInTown } from './town.ts';
 
 const SEED = 42;
-// Six ticks in, on a month's first day: the day is open, the food has spoiled, and the wages, the firms and both searches
-// have run. The consumption plans are next.
 const SIXTH_TICK = 6;
 const CHECKPOINT_END_TICK = 3_000;
 
@@ -23,7 +21,6 @@ function copyColumns(store: object, count: number, skip: readonly string[]): Rec
   return columns;
 }
 
-// The books the economy writes: each person's employer, every balance, every firm column and the day's stats row.
 function copyBooks(world: World): Record<string, number[]> {
   const { agents, cash, firms, economyScratch } = world;
   return {

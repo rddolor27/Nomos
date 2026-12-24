@@ -25,7 +25,6 @@ const CAPACITIES = 0x79;
 const TRIALS = 30;
 const ROOM = { x: 4, y: 10, width: 12, height: 6 };
 
-// A 32 × 32 ground, open only in the room's 12 × 6 cells.
 function buildRoomGround(): Ground {
   const width = 32;
   const walk = new Uint8Array(width * 32);
@@ -62,8 +61,6 @@ function seat(size: Uint8Array, homes: Homes, key: number): Int32Array {
   return home;
 }
 
-// The rule spelled out the slow way: the largest households first, each into the first home of the keyed order with
-// room, always searching from the start of the order.
 function seatSlowly(size: Uint8Array, homes: Homes, key: number): Int32Array {
   const order = new Int32Array(homes.count);
   shuffleByKey(order, homes.count, SEED, SPAWN_DRAW, key, HOME_ORDER);
@@ -234,7 +231,6 @@ describe('seatHouseholds', () => {
   });
 });
 
-// A record with only its households of 1 to 6 set: counts[i] households of i + 1 people.
 function buildRecord(counts: number[]): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set(counts, LEDGER_HOUSEHOLDS);
@@ -245,7 +241,6 @@ function readHouseholds(record: Float64Array): number[] {
   return Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_HOUSEHOLDS + MAX_HOUSEHOLD));
 }
 
-// The household rows a record lists, smallest first.
 function listHouseholdSizes(record: Float64Array): Uint8Array {
   const sizes: number[] = [];
   readHouseholds(record).forEach((n, i) => sizes.push(...new Array<number>(n).fill(i + 1)));

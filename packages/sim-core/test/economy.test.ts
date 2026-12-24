@@ -74,7 +74,6 @@ function countWorkers(world: World): number {
   return total;
 }
 
-// Every Float64Array column and balance in the books, named, that holds a NaN or an infinity.
 function listNonFinite(world: World): string[] {
   const parts = { agents: world.agents, firms: world.firms, cash: world.cash, claims: world.claims };
   const bad: string[] = [];
@@ -108,8 +107,6 @@ function sumMonthIncome(world: World): number {
   return stats[STAT_WAGE_BILL] + stats[STAT_PROFITS_PAID] + stats[STAT_ISSUED];
 }
 
-// runEconomyDay checks the invariants every day while world.checks is on, and throws on the first that fails. Returns
-// household saving over household income from the first month end after the burn-in, or NaN for a run inside it.
 function runCleanly(seed: number, days: number): number {
   const world = createStartedWorld(seed);
   expect(world.checks).toBe(true);
@@ -222,13 +219,11 @@ describe('runEconomyDay', () => {
     runEconomyDay(world, LENGNICK, DAYS_PER_MONTH);
     const monthEnd = [STAT_WAGE_BILL, STAT_PROFITS_PAID, STAT_FIRINGS, STAT_EXITS, STAT_ISSUED];
     expect(monthEnd.map((slot) => stats[slot])).toEqual([0, 0, 0, 0, 0]);
-    // A month's first day searches and reprices, and the next morning those sums are gone.
     const searches = [STAT_HIRES, STAT_SWITCHES, STAT_PRICE_CHANGES, STAT_PRICE_CHANGE_PPM];
     expect(stats[STAT_PRICE_CHANGES]).toBeGreaterThan(0);
     expect(stats[STAT_PRICE_CHANGE_PPM]).toBeGreaterThan(0);
     runEconomyDay(world, LENGNICK, DAYS_PER_MONTH + 1);
     expect(searches.map((slot) => stats[slot])).toEqual([0, 0, 0, 0]);
-    // Sales are the day's own, and the levels still read the state.
     expect(stats[STAT_SALES_UNITS]).toBeGreaterThan(0);
     expect(stats[STAT_HOUSEHOLD_CASH]).toBe(sumHouseholdCash(world));
     expect(stats[STAT_FIRM_CASH]).toBe(sumFirmCash(world));
@@ -253,7 +248,6 @@ describe('runEconomyDay', () => {
     const world = createStartedWorld(8);
     const stats = world.economyScratch.stats;
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
-    // No stock opens a vacancy at every firm on the month's first day.
     world.firms.stock.fill(0, 0, FIRMS);
     const unemployed = HOUSEHOLDS - countEmployedHouseholds(world);
     runEconomyDay(world, LENGNICK, DAYS_PER_MONTH, 40);
@@ -340,7 +334,6 @@ describe("the month's order", () => {
     const world = createStartedWorld(1);
     const { firms } = world;
     runDays(world, LENGNICK, 0, DAYS_PER_MONTH);
-    // An unfilled vacancy, and stock far above the band, where decideFirms clears the vacancy and gives notice.
     firms.vacancy[0] = 1;
     firms.stock[0] = 100 * firms.lastDemand[0];
     const wage = firms.wage[0];
@@ -358,7 +351,6 @@ describe("the month's order", () => {
     issue(cash, getFirmAccount(cash, 0), 2_000_000);
     const staff = Array.from({ length: HOUSEHOLDS }, (_, h) => h).filter((h) => agents.employer[h] === 0);
     const before = staff.map((h) => cash.balance[getWalletAccount(cash, h)]);
-    // Profits only add to the pay, so each of the staff gains at least the wage.
     endMonth(world, LENGNICK, 0);
     expect(staff).toHaveLength(10);
     expect(staff.filter((h) => agents.employer[h] === -1)).toHaveLength(1);
@@ -370,7 +362,6 @@ describe("the month's order", () => {
 });
 
 describe.runIf(LONG)('the long economy run (ECONOMY_LONG=1)', () => {
-  // Ruling 10: in closed money, household saving after the burn-in averages zero within 0.1% of household income.
   it('runs 50 seeds × 20,000 days cleanly, and households save nothing after the burn-in', { timeout: 7_200_000 }, () => {
     for (const seed of LONG_SEEDS) {
       const savingRate = runCleanly(seed, 20_000);

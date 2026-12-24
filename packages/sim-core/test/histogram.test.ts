@@ -15,12 +15,10 @@ import { reserveArena } from '../src/memory/arena.ts';
 const TOP_TENTH_PPM = 100_000;
 const SAMPLES = 100_000;
 
-// A keyed uniform in (0, 1).
 function drawUniform(stream: number, i: number, k: number): number {
   return (draw2(42, stream, i, k) + 0.5) / 4_294_967_296;
 }
 
-// Box-Muller, with a median of 10^6 cents.
 function drawLognormalCents(i: number): number {
   const z = Math.sqrt(-2 * Math.log(drawUniform(1, i, 0))) * Math.cos(2 * Math.PI * drawUniform(1, i, 1));
   return Math.round(1_000_000 * Math.exp(1.2 * z));
@@ -43,7 +41,6 @@ function computeGini(values: number[]): number {
   return computeGiniPpm(histogram);
 }
 
-// One holder among N, padded with N - 1 zeros.
 function buildOneHolder(n: number): number[] {
   const values = new Array<number>(n).fill(0);
   values[n - 1] = 100_000;
@@ -123,7 +120,6 @@ describe('the log2 histogram', () => {
   });
 
   it('gives the exact Gini, to the nearest ppm, when no two holdings share a bin', () => {
-    // 2 and 3 give 1 - 9/10, which floats put at 0.09999999999999998.
     expect(computeGini([2, 3])).toBe(100_000);
     expect(computeGini([0, 1, 2, 4, 8])).toBe(506_667);
   });

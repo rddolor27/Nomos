@@ -40,7 +40,6 @@ describe('fiat money', () => {
     const world = createWorld(42, 'phone', undefined, HOUSEHOLDS);
     issue(world.cash, getFirmAccount(world.cash, 0), 1_000_000);
     issueFiat(world, FIAT, 0);
-    // 3,333 ppm of 5,000,000 cents is 16,665.
     const first = mulPpm(STOCK + 1_000_000, 3_333);
     expect(first).toBe(16_665);
     expect(world.cash.balance[MINT]).toBe(-(STOCK + 1_000_000) - first);

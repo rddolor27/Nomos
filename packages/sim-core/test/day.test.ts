@@ -96,7 +96,6 @@ function countEmployed(world: World): number {
   return employed;
 }
 
-// The slot the boundary sums into, and the layoffs the day's economy has fired so far.
 function readLayoffs(world: World): number[] {
   return [world.globals[DAY_LAYOFFS], world.economyScratch.stats[STAT_FIRINGS]];
 }

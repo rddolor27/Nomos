@@ -12,7 +12,6 @@ const LOG2_ABOVE = 1;
 const TWO_TO = [1];
 for (let bits = 1; bits <= MAX_EXPONENT; bits++) TWO_TO.push(TWO_TO[bits - 1] * 2);
 
-// A whole number of 1 to maxBits bits, so small and huge arguments both appear.
 function drawWhole(i: number, maxBits: number): number {
   const bits = 1 + (draw2(9, 0x7c, i, 0) % maxBits);
   const wide = (draw2(9, 0x7c, i, 1) >>> 11) * TWO_POW_32 + draw2(9, 0x7c, i, 2);

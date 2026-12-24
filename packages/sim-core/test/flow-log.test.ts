@@ -24,7 +24,6 @@ const LAST_DAY_OF_MONTH = DAYS_PER_MONTH - 1;
 const LAST_DAY_OF_YEAR = DAYS_PER_YEAR - 1;
 const NO_FIRM = -1;
 
-// The day's stats row, each column by its name in the flow log.
 function buildStatRow(world: World): Row {
   const row: Row = {};
   STAT_NAMES.forEach((name, slot) => {
@@ -35,8 +34,6 @@ function buildStatRow(world: World): Row {
 
 const FOOD_COLUMNS = ['bread', 'vegetables', 'fish', 'milk'];
 
-// What one day moves, against the levels the day before left (the flow log's reason for being). Each food's portions balance
-// too (M2.4), and trivially in a world with goods off, where they are all 0.
 function expectBalanced(was: Row, now: Row, label: string): void {
   expect(was.unemployed - now.unemployed, `${label}: jobs`).toBe(now.hires - now.firings);
   expect(now.household_cash - was.household_cash, `${label}: household cash`).toBe(
@@ -54,7 +51,6 @@ function expectBalanced(was: Row, now: Row, label: string): void {
   expect(now.eaten, `${label}: eaten`).toBe(sold);
 }
 
-// Every firm's headcount against the people who name it as their employer.
 function expectHeadcounts(world: World, label: string): void {
   const counts = new Array<number>(world.firms.count[0]).fill(0);
   for (let h = 0; h < world.agents.count[0]; h++) {
@@ -64,8 +60,6 @@ function expectHeadcounts(world: World, label: string): void {
   expect(Array.from(world.firms.employees.subarray(0, counts.length)), `${label}: headcounts`).toEqual(counts);
 }
 
-// Runs the days, with the layoffs a scenario asks for on its days, and checks every day from day 1 against the day before.
-// Returns the rows, so a test can tell its identities were not met by zeros.
 function runBalanced(params: EconomyParams, seed: number, days: number, shocks: Readonly<Record<number, number>> = {}): Row[] {
   const world = createStartedWorld(seed, params);
   const rows: Row[] = [];
@@ -156,7 +150,6 @@ describe('the flow log', () => {
       employers = agents.employer.slice(0, agents.count[0]);
       wages = firms.wage.slice(0, firms.count[0]);
     }
-    // The first year end knows no earlier one and counts nobody, and the second counts most of the city.
     expect(stats[STAT_STAYERS]).toBeGreaterThan(LENGNICK.households / 2);
   });
 });
@@ -174,7 +167,6 @@ describe('recordMonth', () => {
     const stats = economyScratch.stats;
     agents.employer.fill(NO_FIRM);
     agents.employer[5] = 1;
-    // Months ended out of work so far for five people, the last at the byte's end, and a worker with a spell behind them.
     economyScratch.spellMonths.set([0, 6, 7, 254, 255, 9]);
     recordMonth(world);
     expect(Array.from(economyScratch.spellMonths.subarray(0, 6))).toEqual([1, 7, 8, 255, 255, 0]);
@@ -214,7 +206,6 @@ describe('recordYear', () => {
     expect(Array.from(economyScratch.yearEmployer.subarray(0, 5))).toEqual([0, 0, 1, NO_FIRM, 1]);
     expect(Array.from(economyScratch.yearWage.subarray(0, 2))).toEqual([100, 200]);
 
-    // Person 1 changes firm, person 3 is hired, and firm 0 cuts its wage while firm 1 raises it.
     agents.employer.set([0, 1, 1, 1, 1]);
     firms.wage.set([90, 250]);
     clearFlows(stats);
@@ -223,7 +214,6 @@ describe('recordYear', () => {
     expect(Array.from(economyScratch.yearEmployer.subarray(0, 5))).toEqual([0, 1, 1, 1, 1]);
     expect(Array.from(economyScratch.yearWage.subarray(0, 2))).toEqual([90, 250]);
 
-    // Nothing changes, and a wage that holds is not a cut.
     clearFlows(stats);
     recordYear(world);
     expect([stats[STAT_STAYERS], stats[STAT_STAYER_CUTS]]).toEqual([5, 0]);

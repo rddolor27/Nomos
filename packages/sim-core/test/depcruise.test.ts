@@ -8,8 +8,6 @@ import { describe, expect, it } from 'vitest';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const WALL = fileURLToPath(new URL('./fixtures/wall/', import.meta.url));
 
-// The CLI's own steps: the config file's options, plus the tsconfig it names. The fixture mirrors the repo's folders,
-// so the config's path rules apply to it from its own root.
 async function cruiseFrom(baseDir: string): Promise<ICruiseResult> {
   const options = await extractDepcruiseOptions(join(REPO, '.dependency-cruiser.cjs'));
   const tsConfig = extractTSConfig(join(REPO, options.tsConfig?.fileName ?? 'tsconfig.json'));
@@ -40,7 +38,6 @@ describe('the culture wall in dependency-cruiser', { timeout: 30_000 }, () => {
       'packages/sim-core/src/wages/offer.ts',
     ]);
     expect(findViaPath(wall, 'packages/sim-core/src/wages/offer.ts')).toContain('packages/sim-core/src/util/helpers.ts');
-    // The real barrel reaches sim-culture the same way, through consumption/stand-in.ts.
     expect(findViaPath(wall, 'packages/sim-core/src/housing/barrel.ts')).toContain('packages/sim-core/src/index.ts');
   });
 

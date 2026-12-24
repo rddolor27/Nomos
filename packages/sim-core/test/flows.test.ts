@@ -14,7 +14,6 @@ function drawStartingBalance(i: number): number {
   return draw1(42, STREAM, i) % 1_000_000;
 }
 
-// Entity i sends floor(b[i] / 8) to (7i + 3) mod n and floor(b[i] / 16) to (13i + 5) mod n, in its own two slots.
 function planDay(plan: FlowPlan, balances: Float64Array, n: number, order: Int32Array): void {
   for (let v = 0; v < order.length; v++) {
     const i = order[v];

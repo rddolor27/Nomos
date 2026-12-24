@@ -46,7 +46,6 @@ import { DAY_LAYOFFS, GOODS, createWorld, layoutWorld, type World } from '../src
 import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 
-// Goods 1 to 7 of a split.
 function splitTotal(total: number, least: number): number[] {
   const out = new Int32Array(GOOD_COUNT);
   splitByGood(total, least, out);
@@ -116,7 +115,6 @@ describe('splitJobs', () => {
     // 28 employed give each food a worker, 72 of the 90 portions 30 blobs eat; 5 give bread a second.
     expect(splitTotal(28, 0)).toEqual([1, 1, 1, 1, 8, 8, 8]);
     expect(listSplitJobs(28, 5)).toEqual([2, 1, 1, 1, 8, 7, 8]);
-    // 944 employed give the foods 170 jobs, over the 167 that 1,000 blobs need, so the split is the shares' own.
     expect(listSplitJobs(944, 167)).toEqual(splitTotal(944, 0));
   });
 
@@ -243,7 +241,6 @@ describe('EconomyParams.goods', () => {
 });
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
-// A day of food from 18 portions a worker, and a month of it as last month's demand.
 const FOOD_PER_WORKER = computeOutputPerWorkerDay(BREAD, CITY.unitsPerWorkerDay);
 
 function buildStartedGoodsWorld(seed: number, params: EconomyParams = GOODS_CITY): World {
@@ -252,7 +249,6 @@ function buildStartedGoodsWorld(seed: number, params: EconomyParams = GOODS_CITY
   return world;
 }
 
-// Each blob's links, and the good of the firm each names.
 function listLinkedGoods(world: World, blob: number): number[] {
   const links = Array.from(world.agents.suppliers.subarray(blob * SUPPLIERS, (blob + 1) * SUPPLIERS));
   return links.map((firm) => world.goods.good[firm]);
@@ -340,21 +336,18 @@ function spawnGoodsWorld(record: Float64Array, seed: number, day: number): World
   return world;
 }
 
-// 20 one-person households, 14 of them at work, in the 7 firms the fewest a record may hold.
 function buildSevenFirmRecord(): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set([20, 0, 0, 0, 0, 0, 14, 6, 7, 1_000_000, 70_000, 3_200, 142_800, 90]);
   return record;
 }
 
-// CITY's record scaled to a town of `people`, as spawnTown scales it.
 function buildTownRecord(people: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   scaleRecord(CITY_RECORD, people, record);
   return record;
 }
 
-// The portions the food firms of a spawned world make in a day.
 function sumFoodMadeADay(world: World): number {
   let workers = 0;
   for (let f = 0; f < world.goods.firstRow[CLOTH]; f++) workers += world.firms.employees[f];
@@ -445,7 +438,6 @@ describe('a goods world spawned from a record', () => {
     expect(Array.from(world.goods.good.subarray(0, 7))).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(listBlobsWithWrongLinks(world)).toEqual([]);
     expect(Array.from(createFoldedRecord(world))).toEqual(Array.from(record));
-    // The 3 goods firms hold the record's 90 units.
     expect(Array.from(world.firms.stock.subarray(4, 7)).reduce((total, units) => total + units, 0)).toBe(90);
   });
 

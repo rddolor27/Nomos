@@ -23,7 +23,6 @@ import { GOODS, type World } from '../src/world/world.ts';
 import { createStartedWorld } from './start.ts';
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
-// A town of one firm for each good and one worker each, where every household's links are the town's seven firms.
 const SEVEN: EconomyParams = { ...GOODS_CITY, households: 7, firms: 7 };
 const DAYS = 3 * DAYS_PER_MONTH;
 const FOODS = [BREAD, BREAD + 1, BREAD + 2, MILK];
@@ -71,7 +70,6 @@ describe('eating', () => {
       totals.unmet += stats[STAT_UNMET];
     }
     expect(checkCash(world.cash)).toBe(OK);
-    // The identity is not met by zeros: food sold and spoiled both, and some portions went short.
     expect(totals.eaten).toBeGreaterThan(PORTIONS_PER_DAY * GOODS_CITY.households * DAYS * 0.9);
     expect(totals.spoiled).toBeGreaterThan(0);
     expect(totals.unmet).toBeGreaterThan(0);

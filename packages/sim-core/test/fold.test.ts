@@ -73,7 +73,6 @@ describe('foldToLedger', () => {
     expect(Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_EMPLOYED))).toEqual([996, 2, 1, 0, 0, 1]);
     expect([record[LEDGER_EMPLOYED], record[LEDGER_UNEMPLOYED]]).toEqual([998, 2]);
     expect([record[LEDGER_HOUSEHOLD_CASH], record[LEDGER_FIRM_CASH]]).toEqual([HOUSEHOLD_CASH - 1_234, 1_234]);
-    // 2,500.99 and 142,800.99 round down.
     expect([record[LEDGER_PRICE], record[LEDGER_WAGE], record[LEDGER_STOCK]]).toEqual([2_500, 142_800, 3_005]);
   });
 

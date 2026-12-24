@@ -8,7 +8,6 @@ export function computeChiSquared(counts: Uint32Array, total: number): number {
   return sum;
 }
 
-// Pearson's test of independence on a rows x cols table, with expected counts from its margins.
 export function computeIndependenceChiSquared(table: Uint32Array, rows: number, cols: number, total: number): number {
   const rowSums = new Float64Array(rows);
   const colSums = new Float64Array(cols);

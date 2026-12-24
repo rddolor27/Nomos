@@ -102,7 +102,6 @@ describe('the economy parameters', () => {
 
   it('switch the city mechanisms off in the replication', () => {
     expect([LENGNICK.markupClamp, LENGNICK.shortPayExitPpm, LENGNICK.slowSearcherPpm]).toEqual([0, 0, 0]);
-    // Its slow searchers would look as often as everyone else if the share were on.
     expect(LENGNICK.slowJobSearches).toBe(LENGNICK.jobSearches);
     // The top of the stock band is the excess over one month's demand, so 0 is a month.
     expect(LENGNICK.stockHighPpm).toBe(0);
@@ -163,7 +162,6 @@ describe('the economy parameters', () => {
   it("leave a slow searcher's visits unchecked where nobody is slow, so a grid can lower jobSearches alone", () => {
     expectAccepted({ jobSearches: 3 });
     expectAccepted({ slowJobSearches: 6 });
-    // A single slow searcher in a million turns the check on.
     expectRefused({ slowSearcherPpm: 1, jobSearches: 3 }, 'slowJobSearches');
   });
 
@@ -230,7 +228,6 @@ describe('the city preset', () => {
 });
 
 describe('the economy statistics', () => {
-  // A column per good takes GOOD_COUNT slots from its base, named for the base and the good.
   const PER_GOOD: Record<string, string> = {
     STAT_GOOD_STOCK: 'stock',
     STAT_GOOD_PRICE: 'price',

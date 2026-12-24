@@ -58,7 +58,6 @@ function createScratchRecord(): Float64Array {
   return new Float64Array(LEDGER_FIELDS);
 }
 
-// The level an away town of 1,000 people drifts to: the live town's mean, the first record's field times its fitted level.
 function computeLiveMean(field: number): number {
   return (CITY_RECORD[field] * AWAY_LEVEL_PPM[AWAY_FIELDS.indexOf(field)]) / PPM;
 }
@@ -68,7 +67,6 @@ function hasNegativeZero(table: Float64Array): boolean {
   return Array.from(table.keys()).some((field) => Object.is(table[field], -0));
 }
 
-// A table of one row, after months 1 to `months`.
 function stepRow(row: ArrayLike<number>, months: number, seed = SEED): Float64Array {
   const table = buildTable(row);
   const anchor = createScratchRecord();
@@ -76,7 +74,6 @@ function stepRow(row: ArrayLike<number>, months: number, seed = SEED): Float64Ar
   return table;
 }
 
-// Highcourt at `town` of three, after one step.
 function stepHighcourtOnce(seed: number, month: number, town: number): number[] {
   const table = buildTable(buildHighcourtRow(), buildHighcourtRow(), buildHighcourtRow());
   stepAwayTown(table, town, seed, month, createScratchRecord());

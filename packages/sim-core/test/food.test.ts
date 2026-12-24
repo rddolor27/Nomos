@@ -24,7 +24,6 @@ import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
-// A town of one firm for each good and one worker each, where a column's whole sum is its one firm's.
 const SEVEN: EconomyParams = { ...GOODS_CITY, households: 7, firms: 7 };
 // Row 2 of the town of seven is the fish shop.
 const FISH_SHOP = 2;
@@ -35,7 +34,6 @@ function buildStartedShop(params: EconomyParams): World {
   return world;
 }
 
-// The shop with its shelf emptied and the given workers.
 function clearShop(world: World, shop: number, workers: number): void {
   const { firms, goods } = world;
   goods.ring.fill(0, shop * FOOD_RING, (shop + 1) * FOOD_RING);
@@ -59,11 +57,9 @@ describe('a fish batch', () => {
     expect(goods.good[FISH_SHOP]).toBe(FISH);
     clearShop(world, FISH_SHOP, 2);
 
-    // Day 10's output is 2 workers x 18 portions, in slot 10, after the day's shopping.
     produce(world, SEVEN, 10);
     expect([getStock(world, FISH_SHOP), listShelf(world, FISH_SHOP)[10]]).toEqual([36, 36]);
 
-    // The batch is on sale for 3 days: the 11th, 12th and 13th. Selling 10 on each leaves 6.
     for (const day of [11, 12, 13]) {
       spoilFood(world, day);
       expect(stats[STAT_SPOILED + FISH], `morning of day ${day}`).toBe(0);
@@ -75,7 +71,6 @@ describe('a fish batch', () => {
     expect(stats[STAT_SPOILED + FISH]).toBe(6);
     expect([getStock(world, FISH_SHOP), goods.wasted[FISH_SHOP]]).toEqual([0, 6]);
     expect(listShelf(world, FISH_SHOP).every((portions) => portions === 0)).toBe(true);
-    // Bread is on sale a day longer, and spoils a morning later.
     expect(stats[STAT_SPOILED + BREAD]).toBe(0);
     expect(goods.wasted[0]).toBe(0);
     spoilFood(world, 15);
@@ -183,7 +178,6 @@ describe('what a food firm decides', () => {
     firms.stock[short] = 2;
     firms.lastDemand[short] = 0;
     goods.wasted[short] = 400;
-    // A goods firm keeps the band, whatever its waste says.
     firms.stock[cloth] = 0;
     goods.wasted[cloth] = 999;
 
