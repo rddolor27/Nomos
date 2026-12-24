@@ -45,7 +45,7 @@ export class Wall {
   reserve(site: Site): void {
     for (let y = this.y0; y <= this.y1; y++) {
       for (let x = this.x0; x <= this.x1; x++) {
-        if (this.isOnLine(x, y) && !site.road[site.cellAt(x, y)]) site.keep[site.cellAt(x, y)] = 1;
+        if (this.isOnLine(x, y) && !site.road[site.toCell(x, y)]) site.keep[site.toCell(x, y)] = 1;
       }
     }
   }

@@ -96,10 +96,10 @@ export function flagNearBuilt(site: Site, reach: number): Uint8Array {
   const near = new Uint8Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       if (!((site.road[c] && !site.isWater(x, y)) || site.big[c])) continue;
       for (let cy = Math.max(0, y - reach); cy < Math.min(site.h, y + reach + 1); cy++) {
-        for (let cx = Math.max(0, x - reach); cx < Math.min(site.w, x + reach + 1); cx++) near[site.cellAt(cx, cy)] = 1;
+        for (let cx = Math.max(0, x - reach); cx < Math.min(site.w, x + reach + 1); cx++) near[site.toCell(cx, cy)] = 1;
       }
     }
   }
@@ -129,7 +129,7 @@ export function plant(site: Site): void {
     noise,
     mid: findThreshold(noise, 500),
     built: flagNearBuilt(site, 2),
-    farms: farmsOf(site),
+    farms: listFarms(site),
   };
   for (let by = 0; by < site.h; by += 2) {
     for (let bx = 0; bx < site.w; bx += 2) plantAt(site, bx, by, planting);
@@ -138,7 +138,7 @@ export function plant(site: Site): void {
 }
 
 // Fruit trees grow at these.
-function farmsOf(site: Site): Cell[] {
+function listFarms(site: Site): Cell[] {
   const farms: Cell[] = site.fields.map(([fx, fy, fw, fh]) => [fx + floorDiv(fw, 2), fy + floorDiv(fh, 2)]);
   for (const door of site.doors) {
     if (door.name.includes('farmhouse') || door.name === 'work_farm') farms.push([door.x, door.y]);
@@ -151,7 +151,7 @@ function plantAt(site: Site, bx: number, by: number, planting: Planting): void {
   const x = bx + site.drawBelow(2, TREE, bx, by, 0);
   const y = by + site.drawBelow(2, TREE, bx, by, 1);
   if (!isBare(site, x, y) || isNearBig(site, x, y)) return;
-  const sand = site.kind[site.cellAt(x, y)] === 'sand' && !site.isDesert();
+  const sand = site.kind[site.toCell(x, y)] === 'sand' && !site.isDesert();
   if (sand && planting.beach.length === 0) return;
   if (!site.drawChance(computeTreeOdds(site, x, y, sand, planting), TREE, bx, by, 2)) return;
   const nearFarm = planting.farms.some(([fx, fy]) => Math.abs(x - fx) + Math.abs(y - fy) < 6);
@@ -165,8 +165,8 @@ function plantAt(site: Site, bx: number, by: number, planting: Planting): void {
 
 // Per mille: denser where the noise clumps, thinner near roads and buildings, and thick on the outer two rings.
 function computeTreeOdds(site: Site, x: number, y: number, sand: boolean, planting: Planting): number {
-  let p = floorDiv(planting.density * (planting.noise[site.cellAt(x, y)] >= planting.mid ? 3 : 1), 2);
-  if (planting.built[site.cellAt(x, y)]) p = floorDiv(p, 3);
+  let p = floorDiv(planting.density * (planting.noise[site.toCell(x, y)] >= planting.mid ? 3 : 1), 2);
+  if (planting.built[site.toCell(x, y)]) p = floorDiv(p, 3);
   if (Math.min(x, y, site.w - 1 - x, site.h - 1 - y) <= 1 && !sand && !site.isDesert()) p = Math.max(p, 650);
   return p;
 }
@@ -175,7 +175,7 @@ function computeTreeOdds(site: Site, x: number, y: number, sand: boolean, planti
 function isNearBig(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
-      if (site.isInside(x + dx, y + dy) && site.big[site.cellAt(x + dx, y + dy)]) return true;
+      if (site.isInside(x + dx, y + dy) && site.big[site.toCell(x + dx, y + dy)]) return true;
     }
   }
   return false;
@@ -217,7 +217,7 @@ function scatterAt(site: Site, bx: number, by: number, items: readonly Weighted[
   const x = bx + site.drawBelow(3, SCATTER, bx, by, 0);
   const y = by + site.drawBelow(3, SCATTER, bx, by, 1);
   if (!site.isInside(x, y) || !isBare(site, x, y) || !site.drawChance(rate, SCATTER, bx, by, 2)) return;
-  if (DIRS.some(([dx, dy]) => site.isInside(x + dx, y + dy) && site.solid[site.cellAt(x + dx, y + dy)] !== null)) return;
+  if (DIRS.some(([dx, dy]) => site.isInside(x + dx, y + dy) && site.solid[site.toCell(x + dx, y + dy)] !== null)) return;
   if (site.plaza && Math.abs(x - site.cx) + Math.abs(y - site.cy) < 6) return;
   const item = choose(site, items, SCATTER, x, y);
   if (item.name !== 'rock_outcrop') site.placeProp(item.category, item.name, x, y);
@@ -225,7 +225,7 @@ function scatterAt(site: Site, bx: number, by: number, items: readonly Weighted[
 }
 
 function placeLilyPads(site: Site, x: number, y: number): void {
-  const c = site.cellAt(x, y);
+  const c = site.toCell(x, y);
   if (site.sea[c] || !site.hasWaterBeside(x, y) || !site.drawChance(70, SCATTER, x, y, 5)) return;
   const land = DIRS.some(([dx, dy]) => site.isInside(x + dx, y + dy) && !site.isWater(x + dx, y + dy));
   if (site.ctx.biome !== 'marsh' && !site.drawChance(400, SCATTER, x, y, 6)) return;
@@ -235,7 +235,7 @@ function placeLilyPads(site: Site, x: number, y: number): void {
 }
 
 function isReedy(site: Site, x: number, y: number): boolean {
-  const c = site.cellAt(x, y);
+  const c = site.toCell(x, y);
   if (site.ctx.biome !== 'marsh' || !OPEN.includes(site.kind[c]) || !site.hasWaterBeside(x, y)) return false;
   return !site.road[c] && site.solid[c] === null && !site.keep[c];
 }

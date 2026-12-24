@@ -45,26 +45,26 @@ export function drawGridKnobs(site: Site): GridKnobs {
 // roads'.
 export function layGrid(site: Site, wall: Wall, plaza: Rect, knobs: GridKnobs): void {
   const columns = listCrossColumns(wall, plaza, knobs.crossGap);
-  for (const row of rowsOf(site, wall, plaza, knobs)) layRow(site, wall, row, columns, knobs.skip);
+  for (const row of buildRows(site, wall, plaza, knobs)) layRow(site, wall, row, columns, knobs.skip);
   for (const c of columns) layColumn(site, wall, c);
 }
 
-function rowsOf(site: Site, wall: Wall, [, py, , ph]: Rect, knobs: GridKnobs): Row[] {
+function buildRows(site: Site, wall: Wall, [, py, , ph]: Rect, knobs: GridKnobs): Row[] {
   const rows: Row[] = [];
   for (let k = 1; ; k++) {
-    const y = py - knobs.rowGap * k + shiftOf(site, knobs, k);
+    const y = py - knobs.rowGap * k + drawRowShift(site, knobs, k);
     if (y <= wall.y0 + 1) break;
     rows.push({ y, id: k });
   }
   for (let k = 1; ; k++) {
-    const y = py + ph - 2 + knobs.rowGap * k + shiftOf(site, knobs, SOUTH + k);
+    const y = py + ph - 2 + knobs.rowGap * k + drawRowShift(site, knobs, SOUTH + k);
     if (y >= wall.y1 - 2) break;
     rows.push({ y, id: SOUTH + k });
   }
   return rows;
 }
 
-function shiftOf(site: Site, knobs: GridKnobs, id: number): number {
+function drawRowShift(site: Site, knobs: GridKnobs, id: number): number {
   return knobs.shift === 0 ? 0 : site.drawBelow(knobs.shift + 1, PLAN, ROW, id);
 }
 

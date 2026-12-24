@@ -28,8 +28,8 @@ export function placeGreens(site: Site): void {
 function layGreen(site: Site, lot: Lot): void {
   for (let y = lot.ty; y < lot.ty + GREEN_H; y++) {
     for (let x = lot.tx; x < lot.tx + GREEN_W; x++) {
-      site.kind[site.cellAt(x, y)] = 'meadow';
-      site.keep[site.cellAt(x, y)] = 1;
+      site.kind[site.toCell(x, y)] = 'meadow';
+      site.keep[site.toCell(x, y)] = 1;
     }
   }
   site.townGreens.push([lot.tx, lot.ty, GREEN_W, GREEN_H]);

@@ -40,7 +40,7 @@ const SIGN_STEPS: readonly Cell[] = [
 ];
 
 export function isBare(site: Site, x: number, y: number): boolean {
-  return site.isFree(x, y) && !site.crown[site.cellAt(x, y)];
+  return site.isFree(x, y) && !site.crown[site.toCell(x, y)];
 }
 
 // Python's string order, which is code-point order, for the ASCII names here.
@@ -61,8 +61,8 @@ export function placeFields(site: Site, count: number, pasture: boolean): void {
     const crop = isPasture ? 'crop_pasture' : site.pick(CROPS, FIELD, i, 2);
     for (let y = ty; y < ty + fh; y++) {
       for (let x = tx; x < tx + fw; x++) {
-        site.kind[site.cellAt(x, y)] = crop;
-        site.keep[site.cellAt(x, y)] = 1;
+        site.kind[site.toCell(x, y)] = crop;
+        site.keep[site.toCell(x, y)] = 1;
       }
     }
     fence(site, tx - 1, ty - 1, tx + fw, ty + fh, tx + site.drawBelow(fw, FIELD, i, 3));
@@ -89,7 +89,7 @@ function findBestField(site: Site, i: number, fw: number, fh: number): Cell | nu
 function flagBareTiles(site: Site): Uint8Array {
   const open = new Uint8Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
-    for (let x = 0; x < site.w; x++) open[site.cellAt(x, y)] = isBare(site, x, y) ? 1 : 0;
+    for (let x = 0; x < site.w; x++) open[site.toCell(x, y)] = isBare(site, x, y) ? 1 : 0;
   }
   return open;
 }
@@ -98,7 +98,7 @@ function flagBareTiles(site: Site): Uint8Array {
 function isRingBare(site: Site, open: Uint8Array, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - 1; y < ty + fh + 1; y++) {
     for (let x = tx - 1; x < tx + fw + 1; x++) {
-      if (!open[site.cellAt(x, y)]) return false;
+      if (!open[site.toCell(x, y)]) return false;
     }
   }
   return true;
@@ -112,7 +112,7 @@ function scoreFieldPull(site: Site, tx: number, ty: number, fw: number, fh: numb
 function isRoadside(site: Site, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let x = tx - 2; x < tx + fw + 2; x++) {
     for (const y of [ty - 2, ty + fh + 1]) {
-      if (site.isInside(x, y) && site.road[site.cellAt(x, y)]) return true;
+      if (site.isInside(x, y) && site.road[site.toCell(x, y)]) return true;
     }
   }
   return false;
@@ -127,7 +127,7 @@ export function fence(site: Site, x0: number, y0: number, x1: number, y1: number
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
       if (y === y1 && x === gate && x !== x0 && x !== x1) {
-        site.keep[site.cellAt(x, y)] = 1;
+        site.keep[site.toCell(x, y)] = 1;
         continue;
       }
       const name = pickFencePiece(x, y, x0, y0, x1, y1);
@@ -173,7 +173,7 @@ function decoratePlaza(site: Site, [px, py, pw, ph]: Rect): void {
     [px + pw - 1, py],
   ];
   for (const [x, y] of corners) {
-    if (site.solid[site.cellAt(x, y)] === null && !site.shade[site.cellAt(x, y)]) site.placeProp('nature', 'prop_lamp-post', x, y);
+    if (site.solid[site.toCell(x, y)] === null && !site.shade[site.toCell(x, y)]) site.placeProp('nature', 'prop_lamp-post', x, y);
   }
   placePlazaBenches(site, px, py, pw, ph);
 }
@@ -196,7 +196,7 @@ function placePlazaBenches(site: Site, px: number, py: number, pw: number, ph: n
 function isCrowded(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
-      if (site.solid[site.cellAt(x + dx, y + dy)] !== null) return true;
+      if (site.solid[site.toCell(x + dx, y + dy)] !== null) return true;
     }
   }
   return false;
@@ -204,11 +204,11 @@ function isCrowded(site: Site, x: number, y: number): boolean {
 
 function decorateGreen(site: Site): void {
   const spots = site.green.filter(
-    ([x, y]) => site.solid[site.cellAt(x, y)] === null && Math.abs(x - site.cx) + Math.abs(y - site.cy) > 1,
+    ([x, y]) => site.solid[site.toCell(x, y)] === null && Math.abs(x - site.cx) + Math.abs(y - site.cy) > 1,
   );
   for (let i = 0; i < Math.min(spots.length, 2); i++) {
     const [x, y] = spots[site.drawBelow(spots.length, DECOR, 3, i)];
-    if (site.solid[site.cellAt(x, y)] === null) site.placeProp('nature', i === 0 ? 'prop_bench' : 'prop_flower-patch', x, y);
+    if (site.solid[site.toCell(x, y)] === null) site.placeProp('nature', i === 0 ? 'prop_bench' : 'prop_flower-patch', x, y);
   }
 }
 
@@ -218,7 +218,7 @@ function lightRoads(site: Site, town: boolean): void {
   const spacing = town ? 7 : 6;
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       if (!site.road[c] || site.kind[c] !== 'path' || !site.drawChance(300, DECOR, x, y)) continue;
       if (lamps.some(([lx, ly]) => Math.abs(x - lx) + Math.abs(y - ly) < spacing)) continue;
       const step = LAMP_STEPS.find(([dx, dy]) => isBare(site, x + dx, y + dy));

@@ -76,7 +76,7 @@ export function pickHouseName(site: Site, i: number, unit: number, form: string)
   return `house_${material}_${form}_roof-${roof}`;
 }
 
-function kindOf(where: Zone, perMille: number): string {
+function pickKind(where: Zone, perMille: number): string {
   let left = perMille;
   for (const [kind, share] of ZONE_FORMS[where]) {
     if (left < share) return kind;
@@ -103,7 +103,7 @@ function buildTerrace(site: Site, kind: string, i: number, units: number): strin
 // Tried in turn: the full terrace, then the shortest, with rows standing in for townhouses where the block is too
 // shallow. Inside the wall a detached house comes next, and a cabin last.
 function listHouseWays(site: Site, i: number, where: Zone, left: number): string[][] {
-  const kind = kindOf(where, site.drawBelow(1000, FORM, i));
+  const kind = pickKind(where, site.drawBelow(1000, FORM, i));
   const ways: string[][] = [];
   if (Object.hasOwn(TERRACES, kind)) {
     const units = Math.min(left, 2 + site.drawBelow(4, FORM, i, 1));
@@ -126,7 +126,7 @@ function drawBellOffset(site: Site, n: number, i: number, axis: number): number 
 }
 
 // A walled place's houses fall round the plaza in a bell.
-function targetOf(site: Site, i: number): Cell {
+function pickTarget(site: Site, i: number): Cell {
   const { wall } = site;
   if (wall === null) return [site.cx, site.cy];
   const sx = floorDiv(floorDiv(wall.x1 - wall.x0, 2) * SPREAD_PER_MILLE, 1000);
@@ -150,7 +150,7 @@ export function placeHouses(site: Site): void {
 
 // Returns 0 when no way finds a lot.
 function placeNextHouses(site: Site, i: number, left: number, failed: Set<string>): number {
-  const target = targetOf(site, i);
+  const target = pickTarget(site, i);
   const where = findZone(site, target[0], target[1]);
   for (const forms of listHouseWays(site, i, where, left)) {
     if (placeRow(site, i, forms, target, where, failed)) return forms.length;
@@ -198,14 +198,14 @@ function placeRow(site: Site, i: number, forms: readonly string[], target: Cell,
 // leaving its outer column free, if that end's door is on a road; otherwise the corner stays.
 function fitCornerToStreet(site: Site, i: number, unit: number, form: string, name: string, x: number, front: number): Piece {
   const end = PLAIN_ENDS[form];
-  if (end === undefined || roadAt(site, x + end.beside, front)) return { name, x };
+  if (end === undefined || isRoadAt(site, x + end.beside, front)) return { name, x };
   const plain = pickHouseName(site, i, unit, isHanded(site, i, unit) ? end.form + HANDED : end.form);
   const door = x + end.shift + floorDiv(findFrame('houses', plain).doorX, TILE);
-  return roadAt(site, door, front + 1) ? { name: plain, x: x + end.shift } : { name, x };
+  return isRoadAt(site, door, front + 1) ? { name: plain, x: x + end.shift } : { name, x };
 }
 
-function roadAt(site: Site, x: number, y: number): boolean {
-  return site.isInside(x, y) && site.road[site.cellAt(x, y)] === 1;
+function isRoadAt(site: Site, x: number, y: number): boolean {
+  return site.isInside(x, y) && site.road[site.toCell(x, y)] === 1;
 }
 
 function buildRow(site: Site, lot: Lot, pieces: readonly Piece[]): void {

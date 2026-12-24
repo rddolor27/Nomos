@@ -36,18 +36,18 @@ export function listPlaceContexts(map: WorldMap): PlaceContext[] {
   for (let id = 0; id < settlements.cell.length; id++) {
     const tier = TIER_NAMES[settlements.tier[id]];
     const uid = settlements.cell[id];
-    const extra: Extra = { tier, population: settlements.population[id], landmarks: landmarksOf(map, id), wonder: null };
-    contexts.push(contextOf(map, uid, draw(map.seed, PLACE, 0, uid), `${tier}-${id}`, extra));
+    const extra: Extra = { tier, population: settlements.population[id], landmarks: listLandmarks(map, id), wonder: null };
+    contexts.push(buildContext(map, uid, draw(map.seed, PLACE, 0, uid), `${tier}-${id}`, extra));
   }
   for (let k = 0; k < wonders.kind.length; k++) {
     const kind = WONDER_NAMES[wonders.kind[k]];
     const extra: Extra = { tier: null, population: 0, landmarks: [], wonder: kind };
-    contexts.push(contextOf(map, wonders.cell[k], draw(map.seed, PLACE, 1, wonders.kind[k]), `wonder-${kind}`, extra));
+    contexts.push(buildContext(map, wonders.cell[k], draw(map.seed, PLACE, 1, wonders.kind[k]), `wonder-${kind}`, extra));
   }
   return contexts;
 }
 
-function landmarksOf(map: WorldMap, id: number): string[] {
+function listLandmarks(map: WorldMap, id: number): string[] {
   const names: string[] = [];
   for (let slot = 0; slot < LANDMARK_SLOTS; slot++) {
     const code = map.settlements.landmarks[id * LANDMARK_SLOTS + slot];
@@ -57,7 +57,7 @@ function landmarksOf(map: WorldMap, id: number): string[] {
 }
 
 // world.py's _context, with model.py's field order, so the record reads as Python's does.
-function contextOf(map: WorldMap, cell: number, seed: number, name: string, extra: Extra): PlaceContext {
+function buildContext(map: WorldMap, cell: number, seed: number, name: string, extra: Extra): PlaceContext {
   const x = xOf(cell, map.width);
   const y = yOf(cell, map.width);
   const sea = listFacingSides(map, x, y, OCEAN);

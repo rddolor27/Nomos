@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { generateWorld, listPlaceContexts, TOWN } from '../src/index.ts';
-import { buildSite, siteFor } from '../src/place/build.ts';
+import { buildSite, createSite } from '../src/place/build.ts';
 import type { PlaceContext } from '../src/place/context.ts';
-import { planOf, ringOf, STYLES } from '../src/place/plan.ts';
+import { buildPlan, buildRing, STYLES } from '../src/place/plan.ts';
 import type { Site } from '../src/place/site.ts';
 
 // M3.1's Part 4, Task 22: every capital, city and town is dealt one of three street plans by a keyed draw that reads
@@ -28,8 +28,8 @@ for (let k = 0; k < WORLDS; k++) {
 
 // The tiles on or inside the ring line of a plan on a centred plaza.
 function measureRingArea(ctx: PlaceContext): number {
-  const site = siteFor(ctx);
-  const wall = ringOf(site, planOf(site));
+  const site = createSite(ctx);
+  const wall = buildRing(site, buildPlan(site));
   let area = 0;
   for (let y = wall.y0; y <= wall.y1; y++) {
     for (let x = wall.x0; x <= wall.x1; x++) {
@@ -50,7 +50,7 @@ function countRoadsOnWater(site: Site): number {
 
 describe('the street plans of the walled places of the first 2 standard worlds', () => {
   it('deal each style to a tenth or more of the places', () => {
-    const dealt = contexts.map((ctx) => planOf(siteFor(ctx)).style);
+    const dealt = contexts.map((ctx) => buildPlan(createSite(ctx)).style);
 
     expect(dealt.length).toBeGreaterThan(25);
     for (const style of STYLES) {
@@ -59,7 +59,7 @@ describe('the street plans of the walled places of the first 2 standard worlds',
   });
 
   it('give no two capitals the same style and knobs', () => {
-    const plans = contexts.filter((ctx) => ctx.tier === 'capital').map((ctx) => JSON.stringify(planOf(siteFor(ctx))));
+    const plans = contexts.filter((ctx) => ctx.tier === 'capital').map((ctx) => JSON.stringify(buildPlan(createSite(ctx))));
 
     expect(plans.length).toBeGreaterThanOrEqual(8);
     expect(new Set(plans).size).toBe(plans.length);

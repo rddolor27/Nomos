@@ -50,7 +50,7 @@ const OFFSET_Y = 2;
 const CUT = 3;
 const CUT_ON = 4;
 
-export function styleOf(site: Site): Style {
+export function pickStyle(site: Site): Style {
   const { style, tier } = site.ctx;
   if (style !== undefined) return style;
   const weights = WEIGHTS[tier ?? ''];
@@ -67,18 +67,18 @@ export function styleOf(site: Site): Style {
   throw new Error(`no style for a ${tier}`);
 }
 
-export function planOf(site: Site): Plan {
-  const style = styleOf(site);
+export function buildPlan(site: Site): Plan {
+  const style = pickStyle(site);
   const rings = style === 'rings' ? drawRingKnobs(site) : null;
-  return { style, line: lineOf(site, style), rings, grid: gridOf(site, style) };
+  return { style, line: pickLine(site, style), rings, grid: pickGridKnobs(site, style) };
 }
 
-function gridOf(site: Site, style: Style): GridKnobs | null {
+function pickGridKnobs(site: Site, style: Style): GridKnobs | null {
   if (style === 'grid') return drawGridKnobs(site);
   return style === 'winding' ? TIGHT : null;
 }
 
-function lineOf(site: Site, style: Style): Line {
+function pickLine(site: Site, style: Style): Line {
   const tier = site.ctx.tier ?? '';
   if (style === 'rings') {
     const [hx, hy] = ROUND[tier];
@@ -102,7 +102,7 @@ function drawGridCuts(site: Site): number {
 
 // The ring line of a plan round the plaza's centre, each edge kept BELT_MIN tiles inside the place. The corners are cut
 // no deeper than leaves the straight edges room for the gates of the main roads.
-export function ringOf(site: Site, plan: Plan): Wall {
+export function buildRing(site: Site, plan: Plan): Wall {
   const { hx, hy, offsetX, offsetY, cuts } = plan.line;
   const cx = site.cx + offsetX;
   const cy = site.cy + offsetY;

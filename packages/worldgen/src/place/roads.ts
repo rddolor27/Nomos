@@ -22,11 +22,11 @@ const BRIDGE_ENDS: Readonly<Record<string, readonly [first: string, last: string
 };
 
 // A search state: a tile and the heading the road arrived on, as a cell index times four plus the heading.
-function stateOf(site: Site, x: number, y: number, heading: number): number {
-  return site.cellAt(x, y) * 4 + heading;
+function encodeState(site: Site, x: number, y: number, heading: number): number {
+  return site.toCell(x, y) * 4 + heading;
 }
 
-function cellOf(site: Site, state: number): Cell {
+function decodeCell(site: Site, state: number): Cell {
   const cell = floorDiv(state, 4);
   return [xOf(cell, site.w), yOf(cell, site.w)];
 }
@@ -39,7 +39,7 @@ export function findRoute(site: Site, start: Cell, heading: number, goal: CellTe
   const best = new Float64Array(site.w * site.h * 4).fill(Infinity);
   const prev = new Int32Array(best.length).fill(-1);
   const heap = new MinHeap(64);
-  const first = stateOf(site, sx, sy, heading);
+  const first = encodeState(site, sx, sy, heading);
   best[first] = 0;
   heap.push(0, 0, first);
   const search = { best, prev, heap, seq: 0 };
@@ -48,7 +48,7 @@ export function findRoute(site: Site, start: Cell, heading: number, goal: CellTe
     const cost = heap.a;
     const state = heap.c;
     if (cost > best[state]) continue;
-    const [x, y] = cellOf(site, state);
+    const [x, y] = decodeCell(site, state);
     if (goal(x, y) && !(x === sx && y === sy)) return tracePathTo(site, state, prev);
     relax(site, x, y, state & 3, cost, search);
   }
@@ -70,15 +70,15 @@ function relax(site: Site, x: number, y: number, d: number, cost: number, search
     const nx = x + DIRS[nd][0];
     const ny = y + DIRS[nd][1];
     if (!site.isInside(nx, ny)) continue;
-    const step = site.step(nx, ny);
+    const step = site.computeRoadCost(nx, ny);
     if (step === null) continue;
     const turn = nd !== d;
     if (turn && isWetTurn(site, x, y, bx, by, nx, ny)) continue;
     const c = cost + step + (turn ? TURN_COST : 0);
-    const next = stateOf(site, nx, ny, nd);
+    const next = encodeState(site, nx, ny, nd);
     if (c >= search.best[next]) continue;
     search.best[next] = c;
-    search.prev[next] = stateOf(site, x, y, d);
+    search.prev[next] = encodeState(site, x, y, d);
     search.heap.push(c, ++search.seq, next);
   }
 }
@@ -89,8 +89,8 @@ function isWetTurn(site: Site, x: number, y: number, bx: number, by: number, nx:
 }
 
 function tracePathTo(site: Site, state: number, prev: Int32Array): Cell[] {
-  const path = [cellOf(site, state)];
-  for (let s = prev[state]; s >= 0; s = prev[s]) path.push(cellOf(site, s));
+  const path = [decodeCell(site, state)];
+  for (let s = prev[state]; s >= 0; s = prev[s]) path.push(decodeCell(site, s));
   return path.reverse();
 }
 
@@ -99,10 +99,10 @@ function tracePathTo(site: Site, state: number, prev: Int32Array): Cell[] {
 export function traceStraightRoad(site: Site, a: Cell, b: Cell): Cell[] {
   let [x, y] = a;
   const [bx, by] = b;
-  const dx = sign(bx - x);
-  const dy = sign(by - y);
+  const dx = getSign(bx - x);
+  const dy = getSign(by - y);
   const cells: Cell[] = [];
-  while (site.isInside(x, y) && site.step(x, y) !== null) {
+  while (site.isInside(x, y) && site.computeRoadCost(x, y) !== null) {
     if (site.isWater(x, y) && !isBridgeable(site, x, y, dx, dy)) break;
     cells.push([x, y]);
     if (x === bx && y === by) break;
@@ -113,7 +113,7 @@ export function traceStraightRoad(site: Site, a: Cell, b: Cell): Cell[] {
   return cells;
 }
 
-function sign(v: number): number {
+function getSign(v: number): number {
   return (v > 0 ? 1 : 0) - (v < 0 ? 1 : 0);
 }
 
@@ -123,19 +123,19 @@ function isBridgeable(site: Site, x: number, y: number, dx: number, dy: number):
   while (site.isWater(x + dx * run, y + dy * run)) run++;
   const fx = x + dx * run;
   const fy = y + dy * run;
-  return run <= 4 && site.isInside(fx, fy) && site.step(fx, fy) !== null;
+  return run <= 4 && site.isInside(fx, fy) && site.computeRoadCost(fx, fy) !== null;
 }
 
 function isWetEnd(site: Site, [x, y]: Cell): boolean {
-  return site.isWater(x, y) || (site.hasWaterBeside(x, y) && !site.road[site.cellAt(x, y)]);
+  return site.isWater(x, y) || (site.hasWaterBeside(x, y) && !site.road[site.toCell(x, y)]);
 }
 
 // Lays one road tile. A tile keeps the highest-ranked kind laid on it and water stays water, and a tile no road may cross
 // is left alone unless it is a road already.
 export function layRoad(site: Site, x: number, y: number, kind: string): void {
   if (!site.isInside(x, y)) return;
-  const c = site.cellAt(x, y);
-  if (site.step(x, y) === null && !site.road[c]) return;
+  const c = site.toCell(x, y);
+  if (site.computeRoadCost(x, y) === null && !site.road[c]) return;
   site.road[c] = 1;
   const rank = RANK.indexOf(site.kind[c]);
   if (OPEN.includes(site.kind[c]) || (rank >= 0 && rank < RANK.indexOf(kind))) site.kind[c] = kind;
@@ -201,12 +201,12 @@ function bridge(site: Site, span: readonly Cell[], role: string): void {
     const tx = horizontal ? x : x - back;
     const ty = horizontal ? y - back : y;
     const tiles = listPieceTiles(site, tx, ty, horizontal, width);
-    if (tiles.some(([cx, cy]) => site.bridged[site.cellAt(cx, cy)])) return;
+    if (tiles.some(([cx, cy]) => site.bridged[site.toCell(cx, cy)])) return;
     for (const [cx, cy] of tiles) {
-      site.bridged[site.cellAt(cx, cy)] = 1;
+      site.bridged[site.toCell(cx, cy)] = 1;
       layRoad(site, cx, cy, kind);
     }
-    site.cover('scenery', `bridge_${role}_${axis}_${pieceOf(along[i], lo, hi, BRIDGE_ENDS[axis])}`, tx, ty, true);
+    site.cover('scenery', `bridge_${role}_${axis}_${pickPiece(along[i], lo, hi, BRIDGE_ENDS[axis])}`, tx, ty, true);
   });
 }
 
@@ -221,7 +221,7 @@ function listPieceTiles(site: Site, tx: number, ty: number, horizontal: boolean,
   return tiles;
 }
 
-function pieceOf(t: number, lo: number, hi: number, [first, last]: readonly [string, string]): string {
+function pickPiece(t: number, lo: number, hi: number, [first, last]: readonly [string, string]): string {
   if (t === lo) return first;
   return t === hi ? last : 'span';
 }
@@ -247,18 +247,18 @@ function hasWaterInSquare(site: Site, [x, y]: Cell, width: number): boolean {
   const back = floorDiv(width - 1, 2);
   for (let sy = y - back; sy < y - back + width; sy++) {
     for (let sx = x - back; sx < x - back + width; sx++) {
-      if (site.isWater(sx, sy) && site.step(sx, sy) !== null) return true;
+      if (site.isWater(sx, sy) && site.computeRoadCost(sx, sy) !== null) return true;
     }
   }
   return false;
 }
 
 export function cross(site: Site, span: readonly Cell[], after: Cell | null, before: Cell | null): void {
-  for (const [x, y] of span) site.road[site.cellAt(x, y)] = 1;
+  for (const [x, y] of span) site.road[site.toCell(x, y)] = 1;
   const [x0, y0] = span[0];
   const [x1, y1] = span[span.length - 1];
   if (y0 !== y1) {
-    for (const [x, y] of span) site.kind[site.cellAt(x, y)] = 'paving';
+    for (const [x, y] of span) site.kind[site.toCell(x, y)] = 'paving';
     return;
   }
   let a = Math.min(x0, x1);
@@ -267,7 +267,7 @@ export function cross(site: Site, span: readonly Cell[], after: Cell | null, bef
     const extra = [after, before].find((c) => c !== null && c[1] === y0) ?? null;
     if (extra === null) {
       for (const [x, y] of span) {
-        if (site.isWater(x, y)) site.kind[site.cellAt(x, y)] = 'paving';
+        if (site.isWater(x, y)) site.kind[site.toCell(x, y)] = 'paving';
       }
       return;
     }
@@ -284,7 +284,7 @@ export function findRoadEntry(site: Site, side: string, salt: number): Cell | nu
     const t = mid + off;
     if (t < 2 || t >= span - 2) continue;
     const [x, y] = findEdgeCell(site, side, t, 0);
-    if (site.step(x, y) !== null && !site.isWater(x, y) && !site.isBank(x, y)) return [x, y];
+    if (site.computeRoadCost(x, y) !== null && !site.isWater(x, y) && !site.isBank(x, y)) return [x, y];
   }
   return null;
 }
@@ -309,7 +309,7 @@ export function layRoads(site: Site): void {
   listRoadSides(site).forEach((side, i) => {
     const start = findRoadEntry(site, side, i + 1);
     if (start === null) return;
-    const path = findRoute(site, start, INWARD[side], (x, y) => site.road[site.cellAt(x, y)] === 1);
+    const path = findRoute(site, start, INWARD[side], (x, y) => site.road[site.toCell(x, y)] === 1);
     if (path === null) return;
     pave(site, path, 'country');
     site.entries.push({ side, x: start[0], y: start[1] });
@@ -341,6 +341,6 @@ function isAllDry(site: Site, x0: number, y0: number, x1: number, y1: number): b
 
 function isDryLand(site: Site, x: number, y: number): boolean {
   if (!site.isInside(x, y)) return false;
-  const kind = site.kind[site.cellAt(x, y)];
+  const kind = site.kind[site.toCell(x, y)];
   return OPEN.includes(kind) && !site.isBank(x, y) && (kind !== 'sand' || site.isDesert());
 }

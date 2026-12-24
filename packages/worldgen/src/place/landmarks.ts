@@ -42,10 +42,10 @@ export function placeLighthouse(site: Site): void {
 function canFitLighthouse(site: Site, tx: number, ty: number, up: number): boolean {
   for (const y of [ty, ty + 1]) {
     for (let x = tx; x < tx + 3; x++) {
-      if (!isLighthouseGround(site, site.cellAt(x, y))) return false;
+      if (!isLighthouseGround(site, site.toCell(x, y))) return false;
     }
   }
-  if (!(site.sea[site.cellAt(tx + 1, ty + 1)] && !site.isWater(tx + 1, ty))) return false;
+  if (!(site.sea[site.toCell(tx + 1, ty + 1)] && !site.isWater(tx + 1, ty))) return false;
   return hasClearRows(site, tx, ty, 3, up);
 }
 
@@ -57,7 +57,7 @@ function isLighthouseGround(site: Site, c: number): boolean {
 function hasClearRows(site: Site, tx: number, ty: number, fw: number, up: number): boolean {
   for (let y = Math.max(0, ty - up); y < ty; y++) {
     for (let x = tx; x < tx + fw; x++) {
-      if (site.solid[site.cellAt(x, y)] !== null) return false;
+      if (site.solid[site.toCell(x, y)] !== null) return false;
     }
   }
   return true;
@@ -70,7 +70,7 @@ export function placeViaduct(site: Site): void {
     for (let x = 5; x < site.w - 6; x++) {
       if (!canFitViaduct(site, x, y)) continue;
       let onRoad = 0;
-      for (const cx of listViaductEnds(x)) onRoad += site.road[site.cellAt(cx, y)];
+      for (const cx of listViaductEnds(x)) onRoad += site.road[site.toCell(cx, y)];
       best = pickCheaper(best, -onRoad * 4 + Math.abs(y - site.cy) + site.drawBelow(4, MARK, 30, x, y), x, y);
     }
   }
@@ -90,7 +90,7 @@ function canFitViaduct(site: Site, x: number, y: number): boolean {
     if (!isEndFree(site, cx, y)) return false;
   }
   for (let cx = x - 4; cx < x + 6; cx++) {
-    if (site.shade[site.cellAt(cx, y)]) return false;
+    if (site.shade[site.toCell(cx, y)]) return false;
   }
   return isClearBehind(site, x, y);
 }
@@ -99,7 +99,7 @@ function canFitViaduct(site: Site, x: number, y: number): boolean {
 function isClearBehind(site: Site, x: number, y: number): boolean {
   for (const ry of [y - 2, y - 1]) {
     for (let cx = x - 4; cx < x + 6; cx++) {
-      if (site.solid[site.cellAt(cx, ry)] !== null || site.big[site.cellAt(cx, ry)]) return false;
+      if (site.solid[site.toCell(cx, ry)] !== null || site.big[site.toCell(cx, ry)]) return false;
     }
   }
   return true;
@@ -108,7 +108,7 @@ function isClearBehind(site: Site, x: number, y: number): boolean {
 // An end of the viaduct stands on dry, open land, a lane or a farm track, never on a wider road.
 function isEndFree(site: Site, cx: number, y: number): boolean {
   if (!site.isInside(cx, y)) return false;
-  const c = site.cellAt(cx, y);
+  const c = site.toCell(cx, y);
   if (site.solid[c] !== null || site.isWater(cx, y) || CLIFFS.includes(site.kind[c])) return false;
   return !site.road[c] || site.kind[c] === 'path' || site.kind[c] === 'track';
 }

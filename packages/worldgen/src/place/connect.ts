@@ -1,6 +1,6 @@
 import { WALK_BLOCKED } from '@nomos/sim-protocol/map';
 import { xOf, yOf } from '../grid/grid.ts';
-import { walkAt } from './ground.ts';
+import { pickWalk } from './ground.ts';
 import { pave, findRoute } from './roads.ts';
 import { DIRS, RANK, type Cell, type Site } from './site.ts';
 
@@ -14,7 +14,7 @@ interface Reach {
 // crosses it. An unreached road gets the cheapest lane to a reached one, else it goes back to grass.
 export function connect(site: Site): void {
   const reach: Reach = { reached: new Uint8Array(site.w * site.h), queue: new Int32Array(site.w * site.h) };
-  spread(site, reach, centreOf(site));
+  spread(site, reach, listCentreCells(site));
   for (let c = 0; c < site.w * site.h; c++) {
     if (site.road[c] === 0 || reach.reached[c] === 1 || !isWalkable(site, c)) continue;
     const path = findLane(site, reach.reached, c);
@@ -22,14 +22,14 @@ export function connect(site: Site): void {
       removeRoads(site, reach, c);
     } else {
       pave(site, path, 'lane');
-      spread(site, reach, path.map(([x, y]) => site.cellAt(x, y)));
+      spread(site, reach, path.map(([x, y]) => site.toCell(x, y)));
     }
   }
 }
 
 // As the map's walk grid judges it.
 function isWalkable(site: Site, c: number): boolean {
-  return walkAt(site, c, false) !== WALK_BLOCKED;
+  return pickWalk(site, c, false) !== WALK_BLOCKED;
 }
 
 // The wall will stand there.
@@ -37,19 +37,19 @@ function isShut(site: Site, x: number, y: number, c: number): boolean {
   return site.wall !== null && site.road[c] === 0 && site.wall.isOnLine(x, y);
 }
 
-function centreOf(site: Site): number[] {
+function listCentreCells(site: Site): number[] {
   const cells: number[] = [];
   if (site.plaza !== null) {
     const [px, py, pw, ph] = site.plaza;
     for (let y = py; y < py + ph; y++) {
-      for (let x = px; x < px + pw; x++) cells.push(site.cellAt(x, y));
+      for (let x = px; x < px + pw; x++) cells.push(site.toCell(x, y));
     }
     return cells;
   }
   for (const [gx, gy] of site.green) {
     for (const dy of [-1, 0, 1]) {
       for (const dx of [-1, 0, 1]) {
-        if (site.isInside(gx + dx, gy + dy)) cells.push(site.cellAt(gx + dx, gy + dy));
+        if (site.isInside(gx + dx, gy + dy)) cells.push(site.toCell(gx + dx, gy + dy));
       }
     }
   }
@@ -77,7 +77,7 @@ function spreadFrom(site: Site, reach: Reach, c: number, tail: number): number {
   const y = yOf(c, site.w);
   let next = tail;
   for (const [dx, dy] of DIRS) {
-    if (site.isInside(x + dx, y + dy)) next = takeTile(site, reach, site.cellAt(x + dx, y + dy), next);
+    if (site.isInside(x + dx, y + dy)) next = takeTile(site, reach, site.toCell(x + dx, y + dy), next);
   }
   return next;
 }
@@ -86,7 +86,7 @@ function findLane(site: Site, reached: Uint8Array, c: number): Cell[] | null {
   const x = xOf(c, site.w);
   const y = yOf(c, site.w);
   const isReachedRoad = (gx: number, gy: number): boolean => {
-    const g = site.cellAt(gx, gy);
+    const g = site.toCell(gx, gy);
     return reached[g] === 1 && site.road[g] === 1 && !site.isWater(gx, gy);
   };
   return findRoute(site, [x, y], pickHeadingToMiddle(site, x, y), isReachedRoad);

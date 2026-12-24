@@ -6,15 +6,15 @@ import { connect } from './connect.ts';
 import type { PlaceContext } from './context.ts';
 import { decorate, placeFields } from './decor.ts';
 import { placeGreens } from './greens.ts';
-import { groundOf } from './ground.ts';
+import { buildGround } from './ground.ts';
 import { placeHouses } from './houses.ts';
 import { placeLandmarks, placeWindmill } from './landmarks.ts';
-import { layoutOf } from './layout.ts';
+import { buildLayout } from './layout.ts';
 import { plant, plantAvenues } from './nature.ts';
 import { populateSettlement } from './people.ts';
 import { layRoads } from './roads.ts';
 import {
-  civicOf,
+  listCivicBuildings,
   layTown,
   layVillage,
   placeCivic,
@@ -50,18 +50,18 @@ export interface BuiltPlace {
 // place.py's build, plus the ground the port adds; the same context gives the same place.
 export function buildPlace(ctx: PlaceContext): BuiltPlace {
   const site = buildSite(ctx);
-  return { layout: layoutOf(site), map: ctx.wonder ? null : groundOf(site) };
+  return { layout: buildLayout(site), map: ctx.wonder ? null : buildGround(site) };
 }
 
 export function buildSite(ctx: PlaceContext): Site {
-  const site = siteFor(ctx);
+  const site = createSite(ctx);
   layGround(site);
   if (ctx.wonder) buildVista(site);
   else buildSettlement(site);
   return site;
 }
 
-export function siteFor(ctx: PlaceContext): Site {
+export function createSite(ctx: PlaceContext): Site {
   const [w, h] = ctx.wonder ? VISTA_SIZE : SIZES[ctx.tier ?? ''];
   return new Site(ctx, w, h);
 }
@@ -101,7 +101,7 @@ export function settleCentre(site: Site): void {
   }
   plantAvenues(site, layTown(site));
   layRoads(site);
-  const civic = civicOf(site);
+  const civic = listCivicBuildings(site);
   placeCivic(site, civic.slice(0, 1));
   placePlaza(site);
   placeCivic(site, civic.slice(1), 1);

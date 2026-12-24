@@ -16,7 +16,7 @@ import {
 import { KIND_RGB } from './kind-colours.ts';
 import { nameLandmarkFrame } from './landmarks.ts';
 import { CLIFFS, type Cell, type Rect, type Site } from './site.ts';
-import { tileFor } from './tiles.ts';
+import { pickTile } from './tiles.ts';
 
 interface Footprint {
   name: string;
@@ -109,14 +109,14 @@ class Numbering {
 }
 
 // Tables are plain objects, so a key such as "constructor" must not find a member of Object.prototype.
-function lookUp<T>(table: Readonly<Record<string, T>>, key: string, missing: string): T {
+function requireEntry<T>(table: Readonly<Record<string, T>>, key: string, missing: string): T {
   if (!Object.hasOwn(table, key)) throw new Error(missing);
   return table[key];
 }
 
 function pickBuiltKind(name: string): string {
   if (name === 'shop_warehouse') return 'workplace';
-  return lookUp(BUILT_OF_PREFIX, name.split('_')[0], `${name} is no house, work, shop, civic or landmark sprite`);
+  return requireEntry(BUILT_OF_PREFIX, name.split('_')[0], `${name} is no house, work, shop, civic or landmark sprite`);
 }
 
 // Reading order of the top-left tile, as export_map.py sorted them. Bucketing gives it with no sort and keeps
@@ -125,7 +125,7 @@ function listFootprints(site: Site): Footprint[] {
   const byCorner = new Map<number, Footprint[]>();
   for (const [name, rects] of site.places) {
     for (const [tx, ty, fw, fh] of rects) {
-      const corner = site.cellAt(tx, ty);
+      const corner = site.toCell(tx, ty);
       const here = byCorner.get(corner) ?? [];
       here.push({ name, tx, ty, fw, fh });
       byCorner.set(corner, here);
@@ -141,7 +141,7 @@ function listFootprints(site: Site): Footprint[] {
 
 // Names repeat, so a door belongs to the footprint it lies just below. A stall the plaza builds has none, and nor has a
 // dock, so each takes the tile below its middle, where Site.settle puts one. A dock's lies in the water it stands at.
-function doorOf(site: Site, f: Footprint): Cell {
+function findDoor(site: Site, f: Footprint): Cell {
   for (const door of site.doors) {
     if (door.name === f.name && door.y === f.ty + f.fh && f.tx <= door.x && door.x < f.tx + f.fw) return [door.x, door.y];
   }
@@ -149,16 +149,16 @@ function doorOf(site: Site, f: Footprint): Cell {
 }
 
 function checkDoor(site: Site, name: string, [x, y]: Cell): void {
-  if (!site.isInside(x, y) || site.big[site.cellAt(x, y)] === 1) {
+  if (!site.isInside(x, y) || site.big[site.toCell(x, y)] === 1) {
     throw new Error(`the door of ${name} at (${x}, ${y}) is off the map or on a footprint`);
   }
 }
 
-function placedOf(site: Site, found: readonly Footprint[]): Placed[] {
+function listPlaced(site: Site, found: readonly Footprint[]): Placed[] {
   const placed: Placed[] = [];
   for (const footprint of found) {
     if (!Object.hasOwn(ENTITY_OF_BUILT, pickBuiltKind(footprint.name))) continue;
-    const door = doorOf(site, footprint);
+    const door = findDoor(site, footprint);
     checkDoor(site, footprint.name, door);
     placed.push({ footprint, door });
   }
@@ -166,14 +166,14 @@ function placedOf(site: Site, found: readonly Footprint[]): Placed[] {
 }
 
 // house_<material>_<form>_roof-<roof>
-function bedsOf(name: string): number {
-  return lookUp(CAPACITY, name.split('_')[2].replace(HANDED, ''), `${name} is a house of no known form`);
+function countBeds(name: string): number {
+  return requireEntry(CAPACITY, name.split('_')[2].replace(HANDED, ''), `${name} is a house of no known form`);
 }
 
-function entityOf({ footprint: f, door }: Placed, frame: number): MapEntity {
-  const kind = lookUp(ENTITY_OF_BUILT, pickBuiltKind(f.name), `${f.name} makes no entity`);
-  const capacity = kind === ENTITY_HOME ? bedsOf(f.name) : 0;
-  const [opens, closes] = kind === ENTITY_SHOP ? lookUp(HOURS, f.name, `${f.name} has no opening hours`) : NO_HOURS;
+function buildEntity({ footprint: f, door }: Placed, frame: number): MapEntity {
+  const kind = requireEntry(ENTITY_OF_BUILT, pickBuiltKind(f.name), `${f.name} makes no entity`);
+  const capacity = kind === ENTITY_HOME ? countBeds(f.name) : 0;
+  const [opens, closes] = kind === ENTITY_SHOP ? requireEntry(HOURS, f.name, `${f.name} has no opening hours`) : NO_HOURS;
   return { kind, x: f.tx, y: f.ty, w: f.fw, h: f.fh, doorX: door[0], doorY: door[1], frame, capacity, opens, closes };
 }
 
@@ -182,13 +182,13 @@ function mapBuiltKinds(site: Site, found: readonly Footprint[]): (string | null)
   for (const f of found) {
     const kind = pickBuiltKind(f.name);
     for (let y = f.ty; y < f.ty + f.fh; y++) {
-      for (let x = f.tx; x < f.tx + f.fw; x++) built[site.cellAt(x, y)] = kind;
+      for (let x = f.tx; x < f.tx + f.fw; x++) built[site.toCell(x, y)] = kind;
     }
   }
   return built;
 }
 
-export function walkAt(site: Site, c: number, isDoor: boolean): number {
+export function pickWalk(site: Site, c: number, isDoor: boolean): number {
   if (isDoor) return WALK_DOOR;
   const solid = site.solid[c];
   if (site.big[c] === 1 || (solid !== null && !ANIMALS.includes(solid))) return WALK_BLOCKED;
@@ -199,7 +199,7 @@ export function walkAt(site: Site, c: number, isDoor: boolean): number {
 
 // Per cell, row by row: its terrain kind, its walk value and its ground tile's frame. The kinds and frames are numbered
 // by first use.
-function cellsOf(site: Site, built: readonly (string | null)[], placed: readonly Placed[]): Cells {
+function buildCells(site: Site, built: readonly (string | null)[], placed: readonly Placed[]): Cells {
   const n = site.w * site.h;
   const cells: Cells = {
     kinds: new Numbering(),
@@ -209,15 +209,15 @@ function cellsOf(site: Site, built: readonly (string | null)[], placed: readonly
     tiles: new Uint16Array(n),
   };
   const isDoor = new Uint8Array(n);
-  for (const { door } of placed) isDoor[site.cellAt(door[0], door[1])] = 1;
+  for (const { door } of placed) isDoor[site.toCell(door[0], door[1])] = 1;
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       const kind = built[c] ?? site.kind[c];
       const bridge = kind === 'water' && site.road[c] === 1;
-      const [category, name] = tileFor(site, x, y);
+      const [category, name] = pickTile(site, x, y);
       cells.terrain[c] = cells.kinds.numberName(bridge ? PAVED_KIND : kind);
-      cells.walk[c] = walkAt(site, c, isDoor[c] === 1);
+      cells.walk[c] = pickWalk(site, c, isDoor[c] === 1);
       cells.tiles[c] = cells.frames.numberName(bridge ? PAVED_FRAME : `${category}/${name}`);
     }
   }
@@ -231,7 +231,7 @@ function mapStandingFrames(site: Site): Map<string, string> {
   return frames;
 }
 
-function frameOfSprite(standing: ReadonlyMap<string, string>, name: string): string {
+function getSpriteFrame(standing: ReadonlyMap<string, string>, name: string): string {
   const frame = standing.get(name);
   if (frame === undefined) throw new Error(`${name} has no standing sprite`);
   return frame;
@@ -282,7 +282,7 @@ function findFountainFront(site: Site): Cell {
 
 // A town's plaza is its paved square, with its door in front of the fountain. A village's is its green, and its door the tile
 // just below the well, which stands in the middle.
-function plazaOf(site: Site, cells: Cells): MapEntity | null {
+function buildPlazaEntity(site: Site, cells: Cells): MapEntity | null {
   if (site.plaza !== null) {
     const door = openNear(cells, site.w, findFountainFront(site), site.plaza);
     return door === null ? null : makeLeisureEntity(ENTITY_PLAZA, site.plaza, door, cells, site.w);
@@ -298,7 +298,7 @@ function plazaOf(site: Site, cells: Cells): MapEntity | null {
 }
 
 // A green's door is its middle, open ground kept clear.
-function greensOf(site: Site, cells: Cells): MapEntity[] {
+function buildGreenEntities(site: Site, cells: Cells): MapEntity[] {
   const greens: MapEntity[] = [];
   for (const green of site.townGreens) {
     const middle: Cell = [green[0] + floorDiv(green[2], 2), green[1] + floorDiv(green[3], 2)];
@@ -310,22 +310,22 @@ function greensOf(site: Site, cells: Cells): MapEntity[] {
 
 // The places blobs go to for their own sake (M3.2): the plaza, then the greens. Water is not listed, since the terrain has it.
 function listLeisureEntities(site: Site, cells: Cells): MapEntity[] {
-  const plaza = plazaOf(site, cells);
-  return [...(plaza === null ? [] : [plaza]), ...greensOf(site, cells)];
+  const plaza = buildPlazaEntity(site, cells);
+  return [...(plaza === null ? [] : [plaza]), ...buildGreenEntities(site, cells)];
 }
 
 // export_map.py's town_map: a settlement's walk grid and its buildings with their doors, as map v1 holds them, then the
 // leisure places of M3.2 after every building, so the premises keep their indexes.
-export function groundOf(site: Site): MapV1 {
+export function buildGround(site: Site): MapV1 {
   const found = listFootprints(site);
-  const placed = placedOf(site, found);
-  const cells = cellsOf(site, mapBuiltKinds(site, found), placed);
+  const placed = listPlaced(site, found);
+  const cells = buildCells(site, mapBuiltKinds(site, found), placed);
   const standing = mapStandingFrames(site);
-  const entities = placed.map((p) => entityOf(p, cells.frames.numberName(frameOfSprite(standing, p.footprint.name))));
+  const entities = placed.map((p) => buildEntity(p, cells.frames.numberName(getSpriteFrame(standing, p.footprint.name))));
   entities.push(...listLeisureEntities(site, cells));
   const kinds = cells.kinds.names.map((name) => ({
     name,
-    rgb: lookUp(KIND_RGB, name, `terrain kind ${name} has no colour: add it to tools/sprites/kind_colours.py and rerun it`),
+    rgb: requireEntry(KIND_RGB, name, `terrain kind ${name} has no colour: add it to tools/sprites/kind_colours.py and rerun it`),
   }));
   return {
     version: 1,

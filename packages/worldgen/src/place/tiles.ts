@@ -27,8 +27,8 @@ const NATURE_TILES: Readonly<Record<string, string>> = {
 const VARIED_TILES: Readonly<Record<string, string>> = { cobble: 'terrain_cobbles', gravel: 'terrain_gravel' };
 
 // The shore rule of tools/sprites/showcase_wonders.py: a land tile takes its shape from its water neighbours.
-export function tileFor(site: Site, x: number, y: number): Tile {
-  const kind = site.kind[site.cellAt(x, y)];
+export function pickTile(site: Site, x: number, y: number): Tile {
+  const kind = site.kind[site.toCell(x, y)];
   if (kind === 'water') return ['nature', 'terrain_water_0'];
   if (OPEN.includes(kind)) {
     const shore = pickShoreTile(site, x, y, kind === 'sand' ? 'sand' : 'grass');

@@ -1,10 +1,10 @@
 import { WALK_BLOCKED, type MapV1 } from '@nomos/sim-protocol/map';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { generateWorld, listPlaceContexts, TOWN } from '../src/index.ts';
-import { buildSite, siteFor } from '../src/place/build.ts';
+import { buildSite, createSite } from '../src/place/build.ts';
 import { connect } from '../src/place/connect.ts';
 import type { PlaceContext } from '../src/place/context.ts';
-import { groundOf } from '../src/place/ground.ts';
+import { buildGround } from '../src/place/ground.ts';
 import { layRoad } from '../src/place/roads.ts';
 import { layVillage } from '../src/place/settlement.ts';
 import type { Cell, Site } from '../src/place/site.ts';
@@ -90,7 +90,7 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
   beforeAll(() => {
     const surveyPlace = (label: string, ctx: PlaceContext): void => {
       const site = buildSite(ctx);
-      const map = groundOf(site);
+      const map = buildGround(site);
       const seen = floodOf(map, site);
       places++;
       for (const entity of map.entities) {
@@ -120,12 +120,12 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
 // A bare village: its green in the middle, a street running west from the green, a river 2 tiles wide across its east, and a
 // second street on the river's far bank, which only a crossing joins to the green.
 function buildRiverVillage(): { site: Site; far: Cell } {
-  const site = siteFor(BARE);
+  const site = createSite(BARE);
   layVillage(site);
   const { cx, cy } = site;
   for (let x = cx - 25; x <= cx - 4; x++) layRoad(site, x, cy, 'cobble');
   for (let y = 0; y < site.h; y++) {
-    for (const x of [cx + 10, cx + 11]) site.kind[site.cellAt(x, y)] = 'water';
+    for (const x of [cx + 10, cx + 11]) site.kind[site.toCell(x, y)] = 'water';
   }
   for (let x = cx + 16; x <= cx + 28; x++) layRoad(site, x, cy, 'cobble');
   return { site, far: [cx + 16, cy] };
@@ -135,17 +135,17 @@ describe('connect', () => {
   it('gives a street a river cuts off a crossing on footbridges', () => {
     const { site, far } = buildRiverVillage();
     const at = far[1] * site.w + far[0];
-    expect(floodOf(groundOf(site), site)[at]).toBe(0);
+    expect(floodOf(buildGround(site), site)[at]).toBe(0);
 
     connect(site);
 
-    expect(floodOf(groundOf(site), site)[at]).toBe(1);
-    expect([site.cx + 10, site.cx + 11].map((x) => site.road[site.cellAt(x, site.cy)])).toEqual([1, 1]);
+    expect(floodOf(buildGround(site), site)[at]).toBe(1);
+    expect([site.cx + 10, site.cx + 11].map((x) => site.road[site.toCell(x, site.cy)])).toEqual([1, 1]);
     expect(site.ground.filter((sprite) => sprite.name === 'prop_footbridge')).toHaveLength(2);
   });
 
   it('turns a road that no route reaches back to grass', () => {
-    const site = siteFor(BARE);
+    const site = createSite(BARE);
     layVillage(site);
     const { cx, cy } = site;
     for (let x = cx - 25; x <= cx - 4; x++) layRoad(site, x, cy, 'cobble');
@@ -153,13 +153,13 @@ describe('connect', () => {
     layRoad(site, cx + 15, cy, 'cobble');
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
-        if (dx !== 0 || dy !== 0) site.kind[site.cellAt(cx + 15 + dx, cy + dy)] = 'cliff_face';
+        if (dx !== 0 || dy !== 0) site.kind[site.toCell(cx + 15 + dx, cy + dy)] = 'cliff_face';
       }
     }
 
     connect(site);
 
-    expect([site.road[site.cellAt(cx + 15, cy)], site.kind[site.cellAt(cx + 15, cy)]]).toEqual([0, 'grass']);
-    expect([site.road[site.cellAt(cx - 10, cy)], site.kind[site.cellAt(cx - 10, cy)]]).toEqual([1, 'cobble']);
+    expect([site.road[site.toCell(cx + 15, cy)], site.kind[site.toCell(cx + 15, cy)]]).toEqual([0, 'grass']);
+    expect([site.road[site.toCell(cx - 10, cy)], site.kind[site.toCell(cx - 10, cy)]]).toEqual([1, 'cobble']);
   });
 });

@@ -210,7 +210,7 @@ export class Site {
     this.cy = floorDiv(h, 2);
   }
 
-  cellAt(x: number, y: number): number {
+  toCell(x: number, y: number): number {
     return y * this.w + x;
   }
 
@@ -237,7 +237,7 @@ export class Site {
   sampleNoiseGrid(sub: number, cell: number, octaves = 3): Int32Array {
     const out = new Int32Array(this.w * this.h);
     for (let y = 0; y < this.h; y++) {
-      for (let x = 0; x < this.w; x++) out[this.cellAt(x, y)] = this.sampleNoise(sub, x, y, cell, octaves);
+      for (let x = 0; x < this.w; x++) out[this.toCell(x, y)] = this.sampleNoise(sub, x, y, cell, octaves);
     }
     return out;
   }
@@ -247,7 +247,7 @@ export class Site {
   }
 
   isWater(x: number, y: number): boolean {
-    return this.isInside(x, y) && this.kind[this.cellAt(x, y)] === 'water';
+    return this.isInside(x, y) && this.kind[this.toCell(x, y)] === 'water';
   }
 
   hasWaterBeside(x: number, y: number): boolean {
@@ -268,12 +268,12 @@ export class Site {
 
   isFree(x: number, y: number): boolean {
     if (!this.isInside(x, y)) return false;
-    const c = this.cellAt(x, y);
+    const c = this.toCell(x, y);
     return !this.road[c] && this.solid[c] === null && this.isClear(c) && OPEN.includes(this.kind[c]) && !this.isBank(x, y);
   }
 
   isBuildable(x: number, y: number): boolean {
-    return this.isFree(x, y) && !this.crown[this.cellAt(x, y)] && (this.kind[this.cellAt(x, y)] !== 'sand' || this.isDesert());
+    return this.isFree(x, y) && !this.crown[this.toCell(x, y)] && (this.kind[this.toCell(x, y)] !== 'sand' || this.isDesert());
   }
 
   isDesert(): boolean {
@@ -282,15 +282,15 @@ export class Site {
   }
 
   isStandable(x: number, y: number): boolean {
-    const c = this.cellAt(x, y);
+    const c = this.toCell(x, y);
     const k = this.kind[c];
     const ground = OPEN.includes(k) || RANK.includes(k);
     return ground && this.solid[c] === null && !this.shade[c] && !this.crown[c] && !this.isBank(x, y);
   }
 
   // Cost of a road through a tile, or null where no road may go.
-  step(x: number, y: number): number | null {
-    const c = this.cellAt(x, y);
+  computeRoadCost(x: number, y: number): number | null {
+    const c = this.toCell(x, y);
     const k = this.kind[c];
     if (CLIFFS.includes(k) || this.sea[c] || this.solid[c] !== null || (this.keep[c] && !this.road[c])) return null;
     if (this.road[c]) return 4;
@@ -309,12 +309,12 @@ export class Site {
     const fh = f.footprintH;
     for (let cy = ty; cy < ty + fh; cy++) {
       for (let cx = tx; cx < tx + fw; cx++) {
-        this.solid[this.cellAt(cx, cy)] = name;
-        this.big[this.cellAt(cx, cy)] = 1;
+        this.solid[this.toCell(cx, cy)] = name;
+        this.big[this.toCell(cx, cy)] = 1;
       }
     }
     for (let cy = Math.max(0, ty - measureRise(f)); cy < ty; cy++) {
-      for (let cx = tx; cx < tx + fw; cx++) this.shade[this.cellAt(cx, cy)] = 1;
+      for (let cx = tx; cx < tx + fw; cx++) this.shade[this.toCell(cx, cy)] = 1;
     }
     const rects = this.places.get(name);
     if (rects) rects.push([tx, ty, fw, fh]);
@@ -332,7 +332,7 @@ export class Site {
   // A prop centred on one tile, or on two side by side when wide.
   placeProp(category: string, name: string, tx: number, ty: number, wide = false): void {
     const span = wide ? 2 : 1;
-    for (let cx = tx; cx < tx + span; cx++) this.solid[this.cellAt(cx, ty)] = name;
+    for (let cx = tx; cx < tx + span; cx++) this.solid[this.toCell(cx, ty)] = name;
     const f = findFrame(category, name);
     this.put(category, name, tx * TILE + floorDiv(span * TILE - f.w, 2) + f.anchorX, ty * TILE + PROP_Y);
   }
@@ -346,14 +346,14 @@ export class Site {
     for (const c of crown) {
       if (this.big[c]) return;
     }
-    this.solid[this.cellAt(tx, ty)] = name;
+    this.solid[this.toCell(tx, ty)] = name;
     for (const c of crown) this.crown[c] = 1;
     this.put(category, name, x, y);
   }
 
   layPath(cells: readonly Cell[]): void {
     for (const [x, y] of cells) {
-      const c = this.cellAt(x, y);
+      const c = this.toCell(x, y);
       this.road[c] = 1;
       if (OPEN.includes(this.kind[c])) this.kind[c] = 'path';
     }
@@ -371,14 +371,14 @@ export class Site {
   // Free tiles leading from (x, y) to a road, at most limit of them, or null.
   findSpur(x: number, y: number, limit: number, avoid: ReadonlySet<number>): Cell[] | null {
     if (!this.isInside(x, y)) return null;
-    if (this.road[this.cellAt(x, y)]) return [];
-    if (!this.isFree(x, y) || avoid.has(this.cellAt(x, y))) return null;
-    const parent = new Map<number, number>([[this.cellAt(x, y), -1]]);
-    let frontier = [this.cellAt(x, y)];
+    if (this.road[this.toCell(x, y)]) return [];
+    if (!this.isFree(x, y) || avoid.has(this.toCell(x, y))) return null;
+    const parent = new Map<number, number>([[this.toCell(x, y), -1]]);
+    let frontier = [this.toCell(x, y)];
     for (let i = 0; i < limit; i++) {
       const next: number[] = [];
       for (const c of frontier) {
-        const path = this.stepSpurFrom(c, parent, avoid, next);
+        const path = this.extendSpur(c, parent, avoid, next);
         if (path) return path;
       }
       frontier = next;
@@ -429,7 +429,7 @@ export class Site {
       const gap = rowGap + Math.abs(tx + floorDiv(fw, 2) - target[0]);
       if (best !== null && gap * 8 > best.cost) break;
       if (!this.canDoorsReach(search, tx, ty) || !this.canFit(tx, ty, fw, fh, up, ok, options.margin)) continue;
-      const lot = this.lotAt(tx, ty, fw, fh, doors, target, options);
+      const lot = this.findLotAt(tx, ty, fw, fh, doors, target, options);
       if (lot !== null && (best === null || isEarlierLot(lot, best))) best = lot;
     }
     return best;
@@ -442,8 +442,8 @@ export class Site {
     const near = new Uint8Array(this.w * this.h);
     for (let y = 0; y < this.h; y++) {
       for (let x = 0; x < this.w; x++) {
-        if (!this.road[this.cellAt(x, y)]) continue;
-        near[this.cellAt(x, y)] = 1;
+        if (!this.road[this.toCell(x, y)]) continue;
+        near[this.toCell(x, y)] = 1;
         if (!this.isWater(x, y)) this.markWithin(near, x, y, limit);
       }
     }
@@ -453,7 +453,7 @@ export class Site {
   private markWithin(near: Uint8Array, x: number, y: number, limit: number): void {
     for (let dy = Math.max(-limit, -y); dy <= Math.min(limit, this.h - 1 - y); dy++) {
       const span = limit - Math.abs(dy);
-      for (let nx = Math.max(0, x - span); nx < Math.min(this.w, x + span + 1); nx++) near[this.cellAt(nx, y + dy)] = 1;
+      for (let nx = Math.max(0, x - span); nx < Math.min(this.w, x + span + 1); nx++) near[this.toCell(nx, y + dy)] = 1;
     }
   }
 
@@ -461,12 +461,12 @@ export class Site {
   private canDoorsReach(search: LotSearch, tx: number, ty: number): boolean {
     for (const dx of search.doors) {
       const x = tx + floorDiv(dx, TILE);
-      if (!this.isInside(x, ty + search.fh) || !search.reach[this.cellAt(x, ty + search.fh)]) return false;
+      if (!this.isInside(x, ty + search.fh) || !search.reach[this.toCell(x, ty + search.fh)]) return false;
     }
     return true;
   }
 
-  private lotAt(
+  private findLotAt(
     tx: number,
     ty: number,
     fw: number,
@@ -486,7 +486,7 @@ export class Site {
     const cells: number[] = [];
     for (let cy = floorDiv(top, TILE); cy < ty; cy++) {
       for (let cx = floorDiv(left, TILE); cx < floorDiv(left + w - 1, TILE) + 1; cx++) {
-        if (this.isInside(cx, cy)) cells.push(this.cellAt(cx, cy));
+        if (this.isInside(cx, cy)) cells.push(this.toCell(cx, cy));
       }
     }
     return cells;
@@ -504,7 +504,7 @@ export class Site {
   private clearAround(tx: number, ty: number, fw: number, fh: number, margin: number): boolean {
     for (let cy = ty - margin; cy < ty + fh + margin; cy++) {
       for (let cx = tx - margin; cx < tx + fw + margin; cx++) {
-        if (this.isInside(cx, cy) && this.solid[this.cellAt(cx, cy)] !== null) return false;
+        if (this.isInside(cx, cy) && this.solid[this.toCell(cx, cy)] !== null) return false;
       }
     }
     return true;
@@ -513,7 +513,7 @@ export class Site {
   private clearAbove(tx: number, ty: number, fw: number, up: number): boolean {
     for (let cy = Math.max(0, ty - up); cy < ty; cy++) {
       for (let cx = tx; cx < tx + fw; cx++) {
-        const c = this.cellAt(cx, cy);
+        const c = this.toCell(cx, cy);
         if (this.solid[c] !== null || this.crown[c]) return false;
       }
     }
@@ -521,17 +521,17 @@ export class Site {
   }
 
   // One breadth-first step of spur from cell c: the path back to the start once a dry road is next to it.
-  private stepSpurFrom(c: number, parent: Map<number, number>, avoid: ReadonlySet<number>, next: number[]): Cell[] | null {
+  private extendSpur(c: number, parent: Map<number, number>, avoid: ReadonlySet<number>, next: number[]): Cell[] | null {
     const cx = xOf(c, this.w);
     const cy = yOf(c, this.w);
     for (const [dx, dy] of SPUR_STEPS) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (!this.isInside(nx, ny) || parent.has(this.cellAt(nx, ny))) continue;
-      if (this.road[this.cellAt(nx, ny)] && !this.isWater(nx, ny)) return this.tracePathBack(c, parent);
-      if (this.isFree(nx, ny) && !avoid.has(this.cellAt(nx, ny))) {
-        parent.set(this.cellAt(nx, ny), c);
-        next.push(this.cellAt(nx, ny));
+      if (!this.isInside(nx, ny) || parent.has(this.toCell(nx, ny))) continue;
+      if (this.road[this.toCell(nx, ny)] && !this.isWater(nx, ny)) return this.tracePathBack(c, parent);
+      if (this.isFree(nx, ny) && !avoid.has(this.toCell(nx, ny))) {
+        parent.set(this.toCell(nx, ny), c);
+        next.push(this.toCell(nx, ny));
       }
     }
     return null;
@@ -546,14 +546,14 @@ export class Site {
   private findDoorSpurs(tx: number, ty: number, fw: number, fh: number, doors: readonly number[], limit: number): Cell[][] | null {
     const avoid = new Set<number>();
     for (let cy = ty; cy < ty + fh; cy++) {
-      for (let cx = tx; cx < tx + fw; cx++) avoid.add(this.cellAt(cx, cy));
+      for (let cx = tx; cx < tx + fw; cx++) avoid.add(this.toCell(cx, cy));
     }
     const spurs: Cell[][] = [];
     for (const dx of doors) {
       const path = this.findSpur(tx + floorDiv(dx, TILE), ty + fh, limit, avoid);
       if (path === null) return null;
       spurs.push(path);
-      for (const [x, y] of path) avoid.add(this.cellAt(x, y));
+      for (const [x, y] of path) avoid.add(this.toCell(x, y));
     }
     return spurs;
   }

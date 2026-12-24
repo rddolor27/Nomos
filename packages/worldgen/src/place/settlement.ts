@@ -3,7 +3,7 @@ import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { layGrid } from './grid.ts';
 import { LOT, MARK, WORK } from './keys.ts';
 import { nameLandmarkFrame } from './landmarks.ts';
-import { planOf, ringOf, type Plan } from './plan.ts';
+import { buildPlan, buildRing, type Plan } from './plan.ts';
 import { layRings } from './rings.ts';
 import { findCentreSpot, pave, listRoadSides, traceStraightRoad } from './roads.ts';
 import { findDoorOffset, findFrame, OPEN, measureRise, type Cell, type CellTest, type Lot, type Site } from './site.ts';
@@ -41,7 +41,7 @@ const OUTSKIRTS: readonly Pair[] = [
   [1, 1],
 ];
 
-export function plazaOf(site: Site): readonly [px: number, py: number, pw: number, ph: number] {
+export function requirePlaza(site: Site): readonly [px: number, py: number, pw: number, ph: number] {
   if (site.plaza === null) throw new Error('a town stage ran before lay_town');
   return site.plaza;
 }
@@ -56,14 +56,14 @@ export function layTown(site: Site): Cell[][] {
   site.cy = py + floorDiv(ph, 2);
   for (let y = py; y < py + ph; y++) {
     for (let x = px; x < px + pw; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       site.kind[c] = 'paving';
       site.road[c] = 1;
       site.keep[c] = 1;
     }
   }
-  const plan = planOf(site);
-  const wall = ringOf(site, plan);
+  const plan = buildPlan(site);
+  const wall = buildRing(site, plan);
   site.plan = plan;
   site.wall = wall;
   const mains = laySpokes(site, wall);
@@ -74,7 +74,7 @@ export function layTown(site: Site): Cell[][] {
 
 // Each narrows to a country road, as wide as the gate, from a tile inside the ring line to 2 tiles past it.
 function laySpokes(site: Site, wall: Wall): Cell[][] {
-  const [px, py, pw, ph] = plazaOf(site);
+  const [px, py, pw, ph] = requirePlaza(site);
   const { cx, cy } = site;
   const ends: Readonly<Record<string, readonly [Cell, Cell]>> = {
     n: [[cx, py - 1], [cx, wall.y0 - 2]],
@@ -94,7 +94,7 @@ function laySpokes(site: Site, wall: Wall): Cell[][] {
 
 // A winding town lays the grid until its lanes come.
 function layStreets(site: Site, wall: Wall, plan: Plan, mains: readonly (readonly Cell[])[]): void {
-  const plaza = plazaOf(site);
+  const plaza = requirePlaza(site);
   if (plan.rings !== null) {
     layRings(site, wall, plaza, [plan.line.hx, plan.line.hy], plan.rings, listSidesWithoutMain(site, mains));
   } else if (plan.grid !== null) {
@@ -118,7 +118,7 @@ export function layVillage(site: Site): void {
   for (let y = gy; y < gy + gh; y++) {
     for (let x = gx; x < gx + gw; x++) layGreenTile(site, x, y, gx < x && x < gx + gw - 1 && gy < y && y < gy + gh - 1);
   }
-  site.keep[site.cellAt(site.cx, site.cy)] = 0;
+  site.keep[site.toCell(site.cx, site.cy)] = 0;
   site.placeProp('nature', 'prop_well', site.cx, site.cy);
   site.green = [];
   for (let y = gy + 1; y < gy + gh - 1; y++) {
@@ -128,7 +128,7 @@ export function layVillage(site: Site): void {
 
 // A green's inner tiles are meadow kept clear, and a path rings them.
 function layGreenTile(site: Site, x: number, y: number, inner: boolean): void {
-  const c = site.cellAt(x, y);
+  const c = site.toCell(x, y);
   if (inner) {
     site.kind[c] = 'meadow';
     site.keep[c] = 1;
@@ -139,14 +139,14 @@ function layGreenTile(site: Site, x: number, y: number, inner: boolean): void {
 }
 
 // In building order, the hall first; no civic library where the landmarks hold one.
-export function civicOf(site: Site): string[] {
+export function listCivicBuildings(site: Site): string[] {
   const library = site.ctx.landmarks.includes('library');
   return CIVIC[site.ctx.tier ?? ''].filter((name) => !(library && name === 'civic_library_large'));
 }
 
 // `first` is the list position of names[0]; a building's lot salt is its position.
 export function placeCivic(site: Site, names: readonly string[], first = 0): void {
-  const [, py, , ph] = plazaOf(site);
+  const [, py, , ph] = requirePlaza(site);
   names.forEach((name, k) => {
     const f = findFrame('buildings', name);
     let target: Cell = [site.cx, site.cy];
@@ -160,8 +160,8 @@ export function placeCivic(site: Site, names: readonly string[], first = 0): voi
 }
 
 export function isOnPlaza(site: Site, x: number, y: number): boolean {
-  const [px, py, pw, ph] = plazaOf(site);
-  const c = site.cellAt(x, y);
+  const [px, py, pw, ph] = requirePlaza(site);
+  const c = site.toCell(x, y);
   return px <= x && x < px + pw && py < y && y < py + ph && site.solid[c] === null && !site.shade[c];
 }
 
@@ -175,7 +175,7 @@ export function findPlazaLot(site: Site, category: string, name: string, target:
 
 // placeTrades sets the stalls between these.
 export function placePlaza(site: Site): void {
-  const [px, py, pw, ph] = plazaOf(site);
+  const [px, py, pw, ph] = requirePlaza(site);
   const marks = site.ctx.landmarks;
   const left = isTowerLeft(site);
   if (marks.includes('clock-tower')) {
@@ -228,7 +228,7 @@ function makePastWallTest(site: Site): CellTest | undefined {
 }
 
 export function placeWorks(site: Site): void {
-  const names = worksOf(site);
+  const names = listWorks(site);
   names.forEach((name, i) => {
     const f = findFrame('buildings', name);
     const fw = f.footprintW;
@@ -243,7 +243,7 @@ export function placeWorks(site: Site): void {
   });
 }
 
-function worksOf(site: Site): string[] {
+function listWorks(site: Site): string[] {
   const { biome, tier } = site.ctx;
   const names: string[] = [];
   if (biome === 'farmland' || biome === 'grassland') names.push(site.pick(['work_farm', 'work_pasture'], WORK, 1));
@@ -276,7 +276,7 @@ export function placeDock(site: Site): void {
 function hasSeaBelow(site: Site, tx: number, ty: number): boolean {
   for (const dy of [2, 3]) {
     for (let x = tx; x < tx + 4; x++) {
-      if (!site.sea[site.cellAt(x, ty + dy)]) return false;
+      if (!site.sea[site.toCell(x, ty + dy)]) return false;
     }
   }
   return true;
@@ -284,7 +284,7 @@ function hasSeaBelow(site: Site, tx: number, ty: number): boolean {
 
 // The shed stands on land, its front row on the shore tiles of a south-facing coast.
 export function isDockGround(site: Site, x: number, y: number, ty: number): boolean {
-  const c = site.cellAt(x, y);
+  const c = site.toCell(x, y);
   if (!OPEN.includes(site.kind[c]) || site.road[c] || site.solid[c] !== null || site.keep[c] || site.shade[c]) return false;
-  return y === ty || site.sea[site.cellAt(x, y + 1)] === 1;
+  return y === ty || site.sea[site.toCell(x, y + 1)] === 1;
 }

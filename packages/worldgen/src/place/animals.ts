@@ -35,8 +35,8 @@ function graze(site: Site, [tx, ty, fw, fh]: readonly number[], i: number): void
   const count = Math.min(floorDiv(cells.length, 2), 2 + site.drawBelow(3, HERD, i, 1));
   for (let k = 0; k < count; k++) {
     const [x, y] = cells[site.drawBelow(cells.length, HERD, i, 2, k)];
-    if (site.solid[site.cellAt(x, y)] !== null) continue;
-    site.solid[site.cellAt(x, y)] = species;
+    if (site.solid[site.toCell(x, y)] !== null) continue;
+    site.solid[site.toCell(x, y)] = species;
     putAnimal(site, `${species}_${site.pick(HERD_POSES, HERD, i, 3, k)}`, x, y, BEAST_Y);
   }
 }
@@ -47,7 +47,7 @@ function placeChickens(site: Site, hx: number, hy: number, i: number): void {
     const x = hx + site.drawBelow(5, HERD, 11, i, k) - 2;
     const y = hy + site.drawBelow(3, HERD, 12, i, k);
     if (!isBare(site, x, y)) continue;
-    site.solid[site.cellAt(x, y)] = 'chicken';
+    site.solid[site.toCell(x, y)] = 'chicken';
     putAnimal(site, `chicken_${site.pick(CHICKEN_POSES, HERD, 13, i, k)}`, x, y, BEAST_Y);
   }
 }
@@ -62,15 +62,15 @@ function placeDucks(site: Site): void {
   const count = Math.min(pond.length, 2 + site.drawBelow(2, HERD, 20));
   for (let k = 0; k < count; k++) {
     const [x, y] = pond[site.drawBelow(pond.length, HERD, 21, k)];
-    if (site.solid[site.cellAt(x, y)] !== null) continue;
-    site.solid[site.cellAt(x, y)] = 'duck';
+    if (site.solid[site.toCell(x, y)] !== null) continue;
+    site.solid[site.toCell(x, y)] = 'duck';
     putAnimal(site, site.pick(DUCKS, HERD, 22, k), x, y, 11);
   }
 }
 
 // Fresh water with water on at least three sides, off the roads.
 function isPondTile(site: Site, x: number, y: number): boolean {
-  const c = site.cellAt(x, y);
+  const c = site.toCell(x, y);
   if (!site.isWater(x, y) || site.sea[c] || site.road[c]) return false;
   return DIRS.filter(([dx, dy]) => site.isWater(x + dx, y + dy)).length >= 3;
 }
@@ -86,7 +86,7 @@ function placePet(site: Site): void {
       [x, y + 1],
     ].find(([cx, cy]) => site.isInside(cx, cy) && site.isStandable(cx, cy));
     if (!spot) continue;
-    site.solid[site.cellAt(spot[0], spot[1])] = kind;
+    site.solid[site.toCell(spot[0], spot[1])] = kind;
     putAnimal(site, `${kind}_idle_${site.pick(PET_FACINGS, HERD, 32)}`, spot[0], spot[1], BEAST_Y);
     return;
   }

@@ -9,7 +9,7 @@ import {
   type PlacePeople,
 } from '@nomos/sim-protocol/place';
 import type { Person, Site, Sprite } from './site.ts';
-import { tileFor } from './tiles.ts';
+import { pickTile } from './tiles.ts';
 
 // "<sheet>/<frame>"
 class FrameCodes {
@@ -27,11 +27,11 @@ class FrameCodes {
 }
 
 // A site as sim-protocol's PlaceLayout: frames by first use in the tiles row by row, then ground, then standing.
-export function layoutOf(site: Site): PlaceLayout {
+export function buildLayout(site: Site): PlaceLayout {
   const frames = new FrameCodes();
   const tiles = new Uint16Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
-    for (let x = 0; x < site.w; x++) tiles[site.cellAt(x, y)] = frames.numberFrame(...tileFor(site, x, y));
+    for (let x = 0; x < site.w; x++) tiles[site.toCell(x, y)] = frames.numberFrame(...pickTile(site, x, y));
   }
   const ground = packSpriteCodes(site.ground, frames);
   const standing = packSpriteCodes(site.standing, frames);
@@ -48,7 +48,7 @@ function packSpriteCodes(sprites: readonly Sprite[], frames: FrameCodes): Int32A
   return out;
 }
 
-function codeOf(codes: readonly string[], value: string | null): number {
+function getCode(codes: readonly string[], value: string | null): number {
   if (value === null) return NO_CODE;
   const code = codes.indexOf(value);
   if (code < 0) throw new Error(`${value} has no code in sim-protocol's place lists`);
@@ -71,12 +71,12 @@ function packPeopleCodes(people: readonly Person[]): PlacePeople {
   };
   people.forEach((p, i) => {
     out.look[i] = p.look;
-    out.pose[i] = codeOf(PLACE_POSES, p.pose);
-    out.facing[i] = codeOf(PLACE_FACINGS, p.facing);
+    out.pose[i] = getCode(PLACE_POSES, p.pose);
+    out.facing[i] = getCode(PLACE_FACINGS, p.facing);
     out.step[i] = p.step;
-    out.expression[i] = codeOf(PLACE_EXPRESSIONS, p.expression);
-    out.job[i] = codeOf(PLACE_JOBS, p.job);
-    out.emote[i] = codeOf(PLACE_EMOTES, p.emote);
+    out.expression[i] = getCode(PLACE_EXPRESSIONS, p.expression);
+    out.job[i] = getCode(PLACE_JOBS, p.job);
+    out.emote[i] = getCode(PLACE_EMOTES, p.emote);
     out.x[i] = p.x;
     out.y[i] = p.y;
     out.lift[i] = p.lift;

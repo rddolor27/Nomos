@@ -9,10 +9,10 @@ import {
   PLACE_POSES,
   type PlaceLayout,
 } from '@nomos/sim-protocol/place';
-import { buildPlace, SETTLEMENT_STAGES, siteFor } from '../../src/place/build.ts';
+import { buildPlace, SETTLEMENT_STAGES, createSite } from '../../src/place/build.ts';
 import type { PlaceContext } from '../../src/place/context.ts';
 import { listPlaceContexts } from '../../src/place/contexts.ts';
-import { layoutOf } from '../../src/place/layout.ts';
+import { buildLayout } from '../../src/place/layout.ts';
 import type { Person, Site, Sprite } from '../../src/place/site.ts';
 import { layGround } from '../../src/place/terrain.ts';
 import { buildVista } from '../../src/place/vista.ts';
@@ -128,7 +128,7 @@ export function foldLayout(layout: PlaceLayout): number {
 
 // The context, the ground, each settlement stage group, then the layout.
 export function placePrints(ctx: PlaceContext, kinds: readonly string[]): number[] {
-  const site = siteFor(ctx);
+  const site = createSite(ctx);
   layGround(site);
   const prints = [foldContext(ctx), foldSite(site, kinds)];
   if (ctx.wonder) buildVista(site);
@@ -138,7 +138,7 @@ export function placePrints(ctx: PlaceContext, kinds: readonly string[]): number
       prints.push(foldSite(site, kinds));
     }
   }
-  prints.push(foldLayout(layoutOf(site)));
+  prints.push(foldLayout(buildLayout(site)));
   return prints;
 }
 

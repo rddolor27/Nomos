@@ -1,7 +1,7 @@
 import { FISH, MILK, VEGETABLES, floorDiv, floorMod } from '@nomos/sim-core/kernels';
 import { TRADES } from '@nomos/sim-protocol/premises';
 import { TRADE } from './keys.ts';
-import { isOnPlaza, plazaOf, isTowerLeft } from './settlement.ts';
+import { isOnPlaza, requirePlaza, isTowerLeft } from './settlement.ts';
 import { findDoorOffset, findFrame, measureRise, type Cell, type CellTest, type Lot, type Site } from './site.ts';
 
 // Every other trade has shops, each in its own part of town.
@@ -37,7 +37,7 @@ export function placeTrades(site: Site): void {
       site.settle('buildings', name, lot);
       // settle notes the door last.
       const { x, y } = site.doors[site.doors.length - 1];
-      doors[site.cellAt(x, y)] = 1;
+      doors[site.toCell(x, y)] = 1;
     });
   }
 }
@@ -64,14 +64,14 @@ export function placeInnsAndStables(site: Site): void {
     if (lot === null) return;
     site.settle('buildings', name, lot);
     const { x, y } = site.doors[site.doors.length - 1];
-    doors[site.cellAt(x, y)] = 1;
+    doors[site.toCell(x, y)] = 1;
   });
 }
 
 // The tiles of the doors built so far, which no premises's image may rise over.
 function flagDoorTiles(site: Site): Uint8Array {
   const doors = new Uint8Array(site.w * site.h);
-  for (const { x, y } of site.doors) doors[site.cellAt(x, y)] = 1;
+  for (const { x, y } of site.doors) doors[site.toCell(x, y)] = 1;
   return doors;
 }
 
@@ -79,9 +79,9 @@ function flagDoorTiles(site: Site): Uint8Array {
 // and no door lies in the rows the premises's own image will rise over, so nobody at a door is hidden.
 function makeInViewTest(site: Site, doors: Uint8Array, up: number, base: CellTest): CellTest {
   return (x, y) => {
-    if (!base(x, y) || !site.isInside(x, y + 1) || site.shade[site.cellAt(x, y + 1)]) return false;
+    if (!base(x, y) || !site.isInside(x, y + 1) || site.shade[site.toCell(x, y + 1)]) return false;
     for (let k = 1; k <= up; k++) {
-      if (site.isInside(x, y - k) && doors[site.cellAt(x, y - k)]) return false;
+      if (site.isInside(x, y - k) && doors[site.toCell(x, y - k)]) return false;
     }
     return true;
   };
@@ -89,7 +89,7 @@ function makeInViewTest(site: Site, doors: Uint8Array, up: number, base: CellTes
 
 // A stall's lot: on the plaza near one of its ends, the ends taking stalls in turn, or else off it near its top middle.
 function findStallLot(site: Site, doors: Uint8Array, name: string, k: number): Lot | null {
-  const [px, py, pw, ph] = plazaOf(site);
+  const [px, py, pw, ph] = requirePlaza(site);
   const f = findFrame('buildings', name);
   const up = measureRise(f);
   const target: Cell = [((k & 1) === 0) === isTowerLeft(site) ? px + pw - 3 : px + 2, py + ph - 1];
@@ -107,9 +107,9 @@ function findShopLot(site: Site, doors: Uint8Array, name: string, t: number, j: 
   const up = measureRise(f);
   const groundOk = makeInViewTest(site, doors, up, (x, y) => site.isBuildable(x, y));
   const salt = 2000 + 10 * t + j;
-  const search = (target: Cell, spur: number): Lot | null =>
+  const findLotNear = (target: Cell, spur: number): Lot | null =>
     site.findLot(f.footprintW, f.footprintH, up, [findDoorOffset(f)], target, { spur, groundOk, salt });
-  return search(aimAtSector(site, t, j, count), SHOP_SPUR) ?? search([site.cx, site.cy], CENTRE_SPUR);
+  return findLotNear(aimAtSector(site, t, j, count), SHOP_SPUR) ?? findLotNear([site.cx, site.cy], CENTRE_SPUR);
 }
 
 // Half way from the plaza's middle to the wall in the building's sector, moved by up to 4 tiles across and 2 down.

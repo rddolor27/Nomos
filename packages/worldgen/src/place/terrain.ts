@@ -48,7 +48,7 @@ function floodSeaSide(site: Site, side: string, i: number, depth: number, straig
   for (let t = 0; t < span; t++) {
     const d = straight ? depth : depth + floorDiv(sampleValueNoise(seed, PLACE, t * TILE, 0, 7 * TILE) * 5, 65536) - 2;
     for (let k = 0; k < Math.max(1, d); k++) {
-      const c = site.cellAt(...findEdgeCell(site, side, t, k));
+      const c = site.toCell(...findEdgeCell(site, side, t, k));
       site.kind[c] = 'water';
       site.sea[c] = 1;
     }
@@ -60,14 +60,14 @@ export function carveBand(site: Site, top: number, faces: number, foot: string, 
   for (let x = x0; x <= x1; x++) {
     const left = x === x0 && x0 > 0;
     const right = x === x1 && x1 < site.w - 1;
-    if (!(left || right)) site.kind[site.cellAt(x, top)] = 'cliff_top';
-    const face = faceOf(left, right);
-    for (let r = top + 1; r < top + 1 + faces; r++) site.kind[site.cellAt(x, r)] = face;
-    site.kind[site.cellAt(x, top + 1 + faces)] = foot;
+    if (!(left || right)) site.kind[site.toCell(x, top)] = 'cliff_top';
+    const face = pickFace(left, right);
+    for (let r = top + 1; r < top + 1 + faces; r++) site.kind[site.toCell(x, r)] = face;
+    site.kind[site.toCell(x, top + 1 + faces)] = foot;
   }
 }
 
-function faceOf(left: boolean, right: boolean): string {
+function pickFace(left: boolean, right: boolean): string {
   if (left) return 'cliff_corner-left';
   return right ? 'cliff_corner-right' : 'cliff_face';
 }
@@ -83,7 +83,7 @@ export function finishBands(site: Site): void {
     }
     for (const x of near) {
       for (const r of rows) {
-        if (CLIFFS.includes(site.kind[site.cellAt(x, r)])) removeCliff(site, x, r);
+        if (CLIFFS.includes(site.kind[site.toCell(x, r)])) removeCliff(site, x, r);
       }
     }
     trimRuns(site, top, foot, rows);
@@ -102,13 +102,13 @@ function isNearWater(site: Site, x: number, top: number, rows: readonly number[]
 }
 
 function removeCliff(site: Site, x: number, r: number): void {
-  const c = site.cellAt(x, r);
+  const c = site.toCell(x, r);
   site.kind[c] = site.kind[c] === 'cliff_foot-water' ? 'sand' : 'grass';
 }
 
 // Runs of cliff shorter than three tiles go; longer runs are carved again with tapered ends.
 function trimRuns(site: Site, top: number, foot: string, rows: readonly number[]): void {
-  const isCliff = (x: number): boolean => CLIFFS.includes(site.kind[site.cellAt(x, top + 1)]);
+  const isCliff = (x: number): boolean => CLIFFS.includes(site.kind[site.toCell(x, top + 1)]);
   let x = 0;
   while (x < site.w) {
     if (!isCliff(x)) {
@@ -131,7 +131,7 @@ function trimRuns(site: Site, top: number, foot: string, rows: readonly number[]
 // Pairs of river ends, leaning away from the centre, where the place itself sits.
 export function pickRiverPoints(site: Site, sides: readonly string[]): River[] {
   const { w, h } = site;
-  const point = (side: string, high: boolean, salt: number): Cell => {
+  const drawEdgePoint = (side: string, high: boolean, salt: number): Cell => {
     const span = 'ns'.includes(side) ? w : h;
     const t = floorDiv(span * (high ? 3 : 1), 4) + site.drawBelow(3, RIVER, salt, side.charCodeAt(0)) - 1;
     return findEdgeCell(site, side, t, 0);
@@ -145,14 +145,14 @@ export function pickRiverPoints(site: Site, sides: readonly string[]): River[] {
     const [a, b] = ends;
     if (OPPOSITE[a] === b) {
       const high = site.drawChance(500, RIVER, 1);
-      return [[point(a, high, 2), point(b, high, 3)]];
+      return [[drawEdgePoint(a, high, 2), drawEdgePoint(b, high, 3)]];
     }
-    return [[point(a, isLeaning(a, ends), 2), point(b, isLeaning(b, ends), 3)]];
+    return [[drawEdgePoint(a, isLeaning(a, ends), 2), drawEdgePoint(b, isLeaning(b, ends), 3)]];
   }
   const qx = site.drawChance(500, RIVER, 4);
   const qy = site.drawChance(500, RIVER, 5);
   const meet: Cell = [floorDiv(w * (1 + 2 * Number(qx)), 4), floorDiv(h * (1 + 2 * Number(qy)), 4)];
-  return ends.map((s, i) => [point(s, 'ns'.includes(s) ? qx : qy, 6 + i), meet]);
+  return ends.map((s, i) => [drawEdgePoint(s, 'ns'.includes(s) ? qx : qy, 6 + i), meet]);
 }
 
 function isLeaning(side: string, pair: readonly string[]): boolean {
@@ -182,7 +182,7 @@ export function carveRiver(site: Site, a: Cell, b: Cell, salt: number, avoid: Ce
 function floodRiverSquare(site: Site, cx: number, cy: number, avoid: CellTest | null): void {
   for (let x = cx; x < cx + RIVER_WIDTH; x++) {
     for (let y = cy; y < cy + RIVER_WIDTH; y++) {
-      if (site.isInside(x, y) && !(avoid && avoid(x, y))) site.kind[site.cellAt(x, y)] = 'water';
+      if (site.isInside(x, y) && !(avoid && avoid(x, y))) site.kind[site.toCell(x, y)] = 'water';
     }
   }
 }
@@ -192,7 +192,7 @@ export function layPonds(site: Site, spare: CellTest): void {
   const cut = findThreshold(noise, 60);
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       if (noise[c] >= cut && !spare(x, y) && OPEN.includes(site.kind[c])) site.kind[c] = 'water';
     }
   }
@@ -205,7 +205,7 @@ export function tidyWater(site: Site): void {
     const thinCells: number[] = [];
     for (let y = 0; y < site.h; y++) {
       for (let x = 0; x < site.w; x++) {
-        if (OPEN.includes(site.kind[site.cellAt(x, y)]) && isThin(site, x, y)) thinCells.push(site.cellAt(x, y));
+        if (OPEN.includes(site.kind[site.toCell(x, y)]) && isThin(site, x, y)) thinCells.push(site.toCell(x, y));
       }
     }
     if (thinCells.length === 0) return;
@@ -229,7 +229,7 @@ function isTouchingSea(site: Site, c: number): boolean {
   const x = xOf(c, site.w);
   const y = yOf(c, site.w);
   for (const [dx, dy] of DIRS) {
-    if (site.isInside(x + dx, y + dy) && site.sea[site.cellAt(x + dx, y + dy)]) return true;
+    if (site.isInside(x + dx, y + dy) && site.sea[site.toCell(x + dx, y + dy)]) return true;
   }
   return false;
 }
@@ -256,8 +256,8 @@ export function layBeach(site: Site, width: number): void {
   let frontier: Cell[] = [];
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      if (!site.sea[site.cellAt(x, y)]) continue;
-      dist[site.cellAt(x, y)] = 0;
+      if (!site.sea[site.toCell(x, y)]) continue;
+      dist[site.toCell(x, y)] = 0;
       frontier.push([x, y]);
     }
   }
@@ -273,13 +273,13 @@ export function layBeach(site: Site, width: number): void {
 function growBeachRing(site: Site, frontier: readonly Cell[], dist: Int32Array): Cell[] {
   const next: Cell[] = [];
   for (const [x, y] of frontier) {
-    const d = dist[site.cellAt(x, y)] + 1;
+    const d = dist[site.toCell(x, y)] + 1;
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) {
         const nx = x + dx;
         const ny = y + dy;
-        if (!site.isInside(nx, ny) || dist[site.cellAt(nx, ny)] <= d || site.isWater(nx, ny)) continue;
-        dist[site.cellAt(nx, ny)] = d;
+        if (!site.isInside(nx, ny) || dist[site.toCell(nx, ny)] <= d || site.isWater(nx, ny)) continue;
+        dist[site.toCell(nx, ny)] = d;
         next.push([nx, ny]);
       }
     }
@@ -305,7 +305,7 @@ export function layRidges(site: Site, count: number, spare: CellTest): void {
 function canFitRidge(site: Site, x0: number, length: number, top: number, spare: CellTest): boolean {
   for (let x = x0 - 1; x < x0 + length + 1; x++) {
     for (let y = top - 1; y < top + 4; y++) {
-      if (!site.isInside(x, y) || !OPEN.includes(site.kind[site.cellAt(x, y)]) || site.isBank(x, y) || spare(x, y)) return false;
+      if (!site.isInside(x, y) || !OPEN.includes(site.kind[site.toCell(x, y)]) || site.isBank(x, y) || spare(x, y)) return false;
     }
   }
   return true;
@@ -338,21 +338,21 @@ export function carveInlet(site: Site): void {
   if (side === undefined || sea.includes('s')) return;
   const y0 = floorDiv(site.h * 2, 3) + site.drawBelow(3, INLET, 0) - 1;
   for (let y = y0; y < Math.min(site.h - 1, y0 + 3); y++) {
-    const coast = coastOf(site, side, y);
+    const coast = findCoast(site, side, y);
     if (coast === null) continue;
     for (let k = 0; k < 7; k++) {
       const x = coast + (side === 'w' ? k : -k);
       if (!site.isInside(x, y)) continue;
-      site.kind[site.cellAt(x, y)] = 'water';
-      site.sea[site.cellAt(x, y)] = 1;
+      site.kind[site.toCell(x, y)] = 'water';
+      site.sea[site.toCell(x, y)] = 1;
     }
   }
 }
 
-function coastOf(site: Site, side: string, y: number): number | null {
+function findCoast(site: Site, side: string, y: number): number | null {
   for (let k = 0; k < site.w; k++) {
     const x = side === 'w' ? k : site.w - 1 - k;
-    if (!site.sea[site.cellAt(x, y)]) return x;
+    if (!site.sea[site.toCell(x, y)]) return x;
   }
   return null;
 }

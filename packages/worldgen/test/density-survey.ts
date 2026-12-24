@@ -46,7 +46,7 @@ export interface Survey {
 function hasRoadWithin(site: Site, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - NEAR; y < ty + fh + NEAR; y++) {
     for (let x = tx - NEAR; x < tx + fw + NEAR; x++) {
-      if (site.isInside(x, y) && site.road[site.cellAt(x, y)]) return true;
+      if (site.isInside(x, y) && site.road[site.toCell(x, y)]) return true;
     }
   }
   return false;
@@ -55,7 +55,7 @@ function hasRoadWithin(site: Site, tx: number, ty: number, fw: number, fh: numbe
 function isCornerBesideRoad(site: Site, form: string, tx: number, ty: number, fw: number, fh: number): boolean | null {
   if (form !== 'corner-left' && form !== 'corner-right') return null;
   const x = form === 'corner-left' ? tx - 1 : tx + fw;
-  return site.isInside(x, ty + fh - 1) && site.road[site.cellAt(x, ty + fh - 1)] === 1;
+  return site.isInside(x, ty + fh - 1) && site.road[site.toCell(x, ty + fh - 1)] === 1;
 }
 
 function houseOf(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]): House {
@@ -87,7 +87,7 @@ function landOf(site: Site): { land: Record<string, number>; under: Record<strin
   const under: Record<string, number> = { centre: 0, rim: 0, outside: 0 };
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       if (!isLand(site, c)) continue;
       const where = findZone(site, x, y);
       land[where]++;
@@ -120,7 +120,7 @@ export function surveyOf(label: string, ctx: PlaceContext): Survey {
   const meadow = site.townGreens.every(([tx, ty, fw, fh]) => {
     for (let y = ty; y < ty + fh; y++) {
       for (let x = tx; x < tx + fw; x++) {
-        if (site.kind[site.cellAt(x, y)] !== 'meadow' || !site.keep[site.cellAt(x, y)]) return false;
+        if (site.kind[site.toCell(x, y)] !== 'meadow' || !site.keep[site.toCell(x, y)]) return false;
       }
     }
     return true;

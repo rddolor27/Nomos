@@ -56,7 +56,7 @@ export function buildVista(site: Site): void {
   const box = listViewCells(site, plan.view);
   layTrail(site, box);
   furnish(site, kind, box, plan.facing, [plan.tx, ty, fw, fh]);
-  for (const [x, y] of box) site.keep[site.cellAt(x, y)] = 1;
+  for (const [x, y] of box) site.keep[site.toCell(x, y)] = 1;
   if (kind === 'giant-tree') clearGlade(site, plan.tx + floorDiv(fw, 2), plan.bottom + 2);
   plant(site);
   placeHerds(site);
@@ -90,17 +90,17 @@ function planFalls(site: Site, plan: Plan, kind: string, cx: number, fw: number,
   plan.bottom = top + up + fh - 1;
   const pool = plan.tx + floorDiv(fw, 2) - 1;
   const out = [...'swe'].find((s) => site.ctx.river.includes(s)) ?? 's';
-  plan.rivers.push([[pool, plan.bottom + 1], mouthOf(site, out, pool, plan.bottom)]);
+  plan.rivers.push([[pool, plan.bottom + 1], pickMouth(site, out, pool, plan.bottom)]);
   if (site.ctx.river.includes('n')) {
     for (let y = 0; y < top; y++) {
-      site.kind[site.cellAt(pool, y)] = 'water';
-      site.kind[site.cellAt(pool + 1, y)] = 'water';
+      site.kind[site.toCell(pool, y)] = 'water';
+      site.kind[site.toCell(pool + 1, y)] = 'water';
     }
   }
   plan.view = [cx - 6, plan.bottom + 1, cx + 6, plan.bottom + 5];
 }
 
-function mouthOf(site: Site, out: string, pool: number, bottom: number): Cell {
+function pickMouth(site: Site, out: string, pool: number, bottom: number): Cell {
   if (out === 'e') return [site.w - 1, bottom + 4];
   if (out === 'w') return [0, bottom + 4];
   return [pool + site.drawBelow(7, VISTA, 1) - 3, site.h - 1];
@@ -149,9 +149,9 @@ function isInBox([x0, y0, x1, y1]: Box, x: number, y: number): boolean {
 function openArch(site: Site, tx: number, ty: number, fw: number, bottom: number): void {
   for (let y = ty - 1; y < bottom + 2; y++) {
     for (let x = tx - 1; x < tx + fw + 1; x++) {
-      if (!site.isInside(x, y) || !OPEN.includes(site.kind[site.cellAt(x, y)])) continue;
-      site.kind[site.cellAt(x, y)] = 'water';
-      site.sea[site.cellAt(x, y)] = 1;
+      if (!site.isInside(x, y) || !OPEN.includes(site.kind[site.toCell(x, y)])) continue;
+      site.kind[site.toCell(x, y)] = 'water';
+      site.sea[site.toCell(x, y)] = 1;
     }
   }
   tidyWater(site);
@@ -194,7 +194,7 @@ export function layOasis(site: Site, x0: number, y0: number): void {
 function fill(site: Site, x0: number, y0: number, x1: number, y1: number, kind: string): void {
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
-      if (site.isInside(x, y)) site.kind[site.cellAt(x, y)] = kind;
+      if (site.isInside(x, y)) site.kind[site.toCell(x, y)] = kind;
     }
   }
 }
@@ -202,7 +202,7 @@ function fill(site: Site, x0: number, y0: number, x1: number, y1: number, kind: 
 export function clearGlade(site: Site, x0: number, y0: number): void {
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       const dx = x - x0;
       const dy = y - y0;
       if (dx * dx * 25 + dy * dy * 64 > 1600 || !OPEN.includes(site.kind[c]) || site.solid[c] !== null) continue;
@@ -213,13 +213,13 @@ export function clearGlade(site: Site, x0: number, y0: number): void {
 }
 
 export function layTrail(site: Site, box: readonly Cell[]): void {
-  const goal = new Set(box.map(([x, y]) => site.cellAt(x, y)));
+  const goal = new Set(box.map(([x, y]) => site.toCell(x, y)));
   const sides = [...[...'nesw'].filter((s) => site.ctx.roads.includes(s)), 's', 'w', 'e', 'n'];
   for (let i = 0; i < sides.length; i++) {
     const side = sides[i];
     if (site.ctx.sea.includes(side)) continue;
     const start = findRoadEntry(site, side, 90 + i);
-    const path = start && findRoute(site, start, INWARD[side], (x, y) => goal.has(site.cellAt(x, y)));
+    const path = start && findRoute(site, start, INWARD[side], (x, y) => goal.has(site.toCell(x, y)));
     if (!start || !path) continue;
     pave(site, path);
     site.entries.push({ side, x: start[0], y: start[1] });
@@ -236,7 +236,7 @@ export function furnish(site: Site, kind: string, box: readonly Cell[], facing: 
       if (site.isFree(x, ty + fh)) site.placeProp('scenery', 'prop_viewpoint-rail', x, ty + fh);
     }
   }
-  if (kind === 'crystal-cave' && site.kind[site.cellAt(tx - 2, ty)] === 'cliff_face') {
+  if (kind === 'crystal-cave' && site.kind[site.toCell(tx - 2, ty)] === 'cliff_face') {
     site.put('scenery', 'prop_stone-steps', (tx - 2) * TILE + floorDiv(TILE, 2), (ty + 1) * TILE, true);
   }
   if (BOULDER_KINDS.includes(kind)) placeBoulders(site, rect);
@@ -247,7 +247,7 @@ function railCliffRim(site: Site, box: readonly Cell[]): void {
   const rim = Math.max(...box.map(([, y]) => y)) + 1;
   const xs = box.filter(([, y]) => y === rim - 1).map(([x]) => x);
   for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x++) {
-    const c = site.cellAt(x, rim);
+    const c = site.toCell(x, rim);
     if (site.kind[c] === 'cliff_top' && site.solid[c] === null) site.placeProp('scenery', 'prop_viewpoint-rail', x, rim);
   }
 }
@@ -295,7 +295,7 @@ function hasRoomFor(site: Site, x: number, y: number, wide: boolean): boolean {
   if (!isBare(site, x, y) || (wide && !isBare(site, x + 1, y))) return false;
   for (let dx = -1; dx <= 2; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
-      if (site.isInside(x + dx, y + dy) && site.solid[site.cellAt(x + dx, y + dy)] !== null) return false;
+      if (site.isInside(x + dx, y + dy) && site.solid[site.toCell(x + dx, y + dy)] !== null) return false;
     }
   }
   return true;
@@ -306,11 +306,11 @@ function placeVisitors(site: Site, box: readonly Cell[], facing: string): void {
   const [lo, hi] = VISITORS;
   const count = lo + drawKeyedBelow(hi - lo + 1, seed, CROWD, COUNT);
   const spots = box.filter(([x, y]) => site.isStandable(x, y));
-  const inView = new Set(spots.map(([x, y]) => site.cellAt(x, y)));
+  const inView = new Set(spots.map(([x, y]) => site.toCell(x, y)));
   const roads: Cell[] = [];
   for (let y = 0; y < site.h; y++) {
     for (let x = 0; x < site.w; x++) {
-      const c = site.cellAt(x, y);
+      const c = site.toCell(x, y);
       if (site.road[c] && site.isStandable(x, y) && !inView.has(c)) roads.push([x, y]);
     }
   }
