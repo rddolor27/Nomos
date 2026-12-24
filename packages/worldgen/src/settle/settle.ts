@@ -15,7 +15,6 @@ const FIELDS_OF: Record<TierName, number> = { capital: 3, city: 2, town: 2, vill
 export const FIELDS: readonly number[] = TIER_NAMES.map((name) => FIELDS_OF[name]);
 
 const MIN_SCORE = 30;
-// The best few sites, which become the capital and cities, keep further apart. Both spacings are squared distances.
 const LEADERS = 5;
 const LEADER_SPACING = 12 * 12;
 // A country map shows only its notable places, so the k-th shown place has a true rank that grows faster than k: exactly
@@ -43,7 +42,7 @@ export interface Settlement {
   landmarks: number[];
 }
 
-// Every cell scoring MIN_SCORE or more, best first: the score jittered to 75% to 125%, with ties to the lower cell.
+// Ties go to the lower cell.
 function rankCells(seed: number, score: Int32Array): number[] {
   const jittered = new Int32Array(score.length);
   const ranked: number[] = [];
@@ -73,8 +72,6 @@ function takeSites(ranked: readonly number[], width: number, spacing: number, ta
   return taken;
 }
 
-// Best sites first, each at least a spacing from those already taken (the first few further still); the spacing shrinks
-// until the land's quota of settlements fits.
 export function pickSites(
   seed: number,
   width: number,
@@ -105,7 +102,7 @@ function computeRankWeight(k: number): number {
   return k + floorDiv(late * late, TAIL);
 }
 
-// Settlements in id order: id 0 is the capital, then by falling population.
+// Id 0 is the capital, then ids run by falling population.
 export function settle(
   seed: number,
   width: number,

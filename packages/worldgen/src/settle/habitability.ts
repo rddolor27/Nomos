@@ -7,7 +7,7 @@ import { type Adjacency, hasFlaggedNeighbour, listNeighbours, getX, getY } from 
 export const MARGIN = 2;
 export const TOP_MARGIN = 4;
 
-// Python's BASE dict as an array by biome code. -1 stands for a missing entry, and a cell of that cover scores 0.
+// -1 stands for a cover missing from Python's BASE dict, which scores 0.
 function buildBaseScores(): number[] {
   const scores = new Array<number>(BIOME_NAMES.length).fill(-1);
   scores[GRASSLAND] = 100;
@@ -39,8 +39,6 @@ function scoreShore(shore: number): number {
   return 0;
 }
 
-// How good a cell is to settle: its cover, water, slope and height. Cells of a cover with no BASE, or outside the
-// margins, score 0.
 export function scoreHabitability(
   width: number,
   height: number,
