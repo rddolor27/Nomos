@@ -19,7 +19,6 @@ function runInWorker(cell: Cell, context: RunContext, live: Set<Worker>): Promis
   });
 }
 
-// A failure ends the other workers and rejects, so the caller exits with code 1.
 export async function runPool(
   cells: readonly Cell[],
   context: RunContext,

@@ -32,7 +32,7 @@ export function computeSampleSd(values: ArrayLike<number>): number {
   return Math.sqrt(squares / (values.length - 1));
 }
 
-// A sample with an undefined value has no median, so it can never sit in a band.
+// A sample with an undefined value has no median, so it sits in no band.
 export function computeMedian(values: readonly number[]): number {
   if (values.some(Number.isNaN)) return NaN;
   const sorted = Float64Array.from(values).sort();
@@ -68,8 +68,7 @@ function pickVerdict(stats: SampleStats, [lower, upper]: readonly [number, numbe
   return 'inconclusive';
 }
 
-// Two one-sided tests at 5%: the claim holds when the 90% t-interval of the mean lies inside the band, fails when it
-// lies wholly outside, and is otherwise inconclusive.
+// Two one-sided tests at 5%, read off the 90% t-interval of the mean.
 export function judge(values: readonly number[], low: number, high: number): Judgement {
   const stats = computeSampleStats(values);
   const interval = computeConfidenceInterval(values, stats.mean);
@@ -92,7 +91,6 @@ export function judgeTarget(target: Target, values: readonly number[]): Judgemen
   }
 }
 
-// Ruling 12's filter checks each point's median against the band, and the tier-2 score counts how far outside it falls.
 export function isInBand(value: number, low: number, high: number): boolean {
   return low <= value && value <= high;
 }

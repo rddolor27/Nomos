@@ -8,8 +8,7 @@ export interface Shock {
   readonly unemploymentPoints: number;
 }
 
-// The knobs are the params a Latin hypercube varies, and points[i][j] is point i's value of knobs[j]. Without an lhs there
-// is one point with no knobs.
+// points[i][j] is point i's value of knobs[j]. Without an lhs there is one point with no knobs.
 export interface Grid {
   readonly preset: PresetName;
   readonly start: Start;
@@ -61,7 +60,7 @@ const MAX_SIZE = 100_000;
 const PEOPLE_PER_FIRM = 10;
 const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
 const NO_KNOBS = { knobs: [], points: [[]] };
-// The hypercube's own stream, past every sim stream (the ledger layer starts at 0x200), so its draws can never be the sim's.
+// Past every sim stream (the ledger layer's start at 0x200), so the hypercube's draws can never be the sim's.
 const DESIGN_DRAW = 0x300;
 const TWO_TO_32 = 4_294_967_296;
 
@@ -179,8 +178,7 @@ function parseRange(knob: string, value: unknown, preset: EconomyParams, params:
   return [low, high];
 }
 
-// Knob j takes its n strata in a keyed order, and point i takes the stratum perm[i] with a keyed place inside it, so a knob's
-// points depend on the lhs seed, n and j alone: adding a knob after it moves nothing.
+// A knob's points depend on the lhs seed, n and its index alone, so adding a knob after it moves nothing.
 function sampleLatinHypercube(n: number, seed: number, ranges: readonly Range[]): number[][] {
   const points: number[][] = [];
   for (let i = 0; i < n; i++) points.push([]);
@@ -220,7 +218,6 @@ function buildCellParams(grid: Grid, size: number, point: number): EconomyParams
   return { ...PRESETS[grid.preset], ...grid.params, ...knobs, households: size, firms: size / PEOPLE_PER_FIRM };
 }
 
-// A throw midway names the point and size, since the params of a cell are the preset's, the grid's and a point's together.
 function checkCells(grid: Grid): void {
   for (let point = 0; point < grid.points.length; point++) {
     for (const size of grid.sizes) {
@@ -285,7 +282,7 @@ function buildCellsAt(grid: Grid, point: number, size: number): Cell[] {
   return cells;
 }
 
-// Point, size, police share, shock, then seed: the order of a cell's name.
+// The order of a cell's name.
 export function listCells(grid: Grid): Cell[] {
   const cells: Cell[] = [];
   for (let point = 0; point < grid.points.length; point++) {

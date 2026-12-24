@@ -5,12 +5,11 @@ import { measureBandMiss, isInBand, judgeTarget, computeMedian } from './judge.t
 import { SUMMARY_COLUMNS, summarize, type SummaryColumns, type SummaryMeta, type TargetValues } from './summarize.ts';
 import { TARGETS, type BandTarget, type Target, type TargetId } from './targets.ts';
 
-// summarize reads the columns that flow-log schema 2 names, so a folder of another schema is refused. Schema 2 keeps the
-// names it reads and counts goods alone in its unit columns (M2.4).
+// summarize reads the columns that flow-log schema 2 names, where unit columns count goods alone (M2.4).
 const SCHEMA = 2;
 const BYTES_PER_VALUE = 8;
 const BEST_POINTS = 10;
-// A cell's folder: point, size, police index, shock index and seed (the design runner's naming).
+// Point, size, police index, shock index and seed, as the design runner names a cell's folder.
 const CELL_NAME = /^p(\d+)-n(\d+)-x(\d+)-k(\d+)-s(\d+)$/;
 const HEADER = ['target', 'tier', 'band', 'median', 'range', 'mean', '90% interval', 'verdict'];
 
@@ -26,7 +25,7 @@ interface Cell {
   readonly seed: number;
 }
 
-// A group is a point at one size, police share and shock; its values hold one number per seed for each target.
+// values hold one number per seed for each target.
 interface Group {
   readonly key: string;
   readonly order: readonly number[];
@@ -155,14 +154,12 @@ function hasPassedTierOne(group: Group): boolean {
   return TIER_ONE.every((target) => isMedianInBand(group, target));
 }
 
-// The sum, over tier-2 targets, of each median's distance outside its band over the band's width.
 function scoreTierTwo(group: Group): number {
   let score = 0;
   for (const target of TIER_TWO) score += measureBandMiss(computeMedian(group.values[target.id]), target.low, target.high);
   return score;
 }
 
-// The params that differ between groups are the point's own; the rest come from the preset.
 function listSweptParams(groups: readonly Group[]): string[] {
   const first = groups[0].params;
   return Object.keys(first).filter((name) => groups.some((group) => group.params[name] !== first[name]));

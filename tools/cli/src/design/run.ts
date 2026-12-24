@@ -16,7 +16,6 @@ const MAX_THREADS = 256;
 const OWNER_THREADS = 2;
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-// "unknown" when git is missing or this is no checkout.
 function readCommit(): string {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: HERE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();

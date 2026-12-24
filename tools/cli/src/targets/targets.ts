@@ -1,6 +1,5 @@
-// M2.3's targets table. A band target holds when the 90% interval of its mean over seeds lies inside [low, high]
-// (Ruling 10); an every-seed target holds when it is true on every seed; a reported measure has no claim. Tier 1 is the
-// calibration filter, tier 2 ranks the points that pass it, and tier 3 is held back for corroboration (Ruling 12).
+// M2.3's targets table, judged by Ruling 10. Tier 1 is the calibration filter, tier 2 ranks the points that pass it, and
+// tier 3 is held back for corroboration (Ruling 12).
 export type Target =
   | {
       readonly id: string;

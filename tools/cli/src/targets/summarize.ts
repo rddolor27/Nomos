@@ -2,7 +2,6 @@ import { DAYS_PER_MONTH, PORTIONS_PER_UNIT } from '@nomos/sim-core';
 import { computeMean, computeSampleSd } from './judge.ts';
 import type { TargetId } from './targets.ts';
 
-// Flow-log schema 2.
 export const SUMMARY_COLUMNS = [
   'unemployed', 'vacancies', 'price_mean', 'wage_mean', 'stock', 'size_squares', 'size_cubes', 'sales_units',
   'sales_cents', 'price_changes', 'price_change_ppm', 'hires', 'switches', 'firings', 'wage_bill', 'exits', 'produced',
@@ -24,13 +23,12 @@ export interface SummaryMeta {
   readonly params: { readonly firms: number; readonly openingPrice: number };
 }
 
-// The targets table's crisis test: unemployment_sd at most 0.10 and unemployment_mean below 0.90.
+// The targets table's crisis test.
 const CRISIS_SD = 0.1;
 const CRISIS_MEAN = 0.9;
 const LAST_DAY = DAYS_PER_MONTH - 1;
 
-// Months first up to last, exclusive. A window month needs the month before it, for its start levels and its prior
-// sales, so month 0 never counts.
+// last is exclusive. A window month needs the month before it, so month 0 never counts.
 interface Window {
   readonly first: number;
   readonly last: number;
@@ -57,7 +55,7 @@ function sumEachMonth(column: Float64Array, w: Window): number[] {
   return mapMonths(w, (month) => sumMonth(column, month));
 }
 
-// A level at a month's end is its last day's, and at its start the day before its day 0 (the previous month's last).
+// A level at a month's start is the previous month's last day's.
 function readEndLevels(column: Float64Array, w: Window): number[] {
   return mapMonths(w, (month) => column[month * DAYS_PER_MONTH + LAST_DAY]);
 }
@@ -72,7 +70,7 @@ function sumValues(values: readonly number[]): number {
   return sum;
 }
 
-// An undefined rate is NaN, which no band holds.
+// No band holds NaN.
 function divideOrNaN(numerator: number, denominator: number): number {
   return denominator === 0 ? NaN : numerator / denominator;
 }
@@ -95,8 +93,7 @@ function computeCorrelation(x: readonly number[], y: readonly number[]): number 
   return sxy / Math.sqrt(sxx * syy);
 }
 
-// Counts per firm-month and per person-month, pooled over the window. The flow columns are zero outside the days that
-// write them, so a window's total takes the year ends inside it and nothing else.
+// Flow columns are zero outside the days that write them, so a window's total takes the year ends inside it.
 function computeFlowRates(c: SummaryColumns, w: Window, meta: SummaryMeta) {
   const sumFlow = (column: Float64Array): number => sumValues(sumEachMonth(column, w));
   const firmMonths = (w.last - w.first) * meta.params.firms;
@@ -122,16 +119,14 @@ function computeFlowRates(c: SummaryColumns, w: Window, meta: SummaryMeta) {
 
 const FOODS = ['bread', 'vegetables', 'fish', 'milk'] as const;
 
-// A window's total of one flow over the four foods.
 function sumFoodFlow(c: SummaryColumns, w: Window, flow: 'sold_cents' | 'made' | 'spoiled'): number {
   let sum = 0;
   for (const food of FOODS) sum += sumValues(sumEachMonth(c[`${flow}_${food}`], w));
   return sum;
 }
 
-// A month's output in units of goods: what the goods firms made, plus the food made at PORTIONS_PER_UNIT portions to the
-// unit, since a worker-day makes 18 portions or 3 units. `produced` counts goods alone (M2.4 review), and a world without
-// goods makes no food, so its output is `produced` as before.
+// In units of goods, since a worker-day makes 18 portions of food or 3 units. `produced` counts goods alone (M2.4
+// review).
 function computeMonthOutput(c: SummaryColumns, month: number): number {
   let portions = 0;
   for (const food of FOODS) portions += sumMonth(c[`made_${food}`], month);
@@ -146,8 +141,7 @@ function listPriorOutputs(c: SummaryColumns, w: Window): number[] {
   return mapMonths(w, (month) => computeMonthOutput(c, month - 1));
 }
 
-// M2.4's reported shares: food's part of all spending in cents, the part of the food made that spoiled, and the part of the
-// portions wanted that went short. A world with goods off has no food, so the last two are undefined.
+// M2.4's reported shares. A world with goods off has no food, so the spoiled and short shares are undefined.
 function computeFoodShares(c: SummaryColumns, w: Window) {
   const eaten = sumValues(sumEachMonth(c.eaten, w));
   const unmet = sumValues(sumEachMonth(c.unmet, w));
@@ -183,7 +177,7 @@ function measureCycle(c: SummaryColumns, w: Window, people: number) {
   };
 }
 
-// From the raw moments of firm size: with mu the mean size, m2 = E[x^2] - mu^2 and m3 = E[x^3] - 3 mu E[x^2] + 2 mu^3.
+// From raw moments: m2 = E[x^2] - mu^2 and m3 = E[x^3] - 3 mu E[x^2] + 2 mu^3.
 function computeSkewness(meanSize: number, meanSquares: number, meanCubes: number): number {
   const m2 = meanSquares - meanSize * meanSize;
   const m3 = meanCubes - 3 * meanSize * meanSquares + 2 * meanSize * meanSize * meanSize;

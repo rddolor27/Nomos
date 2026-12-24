@@ -72,7 +72,6 @@ function parseEconomyArgs(args: readonly string[]): EconomyOptions {
   };
 }
 
-// Copies each day's stats into rows, STATS to a day, and returns the milliseconds the sim days took.
 function runSeed(seed: number, params: EconomyParams, days: number, rows: Float64Array): number {
   const world = createWorld(seed, 'phone', undefined, params.households);
   startEconomy(world, params);
@@ -85,8 +84,7 @@ function runSeed(seed: number, params: EconomyParams, days: number, rows: Float6
   return performance.now() - start;
 }
 
-// Ruling 11: the last month's sales over the cash of households and firms, per 112-day year. The first month's days
-// average over the days run so far.
+// Ruling 11: the last month's sales over the cash of households and firms, per 112-day year.
 function computeVelocityPerYear(rows: Float64Array, day: number): number {
   const first = Math.max(0, day - DAYS_PER_MONTH + 1);
   let salesCents = 0;
@@ -95,7 +93,6 @@ function computeVelocityPerYear(rows: Float64Array, day: number): number {
   return (salesCents * DAYS_PER_YEAR) / (day - first + 1) / moneyCents;
 }
 
-// Counts and cents are whole; only the means carry a fraction.
 function formatValue(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
@@ -129,8 +126,7 @@ function writeSeries(options: EconomyOptions): void {
   reportSpeed(options.days, milliseconds);
 }
 
-// Ruling 9 (R2's validation notes, part 5): MSER-5 on the seeds' mean daily price and unemployment share. Seeds run
-// from --seed up.
+// Ruling 9 (R2's validation notes, part 5).
 function measureBurnIn(options: EconomyOptions): void {
   const { days, seeds, params } = options;
   const rows = new Float64Array(days * STATS);
