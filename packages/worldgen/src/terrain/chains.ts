@@ -3,15 +3,14 @@ import { computeSquaredDistance, getX, getY } from '../grid/grid.ts';
 import { RIDGES } from '../random/streams.ts';
 import { BEARING, BEARINGS, CENTRE_AT, CHAINS, JOINTS, LENGTH, LIFT, ONE, TURN, WIDTH } from './templates.ts';
 
-// One keyed mountain range: its bent line, how far its feet reach in sixteenths of a cell, and its height in Q14.
+// reach is in sixteenths of a cell, and height in Q14.
 interface ChainRange {
   readonly points: Int32Array;
   readonly reach: number;
   readonly lift: number;
 }
 
-// A bent polyline in 1/16 cells, walked both ways from an inland centre: the x and y of its 2 * JOINTS + 1 points, the
-// far end of the second half first and the far end of the first half last.
+// x and y pairs in 1/16 cells, the far end of the second half first and the far end of the first half last.
 export function traceChainPoints(seed: number, j: number, cx: number, cy: number): Int32Array {
   const bearing = drawKeyedBelow(16, seed, RIDGES, BEARING, j);
   const step = floorDiv((16 + drawKeyedBelow(26, seed, RIDGES, LENGTH, j)) * 16, 2 * JOINTS);
@@ -36,8 +35,7 @@ export function traceChainPoints(seed: number, j: number, cx: number, cy: number
   return points;
 }
 
-// (squared distance in 1/256 cells, position along the chain 0..ONE) at the nearest segment; the first of equal
-// distances wins.
+// (squared distance in 1/256 cells, position along the chain 0..ONE); the first of equal distances wins.
 export function findNearestOnChain(points: Int32Array, px: number, py: number): [number, number] {
   const last = floorDiv(points.length, 2) - 1;
   let bestD2 = 0;
@@ -75,7 +73,6 @@ export function findNearestOnChain(points: Int32Array, px: number, py: number): 
   return [bestD2, bestAt];
 }
 
-// 24 while none is placed.
 function measureRoom(centres: readonly number[], x: number, y: number, width: number): number {
   let room = 24;
   for (let c = 0; c < centres.length; c++) {
@@ -99,7 +96,7 @@ function scoreCentre(
   return Math.min(rise[i], ONE) + floorDiv(Math.min(room, 24) * ONE, 24) + floorDiv(inset * ONE, 12);
 }
 
-// Sixteen keyed tries; the best score wins, and the first of equal scores.
+// The first of equal scores wins.
 function pickCentre(
   seed: number,
   width: number,
@@ -135,7 +132,6 @@ function buildChainRanges(seed: number, width: number, height: number, rise: Int
   return ranges;
 }
 
-// Each range tapers to nothing at its reach and at both ends.
 function measureTentHeight(ranges: readonly ChainRange[], x: number, y: number): number {
   let h = 0;
   for (let r = 0; r < ranges.length; r++) {
@@ -150,14 +146,12 @@ function measureTentHeight(ranges: readonly ChainRange[], x: number, y: number):
   return h;
 }
 
-// A tent broken into peaks and passes by noise, and faded out towards the coast by land.
 function breakIntoPeaks(seed: number, x: number, y: number, h: number, land: number): number {
   const crest = floorDiv(ONE * 4, 5) + floorDiv((sampleFbm(seed, RIDGES, x, y, 8, 3) - 32768) * 4, 3);
   return floorDiv(floorDiv(h * Math.min(ONE, Math.max(floorDiv(ONE * 9, 20), crest)), ONE) * land, ONE);
 }
 
-// Mountain chains: 1-3 keyed ranges with a tent-shaped cross-section, tapered at both ends and broken into peaks and
-// passes by noise. Open lines, so they never ring a basin.
+// Ranges are open lines, so they never ring a basin.
 export function raiseMountainChains(seed: number, width: number, height: number, rise: Int32Array): Int32Array {
   const ranges = buildChainRanges(seed, width, height, rise);
   const quarter = floorDiv(ONE, 4);

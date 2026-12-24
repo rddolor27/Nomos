@@ -4,11 +4,11 @@ import { computeSquaredDistance } from '../grid/grid.ts';
 import { SHAPE } from '../random/streams.ts';
 
 type TemplateName = (typeof TEMPLATE_NAMES)[number];
-// An island's centre and its two radii, the last four arguments of blob.
+// Centre x and y, then the two radii.
 type Spot = readonly [number, number, number, number];
 type ShapeFn = (seed: number, width: number, height: number, landPermille: number) => Int32Array;
 
-// terrain.py's own ONE, 1.0 in Q14: noise's is Q15.
+// 1.0 in Q14, as terrain.py's ONE: noise's is Q15.
 export const ONE = 1 << 14;
 export const PLATEAU = floorDiv(ONE * 2, 5);
 export const RAMP = floorDiv(ONE, 4);
@@ -72,7 +72,7 @@ export function drawBlob(width: number, height: number, cx: number, cy: number, 
   return out;
 }
 
-// The distance from map edge `side`, in the order of (y, width - 1 - x, height - 1 - y, x): north, east, south, west.
+// Sides run north, east, south, west.
 function measureSideDistance(side: number, x: number, y: number, width: number, height: number): number {
   if (side === 0) return y;
   if (side === 1) return width - 1 - x;
@@ -80,8 +80,7 @@ function measureSideDistance(side: number, x: number, y: number, width: number, 
   return x;
 }
 
-// _continent's `around`, which reads cx, cy, rx and ry from the enclosing function: a blob `size` percent of the body,
-// pushed `reach` sixteenths of the body's radius out along bearing j.
+// size is in percent of the body, and reach in sixteenths of its radius.
 function drawLobe(
   seed: number,
   width: number,
@@ -105,7 +104,6 @@ function drawLobe(
   );
 }
 
-// One body with two lobes on keyed bearings and a bay bitten out of its rim.
 export function shapeContinent(seed: number, width: number, height: number): Int32Array {
   const cx = floorDiv(width, 2) + drawKeyedBelow(floorDiv(width, 5) + 1, seed, SHAPE, CENTRE, 0) - floorDiv(width, 10);
   const cy = floorDiv(height, 2) + drawKeyedBelow(floorDiv(height, 5) + 1, seed, SHAPE, CENTRE, 1) - floorDiv(height, 10);
@@ -160,7 +158,6 @@ function computeCoastFalloff(seas: readonly number[], x: number, y: number, widt
   return f;
 }
 
-// _coast, renamed since `coasts` names the climate stage.
 export function shapeCoast(seed: number, width: number, height: number): Int32Array {
   const mode = drawKeyedBelow(3, seed, SHAPE, SIDE, 0);
   const first = drawKeyedBelow(4, seed, SHAPE, SIDE, 1);
@@ -173,8 +170,7 @@ export function shapeCoast(seed: number, width: number, height: number): Int32Ar
   return out;
 }
 
-// The highest island blob at each cell, cut down along the line where two blobs meet so neighbouring islands keep a
-// strait between them.
+// Cut down where two blobs meet, so neighbouring islands keep a strait between them.
 export function joinIslands(width: number, height: number, spots: readonly Spot[]): Int32Array {
   const first = new Int32Array(width * height).fill(-4 * ONE);
   const second = first.slice();
@@ -195,7 +191,6 @@ export function joinIslands(width: number, height: number, spots: readonly Spot[
   return out;
 }
 
-// The smallest gap between a try and the islands placed so far, 0 while none is placed.
 function findNearestGap(x: number, y: number, rx: number, ry: number, spots: readonly Spot[]): number {
   let gap = 0;
   for (let s = 0; s < spots.length; s++) {
@@ -206,7 +201,7 @@ function findNearestGap(x: number, y: number, rx: number, ry: number, spots: rea
   return gap;
 }
 
-// Sixteen keyed tries; the widest gap wins, and the first of equal gaps.
+// The first of equal gaps wins.
 function placeIsland(
   seed: number,
   width: number,
@@ -289,8 +284,6 @@ function computeSeaRim(root: number, x: number, y: number, width: number, height
   return Math.min(0, floorDiv((measureEdgeReach(root, x, y, width, height) - 4) * ONE, 2));
 }
 
-// Coast wiggle from one octave of value noise, and sea along the map edges a template keeps clear: all of them for
-// islands, all but the root for a peninsula.
 export function buildEdgeNoise(seed: number, width: number, height: number, template: number): Int32Array {
   const root = template === PENINSULA ? drawKeyedBelow(4, seed, SHAPE, SIDE) : -1;
   const out = new Int32Array(width * height);

@@ -42,7 +42,6 @@ export function findCutLevel(values: ArrayLike<number>, landPermille: number): n
   return sorted[n - floorDiv(n * landPermille, 1000)];
 }
 
-// The sea-level cut of falloff + relief, and each cell's falloff above it.
 export function buildRise(
   falloff: Int32Array,
   relief: Int32Array,
@@ -56,15 +55,13 @@ export function buildRise(
   return { coastCut, rise };
 }
 
-// A short ramp up from the coast, then only a gentle rise, so inland relief comes from noise and chains while the land
-// still drains towards the sea.
+// Only a gentle rise inland, so relief comes from noise and chains while the land still drains towards the sea.
 function computeCoastRamp(u: number): number {
   if (u <= 0) return u;
   return floorDiv(PLATEAU * Math.min(u, RAMP), RAMP) + floorDiv(Math.max(0, u - RAMP), 16);
 }
 
-// The ramp with relief and chains on top, then a keyed grain per cell, so steepest descent never runs dead straight down
-// a smooth slope.
+// The keyed grain keeps steepest descent from running dead straight down a smooth slope.
 export function buildRawHeights(seed: number, rise: Int32Array, relief: Int32Array, ridges: Int32Array): Int32Array {
   const out = new Int32Array(rise.length);
   for (let i = 0; i < out.length; i++) {
@@ -74,7 +71,7 @@ export function buildRawHeights(seed: number, rise: Int32Array, relief: Int32Arr
   return out;
 }
 
-// A missing neighbour counts as the cell's own value. It reads the old cells and writes a copy.
+// A missing neighbour counts as the cell's own value.
 export function smooth(land: Uint8Array, nbrs: Adjacency): Uint8Array {
   const out = land.slice();
   for (let i = 0; i < land.length; i++) {
@@ -102,7 +99,6 @@ function markWater(land: Uint8Array): Uint8Array {
   return water;
 }
 
-// A flag for each water part that reaches the map's edge: `set(label[i] for i in _border(...) if water[i])`.
 function flagEdgeParts(water: Uint8Array, label: Int32Array, count: number, width: number, height: number): Uint8Array {
   const edge = new Uint8Array(count);
   for (const i of listBorderCells(width, height)) {
@@ -111,7 +107,6 @@ function flagEdgeParts(water: Uint8Array, label: Int32Array, count: number, widt
   return edge;
 }
 
-// Land parts of fewer than MIN_ISLAND cells sink. Parts join by their four sides.
 function sinkIslands(land: Uint8Array, width: number, height: number): Uint8Array {
   const { label, sizes } = labelParts(listNeighbours(width, height, false), land);
   const kept = new Uint8Array(land.length);
@@ -121,7 +116,6 @@ function sinkIslands(land: Uint8Array, width: number, height: number): Uint8Arra
   return kept;
 }
 
-// Water parts of fewer than MIN_POND cells that reach no map edge fill in. Parts join by all eight neighbours.
 function fillPonds(land: Uint8Array, width: number, height: number): Uint8Array {
   const water = markWater(land);
   const { label, sizes } = labelParts(listNeighbours(width, height), water);
@@ -133,7 +127,6 @@ function fillPonds(land: Uint8Array, width: number, height: number): Uint8Array 
   return filled;
 }
 
-// No confetti: majority-smooth the coast twice, sink tiny islands and fill tiny enclosed ponds.
 export function tidy(land: Uint8Array, width: number, height: number): Uint8Array {
   const nbrs8 = listNeighbours(width, height);
   const smoothed = smooth(smooth(land, nbrs8), nbrs8);
@@ -156,7 +149,6 @@ export function buildElevation(raw: Int32Array, sea: number, land: Uint8Array): 
   return out;
 }
 
-// Water joined to the map's edge: the sea, as against lakes and ponds inland.
 export function markOcean(land: Uint8Array, width: number, height: number): Uint8Array {
   const water = markWater(land);
   const { label, sizes } = labelParts(listNeighbours(width, height), water);
