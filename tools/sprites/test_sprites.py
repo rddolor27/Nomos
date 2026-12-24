@@ -91,7 +91,7 @@ def hold_problems():
             cell = np.zeros((ch.H + 2 * PAD, ch.W + 2 * PAD), bool)
             cell[PAD + y:PAD + y + ITEM_PX, PAD + x:PAD + x + ITEM_PX] = True
             for resting in RESTING_FACES:
-                if (cell & body_canvas(ch.face(resting, facing), *ch.face_offset(pose, facing))).any():
+                if (cell & body_canvas(ch.draw_face(resting, facing), *ch.get_face_offset(pose, facing))).any():
                     problems.append(f'{pose} {facing}: the item cell covers the {resting} face')
     if ch.eat_points('down')[0] != ch.hold_point('stand', 'down') or ch.eat_points('up') is not None:
         problems.append('eating does not start at the hold, or shows an item facing up')
@@ -111,7 +111,7 @@ def chew_problems():
     problems = []
     frames = {name: im for name, im, _, _ in characters_sheet().frames}
     for facing in FACINGS:
-        shown = np.array(ch.body_fill('stand', facing))[:, :, 3] > 0
+        shown = np.array(ch.draw_body_fill('stand', facing))[:, :, 3] > 0
         eyes = np.array(frames[f'face_neutral_{facing}'])
         faces = [np.array(frames[f'face_chew_{n}_{facing}']) for n in (0, 1)]
         if (faces[0] == faces[1]).all():

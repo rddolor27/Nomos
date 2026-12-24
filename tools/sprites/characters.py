@@ -45,7 +45,7 @@ ANCHOR = (W // 2, GROUND)
 FACINGS = ('down', 'left', 'right', 'up')
 
 
-def _sym(widths, bottom=GROUND):
+def _build_symmetric_rows(widths, bottom=GROUND):
     """Rows of a shape symmetric about x = 8.5, its bottom row on `bottom` (as blobs.py)."""
     top = bottom - len(widths) + 1
     return {top + i: ((W - w) // 2, (W - w) // 2 + w - 1) for i, w in enumerate(widths)}
@@ -53,10 +53,10 @@ def _sym(widths, bottom=GROUND):
 
 STAND = [4, 8, 10, 12, 12, 14, 14, 14, 14, 14, 14, 14, 12, 10]
 SHAPES = {
-    'stand': _sym(STAND),
-    'hop': _sym(STAND, bottom=GROUND - 1),        # the walk's second frame: one pixel off the ground
-    'squash': _sym([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 16, 14, 12]),
-    'sit': _sym([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 14, 12]),
+    'stand': _build_symmetric_rows(STAND),
+    'hop': _build_symmetric_rows(STAND, bottom=GROUND - 1),        # the walk's second frame: one pixel off the ground
+    'squash': _build_symmetric_rows([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 16, 14, 12]),
+    'sit': _build_symmetric_rows([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 14, 12]),
     'sneak': {11: (9, 13), 12: (6, 14), 13: (4, 15), 14: (3, 16), 15: (2, 16), 16: (1, 16),
               17: (1, 16), 18: (1, 16), 19: (1, 16), 20: (2, 15)},   # crouched, leaning left
 }
@@ -70,7 +70,7 @@ POSES = {
 }
 
 
-def frames():
+def list_frames():
     """(name stem, pose, facing) for every body frame, in sheet order."""
     out = [(f'stand_{f}', 'stand', f) for f in FACINGS]
     out += [(f'walk_{f}_{i}', f'walk_{i}', f) for f in FACINGS for i in (0, 1)]
@@ -79,44 +79,44 @@ def frames():
     return out
 
 
-def _blank():
+def _create_blank():
     return [['.'] * W for _ in range(H)]
 
 
-def _rows(g):
+def _join_rows(g):
     return [''.join(r) for r in g]
 
 
-def _stamp(stamps):
+def _stamp_rows(stamps):
     """A blank canvas with (row, x, text) strings stamped in; '.' leaves a pixel clear."""
-    g = _blank()
+    g = _create_blank()
     for y, x, text in stamps:
         for i, ch in enumerate(text):
             if ch != '.':
                 g[y][x + i] = ch
-    return _rows(g)
+    return _join_rows(g)
 
 
 def _flip(im, facing):
     return sk.mirror(im) if facing == 'right' else im
 
 
-def _shift(im, dx, dy):
+def _shift_image(im, dx, dy):
     out = Image.new('RGBA', im.size, (0, 0, 0, 0))
     out.alpha_composite(im, (max(dx, 0), max(dy, 0)), (max(-dx, 0), max(-dy, 0)))
     return out
 
 
-def _mask(im):
+def _get_opaque_mask(im):
     return np.array(im)[:, :, 3] > 0
 
 
 # ---------------------------------------------------------------------------- the body
-def body_rows(pose):
+def build_body_rows(pose):
     """The faceless blob of blobs.py in palette colours: shade on the right and the base,
     a highlight on the upper left of the dome."""
     spans = SHAPES[POSES[pose][0]]
-    g = _blank()
+    g = _create_blank()
     ys = sorted(spans)
     top, bot = ys[0], ys[-1]
     for y in ys:
@@ -133,18 +133,18 @@ def body_rows(pose):
     for dy, dxs in ((1, (1,)), (2, (1, 2)), (3, (1,))):
         for dx in dxs:
             g[top + dy][spans[top + dy][0] + dx] = 'L'
-    return _rows(g)
+    return _join_rows(g)
 
 
-def body_fill(pose, facing):
-    return _flip(sk.render_ascii(body_rows(pose), KEY), facing)
+def draw_body_fill(pose, facing):
+    return _flip(sk.render_ascii(build_body_rows(pose), KEY), facing)
 
 
-def body(pose, facing):
-    return sk.add_outline(body_fill(pose, facing))
+def draw_body(pose, facing):
+    return sk.add_outline(draw_body_fill(pose, facing))
 
 
-def face_offset(pose, facing):
+def get_face_offset(pose, facing):
     dx, dy = POSES[pose][1]
     return [-dx if facing == 'right' else dx, dy]
 
@@ -196,21 +196,21 @@ CHEW_MOUTHS = {
 }
 
 
-def _eye_stamps(expression, view):
+def _list_eye_stamps(expression, view):
     return [(EYE_ROW + i, x, row) for x, eye in zip(EYE_X[view], FACES[expression][view]) for i, row in enumerate(eye)]
 
 
-def face(expression, facing):
+def draw_face(expression, facing):
     """A face for the standing pose, clipped to the body so it never changes the silhouette."""
     view = 'left' if facing == 'right' else facing
     if expression in EYE_FACES:
         stamps = EYE_FACES[expression][view]
     elif expression in CHEW_MOUTHS:
-        stamps = _eye_stamps('neutral', view) + CHEW_MOUTHS[expression][view]
+        stamps = _list_eye_stamps('neutral', view) + CHEW_MOUTHS[expression][view]
     else:
-        stamps = _eye_stamps(expression, view)
-    a = np.array(sk.render_ascii(_stamp(stamps), KEY))
-    a[~_mask(body_fill('stand', 'left'))] = 0
+        stamps = _list_eye_stamps(expression, view)
+    a = np.array(sk.render_ascii(_stamp_rows(stamps), KEY))
+    a[~_get_opaque_mask(draw_body_fill('stand', 'left'))] = 0
     return _flip(Image.fromarray(a), facing)
 
 
@@ -246,49 +246,49 @@ def _grow(mask):
     return np.logical_or.reduce([p[1 + dy:H + 1 + dy, 1 + dx:W + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
 
 
-def face_zone(pose, view):
+def find_face_zone(pose, view):
     """Pixels any face may cover in this pose, the pixels around them and the lower face below them."""
     dx, dy = POSES[pose][1]
-    faces = np.logical_or.reduce([_mask(_shift(face(e, view), dx, dy)) for e in [*FACES, *EYE_FACES]])
+    faces = np.logical_or.reduce([_get_opaque_mask(_shift_image(draw_face(e, view), dx, dy)) for e in [*FACES, *EYE_FACES]])
     zone = _grow(faces)
     ys, xs = np.nonzero(faces)
     zone[ys.max() + 1:, xs.min():xs.max() + 1] = True
     return zone
 
 
-def _relative(x, y):
+def _to_relative(x, y):
     """Where a point of the standing body sits: across its row and down the body, each from 0 to 1."""
     ys = sorted(SHAPES['stand'])
     x0, x1 = SHAPES['stand'][y]
     return (x - x0) / (x1 - x0), (y - ys[0]) / (ys[-1] - ys[0])
 
 
-def _place(spans, u, v):
+def _place_point(spans, u, v):
     ys = sorted(spans)
     y = ys[0] + round(v * (ys[-1] - ys[0]))
     x0, x1 = spans[y]
     return x0 + round(u * (x1 - x0)), y
 
 
-def body_pattern(pattern, pose, facing):
+def draw_body_pattern(pattern, pose, facing):
     """A pattern's marks on a pose, clipped to the body and kept off its face, highlight and shaded base.
     Lone speckles also keep off the edge, where one light pixel reads as a nick in the outline."""
     view = 'left' if facing == 'right' else facing
-    spans, rows = SHAPES[POSES[pose][0]], body_rows(pose)
+    spans, rows = SHAPES[POSES[pose][0]], build_body_rows(pose)
     inside = np.array([[ch != '.' for ch in r] for r in rows])
     free = inside & ~_grow(np.array([[ch == 'L' for ch in r] for r in rows]))
     free[max(spans) - 1:] = False
     if view != 'up':
-        free &= ~face_zone(pose, view)
+        free &= ~find_face_zone(pose, view)
     if pattern == 'speckle':
         p = np.pad(inside, 1)
         free &= p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
     stamps = []
     for y, x, mark in MARKS[pattern][view]:
         h, w = len(mark), max(map(len, mark))
-        cx, cy = _place(spans, *_relative(x + (w - 1) // 2, y + (h - 1) // 2))
+        cx, cy = _place_point(spans, *_to_relative(x + (w - 1) // 2, y + (h - 1) // 2))
         stamps += [(cy - (h - 1) // 2 + i, cx - (w - 1) // 2, row) for i, row in enumerate(mark)]
-    a = np.array(sk.render_ascii(_stamp(stamps), KEY))
+    a = np.array(sk.render_ascii(_stamp_rows(stamps), KEY))
     a[~free] = 0
     return _flip(Image.fromarray(a), facing)
 
@@ -460,7 +460,7 @@ SNEAK_HEADS = {
 JOBS = ('police', 'merchant', 'clinic', 'builder', 'farmer', 'soldier')
 
 
-def job_rows(job, pose, view):
+def get_job_rows(job, pose, view):
     """A job item's grid for a pose and a drawn view (down, left or up)."""
     shape = POSES[pose][0]
     stamps = []
@@ -473,20 +473,20 @@ def job_rows(job, pose, view):
     if job in BODIES:
         rows = BODIES[job]['stand' if shape == 'hop' else shape][view]
         stamps += [(y - (shape == 'hop'), x, text) for y, x, text in rows]
-    return _stamp(stamps)
+    return _stamp_rows(stamps)
 
 
-def job_item(job, pose, facing):
+def draw_job_item(job, pose, facing):
     """The item on the blob canvas plus the outline it needs where it leaves the body."""
     view = 'left' if facing == 'right' else facing
-    a = np.array(sk.render_ascii(job_rows(job, pose, view), KEY))
+    a = np.array(sk.render_ascii(get_job_rows(job, pose, view), KEY))
     item = a[:, :, 3] > 0
     near = np.zeros_like(item)
     near[1:, :] |= item[:-1, :]
     near[:-1, :] |= item[1:, :]
     near[:, 1:] |= item[:, :-1]
     near[:, :-1] |= item[:, 1:]
-    a[near & ~item & ~_mask(body_fill(pose, view))] = (*OUTLINE, 255)
+    a[near & ~item & ~_get_opaque_mask(draw_body_fill(pose, view))] = (*OUTLINE, 255)
     return _flip(Image.fromarray(a), facing)
 
 
@@ -501,7 +501,7 @@ HOLD = {'stand': (0, 15), 'walk_0': (-1, 16), 'walk_1': (0, 14)}
 EAT_STEPS = {'down': ((0, 0), (2, -1), (5, -1)), 'left': ((0, 0), (1, -1), (2, -1))}
 
 
-def _item_x(x, facing):
+def _get_item_x(x, facing):
     return W - ITEM - x if facing == 'right' else x
 
 
@@ -510,7 +510,7 @@ def hold_point(pose, facing):
     if facing == 'up' or pose not in HOLD:
         return None
     x, y = HOLD[pose]
-    return [_item_x(x, facing), y]
+    return [_get_item_x(x, facing), y]
 
 
 def eat_points(facing):
@@ -518,7 +518,7 @@ def eat_points(facing):
     if facing == 'up':
         return None
     x, y = HOLD['stand']
-    return [[_item_x(x + dx, facing), y + dy] for dx, dy in EAT_STEPS['left' if facing == 'right' else facing]]
+    return [[_get_item_x(x + dx, facing), y + dy] for dx, dy in EAT_STEPS['left' if facing == 'right' else facing]]
 
 
 def hold_fields(pose, facing):
@@ -530,24 +530,24 @@ def hold_fields(pose, facing):
 
 
 # ---------------------------------------------------------------------------- composites
-def character(pose, facing, job=None, expression='neutral', hue='sun', eyes='round', pattern='plain'):
+def draw_character(pose, facing, job=None, expression='neutral', hue='sun', eyes='round', pattern='plain'):
     """Body, pattern, face and job item drawn together, as the renderer stacks them."""
-    im = sk.recolour_body(body(pose, facing), hue)
+    im = sk.recolour_body(draw_body(pose, facing), hue)
     if pattern != 'plain':
-        im.alpha_composite(sk.recolour_body(body_pattern(pattern, pose, facing), hue))
+        im.alpha_composite(sk.recolour_body(draw_body_pattern(pattern, pose, facing), hue))
     if facing != 'up' and expression:
         if expression in ('neutral', 'blink') and eyes != 'round':
             expression = f'{expression}-{eyes}'
-        im.alpha_composite(_shift(face(expression, facing), *face_offset(pose, facing)))
+        im.alpha_composite(_shift_image(draw_face(expression, facing), *get_face_offset(pose, facing)))
     if job:
-        im.alpha_composite(job_item(job, pose, facing))
+        im.alpha_composite(draw_job_item(job, pose, facing))
     return im
 
 
 def strip(cells):
     out = Image.new('RGBA', (len(cells) * (W + 1) - 1, H), (0, 0, 0, 0))
     for i, cell in enumerate(cells):
-        out.alpha_composite(character(*cell), (i * (W + 1), 0))
+        out.alpha_composite(draw_character(*cell), (i * (W + 1), 0))
     return out
 
 
@@ -567,17 +567,17 @@ CROWD = {
 
 def build():
     sheet = sk.Sheet('characters')
-    for stem, pose, facing in frames():
+    for stem, pose, facing in list_frames():
         meta = {'pose': pose.split('_')[0], 'facing': facing}
         if pose.startswith('walk'):
             meta['frame'] = int(pose[-1])
-        face_at = {'face': face_offset(pose, facing)} if facing != 'up' else {}
+        face_at = {'face': get_face_offset(pose, facing)} if facing != 'up' else {}
         hold_at = hold_fields(pose, facing)
         for hue in sk.BODY_HUES:
-            sheet.add(f'blob_{hue}_{stem}', sk.recolour_body(body(pose, facing), hue), anchor=ANCHOR, hue=hue,
+            sheet.add(f'blob_{hue}_{stem}', sk.recolour_body(draw_body(pose, facing), hue), anchor=ANCHOR, hue=hue,
                       layer='body', **meta, **face_at, **hold_at)
         for pattern in PATTERNS:
-            marks = body_pattern(pattern, pose, facing)
+            marks = draw_body_pattern(pattern, pose, facing)
             for hue in sk.BODY_HUES:
                 sheet.add(f'pattern_{pattern}_{hue}_{stem}', sk.recolour_body(marks, hue), anchor=ANCHOR, hue=hue,
                           layer='pattern', pattern=pattern, **meta)
@@ -585,15 +585,15 @@ def build():
         resting, _, eyes = expression.partition('-')
         style = {'eyes': eyes or 'round'} if resting in ('neutral', 'blink') else {}
         for facing in ('down', 'left', 'right'):
-            sheet.add(f'face_{expression}_{facing}', face(expression, facing), anchor=ANCHOR,
+            sheet.add(f'face_{expression}_{facing}', draw_face(expression, facing), anchor=ANCHOR,
                       layer='face', facing=facing, **style)
     for expression in CHEW_MOUTHS:
         for facing in ('down', 'left', 'right'):
-            sheet.add(f'face_{expression}_{facing}', face(expression, facing), anchor=ANCHOR,
+            sheet.add(f'face_{expression}_{facing}', draw_face(expression, facing), anchor=ANCHOR,
                       layer='face', facing=facing)
     for job in JOBS:
-        for stem, pose, facing in frames():
-            sheet.add(f'job_{job}_{stem}', job_item(job, pose, facing), anchor=ANCHOR,
+        for stem, pose, facing in list_frames():
+            sheet.add(f'job_{job}_{stem}', draw_job_item(job, pose, facing), anchor=ANCHOR,
                       layer='job', job=job, facing=facing)
     sheet.add('preview_plain', strip([(p, f, None, e) for p, f, e in PREVIEW_POSES]), review_only=True)
     for job in JOBS:

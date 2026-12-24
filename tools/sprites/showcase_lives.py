@@ -194,7 +194,7 @@ class Look:
         return cls(cls.HUES[mix(i, 1) % 6], cls.EYES[mix(i, 2) % 4], cls.PATTERNS[mix(i, 3) % 4])
 
     def blob(self, pose, facing):
-        return ch.character(pose, facing, None, 'neutral', self.hue, self.eyes, self.pattern)
+        return ch.draw_character(pose, facing, None, 'neutral', self.hue, self.eyes, self.pattern)
 
 
 # ---------------------------------------------------------------------------- scenes
@@ -294,7 +294,7 @@ class Scene:
         """A person with its feet at (gx, gy); `sign` hangs a bubble the way the town does."""
         self.put(look.blob(pose, facing), gx, gy - lift, ch.ANCHOR, gy if sort is None else sort)
         if sign:
-            face_y = ch.face_offset(pose, facing)[1]
+            face_y = ch.get_face_offset(pose, facing)[1]
             tip = (gx + EMOTE_X, gy - lift + face_y + EMOTE_Y)
             self.signs.append((sign.picture, (tip[0] - icons.BUBBLE_TIP[0], tip[1] - icons.BUBBLE_TIP[1])))
 
