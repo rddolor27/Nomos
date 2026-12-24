@@ -53,7 +53,7 @@ class Canvas(buildings.Canvas):
         return im
 
 
-def ellipse(cx, cy, rx, ry):
+def list_ellipse_pixels(cx, cy, rx, ry):
     """Pixels inside an ellipse, with their offsets from the centre normalised to the radii."""
     for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
         for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
@@ -62,7 +62,7 @@ def ellipse(cx, cy, rx, ry):
                 yield x, y, u, v
 
 
-def ring(rows):
+def outline_rows(rows):
     """Wrap a part's fills in a 1-px OUTLINE ring, growing the grid by a pixel on each side."""
     h, w = len(rows) + 2, max(len(r) for r in rows) + 2
     fill = [['.'] * w for _ in range(h)]
@@ -79,7 +79,7 @@ def ring(rows):
     return [''.join(r) for r in out]
 
 
-def grass(x, y, ch='G'):
+def pick_grass(x, y, ch='G'):
     """Grass with the terrain tiles' sparse light and dark blades. In buildings.SYM 'g' is the
     light green and 'G' the mid green."""
     n = hash_xy(x, y) % 19
@@ -90,15 +90,15 @@ def grass(x, y, ch='G'):
     return ch
 
 
-def mound(c, cx, base, rx, ry):
+def draw_mound(c, cx, base, rx, ry):
     """A grassy hill standing on the base row: lit on its top left, shaded on its lower right,
     with a dark foot so it reads as raised ground rather than an outline on the grass."""
-    for x, y, u, v in ellipse(cx, base + 0.5, rx, ry):
+    for x, y, u, v in list_ellipse_pixels(cx, base + 0.5, rx, ry):
         if y > base:
             continue
         lit = u + v * 0.7
         ch = 'g' if lit < -0.95 else 'l' if u > 0.62 or lit > 0.45 or y >= base - 1 else 'G'
-        c.put(x, y, grass(x, y, ch))
+        c.put(x, y, pick_grass(x, y, ch))
 
 
 # ------------------------------------------------------------------ library
@@ -106,7 +106,7 @@ def mound(c, cx, base, rx, ry):
 # pilasters, a cream entrance bay rising above the eave with an open-book plaque, a fanlight
 # over closed double doors, a broad flight of steps and two clipped shrubs in planters. Its
 # parts live in buildings.py, which draws the large civic library from them too.
-def library():
+def draw_library():
     W, H = 96, 72
     c = Canvas(W, H)
     E, base, g = 22, 63, 70                    # eave row, wall base row, ground row
@@ -176,7 +176,7 @@ LOUVRE = [
 ]
 
 
-def clock_tower():
+def draw_clock_tower():
     W, H = 32, 96
     c = Canvas(W, H)
     g = H - 2
@@ -246,15 +246,15 @@ def clock_tower():
 SMALL_ARCH = ['.OOO.', 'OAAAO', 'OWAaO', 'OAAaO', 'OaaaO', 'OaaaO', 'OOOOO']
 
 
-def observatory():
-    c, _ = observatory_canvas()
+def draw_observatory():
+    c, _ = build_observatory_canvas()
     return c.image(), [4, 3]
 
 
-def observatory_night():
+def draw_observatory_night():
     """Lit glass only, drawn over the day sprite after dark like the houses' night overlays.
     The telescope is left out, so the night-tinted tube shows dark against the glowing slit."""
-    c, windows = observatory_canvas()
+    c, windows = build_observatory_canvas()
     g = make_blank_grid(c.w, c.h)
     for y in range(c.h):
         for x in range(c.w):
@@ -269,11 +269,11 @@ def observatory_night():
     return render_ascii(join_rows(g), KEY), [4, 3]
 
 
-def observatory_canvas():
+def build_observatory_canvas():
     W, H = 64, 64
     c = Canvas(W, H)
     g = H - 2
-    mound(c, 31.5, g, 31, 21)
+    draw_mound(c, 31.5, g, 31, 21)
     for i in range(6):                             # steps up the hill to the door
         y = g - 2 * i
         x0, x1 = 25 - i // 2, 38 + i // 2
@@ -282,26 +282,26 @@ def observatory_canvas():
     cx, r = 32.0, 16
     rim, base = 27, 47                             # drum top and foot at the centre line
 
-    def sag(x):                                    # how far the near side of a ring dips
+    def compute_sag(x):                                    # how far the near side of a ring dips
         u = (x + 0.5 - cx) / r
         return round(3 * math.sqrt(max(0.0, 1 - u * u)))
 
     for x in range(int(cx) - r, int(cx) + r):      # stone drum, shaded as a cylinder
         u = (x + 0.5 - cx) / r
-        for y in range(rim + sag(x) - 2, base + sag(x) - 3):
+        for y in range(rim + compute_sag(x) - 2, base + compute_sag(x) - 3):
             ch = 'K' if u < -0.62 else 'x' if u > 0.6 else 'k'
             if (y - rim) % 4 == 0:
                 ch = 'x' if ch == 'k' else ch
             c.put(x, y, ch)
-        c.put(x, rim + sag(x) - 3, 'C')            # cream ring where the dome sits
-        c.put(x, rim + sag(x) - 2, 'c')
-    for x, y, u, v in ellipse(cx, rim - 3, r, r + 1):   # white dome lit from the top left
-        if y >= rim - 3 + sag(x):
+        c.put(x, rim + compute_sag(x) - 3, 'C')            # cream ring where the dome sits
+        c.put(x, rim + compute_sag(x) - 2, 'c')
+    for x, y, u, v in list_ellipse_pixels(cx, rim - 3, r, r + 1):   # white dome lit from the top left
+        if y >= rim - 3 + compute_sag(x):
             continue
         light = u * 0.8 + v * 0.6
         c.put(x, y, 'W' if light < -0.5 else 'C' if light < 0.3 else 'c' if light < 0.8 else 'K')
     sx0, sx1 = 30, 35                              # shutter slit from the base over the top
-    for y in range(rim - r - 6, rim + sag(sx0) - 3):
+    for y in range(rim - r - 6, rim + compute_sag(sx0) - 3):
         for x in range(sx0, sx1 + 1):
             if c.get(x, y) not in '.O' or y >= rim - r - 4:
                 c.put(x, y, 'n')
@@ -345,7 +345,7 @@ def sail_cell(px, py, angle):
     return None
 
 
-def sails(angle):
+def draw_sails(angle):
     """Four sails at `angle` degrees, supersampled 4x4 per pixel; stock and bars win ties."""
     size = 2 * SAIL_R + 3
     c0 = size / 2
@@ -367,11 +367,11 @@ def sails(angle):
     return join_rows(grid)
 
 
-def windmill(frame):
+def draw_windmill(frame):
     W, H = 48, 64
     c = Canvas(W, H)
     g = H - 2
-    mound(c, 23.5, g, 23, 13)
+    draw_mound(c, 23.5, g, 23, 13)
     top, base = 25, g - 4
     for y in range(top, base + 1):                 # tapered whitewashed tower
         t = (y - top) / (base - top)
@@ -395,11 +395,11 @@ def windmill(frame):
         'Kkkkkkkkkkkkkkkkkkkx',
         'xxxxxxxxxxxxxxxxxxxx',
     ]
-    c.prop(13, top - 11, ring(cap))
-    s = sails((4 - frame) % 4 * 22.5)              # counter-clockwise, canvas trailing the stocks
+    c.prop(13, top - 11, outline_rows(cap))
+    s = draw_sails((4 - frame) % 4 * 22.5)              # counter-clockwise, canvas trailing the stocks
     hub = (23.5, 21.5)
     off = (round(hub[0] - len(s[0]) / 2), round(hub[1] - len(s) / 2))
-    c.prop(off[0] - 1, off[1] - 1, ring(s))
+    c.prop(off[0] - 1, off[1] - 1, outline_rows(s))
     c.prop(21, 19, ['.OOO.', 'OLLwO', 'OLwdO', 'OwddO', '.OOO.'])    # hub
     c.thin('d')
     return c.image(), [3, 2]
@@ -408,38 +408,38 @@ def windmill(frame):
 # ------------------------------------------------------------------ fountain
 # A broad round basin of pale stone with a central pedestal, a middle bowl and a top spout.
 # Water rises from the spout, spills from the bowl in two falls and rings out across the pool.
-def bowl(c, cx, cy, rx, ry, lip=2, water=True):
+def draw_bowl(c, cx, cy, rx, ry, lip=2, water=True):
     """A round stone bowl seen from above: lit rim, water inside, its rounded side below."""
-    for x, y, u, v in ellipse(cx, cy + lip, rx, ry):
+    for x, y, u, v in list_ellipse_pixels(cx, cy + lip, rx, ry):
         if v > 0:
             c.put(x, y, 'K' if u < -0.6 else 'x' if u > 0.55 else 'k')
-    for x, y, u, v in ellipse(cx, cy, rx, ry):
+    for x, y, u, v in list_ellipse_pixels(cx, cy, rx, ry):
         c.put(x, y, 'C' if u < -0.2 and v < 0.3 else 'K')
     if water:
-        for x, y, u, v in ellipse(cx, cy + 0.5, rx - 2, max(1.0, ry - 1.5)):
+        for x, y, u, v in list_ellipse_pixels(cx, cy + 0.5, rx - 2, max(1.0, ry - 1.5)):
             c.put(x, y, 'x' if v < -0.35 else 'a')
 
 
-def fountain(frame):
+def draw_fountain(frame):
     W, H = 48, 48
     c = Canvas(W, H)
     cx = 24.0
-    bowl(c, cx, 34.5, 22.5, 8.5, lip=4)            # the great basin
+    draw_bowl(c, cx, 34.5, 22.5, 8.5, lip=4)            # the great basin
     ripples = ((8, 35), (15, 38), (30, 33), (36, 37), (21, 40), (12, 32))
     for i, (x, y) in enumerate(ripples):
         dx = 1 if (i + frame) % 2 else -1
         c.hline(x + dx, x + dx + 2, y, 'A')
-    for x, y, u, v in ellipse(cx, 36.5, 5, 2):     # pedestal foot in the water
+    for x, y, u, v in list_ellipse_pixels(cx, 36.5, 5, 2):     # pedestal foot in the water
         c.put(x, y, 'K' if u < 0 else 'k')
     c.rect(22, 21, 25, 36, 'k')                    # column
     c.vline(22, 21, 36, 'K')
     c.vline(25, 21, 36, 'x')
-    bowl(c, cx, 21.0, 10.5, 3.5, lip=3)            # lower bowl
+    draw_bowl(c, cx, 21.0, 10.5, 3.5, lip=3)            # lower bowl
     c.rect(23, 11, 24, 20, 'K')
     c.vline(24, 11, 20, 'k')
-    bowl(c, cx, 11.0, 5.5, 2, lip=2)               # upper bowl
+    draw_bowl(c, cx, 11.0, 5.5, 2, lip=2)               # upper bowl
     jet = ['AW', 'WA', 'AW', 'WA', 'AW'] if frame == 0 else ['WA', 'AW', 'WA', 'AW', 'WA']
-    c.prop(22, 4, ring(jet))
+    c.prop(22, 4, outline_rows(jet))
     spill = make_blank_grid(W, H)                            # water spilling from both bowls, in arcs
     arcs = (((11, 22), (12, 23), (12, 24), (12, 25), (13, 26), (13, 27), (13, 28), (13, 29), (14, 30),
              (14, 31), (14, 32)),
@@ -467,7 +467,7 @@ BOULDERS = [  # (left, top, width, height), back to front
 ]
 
 
-def boulder(w, h):
+def build_boulder(w, h):
     """A rounded rock, flatter underneath, lit on its top left and dark on its lower right."""
     rows = []
     for y in range(h):
@@ -484,7 +484,7 @@ def boulder(w, h):
     return rows
 
 
-def lighthouse(frame):
+def draw_lighthouse(frame):
     W, H = 48, 96
     c = Canvas(W, H)
     islet = H - 21                                 # top row of the rocks
@@ -511,7 +511,7 @@ def lighthouse(frame):
         c.stamp(x, y, ['OOOO', 'OAaO', 'OaaO', 'OOOO'])
     c.stamp(19, yb - 14, ['..OOOOOO..', '.OddddddO.', 'OddwwwwddO'] + ['OdwwddwwdO'] * 6 + ['OOOOOOOOOO'])
     for bx, by, bw, bh in BOULDERS:
-        c.prop(bx, islet + by, ring(boulder(bw, bh)))
+        c.prop(bx, islet + by, outline_rows(build_boulder(bw, bh)))
     for x, y in ((9, islet + 1), (30, islet + 2), (16, islet + 4), (6, islet + 8)):
         c.put(x, y, 'G')
         c.put(x + 1, y, 'g')
@@ -536,12 +536,12 @@ def lighthouse(frame):
         c.put(x0 + 1, y, 'K')
         c.put(x1, y, 'x')
     c.prop(21, 0, ['.OOOO.', 'OKKkxO', '.OOOO.'])
-    c.over.append((0, 0, beam(W, H, frame)))
-    c.over.append((0, 0, surf(c, islet, frame)))
+    c.over.append((0, 0, draw_beam(W, H, frame)))
+    c.over.append((0, 0, draw_surf(c, islet, frame)))
     return c.image(), [3, 2]
 
 
-def beam(w, h, frame):
+def draw_beam(w, h, frame):
     """The lamp's light: a wedge sweeping left, a flare toward the viewer, then right."""
     g = make_blank_grid(w, h)
     lamp_y = 13
@@ -565,7 +565,7 @@ def beam(w, h, frame):
     return join_rows(g)
 
 
-def surf(c, islet, frame):
+def draw_surf(c, islet, frame):
     """Foam lapping along the rocks' waterline and a few crests nearby, shifting each frame."""
     g = make_blank_grid(c.w, c.h)
     for x in range(c.w):
@@ -594,7 +594,7 @@ ROAD = 'sssLsssssSssssLssssssSsssLssssss'          # one 32-px repeat of dirt-ro
 SPAN_W, ARCH_R, SPRING = 32, 11, 27
 
 
-def deck(c, x, top, face=True):
+def draw_deck(c, x, top, face=True):
     """One column of deck from row `top`: back parapet, road, front parapet and string course."""
     for r, ch in enumerate('CK' + 'd' + 'sss' + 'CKkx' + ('Wx' if face else '')):
         if ch == 's':
@@ -602,18 +602,18 @@ def deck(c, x, top, face=True):
         c.put(x, top + r, ch)
 
 
-def masonry(c, x, y0, y1):
+def draw_masonry(c, x, y0, y1):
     for y in range(y0, y1 + 1):
         c.put(x, y, BLOCKS[y % 4][(x + (y // 4) * 4) % 8])
 
 
-def viaduct_span():
+def draw_viaduct_span():
     W, H = SPAN_W, 48
     c = Canvas(W, H)
     g = H - 2
     for x in range(W):
-        deck(c, x, 1)
-        masonry(c, x, 13, g)
+        draw_deck(c, x, 1)
+        draw_masonry(c, x, 13, g)
     cx = W / 2
     for y in range(13, g + 1):                     # arch opening, voussoir ring and shadow
         for x in range(W):
@@ -636,7 +636,7 @@ def viaduct_span():
     return c.image(), [2, 1]
 
 
-def viaduct_end(side):
+def draw_viaduct_end(side):
     # Drawn column by column out from the span joint rather than mirrored, so both ends keep
     # the light on the top left.
     W, H = 64, 48
@@ -644,22 +644,22 @@ def viaduct_end(side):
     g = H - 2
     abut = 14                                      # masonry columns beside the span
 
-    def col(x):
+    def mirror_column(x):
         return W - 1 - x if side == 'left' else x
 
     for x in range(W):
-        run = col(x)
+        run = mirror_column(x)
         top = 1 + run // 2
         if run < abut:
-            deck(c, x, top)
-            masonry(c, x, top + 13, g)
+            draw_deck(c, x, top)
+            draw_masonry(c, x, top + 13, g)
             if run == abut - 1:
                 c.vline(x, top + 13, g, 'K' if side == 'left' else 'x')
         else:
-            deck(c, x, top, face=False)
+            draw_deck(c, x, top, face=False)
             c.put(x, top + 11, 'l')                # the parapet's shadow on the bank
             for y in range(top + 12, g + 1):
-                c.put(x, y, grass(x, y, 'l' if y >= g - 1 else 'G'))
+                c.put(x, y, pick_grass(x, y, 'l' if y >= g - 1 else 'G'))
     post = ['OOOOO', 'OCCCO', 'OKkxO', 'OOOOO', 'OKkxO', 'OKkxO', 'OKkxO', 'OOOOO']
     px = 1 if side == 'left' else W - 6
     c.prop(px, 1 + (W - 4) // 2 + 4, post)       # pillar where the parapet ends
@@ -680,7 +680,7 @@ PALM = [                                           # a palm crown rising above t
 ]
 
 
-def canopy(c, x0, x1, top, bottom, seed):
+def draw_canopy(c, x0, x1, top, bottom, seed):
     """Dense planting behind glass: rounded crowns lit on top, flowers in the lower leaves."""
     crowns = [(x0 + 4 + 9 * i + hash_xy(i, seed) % 3, 4 + hash_xy(seed, i) % 3) for i in range((x1 - x0) // 9 + 1)]
     for x in range(x0, x1 + 1):
@@ -701,7 +701,7 @@ def canopy(c, x0, x1, top, bottom, seed):
             c.put(x, y, ch)
 
 
-def glasshouse():
+def draw_glasshouse():
     W, H = 96, 64
     c = Canvas(W, H)
     g = H - 2
@@ -724,7 +724,7 @@ def glasshouse():
             c.put(palm + 7, y, 'w')
             c.put(palm + 8, y, 'd')
         c.stamp(palm, eave - 11, PALM)
-        canopy(c, x0, x1, eave - 4, plinth, int(bcx))
+        draw_canopy(c, x0, x1, eave - 4, plinth, int(bcx))
         for gx, gy in ((x0 + 3, plinth - 3), (x0 + 17, eave + 7)):   # glints on the glass
             for i in range(4):
                 c.put(gx + i, gy - i, 'I')
@@ -751,7 +751,7 @@ def glasshouse():
 # ------------------------------------------------------------------ amphitheatre
 # An open-air theatre of stone tiers cut into a grassy hill, with cream stair aisles, a sandy
 # floor inside a kerb and a low wooden stage at the front, so the seats face the viewer.
-def amphitheatre():
+def draw_amphitheatre():
     W, H = 96, 64
     c = Canvas(W, H)
     cx, cy, k = 48.0, 47.0, 0.5                    # orchestra centre on the ground; depth squash
@@ -761,14 +761,14 @@ def amphitheatre():
     rim = rise * tiers
     aisles = (40, 90, 140)
 
-    def ground(x, y, h):
+    def project_to_ground(x, y, h):
         """Ground-plane offset of screen pixel (x, y) seen on a surface at height h."""
         return x + 0.5 - cx, cy - (y + 0.5 + h)
 
-    def in_half(gx, gy, r):
+    def is_in_half(gx, gy, r):
         return gy >= 0 and (gx / r) ** 2 + (gy / (k * r)) ** 2 <= 1
 
-    def aisle(gx, gy):
+    def is_on_aisle(gx, gy):
         ang = math.degrees(math.atan2(gy / k, gx))
         return any(abs(ang - a) * math.hypot(gx, gy / k) * math.pi / 180 < 1.3 for a in aisles)
 
@@ -783,30 +783,30 @@ def amphitheatre():
         for y in range(int(top), int(foot) + 1):
             rim_px = y < top + 2 and dx > outer - 6
             shade = ('l' if x > cx else 'g') if rim_px else 'l' if y >= foot - 1 or x > cx + outer - 2 else 'G'
-            c.put(x, y, grass(x, y, shade))
+            c.put(x, y, pick_grass(x, y, shade))
     for x in range(W):                             # walk round the top of the seats
         for y in range(H):
-            gx, gy = ground(x, y, rim)
-            if in_half(gx, gy, radii[-1] + 2.5) and not in_half(gx, gy, radii[-1]):
+            gx, gy = project_to_ground(x, y, rim)
+            if is_in_half(gx, gy, radii[-1] + 2.5) and not is_in_half(gx, gy, radii[-1]):
                 c.put(x, y, 'S' if hash_xy(x, y) % 5 else 's')
     for t in range(tiers - 1, -1, -1):
         h = rise * (t + 1)
         for x in range(W):
             for y in range(H):
-                gx, gy = ground(x, y, h)
-                _, below = ground(x, y, h - rise)
-                if in_half(gx, gy, radii[t + 1]):          # seat tread, lit from above
-                    c.put(x, y, 'C' if aisle(gx, gy) else 'K')
-                if in_half(gx, gy, radii[t]) and not in_half(gx, below, radii[t]):
+                gx, gy = project_to_ground(x, y, h)
+                _, below = project_to_ground(x, y, h - rise)
+                if is_in_half(gx, gy, radii[t + 1]):          # seat tread, lit from above
+                    c.put(x, y, 'C' if is_on_aisle(gx, gy) else 'K')
+                if is_in_half(gx, gy, radii[t]) and not is_in_half(gx, below, radii[t]):
                     side = gx / radii[t]                   # riser, darker where it faces away
-                    c.put(x, y, 'c' if aisle(gx, gy) else 'x' if side < -0.5 else 'k')
+                    c.put(x, y, 'c' if is_on_aisle(gx, gy) else 'x' if side < -0.5 else 'k')
         for x in range(W):                         # the tier's end wall facing the viewer
             dx = abs(x + 0.5 - cx)
             if radii[t] <= dx < radii[t + 1]:
                 c.put(x, int(cy - h), 'C')
                 for y in range(int(cy - h) + 1, int(cy) + 1):
                     c.put(x, y, 'x' if (y - int(cy)) % 3 == 0 or (x + (y // 3) * 4) % 8 == 0 else 'k')
-    for x, y, u, v in ellipse(cx, cy + 0.5, radii[0] + 1, k * radii[0] + 3):   # orchestra floor
+    for x, y, u, v in list_ellipse_pixels(cx, cy + 0.5, radii[0] + 1, k * radii[0] + 3):   # orchestra floor
         c.put(x, y, 'C' if u * u + v * v > 0.78 else 'S' if hash_xy(x, y) % 7 else 's')
     sx0, sx1, st = 30, 65, 53                      # wooden stage, open to the seats
     for y in range(st, st + 6):
@@ -852,7 +852,7 @@ TREE = [
 ]
 
 
-def hedge(c, x0, x1, y):
+def draw_hedge(c, x0, x1, y):
     """A clipped hedge running left to right, its lit top on row y and its face below."""
     c.hline(x0, x1, y - 1, 'O')
     c.hline(x0, x1, y, 'g')
@@ -864,7 +864,7 @@ def hedge(c, x0, x1, y):
         c.put(x, y + 1, 'l')
 
 
-def flower_bed(c, x0, x1, y0, y1):
+def draw_flower_bed(c, x0, x1, y0, y1):
     """A bed edged with clipped box: clumps of flowers in staggered rows over their leaves."""
     c.rect(x0, y0, x1, y1, 'l')
     for y in range(y0 + 1, y1, 2):
@@ -878,13 +878,13 @@ def flower_bed(c, x0, x1, y0, y1):
     c.hline(x0, x1, y1 + 1, 'O')
 
 
-def lawn(c, x0, x1, y0, y1):
+def draw_lawn(c, x0, x1, y0, y1):
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
-            c.put(x, y, 'g' if (x - y) % 10 < 3 else grass(x, y))
+            c.put(x, y, 'g' if (x - y) % 10 < 3 else pick_grass(x, y))
 
 
-def retaining_wall(c, x0, x1, y0, y1):
+def draw_retaining_wall(c, x0, x1, y0, y1):
     c.hline(x0, x1, y0, 'W')
     c.hline(x0, x1, y0 + 1, 'c')
     c.rect(x0, y0 + 2, x1, y1, 'k')
@@ -897,7 +897,7 @@ def retaining_wall(c, x0, x1, y0, y1):
             c.put(x, y, 'G' if (x + y) % 3 else 'l')
 
 
-def garden_terraces():
+def draw_garden_terraces():
     W, H = 96, 72
     c = Canvas(W, H)
     g = H - 2
@@ -907,32 +907,32 @@ def garden_terraces():
         (5, W - 6, 29, 42, 49),
         (1, W - 2, 50, None, None),
     ]
-    c.prop(0, 0, ring(TREE))                     # trees behind the top terrace
-    c.prop(W - 14, 0, ring(TREE))
+    c.prop(0, 0, outline_rows(TREE))                     # trees behind the top terrace
+    c.prop(W - 14, 0, outline_rows(TREE))
     for x0, x1, top, wtop, wbot in levels:
-        lawn(c, x0, x1, top, (wtop or g) - 1)
+        draw_lawn(c, x0, x1, top, (wtop or g) - 1)
         if wtop:
-            retaining_wall(c, x0, x1, wtop, wbot)
+            draw_retaining_wall(c, x0, x1, wtop, wbot)
     # back terrace: a long border of flowers before a hedge
-    hedge(c, 11, W - 12, 10)
-    flower_bed(c, 13, cx - 11, 13, 19)
-    flower_bed(c, cx + 10, W - 14, 13, 19)
+    draw_hedge(c, 11, W - 12, 10)
+    draw_flower_bed(c, 13, cx - 11, 13, 19)
+    draw_flower_bed(c, cx + 10, W - 14, 13, 19)
     # middle terrace: two beds, hedges along the back
-    hedge(c, 6, cx - 10, 31)
-    hedge(c, cx + 9, W - 7, 31)
-    flower_bed(c, 9, cx - 13, 34, 40)
-    flower_bed(c, cx + 12, W - 10, 34, 40)
+    draw_hedge(c, 6, cx - 10, 31)
+    draw_hedge(c, cx + 9, W - 7, 31)
+    draw_flower_bed(c, 9, cx - 13, 34, 40)
+    draw_flower_bed(c, cx + 12, W - 10, 34, 40)
     # front terrace: gravel walk, beds and the fountain
     for y in range(51, g + 1):
         for x in range(cx - 7, cx + 7):
             c.put(x, y, 'S' if hash_xy(x, y) % 6 else 's')
-    flower_bed(c, 5, 31, 53, 59)
-    flower_bed(c, W - 32, W - 6, 53, 59)
-    hedge(c, 2, cx - 16, 64)
-    hedge(c, cx + 15, W - 3, 64)
-    for x, y, u, v in ellipse(cx, 58.5, 11, 4.5):
+    draw_flower_bed(c, 5, 31, 53, 59)
+    draw_flower_bed(c, W - 32, W - 6, 53, 59)
+    draw_hedge(c, 2, cx - 16, 64)
+    draw_hedge(c, cx + 15, W - 3, 64)
+    for x, y, u, v in list_ellipse_pixels(cx, 58.5, 11, 4.5):
         c.put(x, y, 'K' if u * u + v * v > 0.55 else 'a')
-    for x, y, u, v in ellipse(cx, 60.5, 11, 4.5):
+    for x, y, u, v in list_ellipse_pixels(cx, 60.5, 11, 4.5):
         if v > 0.3 and c.get(x, y) not in 'Ka':
             c.put(x, y, 'k' if u < 0.5 else 'x')
     c.hline(cx - 4, cx + 3, 58, 'A')
@@ -948,7 +948,7 @@ def garden_terraces():
             c.vline(xw + 1, wtop - 1, wbot + 1, 'k')
             c.prop(xw - 1, wtop - 4, ['.OO.', 'OKkO', 'OkxO', '.OO.'])
     for x, y in ((6, 28), (W - 11, 28), (2, 49), (W - 7, 49)):
-        c.prop(x - 1, y - len(TOPIARY), ring(TOPIARY))
+        c.prop(x - 1, y - len(TOPIARY), outline_rows(TOPIARY))
     c.thin('l')
     return c.image(), [6, 3]
 
@@ -1210,21 +1210,21 @@ def build():
         sheet.add(f'landmark_{name}', im, footprint=footprint, **meta)
 
     for i in range(3):
-        add(f'lighthouse_{i}', lighthouse(i))
-    add('viaduct_span', viaduct_span(), joins='lr')
-    add('viaduct_end-left', viaduct_end('left'), joins='r')
-    add('viaduct_end-right', viaduct_end('right'), joins='l')
-    add('observatory', observatory(), night='landmark_observatory_night')
-    add('observatory_night', observatory_night(), layer='night')
-    add('clock-tower', clock_tower())
-    add('glasshouse', glasshouse())
-    add('library', library())
-    add('amphitheatre', amphitheatre())
+        add(f'lighthouse_{i}', draw_lighthouse(i))
+    add('viaduct_span', draw_viaduct_span(), joins='lr')
+    add('viaduct_end-left', draw_viaduct_end('left'), joins='r')
+    add('viaduct_end-right', draw_viaduct_end('right'), joins='l')
+    add('observatory', draw_observatory(), night='landmark_observatory_night')
+    add('observatory_night', draw_observatory_night(), layer='night')
+    add('clock-tower', draw_clock_tower())
+    add('glasshouse', draw_glasshouse())
+    add('library', draw_library())
+    add('amphitheatre', draw_amphitheatre())
     for i in range(4):
-        add(f'windmill_{i}', windmill(i))
-    add('garden-terraces', garden_terraces())
+        add(f'windmill_{i}', draw_windmill(i))
+    add('garden-terraces', draw_garden_terraces())
     for i in range(2):
-        add(f'fountain_{i}', fountain(i))
+        add(f'fountain_{i}', draw_fountain(i))
     for size, icons, tall in ((16, ICON16, 24), (8, ICON8, 10)):
         for name, rows in icons.items():
             if len({len(r) for r in rows}) != 1 or len(rows[0]) != size - 2 or len(rows) > tall - 2:

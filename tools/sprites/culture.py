@@ -48,21 +48,21 @@ def _check(rows, name, w=None, h=None):
     return rows
 
 
-def grid(rows, name='grid'):
+def render_grid(rows, name='grid'):
     return sk.render_ascii(_check(rows, name), KEY)
 
 
-def outlined(rows, name='prop'):
+def outline_prop(rows, name='prop'):
     """A prop drawn as fills, padded and ringed with the shared outline."""
-    return sk.add_outline(sk.pad_image(grid(rows, name)))
+    return sk.add_outline(sk.pad_image(render_grid(rows, name)))
 
 
-def icon(rows, size, name):
+def draw_icon(rows, size, name):
     """An inspector icon: fills inside a clear 1-px border, ringed with the shared outline."""
     _check(rows, name, size, size)
     if rows[0].strip('.') or rows[-1].strip('.') or any(r[0] != '.' or r[-1] != '.' for r in rows):
         raise ValueError(f'{name}: keep a clear 1-px border for the outline')
-    return sk.add_outline(grid(rows, name))
+    return sk.add_outline(render_grid(rows, name))
 
 
 class Canvas(sk.Canvas):
@@ -71,8 +71,8 @@ class Canvas(sk.Canvas):
     symbols = KEY
 
 
-def layer(w, h, rows, x=0, y=0):
-    """Place a small hand-drawn grid at (x, y) on an empty w x h grid, ready for overlay()."""
+def place_layer(w, h, rows, x=0, y=0):
+    """Place a small hand-drawn grid at (x, y) on an empty w x h grid, ready for add_layer()."""
     out = sk.make_blank_grid(w, h)
     for dy, row in enumerate(rows):
         for dx, ch in enumerate(row):
@@ -81,10 +81,10 @@ def layer(w, h, rows, x=0, y=0):
     return sk.join_rows(out)
 
 
-def overlay(im, rows):
+def add_layer(im, rows):
     """Composite an unringed layer (the cord, sparks or steam) over a finished, ringed sprite."""
     out = im.copy()
-    out.alpha_composite(grid(rows))
+    out.alpha_composite(render_grid(rows))
     return out
 
 
@@ -97,7 +97,7 @@ SAG = [1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4,
 STRIP_W, STRIP_H = 32, 16
 
 
-def cord_rows():
+def build_cord_rows():
     """The cord as an unringed layer: one dark pixel per column."""
     rows = [['.'] * STRIP_W for _ in range(STRIP_H)]
     for x, y in enumerate(SAG):
@@ -124,13 +124,13 @@ LANTERN_COLOURS = {
 LANTERN_X = (5, 21)          # left column of each lantern; the cord sits on row 3 above both
 
 
-def lanterns(colour):
+def draw_lanterns(colour):
     ramp = LANTERN_COLOURS[colour]
     c = Canvas(STRIP_W, STRIP_H)
     part = [''.join(ramp.get(ch, ch) for ch in row) for row in LANTERN]
     for x in LANTERN_X:
         c.stamp(x, SAG[x + 2] + 1, part)
-    return overlay(c.image(), cord_rows())
+    return add_layer(c.image(), build_cord_rows())
 
 
 # Pennants hang from the cord, so each column of a flag starts just under the cord.
@@ -139,14 +139,14 @@ FLAG_X = (2, 10, 18, 26)                     # left column of each pennant
 FLAG_COLOURS = [('V', 'r'), ('Y', 'R'), ('E', 'e'), ('P', 'p')]
 
 
-def bunting():
+def draw_bunting():
     c = Canvas(STRIP_W, STRIP_H)
     for (base, shade), x0 in zip(FLAG_COLOURS, FLAG_X):
         for i, height in enumerate(FLAG):
             x = x0 + i
             for d in range(1, height + 1):
                 c.put(x, SAG[x] + d, shade if i == len(FLAG) - 1 else base)
-    return overlay(c.image(), cord_rows())
+    return add_layer(c.image(), build_cord_rows())
 
 
 # ---------------------------------------------------------------- arch
@@ -290,7 +290,7 @@ SPARKS = [
 ]
 
 
-def bonfire(frame):
+def draw_bonfire(frame):
     c = Canvas(32, 32)
     for x, y in BACK_STONES:
         c.prop(x, y, STONE)
@@ -301,7 +301,7 @@ def bonfire(frame):
     sparks = [['.'] * 32 for _ in range(32)]
     for x, y in SPARKS[frame]:
         sparks[y][x] = 'Y'
-    return overlay(c.image(), [''.join(r) for r in sparks])
+    return add_layer(c.image(), [''.join(r) for r in sparks])
 
 
 # ---------------------------------------------------------------- food stall
@@ -311,7 +311,7 @@ def bonfire(frame):
 STALL_W, STALL_H = 48, 48
 
 
-def _stripe(x):
+def _pick_stripe(x):
     return 'M' if ((x - 1) // 4) % 2 == 0 else 'Y'
 
 
@@ -364,11 +364,11 @@ STEAM = [                     # two wisps rising from the pot
 ]
 
 
-def food_stall():
+def draw_food_stall():
     c = Canvas(STALL_W, STALL_H)
     # canopy: lit back rows, stripes, a dark fold, then pointed tips on every stripe
     for x in range(1, STALL_W - 1):
-        s = _stripe(x)
+        s = _pick_stripe(x)
         lit = {'M': 'p', 'Y': 'C'}[s]
         fold = {'M': 'n', 'Y': 'R'}[s]
         for y in range(1, 8):
@@ -398,7 +398,7 @@ def food_stall():
     c.prop(29, ct - 9, POT)
     for x in (9, STALL_W - 12):
         c.prop(x, 12, HANG_LANTERN)
-    return overlay(c.image(), layer(STALL_W, STALL_H, STEAM, 32, ct - 15))
+    return add_layer(c.image(), place_layer(STALL_W, STALL_H, STEAM, 32, ct - 15))
 
 
 # ---------------------------------------------------------------- music stage
@@ -418,7 +418,7 @@ STEP = [
 ]
 
 
-def stage():
+def draw_stage():
     c = Canvas(STAGE_W, STAGE_H)
     # canopy: a low peaked fabric roof, lit along its top edge, seamed every 8 px
     for x in range(1, STAGE_W - 1):
@@ -780,11 +780,11 @@ BANNER = [
 EMBLEM_AT = (4, 6)
 
 
-def banner(name):
+def draw_banner(name):
     _, light, base, shade = CULTURE_COLOURS[name]
     rows = [r.replace('L', light).replace('K', base).replace('k', shade) for r in BANNER]
-    im = sk.add_outline(grid(rows, f'banner {name}'))
-    im.alpha_composite(icon(EMBLEM_8[name], 8, name), EMBLEM_AT)
+    im = sk.add_outline(render_grid(rows, f'banner {name}'))
+    im.alpha_composite(draw_icon(EMBLEM_8[name], 8, name), EMBLEM_AT)
     return im
 
 
@@ -1137,23 +1137,23 @@ def build():
     sheet = sk.Sheet('culture')
     # strips join left and right; cord_row is where the cord meets both tile edges
     for colour in LANTERN_COLOURS:
-        sheet.add(f'festival_lanterns_{colour}', lanterns(colour), joins='lr', cord_row=SAG[0])
-    sheet.add('festival_bunting', bunting(), joins='lr', cord_row=SAG[0])
-    sheet.add('festival_arch', sk.add_outline(grid(ARCH, 'arch')), footprint=[3, 1])
-    sheet.add('festival_stage', stage(), footprint=[4, 2])
-    sheet.add('festival_food-stall', food_stall(), footprint=[3, 2])
+        sheet.add(f'festival_lanterns_{colour}', draw_lanterns(colour), joins='lr', cord_row=SAG[0])
+    sheet.add('festival_bunting', draw_bunting(), joins='lr', cord_row=SAG[0])
+    sheet.add('festival_arch', sk.add_outline(render_grid(ARCH, 'arch')), footprint=[3, 1])
+    sheet.add('festival_stage', draw_stage(), footprint=[4, 2])
+    sheet.add('festival_food-stall', draw_food_stall(), footprint=[3, 2])
     for frame in range(2):
-        sheet.add(f'festival_bonfire_{frame}', bonfire(frame), footprint=[2, 1])
-    sheet.add('instrument_drum', outlined(DRUM, 'drum'))
-    sheet.add('instrument_lute', outlined(LUTE, 'lute'))
-    sheet.add('instrument_flute', outlined(FLUTE, 'flute'))
+        sheet.add(f'festival_bonfire_{frame}', draw_bonfire(frame), footprint=[2, 1])
+    sheet.add('instrument_drum', outline_prop(DRUM, 'drum'))
+    sheet.add('instrument_lute', outline_prop(LUTE, 'lute'))
+    sheet.add('instrument_flute', outline_prop(FLUTE, 'flute'))
     for name, (colour, *_) in CULTURE_COLOURS.items():
-        sheet.add(f'emblem_{name}_16', icon(EMBLEM_16[name], 16, name), colour=colour)
-        sheet.add(f'emblem_{name}_8', icon(EMBLEM_8[name], 8, name), colour=colour)
-        sheet.add(f'banner_{name}', banner(name), colour=colour)
+        sheet.add(f'emblem_{name}_16', draw_icon(EMBLEM_16[name], 16, name), colour=colour)
+        sheet.add(f'emblem_{name}_8', draw_icon(EMBLEM_8[name], 8, name), colour=colour)
+        sheet.add(f'banner_{name}', draw_banner(name), colour=colour)
     for name in DISH_16:
-        sheet.add(f'dish_{name}_16', icon(DISH_16[name], 16, name))
-        sheet.add(f'dish_{name}_8', icon(DISH_8[name], 8, name))
+        sheet.add(f'dish_{name}_16', draw_icon(DISH_16[name], 16, name))
+        sheet.add(f'dish_{name}_8', draw_icon(DISH_8[name], 8, name))
     return sheet
 
 

@@ -13,7 +13,7 @@ Build: python tools/sprites/military.py
 """
 import buildings
 from buildings import Building, Canvas, add_with_snow, draw_hip_roof, is_snowing, draw_wall
-from landmarks import ring
+from landmarks import outline_rows
 from spritekit import Sheet, add_outline, render_ascii, hash_xy, pad_image
 
 KEY = buildings.SYM
@@ -200,16 +200,16 @@ def draw_fort():
         for x in range(9, W - 9):
             if hash_xy(x, y) % 9 == 0:
                 c.put(x, y, speck)
-    c.prop(13, 0, ring(draw_curtain_wall(W - 26, 17, far=True)))         # back wall
+    c.prop(13, 0, outline_rows(draw_curtain_wall(W - 26, 17, far=True)))         # back wall
     for x, side in ((1, 'left'), (W - 9, 'right')):
-        c.prop(x, 14, ring(draw_walkway(24, side)))                 # side walls
+        c.prop(x, 14, outline_rows(draw_walkway(24, side)))                 # side walls
     for x in (0, W - 17):
-        c.prop(x, 0, ring(draw_tower(15, 22)))                      # back towers
-    c.prop(20, 9, ring(draw_yard_house(W - 40)))
-    c.prop(14, 41, ring(draw_curtain_wall(W - 28, 21)))                  # front wall
-    c.prop(W // 2 - 15, 37, ring(draw_gatehouse(30, 25)))
+        c.prop(x, 0, outline_rows(draw_tower(15, 22)))                      # back towers
+    c.prop(20, 9, outline_rows(draw_yard_house(W - 40)))
+    c.prop(14, 41, outline_rows(draw_curtain_wall(W - 28, 21)))                  # front wall
+    c.prop(W // 2 - 15, 37, outline_rows(draw_gatehouse(30, 25)))
     for x in (0, W - 19):
-        c.prop(x, 33, ring(draw_tower(17, 29)))                     # front towers
+        c.prop(x, 33, outline_rows(draw_tower(17, 29)))                     # front towers
     return c
 
 
