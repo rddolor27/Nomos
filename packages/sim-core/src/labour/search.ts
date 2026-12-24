@@ -32,7 +32,6 @@ function hire(world: World, household: number, firm: number): void {
   world.economyScratch.spellMonths[household] = 0;
 }
 
-// A4, A13.
 function searchUnemployed(world: World, params: EconomyParams, month: number, household: number): void {
   const firms = world.firms;
   const stats = world.economyScratch.stats;
@@ -50,7 +49,6 @@ function searchUnemployed(world: World, params: EconomyParams, month: number, ho
   }
 }
 
-// A13: looks always when underpaid, else with chance pi; moves only for a strictly higher wage.
 function searchEmployed(world: World, params: EconomyParams, month: number, household: number): void {
   const firms = world.firms;
   const own = world.agents.employer[household];

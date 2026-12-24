@@ -3,12 +3,11 @@ import { shuffleByKey } from '../random/shuffle.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
-// Distinct from search.ts's and notice.ts's purposes on the same stream.
 const SHOCK_ORDER = 5;
 // agents/store.ts's no-employer value.
 const NO_FIRM = -1;
 
-// M2.3 Ruling 5: workers of firms that exited lose their jobs; runs right after closeFirmMonth marks them.
+// Runs right after closeFirmMonth marks the exiting firms (M2.3 Ruling 5).
 export function layOffExiting(world: World): void {
   const { firms, agents, economyScratch } = world;
   const exiting = economyScratch.exiting;

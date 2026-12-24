@@ -3,7 +3,6 @@ import { drawBelow3 } from '../random/draw.ts';
 import { LABOUR_DRAW } from '../random/streams.ts';
 import type { World } from '../world/world.ts';
 
-// Distinct from search.ts's purposes on the same stream.
 const LAYOFF = 3;
 // agents/store.ts's no-employer value.
 const NO_FIRM = -1;
