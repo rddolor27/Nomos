@@ -11,12 +11,12 @@ channel.port1.onmessage = () => runAfterYield();
 const slowdown = Number((globalThis as { __nomosCpuSlowdown?: unknown }).__nomosCpuSlowdown);
 const cpuSlowdown = Number.isFinite(slowdown) && slowdown >= 1 ? slowdown : 1;
 
-function homesOf(map: MapV1): Homes {
+function buildHomes(map: MapV1): Homes {
   return createHomes(map.entities.filter((entity) => entity.kind === ENTITY_HOME));
 }
 
 // Premises first, then plaza, greens and water edges as leisure sites (M2.7, M3.2).
-function shopsOf(map: MapV1): Shops {
+function buildShops(map: MapV1): Shops {
   return createShops([...listPremises(map), ...listLeisureSites(map)]);
 }
 
@@ -25,17 +25,17 @@ function shopsOf(map: MapV1): Shops {
 function makeWorld(seed: number, tier: Tier, map: ArrayBuffer, agents?: number): World {
   const ground = parseMap(map);
   if (agents !== undefined) return createStandInTown(seed, tier, ground, agents);
-  return createTown(seed, tier, ground, homesOf(ground), shopsOf(ground));
+  return createTown(seed, tier, ground, buildHomes(ground), buildShops(ground));
 }
 
 function readTown(map: ArrayBuffer): TownSite {
   const ground = parseMap(map);
-  return { ground, homes: homesOf(ground), shops: shopsOf(ground) };
+  return { ground, homes: buildHomes(ground), shops: buildShops(ground) };
 }
 
 const loop = createSimLoop(
   {
-    now: () => performance.now(),
+    readNow: () => performance.now(),
     sleep: (fn, ms) => {
       setTimeout(fn, ms);
     },

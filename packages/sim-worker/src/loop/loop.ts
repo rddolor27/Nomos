@@ -77,7 +77,7 @@ export interface TownSite {
 }
 
 export interface LoopHost {
-  now(): number;
+  readNow(): number;
   sleep(fn: () => void, ms: number): void;
   yieldNow(fn: () => void): void;
   post(msg: WorkerMessage, transfer: Transferable[]): void;
@@ -130,14 +130,14 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
 
   const timer: SystemTimer = {
     recordLap(system: number): void {
-      const nowMs = host.now();
+      const nowMs = host.readNow();
       systemMsSum[system] += nowMs - lapMs;
       lapMs = nowMs;
     },
   };
 
   function handle(msg: AppMessage): void {
-    workFromMs = host.now();
+    workFromMs = host.readNow();
     if (msg.type === 'init') {
       init(msg.seed, msg.tier, msg.map, msg.checks, msg.agents);
       return;
@@ -174,7 +174,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   function resume(): void {
     if (running) return;
     running = true;
-    lastMs = host.now();
+    lastMs = host.readNow();
     accMs = 0;
     statsFromMs = lastMs;
     if (!turnPending) scheduleTurn(TICK_MS);
@@ -184,13 +184,13 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     turnPending = false;
     if (!running || session === null) return;
     const world = session.world;
-    const startMs = host.now();
+    const startMs = host.readNow();
     workFromMs = startMs;
     accMs = Math.min(accMs + (startMs - lastMs), MAX_GAP_MS);
     lastMs = startMs;
     const untilMs = startMs + MAX_TURN_MS * speed;
     let ticks = 0;
-    while (accMs >= TICK_MS && host.now() < untilMs) {
+    while (accMs >= TICK_MS && host.readNow() < untilMs) {
       accMs -= TICK_MS;
       ticks += runSlot(world, session.feed, untilMs);
     }
@@ -210,8 +210,8 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     const night = isStreetNight(world);
     const slotTicks = night ? speed * NIGHT_SPEEDUP : speed;
     let ran = 0;
-    while (ran < slotTicks && host.now() < untilMs) {
-      lapMs = host.now();
+    while (ran < slotTicks && host.readNow() < untilMs) {
+      lapMs = host.readNow();
       step(world, timer);
       ran++;
       if (hasEconomyDayEnded(world)) {
@@ -233,9 +233,9 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   function postSnapshot(world: World, pool: SnapshotPool): void {
     const view = takeView(pool);
     if (view === null) return;
-    const startMs = host.now();
+    const startMs = host.readNow();
     snapshotMsg.count = writeSnapshot(world, view);
-    snapshotMsSum += host.now() - startMs;
+    snapshotMsSum += host.readNow() - startMs;
     snapshotsTimed++;
     snapshotMsg.tick = readCurrentTick(world);
     snapshotMsg.buffer = view.buffer;
@@ -301,14 +301,14 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   function post(msg: WorkerMessage, transfer: Transferable[]): void {
     if (cpuSlowdown > 1) waitAsSlowerCpu();
     host.post(msg, transfer);
-    workFromMs = host.now();
+    workFromMs = host.readNow();
   }
 
   // Spins until a CPU cpuSlowdown times slower would be done.
   function waitAsSlowerCpu(): void {
-    let nowMs = host.now();
+    let nowMs = host.readNow();
     const doneAtMs = nowMs + (cpuSlowdown - 1) * (nowMs - workFromMs);
-    while (nowMs < doneAtMs) nowMs = host.now();
+    while (nowMs < doneAtMs) nowMs = host.readNow();
   }
 
   return { handle };
@@ -376,7 +376,7 @@ function buildEmptyLifeReply(): LifeReply {
 }
 
 // Strongest first.
-function friendsOf(world: World, agent: number): Friend[] {
+function listFriends(world: World, agent: number): Friend[] {
   const rows = new Int32Array(FRIENDS_SHOWN);
   const count = listFriendRows(world.life, agent, rows);
   const friends: Friend[] = [];
@@ -387,17 +387,17 @@ function friendsOf(world: World, agent: number): Friend[] {
 }
 
 // Held from setting off on a visit until starting home.
-function hostOf(world: World, agent: number): number {
+function getHost(world: World, agent: number): number {
   const visiting = world.errands.activity[agent] === ACTIVITY_VISIT;
   return visiting ? world.life.host[agent] - 1 : NO_HOST;
 }
 
 // Needs carried to now; partner only while the bubble shows, so card and bubble agree.
-function lifeOf(world: World, tick: number, agent: number): LifeReply {
+function buildLifeReply(world: World, tick: number, agent: number): LifeReply {
   if (world.globals[STREETS] !== 1) return buildEmptyLifeReply();
   const { agents, errands, life } = world;
   const partner = isChattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
-  const host = hostOf(world, agent);
+  const host = getHost(world, agent);
   const needs: number[] = [];
   for (let need = 0; need < NEEDS; need++) needs.push(computeNeedLevel(life, errands, agent, need, tick));
   return {
@@ -408,7 +408,7 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
     partnerKey: partner === NO_PARTNER ? 0 : agents.nameKey[partner],
     needs,
     traits: [life.sociable[agent], life.homebody[agent], life.restless[agent]],
-    friends: friendsOf(world, agent),
+    friends: listFriends(world, agent),
     host,
     hostKey: host === NO_HOST ? 0 : agents.nameKey[host],
   };
@@ -433,13 +433,13 @@ function buildBlobReply(world: World, tick: number, agent: number): InspectedMes
     action: blob.action,
     home: household === NO_HOUSEHOLD ? NO_HOME : households.home[household],
     members: listHousemateKeys(world, household, agent),
-    bought: purchasesOf(world, agent),
-    ...lifeOf(world, tick, agent),
+    bought: listPurchases(world, agent),
+    ...buildLifeReply(world, tick, agent),
   };
 }
 
 // The errand store holds firm row + 1, 0 none.
-function purchasesOf(world: World, agent: number): Purchase[] {
+function listPurchases(world: World, agent: number): Purchase[] {
   const { dayFood, dayGoods } = world.errands;
   const bought: Purchase[] = [];
   if (dayFood[agent] > 0) bought.push(buildPurchase(world, dayFood[agent] - 1));

@@ -94,7 +94,7 @@ function createFakePage({ init = true, town = false, streets = false } = {}) {
   }
 
   const host: LoopHost = {
-    now: () => clock,
+    readNow: () => clock,
     sleep: (fn, ms) => {
       sleeps.push(ms);
       schedule(fn, clock + ms);
@@ -976,7 +976,7 @@ describe('the sim loop', () => {
       let clock = 0;
       let readyMs = -1;
       const host: LoopHost = {
-        now: () => (clock += 0.25),
+        readNow: () => (clock += 0.25),
         sleep: () => {},
         yieldNow: () => {},
         post: (msg) => {
