@@ -1,5 +1,4 @@
-// Free of Node imports, like stages.ts. tools/worldgen/place_goldens.py's folds, line for line: a place's context, its
-// site after each stage group of build_settlement, and its layout, checked against the committed prints.
+// Free of Node imports, like stages.ts. The folds are tools/worldgen/place_goldens.py's, line for line.
 import {
   NO_CODE,
   PLACE_EMOTES,
@@ -126,7 +125,6 @@ export function foldLayout(layout: PlaceLayout): number {
   );
 }
 
-// The context, the ground, each settlement stage group, then the layout.
 export function placePrints(ctx: PlaceContext, kinds: readonly string[]): number[] {
   const site = createSite(ctx);
   layGround(site);
@@ -150,9 +148,8 @@ function checkPlace(report: PlaceReport, goldens: PlaceGoldens, label: string, c
   if (stage >= 0) report.failures.push(`${label} ${stages[stage]}: got ${got[stage]}, want ${wanted[stage]}`);
 }
 
-// The pinned places, then every place of the first `worlds` worlds, against the goldens, each stopping at its first
-// stage that differs. The pinned places and the first world's must also match buildPlace's layout, as place_goldens.py
-// checks its folding run against place.build.
+// The pinned places and the first world's must also match buildPlace's layout, as place_goldens.py checks its folding run
+// against place.build.
 export function checkPlaces(goldens: PlaceGoldens, worlds: number): PlaceReport {
   const report: PlaceReport = { places: 0, failures: [] };
   for (const pin of goldens.pinned) checkBuilt(report, goldens, `pinned ${pin.name}`, pin.context, pin.prints, true);

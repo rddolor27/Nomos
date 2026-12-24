@@ -14,7 +14,6 @@ interface Sample {
 
 let made: Sample[] | undefined;
 
-// The first 20 standard and 5 large worlds, made once for every test.
 function buildSamples(): Sample[] {
   made ??= (['standard', 'large'] as const).flatMap((size) =>
     Array.from({ length: COUNTS[size] }, (_, k) => {

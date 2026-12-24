@@ -12,13 +12,11 @@ const SETTLEMENT = 1;
 const SIDE = 16;
 const CELLS = SIDE * SIDE;
 
-// Attempt n's word for a place, as the table's picker defines it.
 function drawWordForAttempt(kind: number, cell: number, attempt: number): string {
   const word = PLACE_WORDS[(draw3(SEED, NAME, kind, cell, attempt) >>> 0) % PLACE_WORDS.length];
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-// Only the columns the picker reads: the settlements' cells, and which of them is the one country's capital.
 function makeTinyMap(cells: readonly number[], capital: number): WorldMap {
   return {
     seed: SEED,
@@ -29,7 +27,6 @@ function makeTinyMap(cells: readonly number[], capital: number): WorldMap {
   } as unknown as WorldMap;
 }
 
-// The first two cells whose first draws match for a kind, the lower one first.
 function findFirstRepeat(kind: number): [first: number, second: number] {
   const seen = new Map<string, number>();
   for (let cell = 0; cell < CELLS; cell++) {
@@ -41,7 +38,6 @@ function findFirstRepeat(kind: number): [first: number, second: number] {
   throw new Error('no two cells share a first draw');
 }
 
-// A country's capital cell and another cell whose settlement draws the country's word first.
 function findFirstOverlap(): [capital: number, other: number] {
   const countryCells = new Map<string, number>();
   for (let cell = 0; cell < CELLS; cell++) countryCells.set(drawWordForAttempt(COUNTRY, cell, 0), cell);
@@ -52,7 +48,6 @@ function findFirstOverlap(): [capital: number, other: number] {
   throw new Error('no settlement draws a country word');
 }
 
-// The same world with its settlements numbered the other way, and each capital pointing at its new id.
 function reverseIds(map: WorldMap): WorldMap {
   const last = map.settlements.cell.length - 1;
   return {

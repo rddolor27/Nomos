@@ -4,8 +4,7 @@ import { RAIN_UNIT, RIVER_CELLS } from '../src/drainage/flood.ts';
 import { type Pools, formLakes, growLowestBasin } from '../src/drainage/lakes.ts';
 import { listNeighbours, sum } from '../src/grid/grid.ts';
 
-// Rules the 200 golden worlds barely or never see: flipping any one of them leaves most worlds unchanged. Every expected
-// value is what tools/worldgen/drainage.py returns for the same input: _lakes, _lowest and rivers.
+// Cases the golden worlds barely see. Expected values are tools/worldgen/drainage.py's: _lakes, _lowest and rivers.
 const RIM = 30;
 const GRID = 12;
 
@@ -47,7 +46,6 @@ function listBlockCells(x0: number, y0: number, w: number, h: number): number[] 
   return cells;
 }
 
-// What a pit of these cells, floor 0 inside the rim, becomes, and which of its cells stay dry.
 function fillPit(pit: readonly number[]): { lake: number; terminal: number; dry: number[] } {
   const elevation = new Int32Array(GRID * GRID).fill(RIM);
   for (const cell of pit) elevation[cell] = 0;

@@ -25,7 +25,6 @@ function divideRegionsOn(rows: readonly string[], seats: readonly Settlement[]):
   return divideRegions(rows[0].length, rows.length, biome, river, receiver, country, seats);
 }
 
-// world.generate up to the countries stage, as the goldens' mirror runs it.
 function buildCountries(seed: number, size: WorldSize) {
   const [width, height] = WORLD_SIZES[size];
   const shaped = shapeLand(seed, width, height);

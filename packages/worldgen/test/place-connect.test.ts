@@ -9,8 +9,7 @@ import { layRoad } from '../src/place/roads.ts';
 import { layVillage } from '../src/place/settlement.ts';
 import type { Cell, Site } from '../src/place/site.ts';
 
-// M3.1's Part 4, Task 23 (Ruling 6): every road of a place reaches its plaza or green on foot, so every door does. The places
-// are those of the first two standard worlds and Highcourt, and a bare village for what a river and a cliff do.
+// M3.1's Part 4, Task 23 (Ruling 6): every road of a place reaches its plaza or green on foot, so every door does.
 const WORLDS = 2;
 const FIRST_SEED = 0x5eed0001;
 const STEPS: readonly Cell[] = [
@@ -37,7 +36,6 @@ const BARE: PlaceContext = {
   wonder: null,
 };
 
-// The tiles a walk starts from: a town's plaza, or the green of a village or hamlet with the path round it.
 function listMiddleTiles(site: Site): Cell[] {
   const tiles: Cell[] = [];
   if (site.plaza !== null) {
@@ -55,7 +53,6 @@ function listMiddleTiles(site: Site): Cell[] {
   return tiles;
 }
 
-// Queues tile (x, y) of the map if a blob can stand there and none has been counted there.
 function take(map: MapV1, seen: Uint8Array, queue: number[], x: number, y: number): void {
   if (x < 0 || y < 0 || x >= map.width || y >= map.height) return;
   const c = y * map.width + x;
@@ -64,7 +61,6 @@ function take(map: MapV1, seen: Uint8Array, queue: number[], x: number, y: numbe
   queue.push(c);
 }
 
-// A 4-way flood of the map's walk grid from the middle of the place.
 function floodFromPlaza(map: MapV1, site: Site): Uint8Array {
   const seen = new Uint8Array(map.width * map.height);
   const queue: number[] = [];
@@ -117,8 +113,6 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
   });
 });
 
-// A bare village: its green in the middle, a street running west from the green, a river 2 tiles wide across its east, and a
-// second street on the river's far bank, which only a crossing joins to the green.
 function buildRiverVillage(): { site: Site; far: Cell } {
   const site = createSite(BARE);
   layVillage(site);
@@ -149,7 +143,7 @@ describe('connect', () => {
     layVillage(site);
     const { cx, cy } = site;
     for (let x = cx - 25; x <= cx - 4; x++) layRoad(site, x, cy, 'cobble');
-    // One cobbled tile with cliff on all 8 sides, so no one can walk in and no route can reach out.
+    // Cliff on all 8 sides, so no route can reach the tile.
     layRoad(site, cx + 15, cy, 'cobble');
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {

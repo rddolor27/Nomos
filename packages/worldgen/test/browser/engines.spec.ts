@@ -39,7 +39,6 @@ for (const [size, counts] of SIZES) {
   });
 }
 
-// The place port's share: every place of the first ENGINE_WORLDS worlds, stage for stage (M3.1, Task 1).
 test("builds the first worlds' places as place.py does", async ({ page, browser, browserName }) => {
   test.setTimeout(60_000);
   const placeGoldens: PlaceGoldens = JSON.parse(

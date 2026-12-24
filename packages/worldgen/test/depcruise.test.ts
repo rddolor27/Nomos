@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const PLANTED = fileURLToPath(new URL('./fixtures/deps/', import.meta.url));
 
-// The CLI's own steps, as sim-core's depcruise test takes them. The fixture mirrors the repo's folders.
+// The fixture mirrors the repo's folders.
 async function cruiseFrom(baseDir: string): Promise<ICruiseResult> {
   const options = await extractDepcruiseOptions(join(REPO, '.dependency-cruiser.cjs'));
   const tsConfig = extractTSConfig(join(REPO, options.tsConfig?.fileName ?? 'tsconfig.json'));

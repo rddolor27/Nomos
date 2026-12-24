@@ -2,10 +2,8 @@ import { ROAD_CLASS_NAMES, TIER_NAMES, type WorldMap } from '@nomos/sim-protocol
 import { labelLandmasses } from '../src/routes/graph.ts';
 
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
-// Capitals, cities and towns: the tiers up to town.
 const TOWN = TIER_NAMES.indexOf('town');
 
-// Every road path has one class, a ROAD_CLASS_NAMES index.
 export function findUnclassedRoads(map: WorldMap): string[] {
   const roads = map.roads.offsets.length - 1;
   const classes = map.roadClass.length;
@@ -22,7 +20,6 @@ function findRoot(root: Int32Array, cell: number): number {
   return at;
 }
 
-// Joins each major road's cells step by step, so major roads that meet at any cell share a root.
 function joinMajorRoads(map: WorldMap): Int32Array {
   const root = Int32Array.from({ length: map.width * map.height }, (_, cell) => cell);
   const { offsets, cells } = map.roads;
@@ -33,7 +30,6 @@ function joinMajorRoads(map: WorldMap): Int32Array {
   return root;
 }
 
-// The capitals, cities and towns that major roads leave cut off from the first of them on their landmass.
 export function cutOffHubs(map: WorldMap): string[] {
   const root = joinMajorRoads(map);
   const mass = labelLandmasses(map.width, map.height, map.biome);

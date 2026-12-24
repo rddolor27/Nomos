@@ -22,8 +22,7 @@ const FIRST_SEED = 0x5eed0001;
 // The phone tier's rows (M2.2c Ruling 6): a place with more beds would make the spawn cap its people.
 const PHONE_ROWS = 10_000;
 const DOCK = 'buildings/work_dock';
-// Premises to each trade, in TRADES' order (M2.7 Part 1, the owner's several buildings to a trade): the market's three
-// stalls, then the Bakery, the Draper, the Smithy and the Fuel Store.
+// In TRADES' order: the three market stalls, then the Bakery, the Draper, the Smithy and the Fuel Store.
 const PREMISES_OF_TIER: Readonly<Record<string, readonly number[]>> = {
   capital: [2, 2, 2, 4, 4, 4, 4],
   city: [2, 2, 2, 4, 4, 4, 4],
@@ -50,7 +49,6 @@ const STEPS: readonly (readonly [number, number])[] = [
   [-1, 0],
 ];
 
-// A door opens onto a street: some tile beside it is open ground or a road, not only the doors of its neighbours.
 function isTouchingStreet(map: MapV1, x: number, y: number): boolean {
   return STEPS.some(([dx, dy]) => {
     const nx = x + dx;
@@ -61,8 +59,7 @@ function isTouchingStreet(map: MapV1, x: number, y: number): boolean {
   });
 }
 
-// A dock stands at the water's edge and its door, the tile below, lies in the water, as export_map.py leaves it. Seating a
-// firm there is Step 3's, so a dock is the one building whose door need not open onto a street.
+// A dock's door lies in the water, as export_map.py leaves it; seating a firm there is Step 3's.
 function findDoorProblems(label: string, map: MapV1): string[] {
   const problems: string[] = [];
   map.entities.forEach((entity, i) => {
@@ -79,7 +76,6 @@ function filterLeisure(map: MapV1, kind: MapEntity['kind']): MapEntity[] {
   return map.entities.filter((entity) => entity.kind === kind);
 }
 
-// A leisure place's door lies inside it, or for a village's green on the ring path round it, on ground to stand on.
 function isStandingOn(map: MapV1, entity: MapEntity, margin: number): boolean {
   const { doorX, doorY } = entity;
   const inside =
@@ -88,7 +84,6 @@ function isStandingOn(map: MapV1, entity: MapEntity, margin: number): boolean {
   return inside && (walk === WALK_OPEN || walk === WALK_ROAD);
 }
 
-// A village's or hamlet's plaza is its green, whose door may lie on the path that rings it.
 function findLeisureDoorProblems(label: string, tier: string | null, map: MapV1): string[] {
   const margin = (tier ?? '') in GREENS_OF_TIER ? 0 : 1;
   const plazas = filterLeisure(map, ENTITY_PLAZA).filter((entity) => !isStandingOn(map, entity, margin));
@@ -99,8 +94,6 @@ function findLeisureDoorProblems(label: string, tier: string | null, map: MapV1)
   ];
 }
 
-// Each place has one plaza and, if it is walled, up to its tier's greens, all with doors on open ground, and it lists them after
-// every building, so a premises keeps its index.
 function findLeisureProblems(label: string, tier: string | null, map: MapV1): string[] {
   const plazas = filterLeisure(map, ENTITY_PLAZA).length;
   const greens = filterLeisure(map, ENTITY_GREEN).length;
@@ -121,8 +114,7 @@ function countPremisesByTrade(map: MapV1): number[] {
   return TRADES.map((trade) => listSellers(premises, trade.good).length);
 }
 
-// A town, city or capital has its tier's premises to each trade. A village's one general shop, or its one or two stalls, sells
-// every good, so it counts 1 or 2 to each trade; a hamlet has no shop.
+// A village's general shop or stalls sell every good, so they count to each trade.
 function findPremisesProblems(label: string, tier: string | null, map: MapV1): string[] {
   const counts = countPremisesByTrade(map);
   const want = PREMISES_OF_TIER[tier ?? ''];

@@ -17,9 +17,8 @@ import {
 } from '../src/features/wonders.ts';
 import type { FeatureWorld } from '../src/world/draft.ts';
 
-// Choices the 200 golden worlds barely or never see: the goldens fold only each kind's best site, so a threshold or a
-// weight that changes a score without changing the winner leaves every fingerprint as it was. Every expected value is
-// what tools/worldgen/features.py returns for the same scene.
+// The goldens fold only each kind's best site, so scores are checked here. Expected values are
+// tools/worldgen/features.py's.
 const SEED = 7;
 // The seed whose count draw is 0, so the land alone sets how many wonders a map wants.
 const COUNTED_SEED = 8;
@@ -40,7 +39,6 @@ interface Cell {
   coast?: number;
 }
 
-// What survey would have found at the probed cell, set by hand: the slope, the steps to water, and so on.
 interface Patch {
   slope?: number;
   wet?: number;
@@ -97,14 +95,11 @@ function computeScore(rule: SiteRule, world: FeatureWorld, spot: Xy, patch: Patc
 
 const GRASS_5 = ['.....', '.....', '.....', '.....', '.....'];
 const MIDDLE: Xy = [2, 2];
-// The hotspot is the probed cell itself, on dry, flat ground.
 const HOT: Patch = { hotspot: MIDDLE, reach: 2, wet: 0, slope: 0 };
 
-// A row of five grassland cells across the middle of a map five high, the rest as given.
 function padMiddleRow(row: string): string[] {
   return ['.....', '.....', row, '.....', '.....'];
 }
-
 // A river at (3, 2) running south between banks along its row, at x = 1, 2, 4 and 5.
 function scoreCanyonCase(river: Cell, banks: readonly number[]): number {
   const cells: Record<string, Cell> = {
@@ -117,9 +112,6 @@ function scoreCanyonCase(river: Cell, banks: readonly number[]): number {
   return computeScore(scoreCanyon, buildScene(Array.from({ length: 5 }, () => '.......'), cells), [3, 2]);
 }
 
-// All land, with five kinds of site nine cells apart and nothing else a rule would score: a peak for a glacier, a ring
-// of sand for a dune, a river dropping 60 for a waterfall, hills on a slope of 60 for a cave and a damp cell deep in
-// forest for a giant tree. Nothing is hot.
 function buildSitedWorld(width: number, height: number): { world: FeatureWorld; land: Land } {
   const grid = Array.from({ length: height }, () => Array.from({ length: width }, () => '.'));
   grid[4][4] = 'P';
@@ -221,8 +213,7 @@ describe('the wonder site rules at their limits', () => {
   });
 
   it('puts hot springs on hills or beside them, never on a peak or in water', () => {
-    // Hills with no hills about them still count, and so does a cell beside hills. Wet 1 costs 30, and a quarter of
-    // the slope adds.
+    // Wet 1 costs 30, and a quarter of the slope adds.
     expect(computeScore(scoreHotSprings, buildScene(padMiddleRow('..h..')), MIDDLE, { ...HOT, slope: 8 })).toBe(102);
     const beside = buildScene(padMiddleRow('...h.'));
     expect(computeScore(scoreHotSprings, beside, MIDDLE, { ...HOT, wet: 1, slope: 20 })).toBe(75);

@@ -4,11 +4,9 @@ import type { PlaceContext } from '../src/place/context.ts';
 import { CLIFFS, type Cell, type Site } from '../src/place/site.ts';
 import { findZone, type Zone } from '../src/place/zone.ts';
 
-// What the density tests read off a walled place, so each place is built once and every test reads its share of it.
 export const WALLED = ['capital', 'city', 'town'];
 export const WALLED_ZONES: readonly Zone[] = ['centre', 'rim', 'outside'];
 const FIRST_SEED = 0x5eed0001;
-// Tiles round a house within which a road counts as beside it.
 const NEAR = 3;
 const HANDED = '-handed';
 const TERRACE_FORMS = ['row-left', 'row-middle', 'row-right', 'townhouse-left', 'townhouse-middle', 'townhouse-right'];
@@ -21,9 +19,7 @@ export interface House {
   handed: boolean;
   zone: Zone;
   inside: boolean;
-  // A road lies within NEAR tiles of the footprint.
   nearRoad: boolean;
-  // A corner house's outer side has a road beside it on the front row; null for any other form.
   cornerBesideRoad: boolean | null;
 }
 
@@ -33,11 +29,9 @@ export interface Survey {
   style: string;
   landmarks: string[];
   houses: House[];
-  // Per walled zone, the tiles of land (no water, road or other building) and the tiles of it under houses.
   land: Record<string, number>;
   under: Record<string, number>;
   buildings: string[];
-  // Whether each farm, pasture, quarry, mine or lumber camp lies wholly outside the wall.
   worksOutside: boolean[];
   greens: number;
   greensMeadow: boolean;
@@ -74,8 +68,6 @@ function readHouse(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]
   };
 }
 
-// Land is what a house could stand on but for the rest of the town: not water, a road, another building or the rows its
-// image rises over.
 function isLand(site: Site, c: number): boolean {
   const kind = site.kind[c];
   if (kind === 'water' || CLIFFS.includes(kind) || site.road[c] || site.shade[c]) return false;
@@ -140,7 +132,6 @@ export function surveyDensity(label: string, ctx: PlaceContext): Survey {
   };
 }
 
-// The walled places of the first `worlds` standard worlds, each surveyed once.
 export function surveyWalled(worlds: number): Survey[] {
   const surveys: Survey[] = [];
   for (let k = 0; k < worlds; k++) {

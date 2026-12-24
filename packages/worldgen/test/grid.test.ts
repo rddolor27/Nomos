@@ -37,7 +37,6 @@ describe('the grid helpers, as grid.py and rng.py', () => {
     // The corner's first neighbour counts, and a flag two cells away does not, though it starts the next cell's list.
     expect(hasFlaggedNeighbour(createFlagAt(1), eight, 0)).toBe(true);
     expect(hasFlaggedNeighbour(createFlagAt(2), eight, 0)).toBe(false);
-    // The last cell's list ends where the grid's cells do.
     expect(hasFlaggedNeighbour(createFlagAt(0), eight, 8)).toBe(false);
   });
 

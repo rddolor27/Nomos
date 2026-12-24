@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sailSeaLanes } from '../src/routes/lanes.ts';
 import { TOWN, type Settlement } from '../src/settle/settle.ts';
 
-// Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
-// unchanged. Every expected lane is what tools/worldgen/roads.py's lanes returns for the same map.
+// Cases the golden worlds barely see. Expected lanes are tools/worldgen/roads.py's.
 
 // A glyph for each biome code up to grassland: sea, lake and land.
 const GLYPHS = '~L.';
@@ -25,25 +24,21 @@ function buildLanes(rows: readonly string[], spots: readonly (readonly [number, 
 
 describe('the sea-lane choices the goldens barely see', () => {
   it('sails straight between two landmasses that touch at a corner', () => {
-    // (1, 1) and (2, 2) stand on landmasses of their own, since land joins only by its sides, and each is the other's
-    // neighbour. The sail meets the goal on its first step. A search that looked for the goal only from a sea cell
-    // would reach it a step later, or never. No sail in the 200 golden worlds is this short.
+    // Two landmasses corner to corner: the sail meets its goal on its first step, which a search that looks only from sea
+    // cells would miss.
     const rows = ['...~', '..~.', '.~..', '~...'];
     expect(buildLanes(rows, [[1, 1], [2, 2]])).toEqual([[5, 10]]);
   });
 
   it('does not count a lake shore as a port', () => {
-    // The same corner with lake between the landmasses and sea only beside (2, 2): one port, so no pair. Counting a
-    // lake as sea would make (1, 1) a port too, and the corner a lane.
+    // Sea lies only beside (2, 2). Counting a lake as sea would make (1, 1) a port too.
     const rows = ['...L', '..L.', '.L..', 'L..~'];
     expect(buildLanes(rows, [[1, 1], [2, 2]])).toEqual([]);
   });
 
   it('passes over a pair with no sea between and joins the landmasses by a farther one', () => {
-    // (2, 2) is a port on a pocket of sea shut in by land. It is 49 from (9, 2), the nearest pair, but its sail has
-    // nowhere to go. (5, 8) is 52 away and sails the channel; the lane runs from (9, 2), cell 37, the lower of the two.
-    // Joining the landmasses on the failed pair would skip the farther one and leave no lane at all. Only one golden
-    // world sees this.
+    // The nearest pair's port at (2, 2) is shut in a pocket of sea. Joining the landmasses on that failed pair would skip
+    // the farther one and leave no lane.
     const rows = [
       '......~~~.....',
       '......~~~.....',
@@ -59,10 +54,8 @@ describe('the sea-lane choices the goldens barely see', () => {
   });
 
   it('sails pairs of equal distance by their lower cell first, then their higher', () => {
-    // (2, 1) to (2, 6) and (8, 3) to (13, 3) are both 25 apart and nearer than any other pair. The first pair's lower
-    // cell, 20, is below the second's, 62, so it is sailed first; its higher cell, 110, is above the second's, 67, so
-    // ordering by the higher cell would sail the second first. The settlements list the second pair first, which
-    // ordering by the list would follow too. Either swaps the first two lanes.
+    // Of two pairs equally apart, the one with the lower cell sails first. Ordering by the higher cell or by list order
+    // would swap them.
     const rows = [
       '~~~~~~~~~~~~~~~~~~',
       '~~.~~~~~~~~~~~~~~~',

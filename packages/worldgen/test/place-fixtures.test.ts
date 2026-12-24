@@ -15,9 +15,8 @@ interface FixturePlace {
   people: Record<keyof PlacePeople, number[]>;
 }
 
-// tools/worldgen/place_fixtures.py writes these for render-gl's pixel check; the port must lay them out the same. A town,
-// city or capital has laid out premises for each trade since M2.7, which place.py never did, so only a place without
-// them still matches; render-gl keeps all three as the pictures it draws.
+// From tools/worldgen/place_fixtures.py, for render-gl's pixel check. place.py lays out no trade premises (M2.7), so
+// only a place without them still matches.
 const FIXTURE = new URL('../../render-gl/test/fixtures/places-v1.json', import.meta.url);
 const WITH_PREMISES = ['town', 'city', 'capital'];
 const places: FixturePlace[] = (JSON.parse(readFileSync(FIXTURE, 'utf8')).places as FixturePlace[]).filter(

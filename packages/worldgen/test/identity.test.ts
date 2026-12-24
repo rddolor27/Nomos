@@ -20,7 +20,6 @@ function readRecordedLandmarks(map: WorldMap, id: number): number[] {
   return Array.from(slots).filter((kind) => kind !== NO_LANDMARK);
 }
 
-// Runs survey and landmarks on the world, which fills in each settlement's landmarks, and returns them by cell.
 function mapLandmarksByCell(map: WorldMap, world: FeatureWorld): Map<number, number[]> {
   placeWorldLandmarks(world, surveyLand(world), readWonderSpots(map));
   return new Map(world.settlements.map((s) => [s.uid, s.landmarks]));

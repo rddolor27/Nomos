@@ -8,9 +8,7 @@ import { layRoad } from '../src/place/roads.ts';
 import { findFrame, type Cell, type Site } from '../src/place/site.ts';
 import type { Wall } from '../src/place/walls.ts';
 
-// M3.1's Part 3, Task 11: roads by role, the ring a walled town keeps for its wall, and the stone bridges wide roads
-// cross rivers on. Part 4 made the ring an octagon and dealt each town one of three street plans, so the places of the
-// two worlds cover every style. Every place is built once, and each test reads its share of the findings.
+// M3.1's Part 3, Task 11. The places of the two worlds cover every street plan.
 const WORLDS = 2;
 const FIRST_SEED = 0x5eed0001;
 const WALLED = ['capital', 'city', 'town'];
@@ -70,8 +68,6 @@ function findSurfaceProblems(label: string, site: Site, ring: Wall): string[] {
   return problems;
 }
 
-// The ring line's four straight edges, N, E, S and W, each tile by tile from its west or north end, between the
-// vertices where the corner cuts begin.
 function listStraightEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
   const edges: Cell[][] = [[], [], [], []];
   for (let x = x0 + cuts; x <= x1 - cuts; x++) {
@@ -85,7 +81,6 @@ function listStraightEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
   return edges;
 }
 
-// The four diagonal cuts, without their vertices: NW, NE, SE and SW.
 function cutEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
   const edges: Cell[][] = [[], [], [], []];
   for (let k = 1; k < cuts; k++) {
@@ -97,7 +92,6 @@ function cutEdges({ x0, y0, x1, y1, cuts }: Wall): Cell[][] {
   return edges;
 }
 
-// Each run of road tiles along a ring line, as its length.
 function measureRoadRuns(site: Site, line: readonly Cell[]): number[] {
   const runs: number[] = [];
   let run = 0;
@@ -129,7 +123,6 @@ function findCrossingProblems(label: string, site: Site, ring: Wall): string[] {
   return problems;
 }
 
-// Whether a 4-neighbour walk over road tiles from (x, y) reaches a tile within 3 steps of the place's centre.
 function canReachCentre(site: Site, x: number, y: number): boolean {
   const seen = new Uint8Array(site.w * site.h);
   const queue: Cell[] = [[x, y]];
@@ -154,8 +147,6 @@ function findEntryProblems(label: string, site: Site): string[] {
     .map((entry) => `${label}: the ${entry.side} road from ${entry.x},${entry.y} never reaches the centre`);
 }
 
-// The tiles each bridge lies over: a footbridge's picture span on the row of its anchor, or a stone bridge piece's
-// footprint, which its anchor stands at the bottom middle of.
 function collectBridgedTiles(site: Site): Set<number> {
   const tiles = new Set<number>();
   for (const s of site.ground) {
@@ -195,8 +186,6 @@ function countStoneBridgePieces(site: Site): number {
   return site.ground.filter((s) => s.name.startsWith('bridge_')).length;
 }
 
-// Whether a road tile has road on both sides across the way (dx, dy) runs, as a main road's 3 tiles do and the 2-tile
-// plain street a ring town lays along a side no main road takes does not.
 function isThreeWide(site: Site, x: number, y: number, dx: number, dy: number): boolean {
   return [-1, 0, 1].every((k) => {
     const tx = x + k * Math.abs(dy);
@@ -205,8 +194,6 @@ function isThreeWide(site: Site, x: number, y: number, dx: number, dy: number): 
   });
 }
 
-// One main road out of the plaza: the 3-wide road tiles of the plaza's middle column or row, from the plaza's edge to
-// the ring line, and the step that takes it out.
 function traceSpoke(site: Site, ring: Wall, side: number): { cells: Cell[]; dx: number; dy: number } {
   const [px, py, pw, ph] = site.plaza ?? [0, 0, 0, 0];
   const starts: Cell[] = [

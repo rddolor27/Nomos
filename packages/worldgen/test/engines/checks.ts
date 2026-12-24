@@ -51,7 +51,6 @@ function checkWorld(report: EngineReport, goldens: Goldens, frozen: Goldens | nu
   }
 }
 
-// The first counts[size] worlds of each size, against goldens-v1 (Python) and frozen-v1 (TypeScript only).
 export function checkStages(goldens: Goldens, frozen: Goldens | null, counts: WorldCounts = EVERY): EngineReport {
   const report: EngineReport = { cases: 0, failures: [] };
   const taken: WorldCounts = { standard: 0, large: 0 };

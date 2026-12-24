@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { listNeighbours } from '../src/grid/grid.ts';
 import { markOcean, smooth, tidy } from '../src/terrain/shape.ts';
 
-// '#' is land, and '~' an ocean cell in an expected picture. Every expected picture is what tools/worldgen/terrain.py
-// returns for the same input: _smooth, _tidy and the ocean lines of shape.
+// '#' is land and '~' ocean. Expected pictures are tools/worldgen/terrain.py's _smooth, _tidy and shape.
 function parseBitmap(rows: string[]): Uint8Array {
   return Uint8Array.from(rows.join(''), (c) => (c === '#' ? 1 : 0));
 }
@@ -64,8 +63,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '#####.',
       '......',
     ];
-    // Smoothing leaves (1, 1) as a pond of one cell that meets the corner cell, the sea, only at (0, 0). Four-neighbour
-    // parts take it for an enclosed pond and fill it.
+    // Smoothing leaves a one-cell pond at (1, 1) that meets the sea only at a corner. Four-neighbour parts would fill it.
     expect(drawCells(tidy(parseBitmap(land), 6, 6), 6)).toEqual([
       '.####.',
       '#.###.',

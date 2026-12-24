@@ -1,6 +1,5 @@
-// Free of Node imports, so the same file runs in Node and, bundled, in the browser. goldens.py's stages, line
-// for line: each block runs a stage the way goldens.py opens world.generate up, and folds what it made. Each port task
-// appends its block before the return.
+// Free of Node imports, so the same file runs in Node and, bundled, in the browser. The stages are goldens.py's, line for
+// line.
 import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { foldParts, flattenPaths, flattenRows, type Part } from './fold.ts';
 import { buildFalloff, drawLandPermille, drawTemplate } from '../../src/terrain/templates.ts';

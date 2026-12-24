@@ -7,10 +7,9 @@ import { findZone } from '../src/place/zone.ts';
 import { countInside, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
 import { computeMedian } from './median.ts';
 
-// M3.1's Part 3, Task 13, built as Part 4's Task 27: a walled town is packed round its plaza and thins out toward and past
-// its wall. The places are the walled ones of the first two standard worlds, each surveyed once.
+// M3.1's Part 3, Task 13, built as Part 4's Task 27.
 const WORLDS = 2;
-// Houses inside the wall of the median capital or city, and of the median town, in every style.
+// Houses inside the wall of the median place, in every style.
 const BIG = [380, 520];
 const TOWN_HOUSES = [240, 340];
 const PAST_WALL = [0.05, 0.2];

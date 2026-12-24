@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { plantFarmland } from '../src/settle/farm.ts';
 import { CAPITAL, TOWN, type Settlement } from '../src/settle/settle.ts';
 
-// Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
-// unchanged. Every expected picture is what tools/worldgen/settle.py returns for the same input: farm.
+// Cases the golden worlds barely see. Expected pictures are tools/worldgen/settle.py's farm.
 const SEED = 4;
 
 // A glyph for each biome code up to broadleaf forest: sea, lake, grassland, farmland and forest.
 const GLYPHS = '~L.fd';
 
-// A map 12 cells wide and 9 high, the capital's window exactly: 4 rows each side of row 4, so nothing here is clipped
-// above or below.
+// The capital's window is exactly 9 rows, so nothing here is clipped above or below.
 const GRASS = Array.from({ length: 9 }, () => '.'.repeat(12));
 
 function parseBiome(rows: readonly string[]): Uint8Array {
@@ -36,10 +34,8 @@ function plantFields(rows: readonly string[], x: number, y: number, tier: number
 
 describe('the farmland choices the goldens barely see', () => {
   it('stops a capital near the left edge at column 0, not wrapping its fields onto the row above', () => {
-    // A capital's fields reach 3 cells and its window one more. At x = 2, the nearest the settling margin lets a place
-    // stand, the fields would reach x = -1. A window left unclipped reads that cell on the capital's row as (11, 3),
-    // the last cell of the row above, and farms it whatever the draw. Clipping a column too many would leave column 0
-    // bare.
+    // At x = 2 an unclipped window reads (-1, 4) as (11, 3) and farms it whatever the draw. Clipping a column too many
+    // would leave column 0 bare.
     expect(plantFields(GRASS, 2, 4, CAPITAL)).toEqual([
       '............',
       '..ff........',
@@ -54,9 +50,8 @@ describe('the farmland choices the goldens barely see', () => {
   });
 
   it('stops a capital near the right edge at the last column, not wrapping its fields onto the row below', () => {
-    // At x = 9, the furthest right the margin allows on a map 12 wide, the fields reach x = 12. A window left unclipped
-    // reads that cell on the capital's row as (0, 5), the first cell of the row below, and farms it whatever the draw.
-    // Clipping a column too many would leave column 11 bare.
+    // At x = 9 an unclipped window reads (12, 4) as (0, 5) and farms it whatever the draw. Clipping a column too many
+    // would leave column 11 bare.
     expect(plantFields(GRASS, 9, 4, CAPITAL)).toEqual([
       '............',
       '........ff..',
@@ -71,9 +66,8 @@ describe('the farmland choices the goldens barely see', () => {
   });
 
   it('returns a new array and leaves the biome it was given as it was', () => {
-    // Python's bytearray(biome) copies it. A farm that laid its fields in its input would return the same picture, so
-    // only the input afterwards tells, and the goldens never read it again. The town's own forest and the sea stay as
-    // they are, and so does the forest at (2, 1): its squared distance is 5, and the radius allows 4 plus a draw of 0.
+    // Only the input afterwards shows a farm that wrote into it. The forest at (2, 1) stays: its squared distance is 5,
+    // and the radius allows 4 plus a draw of 0.
     const rows = ['.........', '..d......', '....d....', '......~..', '.........'];
     const biome = parseBiome(rows);
     const before = biome.slice();

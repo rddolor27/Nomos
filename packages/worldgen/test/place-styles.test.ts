@@ -5,18 +5,15 @@ import type { PlaceContext } from '../src/place/context.ts';
 import { buildPlan, buildRing, STYLES } from '../src/place/plan.ts';
 import type { Site } from '../src/place/site.ts';
 
-// M3.1's Part 4, Task 22: every capital, city and town is dealt one of three street plans by a keyed draw that reads
-// only its seed and tier, and Highcourt is pinned to rings. The places are those of the first two standard worlds.
+// M3.1's Part 4, Task 22.
 const WORLDS = 2;
 const FIRST_SEED = 0x5eed0001;
 const WALLED = ['capital', 'city', 'town'];
-// Part 3's ring line, in tiles with its own line counted: 129 × 81 round a capital's or city's plaza, 113 × 61 round a
-// town's.
+// Part 3's ring line, in tiles with its own line counted.
 const PART_3_AREA: Readonly<Record<string, number>> = { capital: 129 * 81, city: 129 * 81, town: 113 * 61 };
-// A style holds at least this share of the walled places, and every ring line at least this share of Part 3's area.
+// The least share of walled places a style holds, and of Part 3's area a ring line holds.
 const SHARE = 0.1;
 const AREA_WITHIN = 0.1;
-// Rivers a style is tried on.
 const RIVER_PLACES = 2;
 
 const contexts: PlaceContext[] = [];
@@ -26,7 +23,6 @@ for (let k = 0; k < WORLDS; k++) {
   }
 }
 
-// The tiles on or inside the ring line of a plan on a centred plaza.
 function measureRingArea(ctx: PlaceContext): number {
   const site = createSite(ctx);
   const wall = buildRing(site, buildPlan(site));
@@ -39,7 +35,6 @@ function measureRingArea(ctx: PlaceContext): number {
   return area;
 }
 
-// Water tiles a road lies on with no bridge piece over them.
 function countRoadsOnWater(site: Site): number {
   let tiles = 0;
   for (let c = 0; c < site.w * site.h; c++) {

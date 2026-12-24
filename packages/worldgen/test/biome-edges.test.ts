@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BEACH, CLIFFS, FARMLAND, INLAND, MOUNTAIN, PEAK, assignBiomes } from '../src/climate/biomes.ts';
 import { scoreHabitability } from '../src/settle/habitability.ts';
 
-// Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
-// unchanged. Every expected picture and number is what tools/worldgen returns for the same input: climate.biomes and
-// settle.habitability.
+// Cases the 200 golden worlds barely see. Expected values are tools/worldgen's climate.biomes and settle.habitability.
 interface Recipe {
   elevation: number;
   temperature: number;
@@ -28,7 +26,6 @@ const RECIPES: Record<string, Recipe> = {
   v: { elevation: -1000, temperature: 20, moisture: 100, ocean: true },
 };
 
-// A glyph for each biome code, from ocean to snow.
 const GLYPHS = '~L.fdcmshMPn';
 
 function drawBiomes(rows: readonly string[], seed = 1): string[] {
@@ -54,7 +51,6 @@ function drawBiomes(rows: readonly string[], seed = 1): string[] {
   return out;
 }
 
-// The cover of a beach or cliff cell at (x, y) with sea above it and hot dry sand to its west, on grass.
 function findCoverOnShore(seed: number, x: number, y: number, shore: 'B' | 'C'): string {
   const rows = Array.from({ length: y + 2 }, () => Array.from({ length: x + 2 }, () => '.'));
   rows[y - 1][x] = '~';
@@ -63,9 +59,8 @@ function findCoverOnShore(seed: number, x: number, y: number, shore: 'B' | 'C'):
   return drawBiomes(rows.map((row) => row.join('')), seed)[y][x];
 }
 
-// The score of cells standing on a size-3 river in a sea, two apart along row 5 and clear of the settling margins, so
-// that none sees another's river. A mild, damp, flat cell scores its BASE, plus 30 + 10 * 3 for the river, less a
-// twelfth of its height, rounded down.
+// A mild, damp, flat cell on a size-3 river scores its BASE, plus 30 + 10 * 3 for the river, less a twelfth of its height,
+// rounded down.
 function scoreRiverCells(cells: ReadonlyArray<readonly [cover: number, elevation: number]>): number[] {
   const width = 13;
   const height = 11;
@@ -102,7 +97,6 @@ describe('the biome and habitability choices the goldens barely see', () => {
   });
 
   it('gives a lone cell to sand over snow when its neighbours tie, since sand comes first', () => {
-    // The middle cell has two sand neighbours and two snow ones; the cells round it settle as Python settles them.
     expect(drawBiomes(['snh', 'h.h', 'nsh'])).toEqual(['..h', 'hsh', '..h']);
   });
 

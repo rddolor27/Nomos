@@ -10,7 +10,6 @@ function listPaths(table: PathTable): number[][] {
   return paths;
 }
 
-// What generateWorld handed survey and landmarks, read back from the map's columns.
 export function buildFeatureWorld(map: WorldMap): FeatureWorld {
   const { settlements, width } = map;
   return {
