@@ -314,7 +314,7 @@ def draw_waterfall(frame):
     c.stamp(3, 0, CONIFER)
     c.stamp(48, 1, ROUND_TREE)
     c.stamp(14, 3, BUSH)
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== giant tree
@@ -456,7 +456,7 @@ def draw_giant_tree():
         draw_leaf_clump(c, *clump, salt=i * 3, under=clump[1] > 40)
     for vx, vy, n in ((20, 47, 6), (26, 46, 9), (55, 46, 7), (61, 47, 4)):
         draw_vine(c, vx, vy, n)
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== sea arch
@@ -564,8 +564,8 @@ def draw_sea_arch(frame):
                     c.put(cx + dx + frame, cy, 'A')
     for b in SA_BOULDERS:
         draw_boulder(c, *b)
-    im = c.image()
-    im.alpha_composite(sk.render_ascii(_build_surf(frame).rows(), KEY))
+    im = c.render_image()
+    im.alpha_composite(sk.render_ascii(_build_surf(frame).get_rows(), KEY))
     return im
 
 
@@ -656,7 +656,7 @@ def draw_stone_arch():
         c.stamp(sx, sy, SCRUB)
     for b in ((36, 51, 2, 1), (8, 51, 2, 1), (60, 49, 2, 1), (25, 50, 1, 1)):
         draw_boulder(c, *b, ramp='CSs')
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== hot springs
@@ -734,8 +734,8 @@ def draw_hot_springs(frame):
         c.stamp(bx, by, FERN)
     for b in ((13, 59, 3, 2), (64, 59, 3, 2), (3, 59, 2, 2), (77, 58, 1, 2)):
         draw_boulder(c, *b)
-    im = c.image()
-    im.alpha_composite(sk.render_ascii(_build_steam(frame).rows(), KEY))
+    im = c.render_image()
+    im.alpha_composite(sk.render_ascii(_build_steam(frame).get_rows(), KEY))
     return im
 
 
@@ -818,13 +818,13 @@ def _build_plume(frame):
 def draw_geyser(frame):
     c = Canvas(GY_W, GY_H)
     _draw_geyser_mound(c, frame)
-    im = c.image()
-    plume = sk.add_outline(sk.render_ascii(_build_plume(frame).rows(), KEY), sk.PALETTE['ICE_D'])
+    im = c.render_image()
+    plume = sk.add_outline(sk.render_ascii(_build_plume(frame).get_rows(), KEY), sk.PALETTE['ICE_D'])
     im.alpha_composite(plume)
     steam = Canvas(GY_W, GY_H)
     for x, y, r in GY_STEAM[frame]:
         draw_puff(steam, x, y, r, ramp='W11')
-    im.alpha_composite(sk.render_ascii(steam.rows(), KEY))
+    im.alpha_composite(sk.render_ascii(steam.get_rows(), KEY))
     return im
 
 
@@ -913,7 +913,7 @@ def draw_crystal_cave(frame):
         for sx, sy in CC_SPARKS:
             for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
                 c.put(sx + dx, sy + dy, 'W' if (dx, dy) == (0, 0) else '1')
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== caldera lake
@@ -1012,7 +1012,7 @@ def draw_caldera_lake():
         draw_boulder(c, *b)
     for tx, ty in CL_TREES:
         c.stamp(tx, ty, CONIFER)
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== canyon view
@@ -1170,7 +1170,7 @@ def draw_canyon_view():
             for dy in range(0, 5):
                 c.put(x, lip - dy, 'C' if dy == 4 else 'L')     # posts
             c.put(x + 1, lip - 1, 'w')
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== glacier
@@ -1252,7 +1252,7 @@ def draw_glacier():
         draw_boulder(c, *b)
     for fx, fy in ((22, 73), (55, 73), (1, 72), (74, 75), (40, 76)):
         c.stamp(fx, fy, FERN)
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== great dune
@@ -1295,7 +1295,7 @@ def draw_dune():
         c.stamp(sx, sy, SCRUB)
     for b in ((16, 43, 2, 1), (58, 43, 2, 1)):
         draw_boulder(c, *b, ramp='CSs')
-    return c.image()
+    return c.render_image()
 
 
 # =========================================================================== map icons

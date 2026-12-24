@@ -253,7 +253,7 @@ class Canvas:
             for dx, ch in enumerate(row):
                 self.put(x + dx, y + dy, ch)
 
-    def prop(self, x, y, rows, flip=False):
+    def stamp_prop(self, x, y, rows, flip=False):
         """Stamp art whose outer outline ring is written only over opaque pixels. Over
         transparency add_outline draws the ring instead, so outlines stay 1 px wide."""
         rows = [r[::-1] for r in rows] if flip else rows
@@ -263,11 +263,11 @@ class Canvas:
                     continue
                 self.put(x + dx, y + dy, ch)
 
-    def rows(self):
+    def get_rows(self):
         return join_rows(self.a)
 
-    def image(self):
-        return add_outline(render_ascii(self.rows(), self.symbols))
+    def render_image(self):
+        return add_outline(render_ascii(self.get_rows(), self.symbols))
 
 
 class Sheet:

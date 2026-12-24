@@ -36,20 +36,20 @@ HELMET_SIGN = [         # the soldier's kettle hat on a plain plaque
 def draw_barracks():
     b = Building(4)
     c = b.c
-    b.roof('shingle', 'shingle')
-    b.wall('sand')
-    c.hline(b.wx0, b.wx1, b.E + 1, 'd')                       # timber beam under the eave
-    c.hline(b.wx0, b.wx1, b.E + 2, 'w')
+    b.draw_roof('shingle', 'shingle')
+    b.draw_wall('sand')
+    c.draw_hline(b.wx0, b.wx1, b.E + 1, 'd')                       # timber beam under the eave
+    c.draw_hline(b.wx0, b.wx1, b.E + 2, 'w')
     for x in (b.wx0, b.wx1 - 1):                              # corner posts
-        c.rect(x, b.E + 3, x + 1, b.g - 3, 'w')
-        c.vline(x, b.E + 3, b.g - 3, 'L')
-    c.vline(b.wx1, b.E + 3, b.g - 3, 'd')
-    b.doorway()
+        c.fill_rect(x, b.E + 3, x + 1, b.g - 3, 'w')
+        c.draw_vline(x, b.E + 3, b.g - 3, 'L')
+    c.draw_vline(b.wx1, b.E + 3, b.g - 3, 'd')
+    b.add_doorway()
     for x in (8, 14, b.W - 20, b.W - 14):                     # two pairs of narrow windows, mirrored
         c.stamp(x, b.E + 6, buildings.NARROW_WINDOW)
-        c.hline(x, x + 4, b.E + 17, 'K')
-    c.prop((b.W - 13) // 2, b.E - 10, HELMET_SIGN)
-    return b, [b.door_x() + 9, b.g]
+        c.draw_hline(x, x + 4, b.E + 17, 'K')
+    c.stamp_prop((b.W - 13) // 2, b.E - 10, HELMET_SIGN)
+    return b, [b.get_door_x() + 9, b.g]
 
 
 def draw_watchtower():
@@ -63,27 +63,27 @@ def draw_watchtower():
             if i % 3 == 2 and x0 < x < x1:
                 ch = {'L': 'w', 'w': 'd', 'd': 'd'}[ch]
             c.put(x, 1 + i, ch)
-    c.hline(1, W - 2, 9, 'w')
+    c.draw_hline(1, W - 2, 9, 'w')
     if is_snowing():
         c.swap(0, 1, W - 1, 9, {'L': 'W', 'w': 'W', 'd': 'I'})
-    c.hline(1, W - 2, 10, 'd')
-    c.hline(3, W - 4, 11, 'O')
-    c.rect(4, 12, W - 5, 23, 'd')                             # the lookout's shaded inside
+    c.draw_hline(1, W - 2, 10, 'd')
+    c.draw_hline(3, W - 4, 11, 'O')
+    c.fill_rect(4, 12, W - 5, 23, 'd')                             # the lookout's shaded inside
     for x in (3, W - 6):                                      # corner posts
-        c.vline(x, 12, 23, 'L')
-        c.vline(x + 1, 12, 23, 'w')
-        c.vline(x + 2, 12, 23, 'O')
-    c.vline(W - 4, 12, 23, 'w')
-    c.vline(W - 5, 12, 23, 'L')
-    c.vline(W - 6, 12, 23, 'O')
+        c.draw_vline(x, 12, 23, 'L')
+        c.draw_vline(x + 1, 12, 23, 'w')
+        c.draw_vline(x + 2, 12, 23, 'O')
+    c.draw_vline(W - 4, 12, 23, 'w')
+    c.draw_vline(W - 5, 12, 23, 'L')
+    c.draw_vline(W - 6, 12, 23, 'O')
     for y in (18, 21):                                        # plank railing
-        c.hline(3, W - 4, y - 1, 'O')
-        c.hline(3, W - 4, y, 'L')
-        c.hline(3, W - 4, y + 1, 'w')
-    c.hline(1, W - 2, 24, 'O')                                # platform edge
-    c.hline(1, W - 2, 25, 'L')
-    c.hline(1, W - 2, 26, 'w')
-    c.hline(1, W - 2, 27, 'd')
+        c.draw_hline(3, W - 4, y - 1, 'O')
+        c.draw_hline(3, W - 4, y, 'L')
+        c.draw_hline(3, W - 4, y + 1, 'w')
+    c.draw_hline(1, W - 2, 24, 'O')                                # platform edge
+    c.draw_hline(1, W - 2, 25, 'L')
+    c.draw_hline(1, W - 2, 26, 'w')
+    c.draw_hline(1, W - 2, 27, 'd')
     span = g - 31
     for y in range(28, g - 3):
         t = (y - 28) / span
@@ -105,9 +105,9 @@ def draw_watchtower():
         c.put(13, y, 'w')
         c.put(18, y, 'd')
         if y % 3 == 0:
-            c.hline(14, 17, y, 'L')
+            c.draw_hline(14, 17, y, 'L')
     for x in (1, W - 7):                                      # stone footings
-        c.ground(x, ['OOOOOOO', 'OKKKKkO', 'OkkkkxO', 'OOOOOOO'])
+        c.stand_prop(x, ['OOOOOOO', 'OKKKKkO', 'OkkkkxO', 'OOOOOOO'])
     return c
 
 
@@ -133,10 +133,10 @@ def draw_merlons(w, far):
 def draw_stone_face(w, h, oy=0):
     """Coursed stone, lit on its left edge and shaded on its right."""
     c = Canvas(w, h)
-    c.tile(0, 0, w - 1, h - 1, ['Kkkkkkkx', 'kkkkkkkx', 'kkkkkkkx', 'xxxxxxxx'], stagger=4, oy=oy)
-    c.vline(0, 0, h - 1, 'K')
-    c.vline(w - 1, 0, h - 1, 'x')
-    return c.rows()
+    c.fill_pattern(0, 0, w - 1, h - 1, ['Kkkkkkkx', 'kkkkkkkx', 'kkkkkkkx', 'xxxxxxxx'], stagger=4, oy=oy)
+    c.draw_vline(0, 0, h - 1, 'K')
+    c.draw_vline(w - 1, 0, h - 1, 'x')
+    return c.get_rows()
 
 
 def draw_tower(w, h):
@@ -163,9 +163,9 @@ def draw_gatehouse(w, h):
         for y in range(9, h):
             if c.get(gx + dx, y) == 'w':
                 c.put(gx + dx, y, 'd')
-    c.vline(gx + 9, 8, h - 1, 'O')
-    c.hline(gx + 3, gx + len(gate[0]) - 4, 6, 'K')            # lit course over the arch
-    return c.rows()
+    c.draw_vline(gx + 9, 8, h - 1, 'O')
+    c.draw_hline(gx + 3, gx + len(gate[0]) - 4, 6, 'K')            # lit course over the arch
+    return c.get_rows()
 
 
 def draw_walkway(h, side):
@@ -183,33 +183,33 @@ def draw_yard_house(w):
     """A long plain storehouse against the back wall."""
     c = Canvas(w, 19)
     draw_hip_roof(c, 0, w - 1, 0, 9, 'shingle', 'shingle')
-    c.hline(2, w - 3, 10, 'O')
+    c.draw_hline(2, w - 3, 10, 'O')
     draw_wall(c, 2, w - 3, 11, 18, 'sand', plinth=None)
     for x in (7, 15, w - 20, w - 12):
         c.stamp(x, 12, ['OOOOO', 'OAAAO', 'OaaaO', 'OOOOO'])
     c.stamp(w // 2 - 3, 12, ['OOOOOO', 'OddddO', 'OddddO', 'OddddO', 'OwwwwO', 'OwwwwO', 'OwwwwO'])
-    return c.rows()
+    return c.get_rows()
 
 
 def draw_fort():
     W, H = 96, 64
     c = Canvas(W, H)
     earth, speck = ('W', 'I') if is_snowing() else ('s', 'S')
-    c.rect(9, 17, W - 10, 44, earth)                           # the packed-earth yard
+    c.fill_rect(9, 17, W - 10, 44, earth)                           # the packed-earth yard
     for y in range(17, 45):
         for x in range(9, W - 9):
             if hash_xy(x, y) % 9 == 0:
                 c.put(x, y, speck)
-    c.prop(13, 0, outline_rows(draw_curtain_wall(W - 26, 17, far=True)))         # back wall
+    c.stamp_prop(13, 0, outline_rows(draw_curtain_wall(W - 26, 17, far=True)))         # back wall
     for x, side in ((1, 'left'), (W - 9, 'right')):
-        c.prop(x, 14, outline_rows(draw_walkway(24, side)))                 # side walls
+        c.stamp_prop(x, 14, outline_rows(draw_walkway(24, side)))                 # side walls
     for x in (0, W - 17):
-        c.prop(x, 0, outline_rows(draw_tower(15, 22)))                      # back towers
-    c.prop(20, 9, outline_rows(draw_yard_house(W - 40)))
-    c.prop(14, 41, outline_rows(draw_curtain_wall(W - 28, 21)))                  # front wall
-    c.prop(W // 2 - 15, 37, outline_rows(draw_gatehouse(30, 25)))
+        c.stamp_prop(x, 0, outline_rows(draw_tower(15, 22)))                      # back towers
+    c.stamp_prop(20, 9, outline_rows(draw_yard_house(W - 40)))
+    c.stamp_prop(14, 41, outline_rows(draw_curtain_wall(W - 28, 21)))                  # front wall
+    c.stamp_prop(W // 2 - 15, 37, outline_rows(draw_gatehouse(30, 25)))
     for x in (0, W - 19):
-        c.prop(x, 33, outline_rows(draw_tower(17, 29)))                     # front towers
+        c.stamp_prop(x, 33, outline_rows(draw_tower(17, 29)))                     # front towers
     return c
 
 
@@ -284,13 +284,13 @@ def draw_icon(rows, size, name):
 def build():
     sheet = Sheet('military')
     b, door = draw_barracks()
-    add_with_snow(sheet, 'building_barracks', b.c.image(), lambda: draw_barracks()[0].c.image(),
+    add_with_snow(sheet, 'building_barracks', b.c.render_image(), lambda: draw_barracks()[0].c.render_image(),
                   footprint=b.footprint, door=door)
     t = draw_watchtower()
-    add_with_snow(sheet, 'military_watchtower', t.image(), lambda: draw_watchtower().image(),
+    add_with_snow(sheet, 'military_watchtower', t.render_image(), lambda: draw_watchtower().render_image(),
                   footprint=[2, 1], door=[t.w // 2, t.h - 2])
     f = draw_fort()
-    add_with_snow(sheet, 'military_fort', f.image(), lambda: draw_fort().image(),
+    add_with_snow(sheet, 'military_fort', f.render_image(), lambda: draw_fort().render_image(),
                   footprint=[6, 3], door=[f.w // 2, f.h - 2])
     for size, icons in ((16, ICON16), (8, ICON8)):
         for name, rows in icons.items():

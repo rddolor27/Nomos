@@ -207,11 +207,11 @@ class Trim:
         self.curtains = (2 * i + j) % 3 == 0
         self.pots = (i + j) % 2 == 0
 
-    def box(self, width):
+    def build_flower_box(self, width):
         rows = [self.flowers[:width], 'h' * width, 'e' + 'm' * (width - 2) + 'e', '.' + '~' * (width - 2) + '.']
         return paint_art(rows, self.paint)
 
-    def window(self, art):
+    def add_window(self, art):
         """Curtains drawn back each side of the upper panes, behind the glass."""
         if not self.curtains:
             return art
@@ -453,7 +453,7 @@ class HipRoof:
     def __init__(self, x0, y0, x1, y1, ends=(True, True)):
         self.x0, self.y0, self.x1, self.y1, self.ends = x0, y0, x1, y1, ends
 
-    def wall_top(self, x, y0):
+    def get_wall_top(self, x, y0):
         return y0
 
     def draw(self, g, style, plain=False):
@@ -474,11 +474,11 @@ class GableRoof:
         self.x0, self.x1 = clip or span
         self.eave, self.depth = eave, depth
 
-    def rake(self, x):
+    def compute_rake(self, x):
         return self.eave - min(x - self.gx0, self.gx1 - x)
 
-    def wall_top(self, x, y0):
-        return min(y0, self.rake(x) + 1)
+    def get_wall_top(self, x, y0):
+        return min(y0, self.compute_rake(x) + 1)
 
     def draw(self, g, style, plain=False):
         tex = ['.'] if plain else ROOF_TEX[style]
@@ -486,7 +486,7 @@ class GableRoof:
         for x in range(self.x0, self.x1 + 1):
             left = 2 * x < mid
             run = x - self.gx0 if left else self.gx1 - x
-            front = self.rake(x)
+            front = self.compute_rake(x)
             back = front - self.depth
             tones = TONES['F' if left else 'R']
             for y in range(back, front + 1):
@@ -494,7 +494,7 @@ class GableRoof:
             g[back][x] = '1' if left else '2'          # the far verge catches the light
             ridge = (mid - 1) // 2 - x if left else x - (mid + 1) // 2    # columns from the ridge
             if style == THATCH:
-                self.thatch(g, x, left, ridge, back, front)
+                self.draw_thatch(g, x, left, ridge, back, front)
             else:
                 g[front - 1][x] = '1' if left else '2'
                 if left and ridge == 0:               # the ridge, lit on its sunny side
@@ -503,7 +503,7 @@ class GableRoof:
             g[front][x] = '5'
 
     @staticmethod
-    def thatch(g, x, left, ridge, back, front):
+    def draw_thatch(g, x, left, ridge, back, front):
         """A thick verge of cut straw ends, and a block-cut ridge whose edges are notched."""
         g[front - 2][x] = ('2' if x % 2 else '3') if left else ('3' if x % 2 else '4')
         g[front - 1][x] = ('3' if x % 3 else '2') if left else '4'
@@ -673,32 +673,32 @@ class Plan:
         self.doors, self.windows, self.chimneys = [], [], []
         self.roof_of = None
 
-    def handed(self, shape):
+    def build_handed_twin(self, shape):
         """A handed twin of this plan, which is the shape named `shape`: the same roof, walls and
         chimneys, to dress with a door and windows the other way round. It shares the shape's snow."""
         twin = Plan(self.w, self.h, self.roof, self.walls, self.joins)
         twin.chimneys, twin.roof_of = self.chimneys, shape
         return twin
 
-    def door(self, x):
+    def add_door(self, x):
         self.doors.append(x)
         return self
 
-    def window(self, x, y, extra='sill', kind='large'):
+    def add_window(self, x, y, extra='sill', kind='large'):
         self.windows.append((x, y, extra, WINDOWS[kind]))
         return self
 
-    def chimney(self, x, y, small=False, shift=0):
+    def add_chimney(self, x, y, small=False, shift=0):
         """A chimney at x, or at x + shift for the SHIFTED styles, so rows of mixed styles vary."""
         self.chimneys.append((x, y, small, shift))
         return self
 
-    def stacks(self, style, pots):
+    def list_chimneys(self, style, pots):
         """(x, y, art) of each chimney as this style builds it."""
         moved = style in SHIFTED
         return [(x + shift * moved, y, get_chimney_art(style, small, pots)) for (x, y, small, shift) in self.chimneys]
 
-    def openings(self):
+    def list_openings(self):
         y1 = self.walls[3]
         out = [(x, y1 - len(DOOR) + 1, len(DOOR[0]), len(DOOR)) for x in self.doors]
         for (x, y, _, art) in self.windows:
@@ -711,19 +711,19 @@ def draw_house(plan, style, roof, snow=False):
     x0, y0, x1, y1 = plan.walls
     trim = Trim(style, roof)
     g = make_blank_grid(w, h)
-    draw_wall(g, style, x0, y0, x1, y1, plan.openings(), lambda x: plan.roof.wall_top(x, y0))
+    draw_wall(g, style, x0, y0, x1, y1, plan.list_openings(), lambda x: plan.roof.get_wall_top(x, y0))
     for x in plan.doors:
         stamp(g, trim.door, x, y1 - len(DOOR) + 1)
     for (x, y, extra, art) in plan.windows:
-        stamp(g, trim.window(art), x, y)
+        stamp(g, trim.add_window(art), x, y)
         if extra == 'box':
-            stamp(g, trim.box(len(art[0]) + 2), x - 1, y + len(art) - 1)
+            stamp(g, trim.build_flower_box(len(art[0]) + 2), x - 1, y + len(art) - 1)
         elif extra == 'sill':
             stamp(g, [r[:len(art[0]) + 2] for r in SILL], x - 1, y + len(art))
     im = render(g)
     r = make_blank_grid(w, h)
     plan.roof.draw(r, style, plain=snow)
-    stacks = plan.stacks(style, trim.pots)
+    stacks = plan.list_chimneys(style, trim.pots)
     for (cx, cy, art) in stacks:              # each chimney shades the roof to its right
         for y in range(cy + len(art) + 1):
             for x in (cx + len(art[0]) - 1, cx + len(art[0])):
@@ -757,39 +757,39 @@ def build_plans():
     p = {}
     # Detached, farmhouse and apartment fronts are mirror-symmetric about a centred door.
     p['detached'] = (Plan(48, 48, HipRoof(1, 4, 46, 25), walls=(3, 26, 44, 46))
-                     .door(16).window(5, 30, 'box').window(34, 30, 'box').chimney(32, 1, shift=-24))
+                     .add_door(16).add_window(5, 30, 'box').add_window(34, 30, 'box').add_chimney(32, 1, shift=-24))
     # A row unit is a door and a window; every piece keeps the same rhythm so a terrace reads
     # as evenly spaced homes, and the end pieces keep 2 px of wall at the corner. A handed
     # piece reverses the rhythm, so neighbours can pair their doors.
     p['row-left'] = (Plan(32, 48, HipRoof(1, 4, 31, 25, ends=(True, False)), walls=(3, 26, 31, 46))
-                     .door(5).window(23, 30, 'box', 'small').chimney(12, 1, shift=8))
+                     .add_door(5).add_window(23, 30, 'box', 'small').add_chimney(12, 1, shift=8))
     p['row-middle'] = (Plan(32, 48, HipRoof(0, 4, 31, 25, ends=(False, False)), walls=(0, 26, 31, 46))
-                       .door(3).window(22, 30, 'box', 'small').chimney(12, 1, shift=8))
+                       .add_door(3).add_window(22, 30, 'box', 'small').add_chimney(12, 1, shift=8))
     p['row-right'] = (Plan(32, 48, HipRoof(0, 4, 30, 25, ends=(False, True)), walls=(0, 26, 28, 46))
-                      .door(2).window(20, 30, 'box', 'small').chimney(12, 1, shift=-8))
-    p['row-left-handed'] = p['row-left'].handed('row-left').door(14).window(5, 30, 'box', 'small')
-    p['row-middle-handed'] = p['row-middle'].handed('row-middle').door(13).window(3, 30, 'box', 'small')
-    p['row-right-handed'] = p['row-right'].handed('row-right').door(11).window(2, 30, 'box', 'small')
+                      .add_door(2).add_window(20, 30, 'box', 'small').add_chimney(12, 1, shift=-8))
+    p['row-left-handed'] = p['row-left'].build_handed_twin('row-left').add_door(14).add_window(5, 30, 'box', 'small')
+    p['row-middle-handed'] = p['row-middle'].build_handed_twin('row-middle').add_door(13).add_window(3, 30, 'box', 'small')
+    p['row-right-handed'] = p['row-right'].build_handed_twin('row-right').add_door(11).add_window(2, 30, 'box', 'small')
     # The hut's walls run 1 px under its eave so a narrow window fits each side of the door.
     p['hut'] = (Plan(32, 32, HipRoof(1, 3, 30, 12), walls=(2, 13, 29, 30))
-                .door(8).window(3, 16, 'sill', 'narrow').window(25, 16, 'sill', 'narrow')
-                .chimney(20, 1, small=True, shift=-14))
+                .add_door(8).add_window(3, 16, 'sill', 'narrow').add_window(25, 16, 'sill', 'narrow')
+                .add_chimney(20, 1, small=True, shift=-14))
     p['farmhouse'] = (Plan(64, 48, HipRoof(1, 4, 62, 25), walls=(3, 26, 60, 46))
-                      .door(24).window(9, 30, 'box').window(46, 30, 'box')
-                      .chimney(8, 1, shift=8).chimney(48, 1, shift=-8))
+                      .add_door(24).add_window(9, 30, 'box').add_window(46, 30, 'box')
+                      .add_chimney(8, 1, shift=8).add_chimney(48, 1, shift=-8))
     a = Plan(64, 64, HipRoof(1, 4, 62, 15), walls=(3, 16, 60, 62))
     for x in (8, 21, 34, 47):
-        a.window(x, 18, 'box' if x in (8, 47) else 'sill')
-        a.window(x, 31, 'sill' if x in (8, 47) else 'box')
-    a.door(24).window(8, 47, 'sill').window(47, 47, 'sill').chimney(10, 1, shift=8).chimney(46, 1, shift=-8)
+        a.add_window(x, 18, 'box' if x in (8, 47) else 'sill')
+        a.add_window(x, 31, 'sill' if x in (8, 47) else 'box')
+    a.add_door(24).add_window(8, 47, 'sill').add_window(47, 47, 'sill').add_chimney(10, 1, shift=8).add_chimney(46, 1, shift=-8)
     p['apartment'] = a
     p.update(build_townhouse_plans())
     p.update(build_corner_plans())
     # A small one-storey cottage for suburbs and outskirts, its gable to the road over a centred door.
     # It is named cabin, since cottage already names a style.
     p['cabin'] = (Plan(32, 48, GableRoof((1, 30), 28, 12), walls=(2, 29, 29, 46))
-                  .door(8).window(3, 32, 'sill', 'narrow').window(25, 32, 'sill', 'narrow')
-                  .window(14, 18, 'sill', 'narrow').chimney(17, 1, shift=-10))
+                  .add_door(8).add_window(3, 32, 'sill', 'narrow').add_window(25, 32, 'sill', 'narrow')
+                  .add_window(14, 18, 'sill', 'narrow').add_chimney(17, 1, shift=-10))
     return p
 
 
@@ -799,12 +799,12 @@ def build_corner_plans():
     left version has its corner on the left; each is drawn, not mirrored, to keep the light."""
     left = (Plan(48, 64, WingRoof(1, 16, 47, 30, (True, False), GableRoof((1, 20), 26, 15)),
                  walls=(3, 31, 47, 62), joins='r')
-            .door(5).window(24, 46, 'box').window(37, 46, 'box')
-            .window(8, 32, 'sill').window(24, 32, 'box').window(37, 32, 'sill').chimney(32, 13, shift=-8))
+            .add_door(5).add_window(24, 46, 'box').add_window(37, 46, 'box')
+            .add_window(8, 32, 'sill').add_window(24, 32, 'box').add_window(37, 32, 'sill').add_chimney(32, 13, shift=-8))
     right = (Plan(48, 64, WingRoof(0, 16, 46, 30, (False, True), GableRoof((27, 46), 26, 15)),
                   walls=(0, 31, 44, 62), joins='l')
-             .door(27).window(2, 46, 'box').window(15, 46, 'box')
-             .window(2, 32, 'sill').window(15, 32, 'box').window(31, 32, 'sill').chimney(8, 13, shift=8))
+             .add_door(27).add_window(2, 46, 'box').add_window(15, 46, 'box')
+             .add_window(2, 32, 'sill').add_window(15, 32, 'box').add_window(31, 32, 'sill').add_chimney(8, 13, shift=8))
     return {'corner-left': left, 'corner-right': right}
 
 
@@ -817,12 +817,12 @@ def build_townhouse_plans():
     p = {}
     for shape, ((wx0, wx1), clip, joins) in pieces.items():
         p[shape] = (Plan(32, 64, GableRoof((0, 31), 30, 14, clip), walls=(wx0, 31, wx1, 62), joins=joins)
-                    .door(4).window(22, 46, 'box', 'small')
-                    .window(8, 32, 'sill', 'small').window(22, 32, 'box', 'small')
-                    .window(12, 20, 'sill', 'small').chimney(18, 1, shift=-12))
-        p[f'{shape}-handed'] = (p[shape].handed(shape).door(12).window(3, 46, 'box', 'small')
-                                .window(3, 32, 'box', 'small').window(17, 32, 'sill', 'small')
-                                .window(12, 20, 'sill', 'small'))
+                    .add_door(4).add_window(22, 46, 'box', 'small')
+                    .add_window(8, 32, 'sill', 'small').add_window(22, 32, 'box', 'small')
+                    .add_window(12, 20, 'sill', 'small').add_chimney(18, 1, shift=-12))
+        p[f'{shape}-handed'] = (p[shape].build_handed_twin(shape).add_door(12).add_window(3, 46, 'box', 'small')
+                                .add_window(3, 32, 'box', 'small').add_window(17, 32, 'sill', 'small')
+                                .add_window(12, 20, 'sill', 'small'))
     return p
 
 

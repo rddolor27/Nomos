@@ -89,21 +89,21 @@ class Board:
                 self.image.alpha_composite(im, (tx * TILE, ty * TILE))
         self.y = 8
 
-    def heading(self, s):
+    def add_heading(self, s):
         self.image.paste((52, 58, 70, 255), (0, self.y, self.image.width, self.y + 11))
         draw_text(self.image, 6, self.y + 3, s, PLATE)
         self.y += 19
 
-    def street(self, y, name):
+    def draw_street(self, y, name):
         im, _ = self.sheets.get('nature', name)
         for x in range(0, self.image.width, TILE):
             self.image.alpha_composite(im, (x, y))
 
-    def row(self, items, gap=12, street=None):
+    def add_row(self, items, gap=12, street=None):
         """items: (image, caption) left to right, all standing on one ground line."""
         ground = self.y + max(im.height for im, _ in items)
         if street:
-            self.street(ground + 1, street)
+            self.draw_street(ground + 1, street)
         x = gap
         for im, caption in items:
             self.image.alpha_composite(im, (x, ground - im.height))
@@ -155,28 +155,28 @@ def save_buildings_preview(path):
     def get_own(name, category='buildings'):
         return s.get(category, name)[0], name
 
-    board.heading('Trades - inn  bakery  smithy  stable')
-    board.row([get_own(n) for n in TRADES], gap=20, street='terrain_cobbles_0')
-    board.heading('Farm buildings - barn  granary  shed  and the watermill with its wheel on the river east of it')
-    board.row([get_own(n) for n in FARM] + [(draw_river_scene(s), 'work_watermill')], gap=20,
-              street='terrain_farm-track_horizontal')
-    board.heading('The large civic set for capitals and cities - each beside the town building it grows from')
+    board.add_heading('Trades - inn  bakery  smithy  stable')
+    board.add_row([get_own(n) for n in TRADES], gap=20, street='terrain_cobbles_0')
+    board.add_heading('Farm buildings - barn  granary  shed  and the watermill with its wheel on the river east of it')
+    board.add_row([get_own(n) for n in FARM] + [(draw_river_scene(s), 'work_watermill')], gap=20,
+                  street='terrain_farm-track_horizontal')
+    board.add_heading('The large civic set for capitals and cities - each beside the town building it grows from')
     for pairs in (CIVIC[:3], CIVIC[3:]):
-        board.row([item for category, name in pairs for item in (get_own(name, category), get_own(LARGE[name]))], gap=10,
-                  street='terrain_cut-stone')
-    board.heading('The buildings of today polished - before then after')
+        board.add_row([item for category, name in pairs for item in (get_own(name, category), get_own(LARGE[name]))], gap=10,
+                      street='terrain_cut-stone')
+    board.add_heading('The buildings of today polished - before then after')
     line, width = [], 0
     for name in POLISHED:
         pair = [(before.get(name)[0], 'before'), get_own(name)]
         wide = sum(measure_span(im, caption) + 10 for im, caption in pair) + 12
         if line and width + wide > board.image.width:
-            board.row(line, gap=10)
+            board.add_row(line, gap=10)
             line, width = [], 0
         line += pair
         width += wide
-    board.row(line, gap=10)
-    board.heading('In snow')
-    board.row([(add_snow(s, n), f'{n} snow') for n in IN_SNOW], gap=14)
+    board.add_row(line, gap=10)
+    board.add_heading('In snow')
+    board.add_row([(add_snow(s, n), f'{n} snow') for n in IN_SNOW], gap=14)
     board.save(path)
 
 
@@ -199,12 +199,12 @@ class MapPatch:
                 im, _ = self.sheets.get('map', name)
                 self.image.alpha_composite(im, (x * size, y * size))
 
-    def centre(self, cell):
+    def get_centre(self, cell):
         return cell[0] * self.size + self.size // 2, cell[1] * self.size + self.size // 2
 
-    def brush(self, a, b, width, colour, dash=0, gap=0):
+    def draw_dabs(self, a, b, width, colour, dash=0, gap=0):
         """Square dabs along the straight line from cell a's centre to cell b's, optionally dashed."""
-        (ax, ay), (bx, by) = self.centre(a), self.centre(b)
+        (ax, ay), (bx, by) = self.get_centre(a), self.get_centre(b)
         steps = max(abs(bx - ax), abs(by - ay), 1)
         px = self.image.load()
         for k in range(steps + 1):
@@ -216,10 +216,10 @@ class MapPatch:
                     if 0 <= x + dx < self.image.width and 0 <= y + dy < self.image.height:
                         px[x + dx, y + dy] = (*PALETTE[colour], 255)
 
-    def path(self, cells, strokes):
+    def draw_path(self, cells, strokes):
         for width, colour, dash, gap in strokes:
             for a, b in zip(cells, cells[1:]):
-                self.brush(a, b, width, colour, dash, gap)
+                self.draw_dabs(a, b, width, colour, dash, gap)
 
     def bridge(self, x, y, along, across):
         """A stone deck centred on pixel (x, y): parapets in dark stone along each side of the road."""
@@ -259,11 +259,11 @@ def map_piece(size):
     forest = {(x, y) for x in range(14, 20) for y in range(0, 3)} | {(0, y) for y in range(8, 12)}
     patch = MapPatch(size, cols, rows, fields, forest)
     for a, b in zip(PATCH['river'], PATCH['river'][1:]):
-        patch.brush(a, b, RIVER[size], 'WATER')
-    patch.path(PATCH['highway'], HIGHWAY[size])
+        patch.draw_dabs(a, b, RIVER[size], 'WATER')
+    patch.draw_path(PATCH['highway'], HIGHWAY[size])
     bx, by = PATCH['crossing']
     patch.bridge(bx * size // 16, by * size // 16, 10 * size // 16 + 2, 6 * size // 16 + 1)
-    patch.path(PATCH['track'], TRACK[size])
+    patch.draw_path(PATCH['track'], TRACK[size])
     for kind, name in (('capital', 'capital-walled'), ('city', 'city-walled'), ('town', 'town-palisade')):
         if kind == 'capital':
             patch.place('map', f'map{size}_settlement_highlight_{name}', PATCH[kind])
@@ -276,7 +276,7 @@ def draw_legend(image, x, y, size):
     """Swatches of the two road classes at one cell size."""
     for i, (strokes, name) in enumerate(((HIGHWAY[size], 'stone highway'), (TRACK[size], 'dirt track'))):
         sw = MapPatch(size, 3, 1, set(), set())
-        sw.path([(0, 0), (2, 0)], strokes)
+        sw.draw_path([(0, 0), (2, 0)], strokes)
         image.alpha_composite(sw.image, (x, y + i * (size + 4)))
         label(image, x + 3 * size + 4, y + i * (size + 4) + (size - 9) // 2, name)
 

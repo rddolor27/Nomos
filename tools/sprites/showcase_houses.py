@@ -86,7 +86,7 @@ class Board:
     def __init__(self, ground):
         self.ground, self.parts = ground, []
 
-    def title(self, text):
+    def add_title(self, text):
         im = Image.new('RGBA', (WIDTH * TILE, 12), PAPER)
         x = 4
         for ch in text:
@@ -97,7 +97,7 @@ class Board:
             x += 4
         self.parts.append(im)
 
-    def row(self, sheets, items):
+    def add_row(self, sheets, items):
         """Groups of houses drawn edge to edge in front of a street, a tile apart; STREET items are
         side streets running up between them, which the groups beside them abut."""
         rows = max(sheets.frame('houses', get_frame_name(spec))['footprint'][1] for g in items if g != STREET for spec in g)
@@ -122,7 +122,7 @@ class Board:
             im.alpha_composite(draw_house_frame(sheets, spec), (tx * TILE, ty * TILE))
         self.parts.append(im)
 
-    def image(self):
+    def render_image(self):
         out = Image.new('RGBA', (WIDTH * TILE, sum(p.height for p in self.parts)), PAPER)
         y = 0
         for part in self.parts:
@@ -149,14 +149,14 @@ def main():
     now = Sheets()
     board = Board(now)
     for text, rows in SECTIONS:
-        board.title(text)
+        board.add_title(text)
         for items in rows:
-            board.row(now, items)
-    board.title(f'TODAYS SHAPES BEFORE THE POLISH - AS AT {BEFORE.upper()}')
-    board.row(Before(), POLISH)
-    board.title('AND AFTER - DOOR PAINT AND DESIGN - MATCHING BOXES - CURTAINS - CHIMNEY POTS AND PLACES')
-    board.row(now, POLISH)
-    im = board.image()
+            board.add_row(now, items)
+    board.add_title(f'TODAYS SHAPES BEFORE THE POLISH - AS AT {BEFORE.upper()}')
+    board.add_row(Before(), POLISH)
+    board.add_title('AND AFTER - DOOR PAINT AND DESIGN - MATCHING BOXES - CURTAINS - CHIMNEY POTS AND PLACES')
+    board.add_row(now, POLISH)
+    im = board.render_image()
     im.resize((im.width * SCALE, im.height * SCALE), Image.NEAREST).save(OUT)
     print(f'wrote {OUT} ({im.width * SCALE}x{im.height * SCALE})')
 

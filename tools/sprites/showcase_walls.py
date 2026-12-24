@@ -124,7 +124,7 @@ class Surface:
     def fill(self, x, y):
         return f'{self.frame}_{(x * 7 + y * 13) % 5 % self.variants}' if self.variants else self.frame
 
-    def corner(self, corner):
+    def get_corner_name(self, corner):
         return f'{self.frame}_{corner}-outer'
 
 
@@ -154,7 +154,7 @@ class Scene:
     def stand(self, category, name, gx, gy):
         self.sprites.append((gy, gx, len(self.sprites), category, name))
 
-    def person(self, hue, facing, tx, ty):
+    def place_person(self, hue, facing, tx, ty):
         gx, gy = tx * TILE + TILE // 2, ty * TILE + 14
         self.stand('characters', f'blob_{hue}_stand_{facing}', gx, gy)
         if facing != 'up':
@@ -208,7 +208,7 @@ def draw_corner_scene(sheets, material):
     for name, tx, ty in TREES:
         scene.place('nature', name, tx, ty)
     for hue, facing, tx, ty in PEOPLE:
-        scene.person(hue, facing, tx, ty)
+        scene.place_person(hue, facing, tx, ty)
     image = scene.render()
     label(image, 4, 4, 'NW AND SE CUTS - DIAGONAL-UP')
     east_label = 'NE AND SW CUTS - DIAGONAL-DOWN'
@@ -249,7 +249,7 @@ class Street:
     def __init__(self, surface, cells):
         self.surface, self.cells = surface, cells
 
-    def outer_corner(self, x, y):
+    def find_outer_corner(self, x, y):
         for corner, (dx, dy) in CORNERS.items():
             if (x + dx, y) not in self.cells and (x, y + dy) not in self.cells:
                 return corner
@@ -261,8 +261,8 @@ class Street:
             for x in range(scene.cols):
                 cell = (x + ox, y + oy)
                 if cell in self.cells:
-                    corner = self.outer_corner(*cell) if rounded else None
-                    scene.lay(x, y, 'nature', self.surface.corner(corner) if corner else self.surface.fill(*cell))
+                    corner = self.find_outer_corner(*cell) if rounded else None
+                    scene.lay(x, y, 'nature', self.surface.get_corner_name(corner) if corner else self.surface.fill(*cell))
 
 
 def draw_ring_scene(sheets, rounded):
@@ -275,7 +275,7 @@ def draw_ring_scene(sheets, rounded):
     for tx, ty in ((2, 2), (16, 2), (2, 10), (16, 10)):
         scene.place('nature', 'tree_deciduous_young', tx, ty)
     for hue, facing, tx, ty in (('sun', 'right', 9, 1), ('lilac', 'down', 16, 6), ('mint', 'left', 8, 11)):
-        scene.person(hue, facing, tx, ty)
+        scene.place_person(hue, facing, tx, ty)
     return scene.render()
 
 
@@ -291,7 +291,7 @@ def draw_bend_scene(sheets, surface, rounded, a=7, b=5):
 def draw_corner_swatch(sheets, surface, corner):
     """One corner tile on grass, at twice its size."""
     scene = Scene(sheets, 1, 1)
-    scene.lay(0, 0, 'nature', surface.corner(corner))
+    scene.lay(0, 0, 'nature', surface.get_corner_name(corner))
     return scene.render().resize((SWATCH, SWATCH), Image.NEAREST)
 
 
@@ -304,12 +304,12 @@ class Board:
         self.image = Image.new('RGBA', (width, height), PAPER)
         self.y = 8
 
-    def heading(self, s):
+    def add_heading(self, s):
         self.image.paste(BAND, (0, self.y, self.image.width, self.y + 11))
         draw_text(self.image, 6, self.y + 3, s, PLATE)
         self.y += 15
 
-    def framed(self, scene, x, y):
+    def paste_framed(self, scene, x, y):
         self.image.paste(INK, (x - 1, y - 1, x + scene.width + 1, y + scene.height + 1))
         self.image.paste(scene, (x, y))
 
@@ -317,34 +317,34 @@ class Board:
         """Two scenes side by side, centred, each with its caption lines under it."""
         x = (self.image.width - left.width - right.width - self.GAP) // 2
         for scene, lines in zip((left, right), captions):
-            self.framed(scene, x, self.y)
+            self.paste_framed(scene, x, self.y)
             for i, line in enumerate(lines):
                 label(self.image, x, self.y + scene.height + 3 + 10 * i, line)
             x += scene.width + self.GAP
         self.y += left.height + 3 + 10 * len(captions[0]) + 6
 
-    def surface(self, sheets, surface, x, y):
+    def add_surface(self, sheets, surface, x, y):
         """A surface's column: its four corner tiles at twice their size, then a stepped bend without them and
         with. Returns the y below it."""
         label(self.image, x, y, surface.title)
         y += 13
         for i, corner in enumerate(CORNER_NAMES):
             swatch_x = x + i * (SWATCH + SWATCH_GAP)
-            self.framed(draw_corner_swatch(sheets, surface, corner), swatch_x, y)
+            self.paste_framed(draw_corner_swatch(sheets, surface, corner), swatch_x, y)
             draw_text(self.image, swatch_x + SWATCH // 2 - 3, y + SWATCH + 3, corner, INK)
         y += SWATCH + 13
         for rounded in (False, True):
             bend = draw_bend_scene(sheets, surface, rounded)
-            self.framed(bend, x, y)
+            self.paste_framed(bend, x, y)
             y += bend.height + 6
         return y
 
-    def surfaces(self, sheets):
+    def add_surfaces(self, sheets):
         """The surfaces' columns across the sheet, each as wide as its four corner tiles."""
         width = 4 * SWATCH + 3 * SWATCH_GAP
         column = width + 10
         left = (self.image.width - column * len(SURFACES) + 10) // 2
-        bottoms = [self.surface(sheets, s, left + i * column, self.y) for i, s in enumerate(SURFACES)]
+        bottoms = [self.add_surface(sheets, s, left + i * column, self.y) for i, s in enumerate(SURFACES)]
         self.y = max(bottoms) + 2
 
     def save(self, path, scale):
@@ -357,18 +357,18 @@ class Board:
 def draw_varied_preview():
     sheets = Sheets()
     board = Board(SHEET_WIDTH, 1000)
-    board.heading('1 AN OCTAGON CORNER IN STONE AND IN PALISADE - '
-                  'THE NEW DIAGONAL RUNS AND A TOWER OR POST ON EVERY VERTEX')
+    board.add_heading('1 AN OCTAGON CORNER IN STONE AND IN PALISADE - '
+                      'THE NEW DIAGONAL RUNS AND A TOWER OR POST ON EVERY VERTEX')
     board.pair(draw_corner_scene(sheets, STONE_PIECES), draw_corner_scene(sheets, PALISADE_PIECES),
                (('STONE - WALL_DIAGONAL-UP AND WALL_DIAGONAL-DOWN',
                  'A 2X2 TOWER ON EVERY VERTEX - TODAYS TOWERS AND RUNS'),
                 ('PALISADE - PALISADE_DIAGONAL-UP AND PALISADE_DIAGONAL-DOWN',
                  'A 1X1 POST ON EVERY VERTEX - THE TWO ON THE NORTH LINE ARE NEW')))
-    board.heading('2 A STEPPED RING STREET - TODAYS PLAIN FILL TILES THEN WITH THE 16 OPTIONAL CORNER TILES')
+    board.add_heading('2 A STEPPED RING STREET - TODAYS PLAIN FILL TILES THEN WITH THE 16 OPTIONAL CORNER TILES')
     board.pair(draw_ring_scene(sheets, False), draw_ring_scene(sheets, True),
                (('WITHOUT - PLAIN COBBLES',), ('WITH - THE OUTER CORNERS ROUNDED BY THE CORNER TILES',)))
-    board.heading('THE 16 CORNER TILES AT TWICE THE SIZE - AND A STEPPED BEND IN EACH SURFACE WITHOUT THEN WITH THEM')
-    board.surfaces(sheets)
+    board.add_heading('THE 16 CORNER TILES AT TWICE THE SIZE - AND A STEPPED BEND IN EACH SURFACE WITHOUT THEN WITH THEM')
+    board.add_surfaces(sheets)
     width, height = board.save(VARIED_OUT, VARIED_SCALE)
     print(f'wrote {VARIED_OUT} ({width}x{height})')
 

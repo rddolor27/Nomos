@@ -140,12 +140,12 @@ class Emote:
 
     def __init__(self, name, rows):
         self.name, self.rows = name, rows
-        stray = self.strays()
+        stray = self.find_strays()
         if stray:
             raise ValueError(f'emote {name}: glyph pixels off the bubble body at {stray}')
         self.picture = self.draw()
 
-    def strays(self):
+    def find_strays(self):
         """Glyph pixels that are not on the white of the bubble's body."""
         return [(x, y) for y, (glyph, base) in enumerate(zip(self.rows, icons.BUBBLE))
                 for x, (g, b) in enumerate(zip(glyph, base)) if g != '.' and (b != 'W' or y >= BODY_ROWS)]
@@ -189,11 +189,11 @@ class Look:
         self.hue, self.eyes, self.pattern = hue, eyes, pattern
 
     @classmethod
-    def nth(cls, i):
+    def pick_look(cls, i):
         """The i-th look of the shuffle: hue, eyes and pattern each drawn on their own."""
         return cls(cls.HUES[shuffle_index(i, 1) % 6], cls.EYES[shuffle_index(i, 2) % 4], cls.PATTERNS[shuffle_index(i, 3) % 4])
 
-    def blob(self, pose, facing):
+    def draw_blob(self, pose, facing):
         return ch.draw_character(pose, facing, None, 'neutral', self.hue, self.eyes, self.pattern)
 
 
@@ -229,14 +229,14 @@ class Scene:
             for x in range(x0, x1 + 1):
                 self.kind[y][x] = kind
 
-    def wet(self, x, y):
+    def is_water(self, x, y):
         return 0 <= x < self.cols and 0 <= y < self.rows and self.kind[y][x] == 'water'
 
-    def tile(self, x, y):
+    def pick_tile(self, x, y):
         kind = self.kind[y][x]
         if kind in GROUND and kind != 'meadow':
             return GROUND[kind](x, y)
-        wet = {side for side, (dx, dy) in SIDES.items() if self.wet(x + dx, y + dy)}
+        wet = {side for side, (dx, dy) in SIDES.items() if self.is_water(x + dx, y + dy)}
         for corner in CORNERS:
             if set(corner) <= wet:
                 return 'scenery', f'shore_grass_{corner}-outer_0'
@@ -244,55 +244,55 @@ class Scene:
             if side in wet:
                 return 'scenery', f'shore_grass_{side}_0'
         for corner, (dx, dy) in CORNERS.items():
-            if self.wet(x + dx, y + dy):
+            if self.is_water(x + dx, y + dy):
                 return 'scenery', f'shore_grass_{corner}-inner_0'
         return GROUND[kind](x, y) if kind in GROUND else ('nature', pick_grass_tile(x, y))
 
     def put(self, image, gx, gy, anchor, sort=None):
         self.sprites.append((gy if sort is None else sort, len(self.sprites), image, (gx - anchor[0], gy - anchor[1])))
 
-    def sprite(self, category, name, gx, gy):
+    def place_sprite(self, category, name, gx, gy):
         image, anchor = self.atlas.get(category, name)
         ground = self.atlas.frame(category, name).get('layer') == 'ground'
         self.put(image, gx, gy, anchor, -1 if ground else None)
 
-    def building(self, category, name, tx, ty):
+    def place_building(self, category, name, tx, ty):
         """A building by the top-left tile of its footprint, anchored at the footprint's bottom centre. Returns its
         door tile's point: where a person at the door stands."""
         frame = self.atlas.frame(category, name)
         fw, fh = frame['footprint']
         gx, gy = tx * TILE + fw * TILE // 2, (ty + fh) * TILE - 1
-        self.sprite(category, name, gx, gy)
+        self.place_sprite(category, name, gx, gy)
         if 'night' in frame:
             image, anchor = self.atlas.get(category, frame['night'])
             self.lights.append((image, (gx - anchor[0], gy - anchor[1])))
         door_x = gx - frame['anchor'][0] + frame['door'][0] if 'door' in frame else gx
         return door_x, (ty + fh) * TILE + PERSON_Y
 
-    def house(self, shape, style, roof, tx, ty):
-        return self.building('houses', f'house_{style}_{shape}_roof-{roof}', tx, ty)
+    def place_house(self, shape, style, roof, tx, ty):
+        return self.place_building('houses', f'house_{style}_{shape}_roof-{roof}', tx, ty)
 
-    def lane(self, door, street, garden=None):
+    def add_lane(self, door, street, garden=None):
         """A dirt spur from a door's tile down to the street's first row, two tiles wide under a door that sits on a
         tile edge, with `garden` props either side of it."""
         tx, ty = door[0] // TILE, door[1] // TILE
         first = tx - 1 if door[0] % TILE == 0 else tx
         self.fill('lane', first, ty, tx, street - 1)
         for x in ((first - 1, tx + 1) if garden else ()):
-            self.prop('nature', garden, x, ty)
+            self.place_prop('nature', garden, x, ty)
 
-    def prop(self, category, name, tx, ty, wide=1):
+    def place_prop(self, category, name, tx, ty, wide=1):
         """A prop centred in its tile, on the town's prop row."""
         frame = self.atlas.frame(category, name)
         gx = tx * TILE + (wide * TILE - frame['w']) // 2 + frame['anchor'][0]
-        self.sprite(category, name, gx, ty * TILE + PROP_Y)
+        self.place_sprite(category, name, gx, ty * TILE + PROP_Y)
 
-    def tree(self, name, tx, ty):
-        self.sprite('scenery' if name == 'tree_blossom' else 'nature', name, tx * TILE + 8, ty * TILE + PERSON_Y)
+    def place_tree(self, name, tx, ty):
+        self.place_sprite('scenery' if name == 'tree_blossom' else 'nature', name, tx * TILE + 8, ty * TILE + PERSON_Y)
 
-    def blob(self, look, pose, facing, gx, gy, sign=None, lift=0, sort=None):
+    def draw_blob(self, look, pose, facing, gx, gy, sign=None, lift=0, sort=None):
         """A person with its feet at (gx, gy); `sign` hangs a bubble the way the town does."""
-        self.put(look.blob(pose, facing), gx, gy - lift, ch.ANCHOR, gy if sort is None else sort)
+        self.put(look.draw_blob(pose, facing), gx, gy - lift, ch.ANCHOR, gy if sort is None else sort)
         if sign:
             face_y = ch.get_face_offset(pose, facing)[1]
             tip = (gx + EMOTE_X, gy - lift + face_y + EMOTE_Y)
@@ -300,15 +300,15 @@ class Scene:
 
     def sit_on_bench(self, look, tx, ty, sign=None, facing='down'):
         """A bench on a tile, and a blob lifted onto its seat, drawn over it."""
-        self.prop('nature', 'prop_bench', tx, ty)
+        self.place_prop('nature', 'prop_bench', tx, ty)
         seat = ty * TILE + PROP_Y + 1
-        self.blob(look, 'sit', facing, tx * TILE + 8, seat, sign, lift=LIFT, sort=seat)
+        self.draw_blob(look, 'sit', facing, tx * TILE + 8, seat, sign, lift=LIFT, sort=seat)
 
     def render(self):
         image = Image.new('RGBA', (self.cols * TILE, self.rows * TILE))
         for y in range(self.rows):
             for x in range(self.cols):
-                image.alpha_composite(self.atlas.get(*self.tile(x, y))[0], (x * TILE, y * TILE))
+                image.alpha_composite(self.atlas.get(*self.pick_tile(x, y))[0], (x * TILE, y * TILE))
         for _, _, sprite, at in sorted(self.sprites, key=lambda s: s[:2]):
             image.alpha_composite(sprite, at)
         if self.dusk:
@@ -334,15 +334,15 @@ def draw_chat_scene():
     """Two free walkers stop face to face in the street, each under the same speech bubble."""
     s = Scene(16, 8)
     s.fill('cobbles', 0, 5, 15, 6)
-    s.lane(s.house('detached', 'cottage', 'thatch', 1, 1), 5, 'prop_flower-patch')
-    s.lane(s.house('cabin', 'brick', 'slate', 11, 1), 5, 'prop_flower-patch')
+    s.add_lane(s.place_house('detached', 'cottage', 'thatch', 1, 1), 5, 'prop_flower-patch')
+    s.add_lane(s.place_house('cabin', 'brick', 'slate', 11, 1), 5, 'prop_flower-patch')
     for tx, ty in ((0, 7), (14, 7)):
-        s.tree('tree_deciduous_mature', tx, ty)
-    s.prop('nature', 'prop_well', 6, 4)
-    s.prop('nature', 'prop_bench', 4, 7)
-    s.prop('nature', 'prop_planter', 9, 7)
-    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 116, 100, get_picked('speech'))
-    s.blob(Look('mint', 'round'), 'stand', 'left', 136, 100, get_picked('speech'))
+        s.place_tree('tree_deciduous_mature', tx, ty)
+    s.place_prop('nature', 'prop_well', 6, 4)
+    s.place_prop('nature', 'prop_bench', 4, 7)
+    s.place_prop('nature', 'prop_planter', 9, 7)
+    s.draw_blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 116, 100, get_picked('speech'))
+    s.draw_blob(Look('mint', 'round'), 'stand', 'left', 136, 100, get_picked('speech'))
     return s
 
 
@@ -354,19 +354,19 @@ def draw_doorstep_scene():
     homes = (('detached', 'timber', 'thatch', 1, 3), ('detached', 'brick', 'slate', 5, 3),
              ('hut', 'plaster', 'terracotta', 9, 4), ('detached', 'cottage', 'plum', 12, 3),
              ('cabin', 'stone', 'green', 16, 3))
-    doors = [s.house(shape, style, roof, tx, ty) for shape, style, roof, tx, ty in homes]
+    doors = [s.place_house(shape, style, roof, tx, ty) for shape, style, roof, tx, ty in homes]
     for door in doors:
-        s.lane(door, 7)
+        s.add_lane(door, 7)
     for tx, ty, name in ((0, 1, 'tree_deciduous_mature'), (8, 1, 'tree_fruit'), (11, 1, 'tree_conifer'),
                          (19, 2, 'tree_deciduous_young'), (4, 9, 'tree_deciduous_mature'), (16, 9, 'tree_fruit')):
-        s.tree(name, tx, ty)
+        s.place_tree(name, tx, ty)
     for tx, ty in ((4, 5), (8, 5), (11, 5), (15, 5)):
-        s.prop('nature', 'prop_bush', tx, ty)
-    s.blob(Look('sun', 'wide'), 'sit', 'down', *doors[0])
-    s.blob(Look('lilac', 'dot', 'patch'), 'sit', 'right', *doors[1], get_picked('speech'))
-    s.blob(Look('mint', 'round'), 'stand', 'left', doors[1][0] + 22, doors[1][1] + 3, get_picked('speech'))
-    s.blob(Look('rose', 'tall', 'speckle'), 'sit', 'down', *doors[3])
-    s.blob(Look('silver', 'round', 'spots'), 'walk_0', 'right', 214, 8 * TILE + 8)
+        s.place_prop('nature', 'prop_bush', tx, ty)
+    s.draw_blob(Look('sun', 'wide'), 'sit', 'down', *doors[0])
+    s.draw_blob(Look('lilac', 'dot', 'patch'), 'sit', 'right', *doors[1], get_picked('speech'))
+    s.draw_blob(Look('mint', 'round'), 'stand', 'left', doors[1][0] + 22, doors[1][1] + 3, get_picked('speech'))
+    s.draw_blob(Look('rose', 'tall', 'speckle'), 'sit', 'down', *doors[3])
+    s.draw_blob(Look('silver', 'round', 'spots'), 'walk_0', 'right', 214, 8 * TILE + 8)
     return s
 
 
@@ -376,33 +376,33 @@ def draw_plaza_scene():
     s.fill('cobbles', 0, 4, 18, 4)
     s.fill('paving', 1, 5, 17, 10)
     for name, tx in (('shop_bakery', 1), ('shop_general', 6), ('shop_draper_rail', 11)):
-        s.building('buildings', name, tx, 2)
-    s.house('townhouse-left', 'brick', 'terracotta', 16, 0)
-    s.sprite('landmarks', 'landmark_fountain_0', 8 * TILE + 24, 8 * TILE - 1)
+        s.place_building('buildings', name, tx, 2)
+    s.place_house('townhouse-left', 'brick', 'terracotta', 16, 0)
+    s.place_sprite('landmarks', 'landmark_fountain_0', 8 * TILE + 24, 8 * TILE - 1)
     for tx, ty in ((2, 5), (16, 5), (2, 10), (16, 10)):
-        s.prop('nature', 'prop_lamp-post', tx, ty)
+        s.place_prop('nature', 'prop_lamp-post', tx, ty)
     for tx in (6, 12):
-        s.prop('nature', 'prop_planter', tx, 5)
-    s.prop('nature', 'prop_notice-board', 15, 5)
+        s.place_prop('nature', 'prop_planter', tx, 5)
+    s.place_prop('nature', 'prop_notice-board', 15, 5)
     for tx, ty in ((0, 6), (0, 9), (18, 6), (18, 9)):
-        s.tree('tree_deciduous_mature', tx, ty)
+        s.place_tree('tree_deciduous_mature', tx, ty)
     for tx in (5, 13):
-        s.prop('nature', 'prop_bench', tx, 9)
-    s.sit_on_bench(Look.nth(4), 4, 9)
-    s.sit_on_bench(Look.nth(9), 14, 9)
-    s.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 84, 124, get_picked('speech'))
-    s.blob(Look('ice', 'tall', 'speckle'), 'stand', 'left', 104, 124, get_picked('speech'))
+        s.place_prop('nature', 'prop_bench', tx, 9)
+    s.sit_on_bench(Look.pick_look(4), 4, 9)
+    s.sit_on_bench(Look.pick_look(9), 14, 9)
+    s.draw_blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 84, 124, get_picked('speech'))
+    s.draw_blob(Look('ice', 'tall', 'speckle'), 'stand', 'left', 104, 124, get_picked('speech'))
     for look, facing, gx, gy in ((Look('mint', 'round'), 'down', 214, 116), (Look('sun', 'wide'), 'left', 250, 130),
                                  (Look('lilac', 'dot', 'patch'), 'right', 186, 170)):
-        s.blob(look, 'stand', facing, gx, gy, get_picked('ball'))
+        s.draw_blob(look, 'stand', facing, gx, gy, get_picked('ball'))
     # Backs show no face, so the ones turned to the fountain and the shop wear patterns that read on a back.
     for look, pose, facing, gx, gy in ((Look('lilac', 'wide', 'speckle'), 'stand', 'up', 142, 150),
                                        (Look('rose', 'dot', 'patch'), 'stand', 'up', 168, 152),
                                        (Look('sun', 'round', 'spots'), 'stand', 'up', 128, 81)):
-        s.blob(look, pose, facing, gx, gy)
+        s.draw_blob(look, pose, facing, gx, gy)
     for i, (pose, facing, gx, gy) in enumerate((('stand', 'down', 118, 168), ('walk_0', 'left', 70, 104),
                                                  ('walk_1', 'right', 50, 140))):
-        s.blob(Look.nth(20 + i), pose, facing, gx, gy)
+        s.draw_blob(Look.pick_look(20 + i), pose, facing, gx, gy)
     return s
 
 
@@ -413,16 +413,16 @@ def draw_water_scene():
     for row, (x0, x1) in enumerate(((7, 16), (6, 17), (5, 17), (5, 17), (6, 17), (8, 16)), start=4):
         s.fill('water', x0, row, x1, row)
     for tx, ty in ((9, 6), (13, 7), (10, 8)):
-        s.prop('scenery', 'prop_lily-pads_0', tx, ty)
+        s.place_prop('scenery', 'prop_lily-pads_0', tx, ty)
     for tx, ty in ((7, 4), (16, 4), (5, 6), (17, 9)):
-        s.prop('scenery', 'prop_reeds', tx, ty)
-    s.prop('scenery', 'prop_beach-rocks', 15, 4)
+        s.place_prop('scenery', 'prop_reeds', tx, ty)
+    s.place_prop('scenery', 'prop_beach-rocks', 15, 4)
     for tx, ty, name in ((3, 1, 'tree_blossom'), (9, 1, 'tree_deciduous_mature'), (15, 1, 'tree_deciduous_young'),
                          (1, 7, 'tree_deciduous_mature')):
-        s.tree(name, tx, ty)
-    s.prop('nature', 'prop_lamp-post', 10, 2)
+        s.place_tree(name, tx, ty)
+    s.place_prop('nature', 'prop_lamp-post', 10, 2)
     for tx in (4, 12):
-        s.prop('nature', 'prop_bench', tx, 3)
+        s.place_prop('nature', 'prop_bench', tx, 3)
     s.sit_on_bench(Look('lilac', 'dot', 'patch'), 3, 3, get_picked('music'))
     s.sit_on_bench(Look('ice', 'tall', 'speckle'), 13, 3, BUBBLES['heart'])
     return s
@@ -432,14 +432,14 @@ def visit():
     """A visit turned back: the friend is out, and the visitor waits at its door under a question."""
     s = Scene(16, 9)
     s.fill('cobbles', 0, 6, 15, 7)
-    door = s.house('detached', 'brick', 'terracotta', 3, 2)
-    s.lane(door, 6, 'prop_flower-patch')
-    s.lane(s.house('cabin', 'plaster', 'green', 10, 2), 6, 'prop_flower-patch')
+    door = s.place_house('detached', 'brick', 'terracotta', 3, 2)
+    s.add_lane(door, 6, 'prop_flower-patch')
+    s.add_lane(s.place_house('cabin', 'plaster', 'green', 10, 2), 6, 'prop_flower-patch')
     for tx, ty, name in ((0, 2, 'tree_deciduous_mature'), (8, 1, 'tree_fruit'), (15, 3, 'tree_conifer'),
                          (1, 8, 'tree_deciduous_young'), (13, 8, 'tree_deciduous_mature')):
-        s.tree(name, tx, ty)
-    s.prop('nature', 'prop_lamp-post', 7, 5)
-    s.blob(Look('sun', 'wide', 'spots'), 'stand', 'up', door[0], door[1] + 1, BUBBLES['question'])
+        s.place_tree(name, tx, ty)
+    s.place_prop('nature', 'prop_lamp-post', 7, 5)
+    s.draw_blob(Look('sun', 'wide', 'spots'), 'stand', 'up', door[0], door[1] + 1, BUBBLES['question'])
     return s
 
 
@@ -472,10 +472,10 @@ def draw_in_place(emote, pair):
     """A blob under the bubble, or two facing each other for speech, on 3x2 grass tiles at 4x."""
     scene = Scene(3, 2)
     if pair:
-        scene.blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 15, 30, emote)
-        scene.blob(Look('mint', 'round'), 'stand', 'left', 34, 30, emote)
+        scene.draw_blob(Look('rose', 'wide', 'spots'), 'stand', 'right', 15, 30, emote)
+        scene.draw_blob(Look('mint', 'round'), 'stand', 'left', 34, 30, emote)
     else:
-        scene.blob(Look('lilac', 'dot', 'patch'), 'stand', 'down', 18, 30, emote)
+        scene.draw_blob(Look('lilac', 'dot', 'patch'), 'stand', 'down', 18, 30, emote)
     return scale_image(scene.render(), 4)
 
 

@@ -72,7 +72,7 @@ class Scene:
         inside = 0 <= y < len(self.rows) and 0 <= x < len(self.rows[0])
         return inside and self.rows[y][x] == 'w'
 
-    def tile_for(self, x, y):
+    def pick_tile(self, x, y):
         cell = self.rows[y][x]
         if cell == 'w':
             return 'nature', 'terrain_water_0'
@@ -95,21 +95,21 @@ class Scene:
     def put(self, category, name, gx, gy, ground=False):
         (self.ground if ground else self.standing).append((gy, category, name, gx))
 
-    def person(self, gx, gy, hue, facing='down', face='neutral', emote=None):
+    def place_person(self, gx, gy, hue, facing='down', face='neutral', emote=None):
         self.put('characters', f'blob_{hue}_stand_{facing}', gx, gy)
         if facing != 'up':
             self.put('characters', f'face_{face}_{facing}', gx, gy + 0.01)
         if emote:
             self.put('icons', f'emote_{emote}', gx + 7, gy - 15 + 0.02)
 
-    def boxes(self):
+    def list_boxes(self):
         for gy, category, name, gx in self.standing:
             if category in ('wonders', 'landmarks'):
                 im, (ax, ay) = self.sheets.get(category, name)
                 yield name, (gx - ax, gy - ay, gx - ax + im.width, gy - ay + im.height)
 
     def warn_overlaps(self):
-        placed = list(self.boxes())
+        placed = list(self.list_boxes())
         for i, (a, (ax0, ay0, ax1, ay1)) in enumerate(placed):
             for b, (bx0, by0, bx1, by1) in placed[i + 1:]:
                 if ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1:
@@ -118,7 +118,7 @@ class Scene:
     def render(self, out):
         for ty, row in enumerate(self.rows):
             for tx in range(len(row)):
-                im, _ = self.sheets.get(*self.tile_for(tx, ty))
+                im, _ = self.sheets.get(*self.pick_tile(tx, ty))
                 self.image.alpha_composite(im, (tx * TILE, ty * TILE))
         for gy, category, name, gx in sorted(self.ground) + sorted(self.standing):
             im, (ax, ay) = self.sheets.get(category, name)
@@ -148,7 +148,7 @@ def draw_wonders_scene():
                                              (240, 268, 'mint', 'up', 'neutral', None),
                                              (360, 204, 'sun', 'left', 'happy', None),
                                              (192, 184, 'lilac', 'right', 'happy', 'heart')]:
-        scene.person(gx, gy, hue, facing, face, emote)
+        scene.place_person(gx, gy, hue, facing, face, emote)
     scene.render(MOCKUPS / 'wonders_showcase.png')
 
 
@@ -171,7 +171,7 @@ def draw_landmarks_scene():
                                              (300, 180, 'rose', 'right', 'neutral', None),
                                              (172, 190, 'ice', 'down', 'happy', None),
                                              (366, 228, 'silver', 'left', 'neutral', None)]:
-        scene.person(gx, gy, hue, facing, face, emote)
+        scene.place_person(gx, gy, hue, facing, face, emote)
     scene.render(MOCKUPS / 'landmarks_showcase.png')
 
 

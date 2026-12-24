@@ -47,16 +47,16 @@ class Scene:
             for x in range(x0, x1 + 1):
                 self.kind[y][x] = kind
 
-    def water(self, x, y):
+    def is_water(self, x, y):
         return 0 <= x < COLS and 0 <= y < ROWS and self.kind[y][x] == 'water'
 
-    def tile(self, x, y):
+    def pick_tile(self, x, y):
         kind = self.kind[y][x]
         if kind == 'water':
             return 'nature', 'terrain_water_0'
         if kind != 'grass':
             return TERRAIN[kind](x, y) if kind in TERRAIN else ('nature', kind)
-        wet = {side for side, (dx, dy) in SIDES.items() if self.water(x + dx, y + dy)}
+        wet = {side for side, (dx, dy) in SIDES.items() if self.is_water(x + dx, y + dy)}
         for corner in CORNERS:
             if set(corner) <= wet:
                 return 'scenery', f'shore_grass_{corner}-outer_0'
@@ -64,7 +64,7 @@ class Scene:
             if side in wet:
                 return 'scenery', f'shore_grass_{side}_0'
         for corner, (dx, dy) in CORNERS.items():
-            if self.water(x + dx, y + dy):
+            if self.is_water(x + dx, y + dy):
                 return 'scenery', f'shore_grass_{corner}-inner_0'
         return 'nature', pick_grass_tile(x, y)
 
@@ -79,7 +79,7 @@ class Scene:
         """A sprite by its ground point in pixels."""
         self.sprites.append((1, gy, gx, category, name))
 
-    def person(self, hue, facing, gx, gy):
+    def place_person(self, hue, facing, gx, gy):
         self.stand('characters', f'blob_{hue}_stand_{facing}', gx, gy)
         if facing != 'up':
             self.stand('characters', f'face_neutral_{facing}', gx, gy)
@@ -88,7 +88,7 @@ class Scene:
         image = Image.new('RGBA', (COLS * TILE, ROWS * TILE))
         for y in range(ROWS):
             for x in range(COLS):
-                im, _ = self.sheets.get(*self.tile(x, y))
+                im, _ = self.sheets.get(*self.pick_tile(x, y))
                 image.alpha_composite(im, (x * TILE, y * TILE))
         for _, gy, gx, category, name in sorted(self.sprites, key=lambda s: (s[0], s[1])):
             im, (ax, ay) = self.sheets.get(category, name)
@@ -280,7 +280,7 @@ def place_people(s):
     for hue, facing, tx, ty in (('sun', 'down', 13, 7), ('ice', 'up', 14, 12), ('rose', 'down', 13, 17),
                                 ('mint', 'left', 33, 10), ('lilac', 'down', 14, 27), ('silver', 'right', 45, 12),
                                 ('sun', 'left', 21, 10), ('ice', 'down', 46, 20)):
-        s.person(hue, facing, tx * TILE + 8, ty * TILE + 14)
+        s.place_person(hue, facing, tx * TILE + 8, ty * TILE + 14)
 
 
 def build_scene():

@@ -1080,37 +1080,37 @@ def pick_deck_surface(road, i):
 def draw_arch(c, top, bottom):
     """A span's face under the deck: coursed stone round one arch, its vault in shadow and the river
     showing below; piers stand on the tile edges, so arches side by side share them."""
-    c.tile(0, top, TILE - 1, bottom, COURSE, stagger=4)
+    c.fill_pattern(0, top, TILE - 1, bottom, COURSE, stagger=4)
     crown = top + 2
     for y in range(crown, bottom + 1):
         x0, x1 = VAULT.get(y - crown + 3, OPEN)
         c.put(x0 - 1, y, 'K')
         c.put(x1 + 1, y, 'x')
-        c.hline(x0, x1, y, 'n' if y < crown + 5 else '_')
-    c.hline(VAULT[3][0] - 1, VAULT[3][1] + 1, crown - 1, 'K')
-    c.hline(VAULT[4][0] - 1, VAULT[3][0] - 1, crown, 'K')
-    c.hline(VAULT[3][1] + 1, VAULT[4][1] + 1, crown, 'x')
+        c.draw_hline(x0, x1, y, 'n' if y < crown + 5 else '_')
+    c.draw_hline(VAULT[3][0] - 1, VAULT[3][1] + 1, crown - 1, 'K')
+    c.draw_hline(VAULT[4][0] - 1, VAULT[3][0] - 1, crown, 'K')
+    c.draw_hline(VAULT[3][1] + 1, VAULT[4][1] + 1, crown, 'x')
 
 
 def draw_cap(c, x0, x1, y):
     """A parapet's cap, seen from above: two rows of stone, or snow."""
     lit, plain, shade = get_top_symbols()
-    c.hline(x0, x1, y, lit)
-    c.hline(x0, x1, y + 1, shade if is_snowing() else plain)
+    c.draw_hline(x0, x1, y, lit)
+    c.draw_hline(x0, x1, y + 1, shade if is_snowing() else plain)
 
 
 def draw_pillar(c, x, top, base):
     """A 4-px pillar ending a parapet: its cap, then its face down to its base."""
     draw_cap(c, x, x + 3, top)
-    c.rect(x, top + 2, x + 3, base, 'k')
-    c.vline(x, top + 2, base, 'K')
-    c.vline(x + 3, top + 2, base, 'x')
-    c.hline(x, x + 3, base, 'x')
+    c.fill_rect(x, top + 2, x + 3, base, 'k')
+    c.draw_vline(x, top + 2, base, 'K')
+    c.draw_vline(x + 3, top + 2, base, 'x')
+    c.draw_hline(x, x + 3, base, 'x')
 
 
 class BridgePiece(ABC):
     """One tile of a bridge along its road. Subclasses draw the stonework round a deck they mark
-    with stone, so the outline rings the whole; image() then lays the road's surface on the deck."""
+    with stone, so the outline rings the whole; render_image() then lays the road's surface on the deck."""
 
     def __init__(self, road, axis, part, size, deck, anchor, footprint, joins):
         self.road, self.part = road, part
@@ -1119,27 +1119,27 @@ class BridgePiece(ABC):
         self.footprint, self.joins = footprint, joins
 
     @abstractmethod
-    def stone(self, c):
+    def draw_stone(self, c):
         """Draw the parapets, faces and piers; the deck box is already filled."""
 
-    def tiles(self):
+    def list_tiles(self):
         x0, y0, x1, y1 = self.deck
         return [(x, y) for y in range(y0, y1, TILE) for x in range(x0, x1, TILE)]
 
-    def image(self):
+    def render_image(self):
         c = Canvas(*self.size)
         x0, y0, x1, y1 = self.deck
-        c.rect(x0, y0, x1 - 1, y1 - 1, 'k')
-        self.stone(c)
-        im = c.image()
-        for i, (x, y) in enumerate(self.tiles()):
+        c.fill_rect(x0, y0, x1 - 1, y1 - 1, 'k')
+        self.draw_stone(c)
+        im = c.render_image()
+        for i, (x, y) in enumerate(self.list_tiles()):
             im.paste(nature.tile(pick_deck_surface(self.road, x // TILE + y // TILE)), (x, y))
             if is_snowing():
                 im.alpha_composite(draw_snow_tile('light', i), (x, y))
         return im
 
     def add_to(self, sheet):
-        add_with_snow(sheet, self.name, self.image(), self.image, anchor=self.anchor,
+        add_with_snow(sheet, self.name, self.render_image(), self.render_image, anchor=self.anchor,
                       footprint=self.footprint, joins=self.joins, layer='ground')
 
 
@@ -1157,16 +1157,16 @@ class AcrossBridge(BridgePiece):
         super().__init__(road, 'horizontal', part, (TILE, bottom + self.DROP), (0, top, TILE, bottom),
                          (TILE // 2, bottom - 1), [1, lanes], joins)
 
-    def stone(self, c):
+    def draw_stone(self, c):
         top, b = self.RISE, self.deck[3] - 1
         x0, x1 = {'span': (0, TILE - 1), 'end-left': (1, TILE - 1), 'end-right': (0, TILE - 2)}[self.part]
         draw_cap(c, x0, x1, top - 7)                                       # north parapet
-        c.tile(x0, top - 5, x1, top - 1, COURSE, stagger=4, oy=3)
+        c.fill_pattern(x0, top - 5, x1, top - 1, COURSE, stagger=4, oy=3)
         draw_cap(c, x0, x1, b - 2)                                         # south parapet
-        c.tile(x0, b, x1, b + 3, COURSE, stagger=4)
+        c.fill_pattern(x0, b, x1, b + 3, COURSE, stagger=4)
         if self.part == 'span':
-            c.hline(0, TILE - 1, b + 4, 'K')                             # string course
-            c.hline(0, TILE - 1, b + 5, 'x')
+            c.draw_hline(0, TILE - 1, b + 4, 'K')                             # string course
+            c.draw_hline(0, TILE - 1, b + 5, 'x')
             draw_arch(c, b + 6, b + self.DROP - 1)
             return
         left = self.part == 'end-left'
@@ -1174,7 +1174,7 @@ class AcrossBridge(BridgePiece):
             depth = min(self.DROP - 1, 2 + (x if left else TILE - 1 - x))
             c.put(x, b + 4, 'K')
             c.put(x, b + 5, 'x')
-            c.tile(x, b + 6, x, b + depth, COURSE, stagger=4, ox=x)
+            c.fill_pattern(x, b + 6, x, b + depth, COURSE, stagger=4, ox=x)
         px = 1 if left else TILE - 5
         draw_pillar(c, px, top - 9, top - 1)                                  # 2 px over the parapets
         draw_pillar(c, px, b - 4, b + 3)
@@ -1193,16 +1193,16 @@ class DownBridge(BridgePiece):
         super().__init__(road, 'vertical', part, (w, TILE), (self.SIDE, 0, w - self.SIDE, TILE),
                          (w // 2, TILE - 1), [lanes, 1], joins)
 
-    def stone(self, c):
+    def draw_stone(self, c):
         west, east = self.deck[0] - 4, self.deck[2]
         y0, y1 = {'span': (0, TILE - 1), 'end-top': (7, TILE - 1), 'end-bottom': (0, 8)}[self.part]
         lit, plain, shade = get_top_symbols()
         for x, ramp in ((west, (lit, lit, plain, 'x')), (east, (lit, plain, plain, 'x'))):
             for dx, ch in enumerate(ramp):
-                c.vline(x + dx, y0, y1, ch)
+                c.draw_vline(x + dx, y0, y1, ch)
             for y in (3, 11):
                 if y0 <= y <= y1:
-                    c.hline(x, x + 3, y, 'x')
+                    c.draw_hline(x, x + 3, y, 'x')
         if self.part == 'span':
             c.stamp(west - 5, 4, CUTWATER)
             c.stamp(east + 4, 4, CUTWATER_EAST)

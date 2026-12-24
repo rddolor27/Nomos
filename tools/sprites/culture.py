@@ -130,7 +130,7 @@ def draw_lanterns(colour):
     part = [''.join(ramp.get(ch, ch) for ch in row) for row in LANTERN]
     for x in LANTERN_X:
         c.stamp(x, SAG[x + 2] + 1, part)
-    return add_layer(c.image(), build_cord_rows())
+    return add_layer(c.render_image(), build_cord_rows())
 
 
 # Pennants hang from the cord, so each column of a flag starts just under the cord.
@@ -146,7 +146,7 @@ def draw_bunting():
             x = x0 + i
             for d in range(1, height + 1):
                 c.put(x, SAG[x] + d, shade if i == len(FLAG) - 1 else base)
-    return add_layer(c.image(), build_cord_rows())
+    return add_layer(c.render_image(), build_cord_rows())
 
 
 # ---------------------------------------------------------------- arch
@@ -293,15 +293,15 @@ SPARKS = [
 def draw_bonfire(frame):
     c = Canvas(32, 32)
     for x, y in BACK_STONES:
-        c.prop(x, y, STONE)
+        c.stamp_prop(x, y, STONE)
     c.stamp(7, 3, FLAMES[frame])
     c.stamp(6, 18, LOGS)
     for x, y in FRONT_STONES:
-        c.prop(x, y, STONE)
+        c.stamp_prop(x, y, STONE)
     sparks = [['.'] * 32 for _ in range(32)]
     for x, y in SPARKS[frame]:
         sparks[y][x] = 'Y'
-    return add_layer(c.image(), [''.join(r) for r in sparks])
+    return add_layer(c.render_image(), [''.join(r) for r in sparks])
 
 
 # ---------------------------------------------------------------- food stall
@@ -393,12 +393,12 @@ def draw_food_stall():
         for y in range(ct + 5, STALL_H - 1):
             c.put(x, y, 'p' if (x + 1) % 6 == 0 else 'n' if (x + 4) % 6 == 0 else 'M')
     # food on the counter (the middle stays low, so a vendor behind it shows), small lanterns
-    c.prop(5, ct - 7, SKEWERS)
-    c.prop(16, ct - 7, BREADS)
-    c.prop(29, ct - 9, POT)
+    c.stamp_prop(5, ct - 7, SKEWERS)
+    c.stamp_prop(16, ct - 7, BREADS)
+    c.stamp_prop(29, ct - 9, POT)
     for x in (9, STALL_W - 12):
-        c.prop(x, 12, HANG_LANTERN)
-    return add_layer(c.image(), place_layer(STALL_W, STALL_H, STEAM, 32, ct - 15))
+        c.stamp_prop(x, 12, HANG_LANTERN)
+    return add_layer(c.render_image(), place_layer(STALL_W, STALL_H, STEAM, 32, ct - 15))
 
 
 # ---------------------------------------------------------------- music stage
@@ -453,10 +453,10 @@ def draw_stage():
         c.put(x, FRONT_Y, 'O')
         for y in range(FRONT_Y + 1, STAGE_H - 1):
             c.put(x, y, 'T' if y == FRONT_Y + 1 else 'u' if x % 6 == 0 else 't')
-    c.prop(25, STAGE_H - 1 - len(STEP), STEP)
+    c.stamp_prop(25, STAGE_H - 1 - len(STEP), STEP)
     for x in (8, STAGE_W - 11):
-        c.prop(x, 14, HANG_LANTERN)
-    return c.image()
+        c.stamp_prop(x, 14, HANG_LANTERN)
+    return c.render_image()
 
 
 # ---------------------------------------------------------------- instruments

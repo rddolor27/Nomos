@@ -75,36 +75,36 @@ def draw_side_parapet(c, x, y0, y1, west):
             ch = shade
         else:
             ch = lit if west else plain
-        c.hline(x, x + 1, y, ch)
+        c.draw_hline(x, x + 1, y, ch)
 
 
 def draw_deck(c, x0, y0, x1, y1):
     """Flagstones open to the sky, a step paler than the faces; snow when snowing."""
     if is_snowing():
-        c.rect(x0, y0, x1, y1, 'W')
+        c.fill_rect(x0, y0, x1, y1, 'W')
     else:
-        c.tile(x0, y0, x1, y1, ['KKKKKKKk'] * 3 + ['k' * 8], stagger=4)
+        c.fill_pattern(x0, y0, x1, y1, ['KKKKKKKk'] * 3 + ['k' * 8], stagger=4)
 
 
 def draw_walkway_down(c):
     """A vertical run's walkway seen from above, over its own tile, with cols 0 and 15 left for the outline."""
     draw_side_parapet(c, 1, 0, TILE - 1, west=True)
     draw_deck(c, 3, 0, 12, TILE - 1)
-    c.vline(3, 0, TILE - 1, get_top_symbols()[2])
+    c.draw_vline(3, 0, TILE - 1, get_top_symbols()[2])
     draw_side_parapet(c, 13, 0, TILE - 1, west=False)
 
 
 def draw_face(c, x0, y0, x1, y1, edges=True):
-    c.tile(x0, y0, x1, y1, COURSE, stagger=4)
+    c.fill_pattern(x0, y0, x1, y1, COURSE, stagger=4)
     if edges:
-        c.vline(x0, y0, y1, 'K')
-        c.vline(x1, y0, y1, 'x')
+        c.draw_vline(x0, y0, y1, 'K')
+        c.draw_vline(x1, y0, y1, 'x')
 
 
 def draw_arch(c, x0, x1, crown, ground, ch):
     for y in range(crown, ground + 1):
         inset = ARCH[y - crown] if y - crown < len(ARCH) else 0
-        c.hline(x0 + inset, x1 - inset, y, ch)
+        c.draw_hline(x0 + inset, x1 - inset, y, ch)
 
 
 class WallPiece(ABC):
@@ -120,17 +120,17 @@ class WallPiece(ABC):
     def draw(self, c):
         """Draw onto a canvas of the footprint plus the rise; the last row stays clear for the ground outline."""
 
-    def image(self):
+    def render_image(self):
         w, h = self.tiles
         c = Canvas(w * TILE, h * TILE + self.rise)
         self.draw(c)
-        return c.image()
+        return c.render_image()
 
     def add_to(self, sheet):
         meta = {'footprint': list(self.tiles)}
         if self.joins is not None:
             meta['joins'] = self.joins
-        add_with_snow(sheet, self.name, self.image(), self.image, **meta)
+        add_with_snow(sheet, self.name, self.render_image(), self.render_image, **meta)
 
 
 class Wall(WallPiece):
@@ -147,7 +147,7 @@ class Wall(WallPiece):
             return
         draw_parapet(c, 0, 1, TILE, run_merlon, far=True)
         draw_deck(c, 0, 4, TILE - 1, 12)
-        c.hline(0, TILE - 1, 4, get_top_symbols()[2])
+        c.draw_hline(0, TILE - 1, 4, get_top_symbols()[2])
         draw_parapet(c, 0, 13, TILE, run_merlon, far=False)
         draw_face(c, 0, TILE, TILE - 1, c.h - 2, edges=False)
 
@@ -164,8 +164,8 @@ class Tower(WallPiece):
         draw_parapet(c, 1, 1, right, compute_rim(RIM), far=True)
         draw_side_parapet(c, 1, 4, near - 3, west=True)
         draw_deck(c, 3, 4, right - 2, near - 3)
-        c.hline(3, right - 2, 4, shade)
-        c.vline(3, 4, near - 3, shade)
+        c.draw_hline(3, right - 2, 4, shade)
+        c.draw_vline(3, 4, near - 3, shade)
         draw_side_parapet(c, right - 1, 4, near - 3, west=False)
         draw_parapet(c, 1, near - 2, right, compute_rim(RIM), far=False)
         draw_face(c, 1, near + 1, right, c.h - 2)
@@ -184,20 +184,20 @@ class Gate(WallPiece):
         right, near, ground = c.w - 2, c.h - 1 - self.rise, c.h - 2
         draw_parapet(c, 1, 1, right, compute_rim(RIM), far=True)
         draw_deck(c, 1, 4, right, near - 3)
-        c.hline(1, right, 4, get_top_symbols()[2])
+        c.draw_hline(1, right, 4, get_top_symbols()[2])
         draw_parapet(c, 1, near - 2, right, compute_rim(RIM), far=False)
         draw_face(c, 1, near + 1, right, ground)
         draw_arch(c, 3, c.w - 4, ground - 24, ground, 'K')            # the ring of arch stones
         for y in (ground - 12, ground - 6):
-            c.hline(3, 4, y, 'x')
-            c.hline(c.w - 5, c.w - 4, y, 'x')
+            c.draw_hline(3, 4, y, 'x')
+            c.draw_hline(c.w - 5, c.w - 4, y, 'x')
         draw_arch(c, 5, c.w - 6, ground - 22, ground, '_')            # the opening, where the road shows
-        c.rect(c.w // 2 - 2, ground - 25, c.w // 2 + 1, ground - 22, 'K')
-        c.vline(c.w // 2 + 1, ground - 25, ground - 22, 'x')     # keystone
+        c.fill_rect(c.w // 2 - 2, ground - 25, c.w // 2 + 1, ground - 22, 'K')
+        c.draw_vline(c.w // 2 + 1, ground - 25, ground - 22, 'x')     # keystone
         for y in range(ground - 18, ground + 1):                 # the leaves, folded back
             band = y in (ground - 15, ground - 5)
-            c.hline(6, 7, y, 'x' if band else 'w')
-            c.hline(c.w - 8, c.w - 7, y, 'x' if band else 'w')
+            c.draw_hline(6, 7, y, 'x' if band else 'w')
+            c.draw_hline(c.w - 8, c.w - 7, y, 'x' if band else 'w')
             if not band:
                 c.put(7, y, 'd')
                 c.put(c.w - 8, y, 'L')
@@ -215,23 +215,23 @@ class GatePier(WallPiece):
     def draw(self, c):
         if not self.north:
             draw_walkway_down(c)
-            c.rect(1, 0, TILE - 2, 3, '_')
+            c.fill_rect(1, 0, TILE - 2, 3, '_')
             draw_parapet(c, 1, 1, TILE - 2, compute_rim(PIER_RIM), far=True)
             return
         right, near, ground = c.w - 2, c.h - 1 - self.rise, c.h - 2
         draw_parapet(c, 1, 1, right, compute_rim(PIER_RIM), far=True)
         draw_deck(c, 1, 4, right, near - 3)
-        c.hline(1, right, 4, get_top_symbols()[2])
+        c.draw_hline(1, right, 4, get_top_symbols()[2])
         draw_parapet(c, 1, near - 2, right, compute_rim(PIER_RIM), far=False)
         draw_face(c, 1, near + 1, right, ground)
         top = ground - 17                                        # the open door
-        c.rect(2, top, c.w - 3, ground, 'O')
-        c.rect(3, top + 1, c.w - 4, ground, 'w')
-        c.vline(3, top + 1, ground, 'L')
+        c.fill_rect(2, top, c.w - 3, ground, 'O')
+        c.fill_rect(3, top + 1, c.w - 4, ground, 'w')
+        c.draw_vline(3, top + 1, ground, 'L')
         for x in (6, 9):
-            c.vline(x, top + 1, ground, 'd')
+            c.draw_vline(x, top + 1, ground, 'd')
         for y in (top + 4, ground - 4):
-            c.hline(3, c.w - 4, y, 'x')
+            c.draw_hline(3, c.w - 4, y, 'x')
 
 
 # ------------------------------------------------------------------ the palisade
@@ -255,11 +255,11 @@ def log(c, x, top, ground, width=4):
         inset = max(0, (width - 2 - 2 * k) // 2)
         x0, x1 = x + inset, x + width - 1 - inset
         if is_snowing() and k < 2:
-            c.hline(x0, x1, y, 'W')
+            c.draw_hline(x0, x1, y, 'W')
             c.put(x1, y, 'I' if k else 'W')
             continue
         c.put(x0, y, 'L')
-        c.hline(x0 + 1, x1 - 1, y, 'w')
+        c.draw_hline(x0 + 1, x1 - 1, y, 'w')
         c.put(x1, y, 'd')
 
 
@@ -270,9 +270,9 @@ def draw_logs(c, x0, x1, top, ground):
 
 def draw_beam(c, x0, x1, y):
     """A binding beam across the logs, lit on top, with its shadow on the logs under it."""
-    c.hline(x0, x1, y, 'W' if is_snowing() else 'L')
-    c.hline(x0, x1, y + 1, 'w')
-    c.hline(x0, x1, y + 2, 'd')
+    c.draw_hline(x0, x1, y, 'W' if is_snowing() else 'L')
+    c.draw_hline(x0, x1, y + 1, 'w')
+    c.draw_hline(x0, x1, y + 2, 'd')
 
 
 def draw_log_points(c, y0, y1):
@@ -292,7 +292,7 @@ def draw_gatepost(c, x, width, ground):
     """A post as tall as the gateway, lashed in two places."""
     log(c, x, ground - 35, ground, width)
     for y in (ground - 22, ground - 9):
-        c.hline(x + 1, x + width - 2, y, 'd')
+        c.draw_hline(x + 1, x + width - 2, y, 'd')
 
 
 class Palisade(WallPiece):
@@ -347,8 +347,8 @@ class PalisadeGate(WallPiece):
             draw_gatepost(c, x, 6, ground)
         for y in range(lintel + 3, ground + 1):                  # the leaves, folded back
             band = y in (lintel + 7, ground - 5)
-            c.hline(6, 7, y, 'd' if band else 'w')
-            c.hline(right - 2, right - 1, y, 'd' if band else 'w')
+            c.draw_hline(6, 7, y, 'd' if band else 'w')
+            c.draw_hline(right - 2, right - 1, y, 'd' if band else 'w')
             if not band:
                 c.put(7, y, 'd')
                 c.put(right - 2, y, 'L')
@@ -389,17 +389,17 @@ class Diagonal(WallPiece):
         self.front, self.rising, self.face = front, rising, face
         self.anchor = (TILE // 2, line + TILE - 1)
 
-    def lift(self, x):
+    def compute_lift(self, x):
         return TILE - 1 - x if self.rising else x
 
-    def image(self):
+    def render_image(self):
         """Outlined with a spare column each side, which holds the neighbouring tiles' art, so the outline at
         the tile's edges is the chain's; then cropped back to the tile."""
         c = Canvas(TILE + 2 * self.MARGIN, TILE + self.rise)
         self.draw(c)
-        return c.image().crop((self.MARGIN, 0, self.MARGIN + TILE, c.h))
+        return c.render_image().crop((self.MARGIN, 0, self.MARGIN + TILE, c.h))
 
-    def columns(self, c):
+    def list_columns(self, c):
         """The tile's columns, and any spare ones beside them on the canvas, as (tile x, canvas x)."""
         margin = (c.w - TILE) // 2
         return [(x, x + margin) for x in range(-margin, TILE + margin)]
@@ -407,22 +407,22 @@ class Diagonal(WallPiece):
     def draw(self, c):
         profile = Canvas(TILE, self.front.rise + TILE)
         self.front.draw(profile)
-        rows = profile.rows()
-        for x, cx in self.columns(c):
+        rows = profile.get_rows()
+        for x, cx in self.list_columns(c):
             for y, row in enumerate(rows):
-                c.put(cx, y + self.lift(x), row[x % TILE])
+                c.put(cx, y + self.compute_lift(x), row[x % TILE])
         if self.face:
             self.lay_courses(c)
 
     def lay_courses(self, c):
         first, last = self.face
-        for x, cx in self.columns(c):
-            top = first + self.lift(x)
-            c.tile(cx, top, cx, last + self.lift(x), COURSE, stagger=4, ox=x, oy=top)
+        for x, cx in self.list_columns(c):
+            top = first + self.compute_lift(x)
+            c.fill_pattern(cx, top, cx, last + self.compute_lift(x), COURSE, stagger=4, ox=x, oy=top)
 
     def add_to(self, sheet):
         """Summer only, with no snow twin to shear, and at its own anchor: the sprite stands far taller than its tile."""
-        sheet.add(self.name, self.image(), anchor=self.anchor, footprint=list(self.tiles))
+        sheet.add(self.name, self.render_image(), anchor=self.anchor, footprint=list(self.tiles))
 
 
 STONE_RUN, LOG_RUN = Wall('horizontal'), Palisade('horizontal')

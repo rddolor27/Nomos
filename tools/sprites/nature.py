@@ -373,7 +373,7 @@ class RoundedCorner:
     def __init__(self, corner):
         self.north, self.west = corner[0] == 'n', corner[1] == 'w'
 
-    def cuts(self, x, y):
+    def is_cut_off(self, x, y):
         r = self.RADIUS
         in_x = x if self.west else TILE - 1 - x          # pixels in from the corner's two sides
         in_y = y if self.north else TILE - 1 - y
@@ -381,12 +381,12 @@ class RoundedCorner:
             return False
         return (2 * (r - in_x) - 1) ** 2 + (2 * (r - in_y) - 1) ** 2 > 4 * r * r
 
-    def image(self, base):
+    def render_image(self, base):
         out = base.copy()
         pixels = out.load()
         for y in range(TILE):
             for x in range(TILE):
-                if self.cuts(x, y):
+                if self.is_cut_off(x, y):
                     pixels[x, y] = (0, 0, 0, 0)
         return out
 
@@ -1454,7 +1454,7 @@ def build():
         sheet.add(f'terrain_gravel_{i}', tile(rows))
     for stem, rows in STREETS:
         for corner in CORNERS:
-            sheet.add(f'{stem}_{corner}-outer', RoundedCorner(corner).image(tile(rows)))
+            sheet.add(f'{stem}_{corner}-outer', RoundedCorner(corner).render_image(tile(rows)))
     sheet.add('terrain_farm-track_horizontal', tile(FARM_TRACK))
     sheet.add('terrain_farm-track_vertical', tile(transpose_rows(FARM_TRACK)))
     sheet.add('terrain_flower-bed', tile(FLOWER_BED))

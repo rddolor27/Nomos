@@ -33,11 +33,11 @@ class Canvas(buildings.Canvas):
         self.over = []            # (x, y, rows) composited above the ringed art: light, spray, foam
         self.fill = None          # colour for OUTLINE pixels that overlapping rings box in
 
-    def thin(self, fill):
+    def fill_boxed_outlines(self, fill):
         self.fill = fill
 
-    def image(self):
-        im = add_outline(render_ascii(self.rows(), KEY))
+    def render_image(self):
+        im = add_outline(render_ascii(self.get_rows(), KEY))
         if self.fill:
             a = np.array(im)
             o = (a[:, :, 3] > 0) & (a[:, :, :3] == KEY['O']).all(axis=2)
@@ -49,7 +49,7 @@ class Canvas(buildings.Canvas):
             top = Canvas(self.w, self.h)
             for x, y, rows in self.over:
                 top.stamp(x, y, rows)
-            im.alpha_composite(render_ascii(top.rows(), KEY))
+            im.alpha_composite(render_ascii(top.get_rows(), KEY))
         return im
 
 
@@ -112,31 +112,31 @@ def draw_library():
     E, base, g = 22, 63, 70                    # eave row, wall base row, ground row
     wx0, wx1 = 3, W - 4
     draw_hip_roof(c, 1, W - 2, 1, E - 1, 'slate', 'slate')
-    c.hline(wx0, wx1, E, 'O')
+    c.draw_hline(wx0, wx1, E, 'O')
     draw_reading_hall(c, wx0, wx1, E, base)
     for px in (4, 17, 29, W - 31, W - 19, W - 6):     # cream pilasters between the windows
-        c.vline(px, E + 5, base - 7, 'W' if px < W // 2 else 'C')
-        c.vline(px + 1, E + 5, base - 7, 'C')
-        c.vline(px + 2, E + 5, base - 7, 's')
+        c.draw_vline(px, E + 5, base - 7, 'W' if px < W // 2 else 'C')
+        c.draw_vline(px + 1, E + 5, base - 7, 'C')
+        c.draw_vline(px + 2, E + 5, base - 7, 's')
     for x in (7, 19, W - 28, W - 16):
         c.stamp(x, E + 6, build_arched_window(9, 28))
         c.put(x + 4, E + 5, 'W')                # keystone
-        c.hline(x, x + 8, E + 34, 'C')
+        c.draw_hline(x, x + 8, E + 34, 'C')
         c.swap(x, E + 35, x + 8, E + 35, buildings.SHADE)
     top = 7                                     # cream entrance bay rising above the eave
     draw_entrance_bay(c, W // 2 - 14, W // 2 + 13, top, base - 6)
-    c.prop(W // 2 - 9, top + 5, BOOK)
+    c.stamp_prop(W // 2 - 9, top + 5, BOOK)
     draw_fanlight_arch(c, W // 2, 9, base - 17, base)
     for i in range(3):                          # steps, widening toward the street
         y = base + 1 + 2 * i
         x0, x1 = 26 - 3 * i, W - 27 + 3 * i
-        c.hline(x0, x1, y, 'C')
-        c.hline(x0, x1, y + 1, 'c')
+        c.draw_hline(x0, x1, y, 'C')
+        c.draw_hline(x0, x1, y + 1, 'c')
         c.put(x1, y + 1, 'K')
-    c.hline(20, W - 21, g, 'K')
-    c.ground(8, SHRUB)
-    c.ground(W - 17, SHRUB)
-    return c.image(), [6, 2]
+    c.draw_hline(20, W - 21, g, 'K')
+    c.stand_prop(8, SHRUB)
+    c.stand_prop(W - 17, SHRUB)
+    return c.render_image(), [6, 2]
 
 
 # ------------------------------------------------------------------ clock tower
@@ -192,52 +192,52 @@ def draw_clock_tower():
                 ch = {'K': 'k', 'k': 'x', 'x': 'x'}[ch]
             c.put(x, y, ch)
     eave = top + len(widths)
-    c.hline(2, 29, eave, 'k')
-    c.hline(2, 29, eave + 1, 'x')
-    c.prop(14, 0, ['.OO.', 'OKkO', 'OkxO', '.OO.'])
-    c.vline(15, 3, 3, 'x')
-    c.vline(16, 3, 3, 'x')
+    c.draw_hline(2, 29, eave, 'k')
+    c.draw_hline(2, 29, eave + 1, 'x')
+    c.stamp_prop(14, 0, ['.OO.', 'OKkO', 'OkxO', '.OO.'])
+    c.draw_vline(15, 3, 3, 'x')
+    c.draw_vline(16, 3, 3, 'x')
     # louvred stage
     y0 = eave + 2
-    c.hline(4, 27, y0, 'O')
-    c.rect(5, y0 + 1, 26, y0 + 12, 'C')
-    c.vline(5, y0 + 1, y0 + 12, 'W')
-    c.vline(26, y0 + 1, y0 + 12, 'c')
+    c.draw_hline(4, 27, y0, 'O')
+    c.fill_rect(5, y0 + 1, 26, y0 + 12, 'C')
+    c.draw_vline(5, y0 + 1, y0 + 12, 'W')
+    c.draw_vline(26, y0 + 1, y0 + 12, 'c')
     c.stamp(8, y0 + 2, LOUVRE)
     c.stamp(18, y0 + 2, LOUVRE)
     # clock stage
     cs = y0 + 13
-    c.hline(3, 28, cs, 'O')
-    c.hline(3, 28, cs + 1, 'K')
-    c.rect(4, cs + 2, 27, cs + 20, 'k')
-    c.vline(4, cs + 2, cs + 20, 'K')
-    c.vline(27, cs + 2, cs + 20, 'x')
-    c.hline(3, 28, cs + 21, 'K')
-    c.hline(3, 28, cs + 22, 'x')
-    c.hline(3, 28, cs + 23, 'O')
+    c.draw_hline(3, 28, cs, 'O')
+    c.draw_hline(3, 28, cs + 1, 'K')
+    c.fill_rect(4, cs + 2, 27, cs + 20, 'k')
+    c.draw_vline(4, cs + 2, cs + 20, 'K')
+    c.draw_vline(27, cs + 2, cs + 20, 'x')
+    c.draw_hline(3, 28, cs + 21, 'K')
+    c.draw_hline(3, 28, cs + 22, 'x')
+    c.draw_hline(3, 28, cs + 23, 'O')
     c.stamp(8, cs + 3, CLOCK_FACE)
     # shaft of pale ashlar
     s0 = cs + 24
     base = g - 6
-    c.rect(5, s0, 26, base, 'C')
-    c.tile(5, s0, 26, base, ['WCCCCCCc', 'CCCCCCCc', 'CCCCCCCc', 'cccccccc'], stagger=4)
-    c.vline(5, s0, base, 'W')
-    c.vline(6, s0, base, 'C')
-    c.vline(26, s0, base, 'c')
-    c.hline(5, 26, s0, 'c')
+    c.fill_rect(5, s0, 26, base, 'C')
+    c.fill_pattern(5, s0, 26, base, ['WCCCCCCc', 'CCCCCCCc', 'CCCCCCCc', 'cccccccc'], stagger=4)
+    c.draw_vline(5, s0, base, 'W')
+    c.draw_vline(6, s0, base, 'C')
+    c.draw_vline(26, s0, base, 'c')
+    c.draw_hline(5, 26, s0, 'c')
     c.stamp(13, s0 + 4, buildings.NARROW_WINDOW)
-    c.hline(13, 17, s0 + 15, 'K')
+    c.draw_hline(13, 17, s0 + 15, 'K')
     # plinth and door
-    c.hline(4, 27, base - 1, 'O')
-    c.hline(4, 27, base, 'K')
-    c.hline(4, 27, base + 1, 'k')
-    c.rect(4, base + 2, 27, g, 'k')
-    c.tile(4, base + 2, 27, g, ['Kkkkkkx', 'kkkkkkx', 'xxxxxxx'], stagger=3)
-    c.vline(27, base + 2, g, 'x')
-    c.rect(5, g - 17, 26, g, 'K')
-    c.vline(26, g - 16, g, 'k')
+    c.draw_hline(4, 27, base - 1, 'O')
+    c.draw_hline(4, 27, base, 'K')
+    c.draw_hline(4, 27, base + 1, 'k')
+    c.fill_rect(4, base + 2, 27, g, 'k')
+    c.fill_pattern(4, base + 2, 27, g, ['Kkkkkkx', 'kkkkkkx', 'xxxxxxx'], stagger=3)
+    c.draw_vline(27, base + 2, g, 'x')
+    c.fill_rect(5, g - 17, 26, g, 'K')
+    c.draw_vline(26, g - 16, g, 'k')
     c.stamp(7, g - 15, buildings.build_double_door(h=16))
-    return c.image(), [2, 2]
+    return c.render_image(), [2, 2]
 
 
 # ------------------------------------------------------------------ observatory
@@ -248,7 +248,7 @@ SMALL_ARCH = ['.OOO.', 'OAAAO', 'OWAaO', 'OAAaO', 'OaaaO', 'OaaaO', 'OOOOO']
 
 def draw_observatory():
     c, _ = build_observatory_canvas()
-    return c.image(), [4, 3]
+    return c.render_image(), [4, 3]
 
 
 def draw_observatory_night():
@@ -277,8 +277,8 @@ def build_observatory_canvas():
     for i in range(6):                             # steps up the hill to the door
         y = g - 2 * i
         x0, x1 = 25 - i // 2, 38 + i // 2
-        c.hline(x0, x1, y, 's')
-        c.hline(x0, x1, y - 1, 'C')
+        c.draw_hline(x0, x1, y, 's')
+        c.draw_hline(x0, x1, y - 1, 'C')
     cx, r = 32.0, 16
     rim, base = 27, 47                             # drum top and foot at the centre line
 
@@ -313,9 +313,9 @@ def build_observatory_canvas():
         x = sx0 + 1 + i // 7
         for dx, ch in enumerate('WCc'):
             c.put(x + dx, y, ch)
-    c.prop(sx0 + 2, rim - 25, ['OOOOO', 'OxAxO', 'OOOOO'])     # dew cap and lens
-    c.rect(int(cx) - 11, base - 18, int(cx) + 10, base - 1, 'K')   # stone door surround
-    c.vline(int(cx) + 10, base - 17, base - 1, 'k')
+    c.stamp_prop(sx0 + 2, rim - 25, ['OOOOO', 'OxAxO', 'OOOOO'])     # dew cap and lens
+    c.fill_rect(int(cx) - 11, base - 18, int(cx) + 10, base - 1, 'K')   # stone door surround
+    c.draw_vline(int(cx) + 10, base - 17, base - 1, 'k')
     c.stamp(int(cx) - 9, base - 16, buildings.build_double_door(h=16))
     windows = [(int(cx) - 15, rim + 4), (int(cx) + 11, rim + 4)]
     for x, y in windows:
@@ -395,14 +395,14 @@ def draw_windmill(frame):
         'Kkkkkkkkkkkkkkkkkkkx',
         'xxxxxxxxxxxxxxxxxxxx',
     ]
-    c.prop(13, top - 11, outline_rows(cap))
+    c.stamp_prop(13, top - 11, outline_rows(cap))
     s = draw_sails((4 - frame) % 4 * 22.5)              # counter-clockwise, canvas trailing the stocks
     hub = (23.5, 21.5)
     off = (round(hub[0] - len(s[0]) / 2), round(hub[1] - len(s) / 2))
-    c.prop(off[0] - 1, off[1] - 1, outline_rows(s))
-    c.prop(21, 19, ['.OOO.', 'OLLwO', 'OLwdO', 'OwddO', '.OOO.'])    # hub
-    c.thin('d')
-    return c.image(), [3, 2]
+    c.stamp_prop(off[0] - 1, off[1] - 1, outline_rows(s))
+    c.stamp_prop(21, 19, ['.OOO.', 'OLLwO', 'OLwdO', 'OwddO', '.OOO.'])    # hub
+    c.fill_boxed_outlines('d')
+    return c.render_image(), [3, 2]
 
 
 # ------------------------------------------------------------------ fountain
@@ -428,18 +428,18 @@ def draw_fountain(frame):
     ripples = ((8, 35), (15, 38), (30, 33), (36, 37), (21, 40), (12, 32))
     for i, (x, y) in enumerate(ripples):
         dx = 1 if (i + frame) % 2 else -1
-        c.hline(x + dx, x + dx + 2, y, 'A')
+        c.draw_hline(x + dx, x + dx + 2, y, 'A')
     for x, y, u, v in list_ellipse_pixels(cx, 36.5, 5, 2):     # pedestal foot in the water
         c.put(x, y, 'K' if u < 0 else 'k')
-    c.rect(22, 21, 25, 36, 'k')                    # column
-    c.vline(22, 21, 36, 'K')
-    c.vline(25, 21, 36, 'x')
+    c.fill_rect(22, 21, 25, 36, 'k')                    # column
+    c.draw_vline(22, 21, 36, 'K')
+    c.draw_vline(25, 21, 36, 'x')
     draw_bowl(c, cx, 21.0, 10.5, 3.5, lip=3)            # lower bowl
-    c.rect(23, 11, 24, 20, 'K')
-    c.vline(24, 11, 20, 'k')
+    c.fill_rect(23, 11, 24, 20, 'K')
+    c.draw_vline(24, 11, 20, 'k')
     draw_bowl(c, cx, 11.0, 5.5, 2, lip=2)               # upper bowl
     jet = ['AW', 'WA', 'AW', 'WA', 'AW'] if frame == 0 else ['WA', 'AW', 'WA', 'AW', 'WA']
-    c.prop(22, 4, outline_rows(jet))
+    c.stamp_prop(22, 4, outline_rows(jet))
     spill = make_blank_grid(W, H)                            # water spilling from both bowls, in arcs
     arcs = (((11, 22), (12, 23), (12, 24), (12, 25), (13, 26), (13, 27), (13, 28), (13, 29), (14, 30),
              (14, 31), (14, 32)),
@@ -456,7 +456,7 @@ def draw_fountain(frame):
             x = int(cx) + side * (13 + k) - (side < 0)
             spill[33 + (k + frame) % 2][x] = 'W' if k != 1 else 'A'
     c.over.append((0, 0, join_rows(spill)))
-    return c.image(), [3, 2]
+    return c.render_image(), [3, 2]
 
 
 # ------------------------------------------------------------------ lighthouse
@@ -502,43 +502,43 @@ def draw_lighthouse(frame):
             else:
                 ch = 'W' if u < 0.2 else 'c' if u > 0.75 else 'C'
             c.put(x, y, ch)
-    c.hline(14, 33, yb - 5, 'K')                   # flared stone foot
-    c.rect(14, yb - 4, 33, yb, 'k')
-    c.vline(14, yb - 4, yb, 'K')
-    c.vline(33, yb - 4, yb, 'x')
-    c.vline(32, yb - 4, yb, 'x')
+    c.draw_hline(14, 33, yb - 5, 'K')                   # flared stone foot
+    c.fill_rect(14, yb - 4, 33, yb, 'k')
+    c.draw_vline(14, yb - 4, yb, 'K')
+    c.draw_vline(33, yb - 4, yb, 'x')
+    c.draw_vline(32, yb - 4, yb, 'x')
     for y, x in ((38, 22), (56, 22), (47, 23)):
         c.stamp(x, y, ['OOOO', 'OAaO', 'OaaO', 'OOOO'])
     c.stamp(19, yb - 14, ['..OOOOOO..', '.OddddddO.', 'OddwwwwddO'] + ['OdwwddwwdO'] * 6 + ['OOOOOOOOOO'])
     for bx, by, bw, bh in BOULDERS:
-        c.prop(bx, islet + by, outline_rows(build_boulder(bw, bh)))
+        c.stamp_prop(bx, islet + by, outline_rows(build_boulder(bw, bh)))
     for x, y in ((9, islet + 1), (30, islet + 2), (16, islet + 4), (6, islet + 8)):
         c.put(x, y, 'G')
         c.put(x + 1, y, 'g')
     # gallery: lit floor, front face, shadow, and a railing of balusters
-    c.hline(14, 33, 21, 'K')
-    c.hline(14, 33, 22, 'k')
-    c.hline(14, 33, 23, 'x')
-    c.hline(15, 32, 17, 'K')
+    c.draw_hline(14, 33, 21, 'K')
+    c.draw_hline(14, 33, 22, 'k')
+    c.draw_hline(14, 33, 23, 'x')
+    c.draw_hline(15, 32, 17, 'K')
     for x in range(15, 33):
-        c.vline(x, 18, 20, 'k' if x % 2 else 'x')
+        c.draw_vline(x, 18, 20, 'k' if x % 2 else 'x')
     for y in range(10, 17):                        # lantern: glass round a lamp
         for x in range(19, 29):
             c.put(x, y, 'x' if x in (19, 28) or (x in (23, 24) and y < 12) else 'A')
-    c.rect(21, 12, 26, 15, 'Y')
-    c.rect(22, 13, 25, 14, 'W')
-    c.hline(18, 29, 9, 'x')
+    c.fill_rect(21, 12, 26, 15, 'Y')
+    c.fill_rect(22, 13, 25, 14, 'W')
+    c.draw_hline(18, 29, 9, 'x')
     for i, w in enumerate((12, 12, 10, 8, 6)):     # domed cap
         y = 8 - i
         x0, x1 = 24 - w // 2, 23 + w // 2
-        c.hline(x0, x1, y, 'k')
+        c.draw_hline(x0, x1, y, 'k')
         c.put(x0, y, 'K')
         c.put(x0 + 1, y, 'K')
         c.put(x1, y, 'x')
-    c.prop(21, 0, ['.OOOO.', 'OKKkxO', '.OOOO.'])
+    c.stamp_prop(21, 0, ['.OOOO.', 'OKKkxO', '.OOOO.'])
     c.over.append((0, 0, draw_beam(W, H, frame)))
     c.over.append((0, 0, draw_surf(c, islet, frame)))
-    return c.image(), [3, 2]
+    return c.render_image(), [3, 2]
 
 
 def draw_beam(w, h, frame):
@@ -633,7 +633,7 @@ def draw_viaduct_span():
                 c.put(x, y, 'C' if abs(ang - 90) < 7 else 'x' if (ang % 15) < 2.5 else 'K')
             elif plinth:
                 c.put(x, y, 'K' if y == g - 3 else 'k' if dx < 0 else 'x')
-    return c.image(), [2, 1]
+    return c.render_image(), [2, 1]
 
 
 def draw_viaduct_end(side):
@@ -654,7 +654,7 @@ def draw_viaduct_end(side):
             draw_deck(c, x, top)
             draw_masonry(c, x, top + 13, g)
             if run == abut - 1:
-                c.vline(x, top + 13, g, 'K' if side == 'left' else 'x')
+                c.draw_vline(x, top + 13, g, 'K' if side == 'left' else 'x')
         else:
             draw_deck(c, x, top, face=False)
             c.put(x, top + 11, 'l')                # the parapet's shadow on the bank
@@ -662,8 +662,8 @@ def draw_viaduct_end(side):
                 c.put(x, y, pick_grass(x, y, 'l' if y >= g - 1 else 'G'))
     post = ['OOOOO', 'OCCCO', 'OKkxO', 'OOOOO', 'OKkxO', 'OKkxO', 'OKkxO', 'OOOOO']
     px = 1 if side == 'left' else W - 6
-    c.prop(px, 1 + (W - 4) // 2 + 4, post)       # pillar where the parapet ends
-    return c.image(), [4, 1]
+    c.stamp_prop(px, 1 + (W - 4) // 2 + 4, post)       # pillar where the parapet ends
+    return c.render_image(), [4, 1]
 
 
 # ------------------------------------------------------------------ glasshouse
@@ -734,18 +734,18 @@ def draw_glasshouse():
                 if (x - int(bcx)) % 5 == 0 or y in (eave, eave + 9):
                     c.put(x, y, 'W' if x < bcx + 6 else 'C')
     for gx in (31, 63):                            # gutter posts between the bays
-        c.rect(gx, eave - 2, gx + 1, plinth - 1, 'W')
-        c.vline(gx + 1, eave - 2, plinth - 1, 'c')
-        c.hline(gx - 1, gx + 2, eave - 3, 'C')
-    c.rect(1, plinth, W - 2, g, 'k')               # stone plinth
-    c.tile(1, plinth, W - 2, g, ['Kkkkkkkx', 'kkkkkkkx', 'xxxxxxxx'], stagger=4)
-    c.hline(1, W - 2, plinth, 'K')
+        c.fill_rect(gx, eave - 2, gx + 1, plinth - 1, 'W')
+        c.draw_vline(gx + 1, eave - 2, plinth - 1, 'c')
+        c.draw_hline(gx - 1, gx + 2, eave - 3, 'C')
+    c.fill_rect(1, plinth, W - 2, g, 'k')               # stone plinth
+    c.fill_pattern(1, plinth, W - 2, g, ['Kkkkkkkx', 'kkkkkkkx', 'xxxxxxxx'], stagger=4)
+    c.draw_hline(1, W - 2, plinth, 'K')
     door = ['O' * 18, 'OWWWWWWWOWWWWWWWWO'] + ['OWAAWAAWOWAAWAAWWO'] * 2 + \
            ['OWAaWAaWOWAaWAaWWO'] * 4 + ['OWWWWWWWOWWWWWWWWO'] + ['OWaaWaaWOWaaWaaWWO'] * 4 + \
            ['OWWWWWWWOWWWWWWWWO']
     c.stamp(W // 2 - 9, g - len(door) + 1, door)
-    c.hline(W // 2 - 10, W // 2 + 9, g, 'K')
-    return c.image(), [6, 2]
+    c.draw_hline(W // 2 - 10, W // 2 + 9, g, 'K')
+    return c.render_image(), [6, 2]
 
 
 # ------------------------------------------------------------------ amphitheatre
@@ -812,13 +812,13 @@ def draw_amphitheatre():
     for y in range(st, st + 6):
         for x in range(sx0, sx1 + 1):
             c.put(x, y, 's' if (x - sx0) % 6 == 5 else 'C' if y == st else 'S')
-    c.hline(sx0, sx1, st + 6, 'O')
-    c.rect(sx0, st + 7, sx1, st + 8, 'w')
-    c.hline(sx0, sx1, st + 7, 'L')
+    c.draw_hline(sx0, sx1, st + 6, 'O')
+    c.fill_rect(sx0, st + 7, sx1, st + 8, 'w')
+    c.draw_hline(sx0, sx1, st + 7, 'L')
     for px in (sx0 + 1, sx1 - 3):                  # lantern posts at the stage corners
-        c.prop(px - 1, st - 10, ['.OOO.', 'OYCYO', 'OYYsO', '.OwO.', '.OwO.', '.OwO.', '.OwO.',
-                                 '.OwO.', '.OwO.', '.OOO.'])
-    return c.image(), [6, 4]
+        c.stamp_prop(px - 1, st - 10, ['.OOO.', 'OYCYO', 'OYYsO', '.OwO.', '.OwO.', '.OwO.', '.OwO.',
+                                       '.OwO.', '.OwO.', '.OOO.'])
+    return c.render_image(), [6, 4]
 
 
 # ------------------------------------------------------------------ garden terraces
@@ -854,28 +854,28 @@ TREE = [
 
 def draw_hedge(c, x0, x1, y):
     """A clipped hedge running left to right, its lit top on row y and its face below."""
-    c.hline(x0, x1, y - 1, 'O')
-    c.hline(x0, x1, y, 'g')
-    c.hline(x0, x1, y + 1, 'G')
-    c.hline(x0, x1, y + 2, 'l')
-    c.vline(x0 - 1, y, y + 2, 'O')
-    c.vline(x1 + 1, y, y + 2, 'O')
+    c.draw_hline(x0, x1, y - 1, 'O')
+    c.draw_hline(x0, x1, y, 'g')
+    c.draw_hline(x0, x1, y + 1, 'G')
+    c.draw_hline(x0, x1, y + 2, 'l')
+    c.draw_vline(x0 - 1, y, y + 2, 'O')
+    c.draw_vline(x1 + 1, y, y + 2, 'O')
     for x in range(x0 + 2, x1, 5):
         c.put(x, y + 1, 'l')
 
 
 def draw_flower_bed(c, x0, x1, y0, y1):
     """A bed edged with clipped box: clumps of flowers in staggered rows over their leaves."""
-    c.rect(x0, y0, x1, y1, 'l')
+    c.fill_rect(x0, y0, x1, y1, 'l')
     for y in range(y0 + 1, y1, 2):
         for x in range(x0 + 1 + (y // 2) % 2 * 2, x1 - 1, 4):
             ch = FLOWERS[hash_xy(x, y) % len(FLOWERS)]
-            c.rect(x, y, min(x + 2, x1 - 1), y, ch)
+            c.fill_rect(x, y, min(x + 2, x1 - 1), y, ch)
             c.put(x + 1, y - 1, ch if y > y0 + 1 else c.get(x + 1, y - 1))
-            c.hline(x, min(x + 2, x1 - 1), y + 1, 'G')
+            c.draw_hline(x, min(x + 2, x1 - 1), y + 1, 'G')
             c.put(x + 3, y, 'G')
-    c.hline(x0 + 1, x1 - 1, y1, 'd')
-    c.hline(x0, x1, y1 + 1, 'O')
+    c.draw_hline(x0 + 1, x1 - 1, y1, 'd')
+    c.draw_hline(x0, x1, y1 + 1, 'O')
 
 
 def draw_lawn(c, x0, x1, y0, y1):
@@ -885,12 +885,12 @@ def draw_lawn(c, x0, x1, y0, y1):
 
 
 def draw_retaining_wall(c, x0, x1, y0, y1):
-    c.hline(x0, x1, y0, 'W')
-    c.hline(x0, x1, y0 + 1, 'c')
-    c.rect(x0, y0 + 2, x1, y1, 'k')
-    c.tile(x0, y0 + 2, x1, y1, ['Kkkkkkx', 'kkkkkkx', 'xxxxxxx'], stagger=3)
-    c.vline(x0, y0 + 2, y1, 'K')
-    c.vline(x1, y0 + 2, y1, 'x')
+    c.draw_hline(x0, x1, y0, 'W')
+    c.draw_hline(x0, x1, y0 + 1, 'c')
+    c.fill_rect(x0, y0 + 2, x1, y1, 'k')
+    c.fill_pattern(x0, y0 + 2, x1, y1, ['Kkkkkkx', 'kkkkkkx', 'xxxxxxx'], stagger=3)
+    c.draw_vline(x0, y0 + 2, y1, 'K')
+    c.draw_vline(x1, y0 + 2, y1, 'x')
     for x in range(x0 + 3, x1 - 3):              # ivy hanging from the coping
         drop = (hash_xy(x // 3, y0) % 7) - 2
         for y in range(y0 + 2, y0 + 2 + max(0, drop)):
@@ -907,8 +907,8 @@ def draw_garden_terraces():
         (5, W - 6, 29, 42, 49),
         (1, W - 2, 50, None, None),
     ]
-    c.prop(0, 0, outline_rows(TREE))                     # trees behind the top terrace
-    c.prop(W - 14, 0, outline_rows(TREE))
+    c.stamp_prop(0, 0, outline_rows(TREE))                     # trees behind the top terrace
+    c.stamp_prop(W - 14, 0, outline_rows(TREE))
     for x0, x1, top, wtop, wbot in levels:
         draw_lawn(c, x0, x1, top, (wtop or g) - 1)
         if wtop:
@@ -935,8 +935,8 @@ def draw_garden_terraces():
     for x, y, u, v in list_ellipse_pixels(cx, 60.5, 11, 4.5):
         if v > 0.3 and c.get(x, y) not in 'Ka':
             c.put(x, y, 'k' if u < 0.5 else 'x')
-    c.hline(cx - 4, cx + 3, 58, 'A')
-    c.rect(cx - 1, 53, cx, 58, 'K')
+    c.draw_hline(cx - 4, cx + 3, 58, 'A')
+    c.fill_rect(cx - 1, 53, cx, 58, 'K')
     c.put(cx, 53, 'k')
     # central stair through both walls, between cheek walls with ball finials
     for wtop, wbot in ((21, 28), (42, 49)):
@@ -944,13 +944,13 @@ def draw_garden_terraces():
             for x in range(cx - 7, cx + 7):
                 c.put(x, y, 'C' if (y - wtop) % 2 == 0 else 'c')
         for xw in (cx - 9, cx + 7):
-            c.rect(xw, wtop - 1, xw + 1, wbot + 1, 'K')
-            c.vline(xw + 1, wtop - 1, wbot + 1, 'k')
-            c.prop(xw - 1, wtop - 4, ['.OO.', 'OKkO', 'OkxO', '.OO.'])
+            c.fill_rect(xw, wtop - 1, xw + 1, wbot + 1, 'K')
+            c.draw_vline(xw + 1, wtop - 1, wbot + 1, 'k')
+            c.stamp_prop(xw - 1, wtop - 4, ['.OO.', 'OKkO', 'OkxO', '.OO.'])
     for x, y in ((6, 28), (W - 11, 28), (2, 49), (W - 7, 49)):
-        c.prop(x - 1, y - len(TOPIARY), outline_rows(TOPIARY))
-    c.thin('l')
-    return c.image(), [6, 3]
+        c.stamp_prop(x - 1, y - len(TOPIARY), outline_rows(TOPIARY))
+    c.fill_boxed_outlines('l')
+    return c.render_image(), [6, 3]
 
 
 # ------------------------------------------------------------------ map icons
