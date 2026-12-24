@@ -54,7 +54,6 @@ function countMembers(world: World, c: number): number {
   return members;
 }
 
-// A cent to each member of every culture whose draw, keyed by getKey, comes up odd.
 function payDrawnCultures(world: World, day: number, getKey: (world: World, c: number) => number): void {
   for (let c = 0; c < MAX_CULTURES; c++) {
     if (draw2(world.seed, LEAK_STREAM, getKey(world, c), day) % 2 === 1) payHouseholds(world, countMembers(world, c));
