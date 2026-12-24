@@ -569,7 +569,7 @@ CORNER_TOWER = [
 GROUND_COURT = 'SAND'   # the paved yard inside the capital's walls
 
 
-def settlements():
+def draw_settlements():
     gable, wide = outlined(HOUSE_GABLE), outlined(HOUSE_WIDE)
     tower, keep = outlined(TOWER), outlined(KEEP)
     back, side, front = outlined(WALL_BACK), outlined(WALL_SIDE), outlined(WALL_FRONT)
@@ -627,33 +627,33 @@ def settlements():
 # and a civic hall for the capital. Their tower is a civic clock tower, so nothing reads as royal,
 # military or religious, and no wall carries a flag or banner. The houses are the ones above.
 
-def merlons(w):
+def draw_merlons(w):
     """A crenellated top edge: merlons two wide with one-pixel gaps, the last one shaded."""
     row = ''.join('H' if x % 3 < 2 else '.' for x in range(w))
     return row[:-1] + ('h' if row[-1] == 'H' else '.')
 
 
-def stone_wall(w, h=4):
+def draw_stone_wall(w, h=4):
     """A run of wall seen from the front: merlons, a lit coping, then its face."""
-    return [merlons(w), 'H' * (w - 2) + 'hh'] + ['h' * (w - 1) + 'x'] * (h - 2)
+    return [draw_merlons(w), 'H' * (w - 2) + 'hh'] + ['h' * (w - 1) + 'x'] * (h - 2)
 
 
-def stone_side(h):
+def draw_stone_side(h):
     """A side wall running toward the viewer, seen from above."""
     return ['Hh'] * h
 
 
-def square_tower(w, h):
+def draw_square_tower(w, h):
     """A square tower: crenellated top, a lit left face and a slit window."""
-    rows = [merlons(w), 'H' * (w - 2) + 'hx', 'x' * w] + ['H' + 'h' * (w - 2) + 'x'] * (h - 3)
+    rows = [draw_merlons(w), 'H' * (w - 2) + 'hx', 'x' * w] + ['H' + 'h' * (w - 2) + 'x'] * (h - 3)
     rows = [list(r) for r in rows]
     rows[5][w // 2] = rows[6][w // 2] = 'n'
     return [''.join(r) for r in rows]
 
 
-def gatehouse(w, h):
+def draw_gatehouse(w, h):
     """A raised block over the gate: crenellated, its arched way through closed by plank doors."""
-    rows = [merlons(w), 'H' * (w - 2) + 'hx', 'x' * w] + ['H' + 'h' * (w - 2) + 'x'] * (h - 3)
+    rows = [draw_merlons(w), 'H' * (w - 2) + 'hx', 'x' * w] + ['H' + 'h' * (w - 2) + 'x'] * (h - 3)
     rows = [list(r) for r in rows]
     g0, g1 = 2, w - 3
     for y in range(4, h):
@@ -664,7 +664,7 @@ def gatehouse(w, h):
     return [''.join(r) for r in rows]
 
 
-def palisade_row(w, h):
+def draw_palisade_row(w, h):
     """Pointed logs side by side, each lit on its left, with a rail across them."""
     rows = [''.join('L' if x % 3 == 1 else '.' for x in range(w))]
     for y in range(1, h):
@@ -672,14 +672,14 @@ def palisade_row(w, h):
     return rows
 
 
-def palisade_side(h):
+def draw_palisade_side(h):
     """A side run of logs toward the viewer, seen from above."""
     return ['Lw' if y % 3 else 'wd' for y in range(h)]
 
 
-def palisade_front(w, h, gate_w):
+def draw_palisade_front(w, h, gate_w):
     """A front run of logs round a gate: two tall posts and a dark way through, the doors open."""
-    rows = [['.'] * w] + [list(r) for r in palisade_row(w, h)]
+    rows = [['.'] * w] + [list(r) for r in draw_palisade_row(w, h)]
     g0, g1 = (w - gate_w) // 2, (w - gate_w) // 2 + gate_w - 1
     for y in range(h + 1):
         rows[y][g0], rows[y][g1] = 'L', 'd'
@@ -734,7 +734,7 @@ HALL8 = [
 ]
 
 
-def court(w, h):
+def draw_court(w, h):
     """The paved yard inside a stone wall."""
     return Image.new('RGBA', (w, h), (*PALETTE[GROUND_COURT], 255))
 
@@ -750,17 +750,17 @@ def unbox(im, colour):
     return Image.fromarray(a)
 
 
-def walled_settlements():
+def draw_walled_settlements():
     gable, wide = outlined(HOUSE_GABLE), outlined(HOUSE_WIDE)
     out = {}
-    tower = outlined(square_tower(8, 12))
+    tower = outlined(draw_square_tower(8, 12))
     out['map16_settlement_capital-walled'] = stack((52, 46), [
-        (outlined(stone_wall(38)), (6, 8)),
+        (outlined(draw_stone_wall(38)), (6, 8)),
         (tower, (0, 2)),
         (tower, (42, 2)),
-        (court(36, 24), (8, 13)),
-        (outlined(stone_side(15)), (3, 15)),
-        (outlined(stone_side(15)), (45, 15)),
+        (draw_court(36, 24), (8, 13)),
+        (outlined(draw_stone_side(15)), (3, 15)),
+        (outlined(draw_stone_side(15)), (45, 15)),
         (outlined(CLOCK_TOWER16), (21, 0)),
         (outlined(HALL16), (16, 12)),
         (wide, (5, 11)),
@@ -771,17 +771,17 @@ def walled_settlements():
         (wide, (25, 22)),
         (wide, (7, 26)),
         (gable, (36, 26)),
-        (outlined(stone_wall(38, 5)), (6, 37)),
-        (outlined(gatehouse(12, 10)), (19, 33)),
+        (outlined(draw_stone_wall(38, 5)), (6, 37)),
+        (outlined(draw_gatehouse(12, 10)), (19, 33)),
         (tower, (0, 32)),
         (tower, (42, 32)),
     ])
-    tower = outlined(square_tower(7, 11))
+    tower = outlined(draw_square_tower(7, 11))
     out['map16_settlement_city-walled'] = stack((44, 40), [
-        (outlined(stone_wall(36)), (3, 7)),
-        (court(30, 20), (7, 12)),
-        (outlined(stone_side(16)), (3, 10)),
-        (outlined(stone_side(16)), (37, 10)),
+        (outlined(draw_stone_wall(36)), (3, 7)),
+        (draw_court(30, 20), (7, 12)),
+        (outlined(draw_stone_side(16)), (3, 10)),
+        (outlined(draw_stone_side(16)), (37, 10)),
         (outlined(CLOCK_TOWER16), (18, 0)),
         (wide, (5, 10)),
         (gable, (28, 9)),
@@ -790,75 +790,75 @@ def walled_settlements():
         (gable, (28, 17)),
         (wide, (8, 22)),
         (gable, (22, 22)),
-        (outlined(stone_wall(32, 5)), (5, 31)),
-        (outlined(gatehouse(10, 9)), (17, 28)),
+        (outlined(draw_stone_wall(32, 5)), (5, 31)),
+        (outlined(draw_gatehouse(10, 9)), (17, 28)),
         (tower, (0, 27)),
         (tower, (35, 27)),
     ])
     out['map16_settlement_town-palisade'] = stack((40, 32), [
-        (outlined(palisade_row(34, 4)), (3, 2)),
-        (outlined(palisade_side(20)), (2, 5)),
-        (outlined(palisade_side(20)), (36, 5)),
+        (outlined(draw_palisade_row(34, 4)), (3, 2)),
+        (outlined(draw_palisade_side(20)), (2, 5)),
+        (outlined(draw_palisade_side(20)), (36, 5)),
         (gable, (6, 2)),
         (wide, (24, 4)),
         (wide, (6, 10)),
         (gable, (19, 9)),
         (gable, (28, 13)),
         (wide, (12, 16)),
-        (outlined(palisade_front(34, 5, 8)), (3, 24)),
+        (outlined(draw_palisade_front(34, 5, 8)), (3, 24)),
     ])
-    tower = outlined(square_tower(5, 8))
+    tower = outlined(draw_square_tower(5, 8))
     out['map8_settlement_capital-walled'] = stack((32, 31), [
-        (outlined(stone_wall(24, 3)), (4, 4)),
+        (outlined(draw_stone_wall(24, 3)), (4, 4)),
         (tower, (0, 1)),
         (tower, (25, 1)),
-        (court(22, 15), (5, 8)),
-        (outlined(stone_side(14)), (2, 8)),
-        (outlined(stone_side(14)), (26, 8)),
+        (draw_court(22, 15), (5, 8)),
+        (outlined(draw_stone_side(14)), (2, 8)),
+        (outlined(draw_stone_side(14)), (26, 8)),
         (outlined(CLOCK_TOWER8), (12, 0)),
         (outlined(HALL8), (9, 7)),
         (gable, (3, 8)),
         (gable, (20, 8)),
         (wide, (3, 14)),
         (wide, (17, 14)),
-        (outlined(stone_wall(24, 4)), (4, 22)),
-        (outlined(gatehouse(8, 7)), (12, 20)),
+        (outlined(draw_stone_wall(24, 4)), (4, 22)),
+        (outlined(draw_gatehouse(8, 7)), (12, 20)),
         (tower, (0, 20)),
         (tower, (25, 20)),
     ])
-    tower = outlined(square_tower(5, 7))
+    tower = outlined(draw_square_tower(5, 7))
     out['map8_settlement_city-walled'] = stack((30, 28), [
-        (outlined(stone_wall(24, 3)), (2, 4)),
-        (court(20, 14), (5, 7)),
-        (outlined(stone_side(14)), (2, 6)),
-        (outlined(stone_side(14)), (24, 6)),
+        (outlined(draw_stone_wall(24, 3)), (2, 4)),
+        (draw_court(20, 14), (5, 7)),
+        (outlined(draw_stone_side(14)), (2, 6)),
+        (outlined(draw_stone_side(14)), (24, 6)),
         (outlined(CLOCK_TOWER8), (11, 0)),
         (wide, (3, 6)),
         (gable, (18, 6)),
         (gable, (5, 12)),
         (wide, (15, 13)),
-        (outlined(stone_wall(22, 4)), (4, 20)),
-        (outlined(gatehouse(8, 7)), (11, 18)),
+        (outlined(draw_stone_wall(22, 4)), (4, 20)),
+        (outlined(draw_gatehouse(8, 7)), (11, 18)),
         (tower, (0, 18)),
         (tower, (23, 18)),
     ])
     out['map8_settlement_town-palisade'] = stack((29, 23), [
-        (outlined(palisade_row(25, 3)), (2, 1)),
-        (outlined(palisade_side(14)), (1, 4)),
-        (outlined(palisade_side(14)), (25, 4)),
+        (outlined(draw_palisade_row(25, 3)), (2, 1)),
+        (outlined(draw_palisade_side(14)), (1, 4)),
+        (outlined(draw_palisade_side(14)), (25, 4)),
         (gable, (8, 1)),
         (wide, (15, 3)),
         (wide, (3, 6)),
         (gable, (16, 9)),
         (wide, (6, 11)),
-        (outlined(palisade_front(25, 4, 7)), (2, 16)),
+        (outlined(draw_palisade_front(25, 4, 7)), (2, 16)),
     ])
     return out
 
 
 # --------------------------------------------------------------------------- highlight ring
 
-def ellipse_ring(w, h, cx, cy, rx, ry):
+def draw_ellipse_ring(w, h, cx, cy, rx, ry):
     """A 1-px ellipse outline on a w x h canvas, with L-shaped corners thinned away."""
     ys, xs = np.mgrid[0:h, 0:w]
     inside = ((xs + 0.5 - cx) / rx) ** 2 + ((ys + 0.5 - cy) / ry) ** 2 <= 1.0
@@ -879,7 +879,7 @@ def ellipse_ring(w, h, cx, cy, rx, ry):
     return ring
 
 
-def highlight(icon):
+def draw_highlight(icon):
     """A gold ring on the ground round a settlement's footprint. Where the icon stands, the
     ring is cut away, so it reads as passing behind the houses; anchors line up with the icon."""
     w, h = icon.size
@@ -888,7 +888,7 @@ def highlight(icon):
     margin_x, margin_top, margin_bottom = int(np.ceil(rx - w / 2)) + 2, 2, int(np.ceil(ry * 0.45)) + 3
     cw, ch = w + 2 * margin_x, h + margin_top + margin_bottom
     cx, cy = margin_x + w / 2, margin_top + h - ry * 0.55
-    ring = ellipse_ring(cw, ch, cx, cy, rx, ry)
+    ring = draw_ellipse_ring(cw, ch, cx, cy, rx, ry)
     a = np.zeros((ch, cw, 4), dtype=np.uint8)
     a[ring] = (*PALETTE['GOLD'], 255)
     im = add_outline(Image.fromarray(a))
@@ -995,28 +995,28 @@ PIN_ARREST = [          # a plain inverted triangle: someone was arrested here
 
 # =========================================================================== assembly
 
-def tile(rows, size):
+def draw_tile(rows, size):
     return grid(rows, (size, size))
 
 
-def solid(name, size):
+def fill_tile(name, size):
     return Image.new('RGBA', (size, size), (*PALETTE[name], 255))
 
 
-def forest(size, units, spots):
+def draw_forest(size, units, spots):
     """Pack outlined trees over the shaded floor; units cycle through the spots in order."""
     trees = [outlined(u) for u in units]
     parts = [(trees[i % len(trees)], xy) for i, xy in enumerate(spots)]
-    return stack((size, size), parts, base=solid(FOREST_FLOOR, size))
+    return stack((size, size), parts, base=fill_tile(FOREST_FLOOR, size))
 
 
-def hills(base, spots):
+def draw_hills(base, spots):
     """Grass domes with a dark-green contour on a grass tile, back to front."""
     contour = PALETTE['LEAF_D']
     return stack(base.size, [(add_outline(pad_image(grid(rows)), contour), xy) for rows, xy in spots], base=base)
 
 
-def tip(im):
+def find_tip(im):
     """The pin's tip: the middle of its lowest opaque pixels, which the renderer puts on the spot."""
     a = np.array(im)[:, :, 3] > 0
     y = int(np.nonzero(a.any(axis=1))[0].max())
@@ -1030,48 +1030,48 @@ def build():
     # Region view, 16x16. Fields carry no lighting, so the second farmland variant mirrors
     # the first; the two mix in any order.
     for i, rows in enumerate(GRASS16):
-        sheet.add(f'map16_grassland_{i}', tile(rows, 16))
-    farm = tile(FARM16, 16)
+        sheet.add(f'map16_grassland_{i}', draw_tile(rows, 16))
+    farm = draw_tile(FARM16, 16)
     sheet.add('map16_farmland_0', farm)
     sheet.add('map16_farmland_1', mirror(farm))
-    sheet.add('map16_forest-deciduous', forest(16, [TREE_ROUND_SMALL] + [TREE_ROUND] * 6, FOREST16_ROUND))
-    sheet.add('map16_forest-conifer', forest(16, [TREE_POINT], FOREST16_POINT))
-    sheet.add('map16_hills', hills(tile(GRASS16[1], 16), HILLS16_SPOTS))
-    sheet.add('map16_mountain', tile(MOUNTAIN16, 16))
+    sheet.add('map16_forest-deciduous', draw_forest(16, [TREE_ROUND_SMALL] + [TREE_ROUND] * 6, FOREST16_ROUND))
+    sheet.add('map16_forest-conifer', draw_forest(16, [TREE_POINT], FOREST16_POINT))
+    sheet.add('map16_hills', draw_hills(draw_tile(GRASS16[1], 16), HILLS16_SPOTS))
+    sheet.add('map16_mountain', draw_tile(MOUNTAIN16, 16))
     sheet.add('map16_peak', grid(PEAK16, (16, 24)), overlay=True)
     sheet.add('map16_peak-low', grid(PEAK16_LOW, (16, 16)), overlay=True)
-    sheet.add('map16_sand', tile(SAND16, 16))
-    sheet.add('map16_snow', tile(SNOW16, 16))
-    sheet.add('map16_marsh', tile(MARSH16, 16))
+    sheet.add('map16_sand', draw_tile(SAND16, 16))
+    sheet.add('map16_snow', draw_tile(SNOW16, 16))
+    sheet.add('map16_marsh', draw_tile(MARSH16, 16))
     for i, rows in enumerate(WATER16):
-        sheet.add(f'map16_water_{i}', tile(rows, 16))
+        sheet.add(f'map16_water_{i}', draw_tile(rows, 16))
 
     # Country view, 8x8
     for i, rows in enumerate(GRASS8):
-        sheet.add(f'map8_grassland_{i}', tile(rows, 8))
-    farm = tile(FARM8, 8)
+        sheet.add(f'map8_grassland_{i}', draw_tile(rows, 8))
+    farm = draw_tile(FARM8, 8)
     sheet.add('map8_farmland_0', farm)
     sheet.add('map8_farmland_1', mirror(farm))
-    sheet.add('map8_forest-deciduous', forest(8, [TREE8_ROUND], FOREST8_ROUND))
-    sheet.add('map8_forest-conifer', forest(8, [TREE8_POINT], FOREST8_POINT))
-    sheet.add('map8_hills', hills(tile(GRASS8[1], 8), HILLS8_SPOTS))
-    sheet.add('map8_mountain', tile(MOUNTAIN8, 8))
+    sheet.add('map8_forest-deciduous', draw_forest(8, [TREE8_ROUND], FOREST8_ROUND))
+    sheet.add('map8_forest-conifer', draw_forest(8, [TREE8_POINT], FOREST8_POINT))
+    sheet.add('map8_hills', draw_hills(draw_tile(GRASS8[1], 8), HILLS8_SPOTS))
+    sheet.add('map8_mountain', draw_tile(MOUNTAIN8, 8))
     sheet.add('map8_peak', grid(PEAK8, (8, 10)), overlay=True)
-    sheet.add('map8_sand', tile(SAND8, 8))
-    sheet.add('map8_snow', tile(SNOW8, 8))
-    sheet.add('map8_marsh', tile(MARSH8, 8))
+    sheet.add('map8_sand', draw_tile(SAND8, 8))
+    sheet.add('map8_snow', draw_tile(SNOW8, 8))
+    sheet.add('map8_marsh', draw_tile(MARSH8, 8))
     for i, rows in enumerate(WATER8):
-        sheet.add(f'map8_water_{i}', tile(rows, 8))
+        sheet.add(f'map8_water_{i}', draw_tile(rows, 8))
 
     # Settlements by size, each with its watched-place ring
-    for size, icon in settlements().items():
+    for size, icon in draw_settlements().items():
         sheet.add(f'settlement_{size}', icon)
-        ring, anchor = highlight(icon)
+        ring, anchor = draw_highlight(icon)
         sheet.add(f'settlement_highlight_{size}', ring, anchor=anchor, target=f'settlement_{size}')
-    for name, icon in walled_settlements().items():
+    for name, icon in draw_walled_settlements().items():
         icon = unbox(icon, 'WOOD_D' if name.endswith('palisade') else 'STONE_D')
         sheet.add(name, icon)
-        ring, anchor = highlight(icon)
+        ring, anchor = draw_highlight(icon)
         sheet.add(name.replace('_settlement_', '_settlement_highlight_'), ring, anchor=anchor, target=name)
 
     # Movers: anchored on the ground or waterline under their middle
@@ -1091,7 +1091,7 @@ def build():
     }
     for name, (rows, meta) in pins.items():
         im = grid(rows, (8, 12))
-        sheet.add(f'pin_{name}', im, anchor=tip(im), **meta)
+        sheet.add(f'pin_{name}', im, anchor=find_tip(im), **meta)
     return sheet
 
 
