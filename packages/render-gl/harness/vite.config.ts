@@ -42,8 +42,7 @@ function buildAtlas(): Promise<unknown> {
   return promisify(execFile)('python', [script, '--out', fileURLToPath(ATLAS)], { env });
 }
 
-// Serves /atlas/atlas.json and /atlas/atlas.webp, the town atlas tools/atlas builds, which the place pass draws from
-// (M3.1). The build takes seconds, so it runs once a server, on the first request, and only the place specs wait for it.
+// tools/atlas takes seconds to build, so it runs once a server, on the first request.
 function serveAtlas(): Plugin {
   let built: Promise<unknown> | null = null;
   return {

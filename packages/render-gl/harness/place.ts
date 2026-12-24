@@ -27,16 +27,12 @@ export interface PlaceHarness {
   // Draws, then reads the frame back in the same task, since WebGL2 keeps no drawing buffer, and hashes it: scaled up
   // first by whole nearest-neighbour steps when upscale is more than 1, so a zoomed frame can be held to a 1x one.
   render(camera: PlaceCamera, upscale?: number): Promise<ShownPlace>;
-  // Reads and hashes what the renderer shows, without drawing.
   readShown(): Promise<ShownPlace>;
-  // Moves person j in the layout's own columns, as a walker's motion will.
   move(j: number, dx: number, dy: number): void;
-  // Paces every walker out along its facing and back, drawing once an animation frame, until stop.
   walk(camera: PlaceCamera): void;
   stop(): void;
-  // Draws this many animation frames with the walkers pacing, and gives each draw's main-thread ms.
+  // Gives each draw's main-thread ms.
   timeFrames(frames: number, camera: PlaceCamera): Promise<number[]>;
-  // False when the browser has no WEBGL_lose_context to lose with.
   loseContext(): Promise<boolean>;
   restoreContext(): Promise<void>;
 }
@@ -52,7 +48,7 @@ type Facing = (typeof PLACE_FACINGS)[number];
 const WALK = PLACE_POSES.indexOf('walk');
 const STEP: Record<Facing, [number, number]> = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 const BACK: Record<Facing, Facing> = { down: 'up', up: 'down', left: 'right', right: 'left' };
-// A walker paces PACE art px out and back, changing its step every STEP_FRAMES frames.
+// In art px, each way.
 const PACE = 24;
 const STEP_FRAMES = 6;
 

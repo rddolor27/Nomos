@@ -84,7 +84,6 @@ async function fetchMapContentType(): Promise<{ got: string | null; want: string
   return { got: response.headers.get('content-type'), want: MAP_CONTENT_TYPE };
 }
 
-// Resolves with the message of the error the worker raises for a map made of text, or rejects after 2 s.
 async function failOn(text: string): Promise<string> {
   const worker = new SimWorker();
   try {

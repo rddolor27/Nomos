@@ -9,9 +9,7 @@ import { readFrame, hashSha256 } from './read-frame.ts';
 
 export interface ShownTown {
   backend: PlaceBackend;
-  // What the skin reported drawing: one person for each agent.
   drawn: number | undefined;
-  // Of the canvas's RGBA bytes, top row first, whichever the backend.
   sha256: string;
 }
 
@@ -25,18 +23,13 @@ export interface Differing {
 }
 
 export interface TownHarness {
-  // A fresh Town skin on the fixture place's layout, its agents the place's people.
   boot(name: string, options?: PlaceRendererOptions): Promise<PlaceBackend>;
-  // Swaps the same skin to another fixture place, and its agents to that place's people.
   swap(name: string): void;
-  // Draws one frame from the place's top-left at 1x, then reads the frame back in the same task, since WebGL2 keeps no
-  // drawing buffer, and hashes it.
+  // WebGL2 keeps no drawing buffer, so the frame is read back in the same task.
   render(): Promise<ShownTown>;
-  // The same, of exactly these agents as the snapshot at this tick shows them, a blob's art px being its anchor's on the place, with
-  // the selection ring under the agent of that row, or none for -1 or a row the agents lack.
+  // selected -1, or a row the agents lack, rings none.
   renderAgents(agents: StreetAgent[], tick: number, selected?: number): Promise<ShownTown>;
-  // Draws each list of agents in turn at 1x, the second with the ring under that row, and gives where the two frames differ, or null
-  // where they match.
+  // Only the second frame has the ring; null where the two match.
   differ(before: StreetAgent[], after: StreetAgent[], tick: number, selected?: number): Differing | null;
 }
 
@@ -51,7 +44,6 @@ interface Booted {
   agents: Retained;
 }
 
-// The row that selects no blob.
 const NO_ROW = -1;
 // The capital's size in device px, which holds every fixture place whole at 1x.
 const VIEW_PX = { width: 176 * PLACE_TILE_PX, height: 112 * PLACE_TILE_PX };
@@ -72,7 +64,7 @@ function detectBackend(canvas: HTMLCanvasElement): PlaceBackend {
 }
 
 
-// One frame of these agents, drawn and read back before anything awaits, with the ring under the agent of row `selected`.
+// Drawn and read back before anything awaits.
 function drawFrame(
   agents: Retained,
   selected: number,

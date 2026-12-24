@@ -29,9 +29,8 @@ import {
 import { createTinyWorld } from '../test/tiny-world.ts';
 import { ContextLoss } from './context-loss.ts';
 
-// A world as plain arrays, so a spec can hand it through evaluate. Cells left out take createTinyWorld's grassland of
-// country 1, and colour lists each country's colour index. Roads are minor unless roadClass says otherwise. Landmarks
-// go in settlements' slots; sites are landmarks on cells of their own.
+// Plain arrays, so a spec can pass it through evaluate. Cells left out take createTinyWorld's, and colour is each
+// country's colour index. Landmarks go in settlements' slots; sites are landmarks on cells of their own.
 export interface WorldSpec {
   width: number;
   height: number;
@@ -58,24 +57,18 @@ export interface RenderedFrame {
 }
 
 export interface MapHarness {
-  // False when the browser offers no WebGL2.
   boot(width: number, height: number): boolean;
   showWorld(spec: WorldSpec): void;
   // A test page of every map-scale frame at its real size: frame i's texel (u, v) is rgb(i + 1, 8 u, 8 v). Tiles are
   // solid; every other frame is clear wherever (u + 2 v) % 5 is 0, to prove the icons pass discards clear texels.
   loadAtlas(): Promise<void>;
-  // Draws, reads the frame back, and lists up to 10 device pixels that differ from the CPU reference.
   check(camera: MapCamera, view: MapView, flat: boolean): string[];
   readPixel(x: number, y: number): string;
   readonly colours: { countries: string[]; border: string; water: string };
-  // A MapRenderer instead of the bare passes; world and atlas then feed it.
   bootRenderer(width: number, height: number, options?: MapRendererOptions): MapBackend;
-  // Draws through the renderer and checks the frame against the reference for the backend it drew on.
   render(camera: MapCamera, flat: boolean): RenderedFrame;
-  // Checks the frame the renderer shows, as render does, without drawing. The map's WebGL2 context doesn't preserve its
-  // drawing buffer, so a WebGL2 frame reads back only in the task that drew it.
+  // The map's WebGL2 context doesn't preserve its drawing buffer, so a frame reads back only in the task that drew it.
   drawShown(camera: MapCamera, flat: boolean): RenderedFrame;
-  // False when the browser has no WEBGL_lose_context to lose with.
   loseContext(): Promise<boolean>;
   restoreContext(): Promise<void>;
 }
@@ -100,7 +93,6 @@ let renderer: MapRenderer | null = null;
 let bootCanvas: HTMLCanvasElement | null = null;
 let world: WorldMap | null = null;
 let page: AtlasPage | null = null;
-// Frame names by their x on the test page, which lays every frame out in one row.
 let namesAt = new Map<number, string>();
 let names: string[] = [];
 let solid = new Set<string>();
@@ -225,7 +217,6 @@ function getFlatColour(map: WorldMap, cell: number): number {
 
 type Overlay = ReturnType<typeof buildOverlay>;
 
-// The overlay's mark at an art pixel, or 0 where the flat view hides water and routes.
 function getShownMark(overlay: Overlay, ax: number, ay: number, flat: boolean): number {
   const mark = overlay.pixels[ay * overlay.width + ax];
   return flat && mark >= RIVER && mark <= RAIL ? 0 : mark;
@@ -277,10 +268,8 @@ function requireBooted(): { context: WebGL2RenderingContext; map: WorldMap } {
   return { context: gl, map: world };
 }
 
-// A frame pixel's colour, from its art pixel.
 type Want = (ax: number, ay: number) => number;
 
-// What WebGL2 draws: the base pass, then the icons.
 function buildGlWant(map: WorldMap, view: MapView, flat: boolean): Want {
   const overlay = buildOverlay(map, view);
   const sprites = page ? buildIconSprites(map, page, view) : new Int16Array(0);
@@ -299,7 +288,6 @@ function keepTownSprites(sprites: Int16Array): Int16Array {
   return Int16Array.from(kept);
 }
 
-// What the Canvas2D fallback draws: flat fills, then the settlement icons.
 function buildCanvasWant(map: WorldMap, view: MapView): Want {
   const tilePx = view === 'region' ? 16 : 8;
   const sprites = page ? keepTownSprites(buildIconSprites(map, page, view)) : new Int16Array(0);

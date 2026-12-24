@@ -49,17 +49,12 @@ export type DeviceSize = [number, number, number];
 export interface Harness {
   readonly renderer: WorldRenderer | null;
   readonly map: MapV1 | null;
-  // Every buffer the renderer handed back, in order.
   readonly released: ArrayBuffer[];
   readonly deviceSize: DeviceSize;
-  // Resolves once the canvas has its first device size.
   boot(options?: BootOptions): Promise<Backend>;
-  // Lays the canvas's stage out at a new CSS size and resolves with the device size it reports.
   resizeCanvas(css: [number, number]): Promise<DeviceSize>;
   setView(camera: Camera): void;
-  // Pushes replay frame `frame` of the booted agent count, or of options.agents of them.
   push(frame: number, options?: { agents?: number; trueOnly?: boolean }): ArrayBuffer;
-  // A new buffer holding replay frame `frame` of the booted agents, for a caller to push itself.
   replayFrame(frame: number): ArrayBuffer;
   placeAgents(agents: PlacedAgent[]): ArrayBuffer;
   draw(alpha?: number): FrameStats;
@@ -163,7 +158,6 @@ function countColours(): Record<string, number> {
   return counts;
 }
 
-// Like the app, keep each returned buffer for the next snapshot.
 function release(buffer: ArrayBuffer): void {
   released.push(buffer);
   if (buffer.byteLength === agents * SNAPSHOT_BYTES) pool.push(buffer);
