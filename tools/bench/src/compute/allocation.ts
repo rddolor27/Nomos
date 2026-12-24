@@ -22,7 +22,6 @@ export interface Allocation {
   readonly heapGrowthPerTick: number;
 }
 
-// Each tick as the worker runs it: a step, then a snapshot.
 export function runTicks(world: World, ticks: number, view: Uint32Array, extra?: (world: World) => void): void {
   for (let tick = 0; tick < ticks; tick++) {
     step(world);
@@ -31,10 +30,8 @@ export function runTicks(world: World, ticks: number, view: Uint32Array, extra?:
   }
 }
 
-// Counts the scavenges that start inside the window, which leaves out any from before it and from the wait after it,
-// such as Vitest's own. Young bytes are the young generation's growth between two readings with no GC in between, so
-// they are what the window allocated whenever no scavenge ran; a warmed young generation absorbs a day of small
-// garbage without one. Heap growth is NaN without --expose-gc.
+// Young bytes are what the window allocated when no scavenge ran, since a warmed young generation absorbs a day of small
+// garbage. Heap growth is NaN without --expose-gc.
 export async function measureAllocationWindow(
   world: World,
   ticks: number,

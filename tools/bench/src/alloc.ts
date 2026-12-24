@@ -30,8 +30,7 @@ interface TierAllocation {
   readonly pass: boolean;
 }
 
-// Steps on to the start of `day` and measures its ticks. Whole days, so the window opens on a day boundary and spans a full
-// day of slices (R6), past R5's 1,000 ticks.
+// Whole days, so the window opens on a day boundary and spans a full day of slices (R6), past R5's 1,000 ticks.
 async function checkDay(world: World, view: Uint32Array, day: number): Promise<DayAllocation> {
   runTicks(world, day * TICKS_PER_DAY - readCurrentTick(world), view);
   const { scavenges, youngBytes, heapGrowthPerTick } = await measureAllocationWindow(world, TICKS_PER_DAY, view);
@@ -42,7 +41,6 @@ async function checkDay(world: World, view: Uint32Array, day: number): Promise<D
   return { day, ticks: TICKS_PER_DAY, scavenges, youngBytes, heapGrowthPerTick, limit, pass };
 }
 
-// The stand-in town, whose blobs wander, or with `streets` the town whose blobs walk errands to shops, which holds the street path.
 async function checkTier(tier: Tier, streets: boolean): Promise<TierAllocation> {
   const before = readLoadavg();
   const { world, view } = streets ? createStreetBenchWorld(tier) : createBenchWorld(tier);

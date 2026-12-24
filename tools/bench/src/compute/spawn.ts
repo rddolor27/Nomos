@@ -25,7 +25,6 @@ const SPAWN_SEED = 1;
 // Beds for twice the people, which always seat a mix of sizes (homes.test.ts).
 const HOMES = 33_334;
 
-// Households of 1 to 6, one firm to ten of them, 96,000 at work.
 export function buildBenchRecord(): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set([12_000, 12_000, 6_000, 6_000, 2_000, 2_000], LEDGER_HOUSEHOLDS);
@@ -48,8 +47,7 @@ function layoutDesktopWorld(): World {
   return layoutWorld(SPAWN_SEED, 'desktop', TIER_AGENTS.desktop, TIER_MEMORY_BYTES.desktop);
 }
 
-// One value per spawn: the ms from the call to its return, with the world laid out beforehand. The first spawn is not
-// timed, so its path is compiled before the first sample.
+// The first spawn is not timed, so its path is compiled before the first sample.
 export function sampleSpawn(samples: number, now: () => number): Record<string, Float64Array> {
   const record = buildBenchRecord();
   const homes = createBenchHomes();

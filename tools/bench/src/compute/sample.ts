@@ -28,15 +28,12 @@ export interface BenchWorld {
   readonly view: Uint32Array;
 }
 
-// The world every gate measures: the sim's code warmed up, a town of the tier's whole crowd on BENCH_SEED, checks off and
-// one snapshot view to write. A town runs CITY's economy in the step (M2.2b).
 export function createBenchWorld(tier: Tier): BenchWorld {
   warmUp();
   return wrapBenchWorld(createStandInTown(BENCH_SEED, tier, standInGround(), TIER_AGENTS[tier]));
 }
 
-// The same crowd as a town with streets, whose blobs walk to work and to three shops: the street path, which the stand-in town
-// has no shops to run. Only the allocation gate uses it so far, as the budget rows hold no street figures yet.
+// Only the allocation gate uses the street path so far, as the budget rows hold no street figures yet.
 export function createStreetBenchWorld(tier: Tier): BenchWorld {
   warmUp();
   return wrapBenchWorld(createStreetTown(BENCH_SEED, tier));
@@ -49,8 +46,6 @@ function wrapBenchWorld(world: World): BenchWorld {
   return { world, view };
 }
 
-// The day's mean tick, or its worst for a max row, so a row's fastest sample is its best day. The economy gets its
-// worst tick too, with no budget.
 export function sampleTier(tier: Tier, days: number, now: () => number): Record<string, Float64Array> {
   const { world, view } = createBenchWorld(tier);
   const totalMs = new Float64Array(SLOTS.length);

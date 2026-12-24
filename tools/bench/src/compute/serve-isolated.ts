@@ -12,7 +12,6 @@ export interface IsolatedServer {
 }
 
 // COOP and COEP make the page and its workers cross-origin isolated, so Chromium's clock resolves 5 µs, not 100 µs (R5).
-// Each file is served at its key, such as '/index.html'.
 export async function serveIsolated(files: Readonly<Record<string, string>>): Promise<IsolatedServer> {
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
