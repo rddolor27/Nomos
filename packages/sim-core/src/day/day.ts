@@ -31,8 +31,7 @@ export function logFocus(world: World, settlement: number): boolean {
   return logInput(world, INPUT_FOCUS, settlement, 0);
 }
 
-// One call, so no checkpoint falls between log and keep; the day's last request wins (M2.2c Ruling 2).
-// Lives here because switch.ts may not import this file.
+// One call, so no checkpoint falls between; not in switch.ts, which may not import this file (M2.2c Ruling 2).
 export function requestTown(world: World, place: number, ground: Ground, homes: Homes, shops: Shops = NO_SHOPS): boolean {
   if (world.globals[TOWN] !== 1 || !Number.isInteger(place) || place < 0 || place >= MAX_TOWNS) return false;
   if (!canSeatTown(world, place, homes) || !canFitStreets(world, ground, shops) || !logFocus(world, place)) return false;
@@ -40,8 +39,7 @@ export function requestTown(world: World, place: number, ground: Ground, homes: 
   return true;
 }
 
-// Ground, homes and shops are not in the arena, so a restored world must attach them again before the boundary, which
-// throws without them. shops has no default, so a restore cannot silently spawn a town with no streets.
+// Not in the arena, so a restored world must attach them again. No default for shops, lest a town lose its streets.
 export function attachTown(world: World, place: number, ground: Ground, homes: Homes, shops: Shops): void {
   const request = world.request;
   request.place = place;
@@ -57,8 +55,7 @@ export function logLayoffs(world: World, people: number): boolean {
   return logInput(world, INPUT_LAYOFFS, people, 0);
 }
 
-// Inputs wait so every replay applies them at the same tick, in log order (R4 §3.3). A focus lands before the window
-// opens, so the day's slices run over its town.
+// Inputs wait, so replays apply them at the same tick in log order (R4 §3.3), before the day's window opens.
 export function runDayBoundary(world: World): void {
   const log = world.inputs;
   const logged = log.cursor[LOGGED];
