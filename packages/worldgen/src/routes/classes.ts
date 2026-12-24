@@ -6,13 +6,10 @@ import { labelLandmasses, buildRouteGraph } from './graph.ts';
 const MAJOR = ROAD_CLASS_NAMES.indexOf('major');
 // Capitals, cities and towns: every tier up to town.
 const TOWN = TIER_NAMES.indexOf('town');
-// 2^31 - 1: a cost no chain reaches, standing for a settlement Dijkstra has not seen.
 const UNSEEN = 0x7fffffff;
 
-// A road out of a settlement: the settlement at its far end, its length in steps, and its index.
 type Link = readonly [to: number, steps: number, road: number];
 
-// Each road joins the settlements on its first and last cells, both ways, in road order.
 function buildLinks(cells: number, settlements: readonly Settlement[], roads: readonly (readonly number[])[]): Link[][] {
   const at = new Int32Array(cells).fill(-1);
   for (let s = 0; s < settlements.length; s++) at[settlements[s].uid] = s;
@@ -27,8 +24,7 @@ function buildLinks(cells: number, settlements: readonly Settlement[], roads: re
   return links;
 }
 
-// The roads along the cheapest way between two settlements: Dijkstra over the roads, each weighted by its steps. The
-// heap key is (cost, settlement), so ties go to the lower settlement index, as Python's heapq orders them.
+// The heap key is (cost, settlement), so ties go to the lower settlement index, as Python's heapq orders them.
 function findRoadsBetween(links: readonly Link[][], start: number, goal: number): number[] {
   const best = new Int32Array(links.length).fill(UNSEEN);
   const from = new Int32Array(links.length).fill(-1);
@@ -55,8 +51,6 @@ function findRoadsBetween(links: readonly Link[][], start: number, goal: number)
   return out;
 }
 
-// One ROAD_CLASS_NAMES index per road. On each landmass a spanning tree links the capitals, cities and towns, and the
-// cheapest chain of roads between each linked pair is major; every other road is minor.
 export function classifyRoads(
   width: number,
   height: number,

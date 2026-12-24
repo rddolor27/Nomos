@@ -5,23 +5,21 @@ import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { SPAN2 } from './costs.ts';
 
-// Two settlements on one landmass, by index with a below b: their squared distance, then a, then b.
+// a is below b.
 type Pair = readonly [d2: number, a: number, b: number];
 // Length in tenths of a cell.
 type Link = readonly [to: number, tenths: number];
 
-// Each connected group of land cells, joined by their four sides, labelled 0, 1, ... in index order; -1 on water.
 export function labelLandmasses(width: number, height: number, biome: Uint8Array): Int32Array {
   const land = findWetCells(biome).map((wet) => 1 - wet);
   return labelParts(listNeighbours(width, height, false), land).label;
 }
 
-// A straight line's length in tenths of a cell, rounded down: the integer root of 100 times the squared distance.
 function measureTenths(d2: number): number {
   return isqrt(d2 * 100);
 }
 
-// Every pair on one landmass, nearest first. The key is a total order: no two pairs share both indices.
+// The sort key is a total order.
 function listPairsOnOneLandmass(settlements: readonly Settlement[], mass: readonly number[]): Pair[] {
   const pairs: Pair[] = [];
   for (let a = 0; a < settlements.length; a++) {
@@ -49,8 +47,6 @@ function join(edges: [number, number][], links: Link[][], a: number, b: number, 
   links[b].push([a, tenths]);
 }
 
-// Kruskal's tree over the pairs, nearest first. A pair that closes a loop within span2 is left over, in order, as a
-// candidate for an extra.
 function buildSpanningTree(
   pairs: readonly Pair[],
   count: number,
@@ -75,8 +71,8 @@ function buildSpanningTree(
   return rest;
 }
 
-// The cheapest way from start to goal along the links, or limit + 1 when it costs more than limit. A settlement not yet
-// reached costs limit + 1 (Python's best.get(m, limit + 1)), so nothing dearer than limit is ever queued.
+// A settlement not yet reached costs limit + 1 (Python's best.get(m, limit + 1)), so nothing dearer than limit is ever
+// queued.
 export function findWayRoundCost(
   links: readonly (readonly [number, number])[][],
   start: number,
@@ -103,9 +99,7 @@ export function findWayRoundCost(
   return limit + 1;
 }
 
-// Each leftover pair, nearest first, gets a road when the way round is over 1.5 times the straight line: the search
-// limit is 3/2 of it rounded down, and the test is two ways round against three straight. A pair sees every extra added
-// before it.
+// A pair sees every extra added before it.
 function addSpanners(rest: readonly Pair[], edges: [number, number][], links: Link[][]): void {
   for (const [d2, a, b] of rest) {
     const direct = measureTenths(d2);
@@ -113,8 +107,7 @@ function addSpanners(rest: readonly Pair[], edges: [number, number][], links: Li
   }
 }
 
-// Route edges (a, b) by settlement index: a spanning tree per landmass, then the shortest extra pairs within span2
-// whose way round the graph is over 1.5 times the straight line. With span2 = 0 it is the spanning tree alone.
+// With span2 = 0 it is the spanning tree alone.
 export function buildRouteGraph(
   settlements: readonly Settlement[],
   mass: readonly number[],

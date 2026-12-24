@@ -3,10 +3,10 @@ import { type Adjacency, hasFlaggedNeighbour, computeSquaredDistance, listNeighb
 import type { Settlement } from '../settle/settle.ts';
 import { labelLandmasses } from './graph.ts';
 
-// 2^31 - 1: the parent of a cell the sail has not met. The start's own parent is -1, which ends a trace.
+// The start's own parent is -1, which ends a trace.
 const UNSEEN = 0x7fffffff;
 
-// Two ports on different landmasses, by cell with a below b: their squared distance, then a, then b.
+// a and b are cells, with a below b.
 type Pair = readonly [d2: number, a: number, b: number];
 
 function listPathTo(came: Int32Array, goal: number): number[] {
@@ -15,8 +15,7 @@ function listPathTo(came: Int32Array, goal: number): number[] {
   return path.reverse();
 }
 
-// The fewest open-sea cells from one port to another, or none when no sea joins them. The search marks every neighbour
-// it meets, sea or not, so a stretch of land is met once and never crossed; only a sea cell goes on to be searched.
+// The search marks every neighbour it meets, sea or not, so land is met once; only a sea cell goes on to be searched.
 export function findSeaPath(start: number, goal: number, nbrs: Adjacency, biome: Uint8Array): number[] {
   const came = new Int32Array(biome.length).fill(UNSEEN);
   const queue = new Int32Array(biome.length);
@@ -37,13 +36,13 @@ export function findSeaPath(start: number, goal: number, nbrs: Adjacency, biome:
   return [];
 }
 
-// A port is a settlement with open sea beside it, diagonals included. A lake does not count.
+// A lake does not make a port.
 function listPorts(biome: Uint8Array, nbrs: Adjacency, settlements: readonly Settlement[]): Settlement[] {
   const ocean = biome.map((cover) => (cover === OCEAN ? 1 : 0));
   return settlements.filter((s) => hasFlaggedNeighbour(ocean, nbrs, s.uid));
 }
 
-// Every pair of ports on different landmasses, nearest first. The key is a total order: no two pairs share both cells.
+// The sort key is a total order.
 function listPortPairs(ports: readonly Settlement[], label: Int32Array): Pair[] {
   const pairs: Pair[] = [];
   for (const a of ports) {
@@ -61,9 +60,7 @@ function findRoot(joined: ReadonlyMap<number, number>, landmass: number): number
   return at;
 }
 
-// Sea lanes as cell paths: a spanning tree over the landmasses whose links are the closest pair of ports, each sailed
-// over open sea, so every settlement on a landmass with a port reaches the rest. Two landmasses join only when a sail
-// is found; otherwise the pair is passed over and a farther one may join them.
+// Two landmasses join only when a sail is found; otherwise a farther pair may join them.
 export function sailSeaLanes(
   width: number,
   height: number,

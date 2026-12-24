@@ -6,22 +6,18 @@ import type { Settlement } from '../settle/settle.ts';
 import { BRIDGE, COVER, DIAGONAL, STRAIGHT } from './costs.ts';
 import { labelLandmasses, buildRouteGraph } from './graph.ts';
 
-// The cells a road may step to from each cell, in Adjacency's layout, with each move's base cost beside it.
 export interface Moves extends Adjacency {
   readonly base: Int32Array;
 }
 
-// 2^31 - 1: a cost no path reaches, standing for a cell the walk has not seen.
 const UNSEEN = 0x7fffffff;
 
-// A diagonal may not cut a water corner, nor slip between two river cells that flow into each other.
 function isPinched(a: number, b: number, wet: Uint8Array, river: Uint8Array, receiver: Int32Array): boolean {
   if (wet[a] !== 0 || wet[b] !== 0) return true;
   return river[a] !== 0 && river[b] !== 0 && (receiver[a] === b || receiver[b] === a);
 }
 
-// Per cell, the moves A* may take, in the neighbours' order. A move into water is left out, but a river cell is land: a
-// road enters it at a bridge's price.
+// A river cell is land: a road enters it at a bridge's price.
 export function listRoadMoves(
   width: number,
   height: number,
@@ -53,8 +49,8 @@ export function listRoadMoves(
   return { start, cells: cells.slice(0, count), base: base.slice(0, count) };
 }
 
-// A* over the moves, made once per build. Its scratch arrays and heap are reused, and each walk puts back what it
-// touched. road is read live: the caller marks each finished path in it, and a later walk finds that road half price.
+// Each walk puts back what it touched in the reused arrays. road is read live: the caller marks each finished path in it,
+// and a later walk finds that road half price.
 export class Walker {
   private readonly width: number;
   private readonly moves: Moves;
@@ -79,8 +75,8 @@ export class Walker {
     this.heap = new MinHeap(road.length);
   }
 
-  // The cells of the cheapest way from start to goal, start first. The heap key is (cost plus the way ahead, cost,
-  // cell). A push replaces nothing, so a popped key whose cost is above the cell's has been beaten and is skipped.
+  // The heap key is (cost plus the way ahead, cost, cell). A push replaces nothing, so a popped key whose cost is above
+  // the cell's has been beaten and is skipped.
   findCheapestPath(start: number, goal: number): number[] {
     const gx = getX(goal, this.width);
     const gy = getY(goal, this.width);
@@ -132,7 +128,6 @@ export class Walker {
     return path.reverse();
   }
 
-  // A walk stops at the goal with keys left in the heap, so emptying it is setting its size to 0.
   private clear(): void {
     for (let i = 0; i < this.touchedCount; i++) {
       this.cost[this.touched[i]] = UNSEEN;
@@ -143,8 +138,7 @@ export class Walker {
   }
 }
 
-// What entering each cell costs, in sixteenths of the move's base: 16 plus its cover, a fortieth of its height above
-// the sea and a bridge's price on a river.
+// In sixteenths of the move's base.
 function computeRoadEntryCosts(biome: Uint8Array, elevation: Int32Array, river: Uint8Array): Int32Array {
   const enter = new Int32Array(biome.length);
   for (let i = 0; i < biome.length; i++) {
@@ -153,9 +147,7 @@ function computeRoadEntryCosts(biome: Uint8Array, elevation: Int32Array, river: 
   return enter;
 }
 
-// The edges by pull, strongest first, so the busiest routes lay their roads first and later ones reuse them at half
-// price. The key is a total order: no two edges share both indices. A product of two populations is far below 2^52,
-// so floorDiv stays exact.
+// Busiest routes first, by a total order. A product of two populations is far below 2^52, so floorDiv stays exact.
 function sortByPull(settlements: readonly Settlement[], edges: readonly (readonly [number, number])[]): number[][] {
   const pulled = edges.map(([a, b]) => {
     const d2 = computeSquaredDistance(settlements[a].x, settlements[a].y, settlements[b].x, settlements[b].y);
@@ -164,7 +156,6 @@ function sortByPull(settlements: readonly Settlement[], edges: readonly (readonl
   return pulled.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
 }
 
-// The river cells a road crosses, in cell order; a settlement's own cell is no bridge.
 function findBridges(road: Uint8Array, river: Uint8Array, homes: readonly number[]): number[] {
   const home = new Uint8Array(road.length);
   for (const c of homes) home[c] = 1;
