@@ -33,7 +33,7 @@ HELMET_SIGN = [         # the soldier's kettle hat on a plain plaque
 ]
 
 
-def barracks():
+def draw_barracks():
     b = Building(4)
     c = b.c
     b.roof('shingle', 'shingle')
@@ -52,7 +52,7 @@ def barracks():
     return b, [b.door_x() + 9, b.g]
 
 
-def watchtower():
+def draw_watchtower():
     W, H = 32, 64
     c = Canvas(W, H)
     g = H - 2
@@ -112,15 +112,15 @@ def watchtower():
 
 
 # ------------------------------------------------------------------ fort
-def tops():
+def get_top_symbols():
     """Lit, plain and shaded symbols for surfaces open to the sky: stone, or snow."""
     return ('W', 'W', 'I') if snowing() else ('K', 'k', 'x')
 
 
-def merlons(w, far):
+def draw_merlons(w, far):
     """Merlons along a parapet, 3 px wide and 3 apart: lit caps over their faces, with the parapet's
     lit top between them. Far-side gaps open on the sky; near-side gaps show the shaded walkway."""
-    cap = tops()[0]
+    cap = get_top_symbols()[0]
     gap = ('.', '.', cap) if far else ('O', 'x', cap)
     rows = ['', '', '']
     for x in range(w):
@@ -130,7 +130,7 @@ def merlons(w, far):
     return rows
 
 
-def stone_face(w, h, oy=0):
+def draw_stone_face(w, h, oy=0):
     """Coursed stone, lit on its left edge and shaded on its right."""
     c = Canvas(w, h)
     c.tile(0, 0, w - 1, h - 1, ['Kkkkkkkx', 'kkkkkkkx', 'kkkkkkkx', 'xxxxxxxx'], stagger=4, oy=oy)
@@ -139,23 +139,23 @@ def stone_face(w, h, oy=0):
     return c.rows()
 
 
-def tower(w, h):
+def draw_tower(w, h):
     """A square tower: merlons round a deck seen from above, then its front face."""
-    lit, plain, shade = tops()
+    lit, plain, shade = get_top_symbols()
     deck = [lit + shade * (w - 1), lit + plain * (w - 2) + shade]
-    top = merlons(w, True) + deck + merlons(w, False)
-    return top + stone_face(w, h - len(top))
+    top = draw_merlons(w, True) + deck + draw_merlons(w, False)
+    return top + draw_stone_face(w, h - len(top))
 
 
-def curtain(w, h, far=False):
+def draw_curtain_wall(w, h, far=False):
     """A stretch of wall: merlons, then the face."""
-    return merlons(w, far) + stone_face(w, h - 3, oy=1)
+    return draw_merlons(w, far) + draw_stone_face(w, h - 3, oy=1)
 
 
-def gatehouse(w, h):
+def draw_gatehouse(w, h):
     """A raised stretch of wall over an arched gate of plain plank doors."""
     c = Canvas(w, h)
-    c.stamp(0, 0, curtain(w, h))
+    c.stamp(0, 0, draw_curtain_wall(w, h))
     gate = buildings.doorway(inner='w', floor='w', h=h - 7)
     gx = (w - len(gate[0])) // 2
     c.stamp(gx, 7, gate)
@@ -168,9 +168,9 @@ def gatehouse(w, h):
     return c.rows()
 
 
-def walkway(h, side):
+def draw_walkway(h, side):
     """A side wall seen from above: merlons notching its outer edge, the walkway, a drop to the yard."""
-    lit, plain, shade = tops()
+    lit, plain, shade = get_top_symbols()
     path = lit + plain * 4 + shade
     rows = []
     for y in range(h):
@@ -179,7 +179,7 @@ def walkway(h, side):
     return rows
 
 
-def yard_house(w):
+def draw_yard_house(w):
     """A long plain storehouse against the back wall."""
     c = Canvas(w, 19)
     roof_hip(c, 0, w - 1, 0, 9, 'shingle', 'shingle')
@@ -191,7 +191,7 @@ def yard_house(w):
     return c.rows()
 
 
-def fort():
+def draw_fort():
     W, H = 96, 64
     c = Canvas(W, H)
     earth, speck = ('W', 'I') if snowing() else ('s', 'S')
@@ -200,16 +200,16 @@ def fort():
         for x in range(9, W - 9):
             if hash_xy(x, y) % 9 == 0:
                 c.put(x, y, speck)
-    c.prop(13, 0, ring(curtain(W - 26, 17, far=True)))         # back wall
+    c.prop(13, 0, ring(draw_curtain_wall(W - 26, 17, far=True)))         # back wall
     for x, side in ((1, 'left'), (W - 9, 'right')):
-        c.prop(x, 14, ring(walkway(24, side)))                 # side walls
+        c.prop(x, 14, ring(draw_walkway(24, side)))                 # side walls
     for x in (0, W - 17):
-        c.prop(x, 0, ring(tower(15, 22)))                      # back towers
-    c.prop(20, 9, ring(yard_house(W - 40)))
-    c.prop(14, 41, ring(curtain(W - 28, 21)))                  # front wall
-    c.prop(W // 2 - 15, 37, ring(gatehouse(30, 25)))
+        c.prop(x, 0, ring(draw_tower(15, 22)))                      # back towers
+    c.prop(20, 9, ring(draw_yard_house(W - 40)))
+    c.prop(14, 41, ring(draw_curtain_wall(W - 28, 21)))                  # front wall
+    c.prop(W // 2 - 15, 37, ring(draw_gatehouse(30, 25)))
     for x in (0, W - 19):
-        c.prop(x, 33, ring(tower(17, 29)))                     # front towers
+        c.prop(x, 33, ring(draw_tower(17, 29)))                     # front towers
     return c
 
 
@@ -269,7 +269,7 @@ ICON8 = {
 }
 
 
-def icon(rows, size, name):
+def draw_icon(rows, size, name):
     if any(len(r) != size - 2 for r in rows):
         raise ValueError(f'map{size}_military_{name}: rows must be {size - 2} wide')
     im = add_outline(pad_image(render_ascii(rows, KEY)))
@@ -283,18 +283,18 @@ def icon(rows, size, name):
 # ------------------------------------------------------------------ sheet
 def build():
     sheet = Sheet('military')
-    b, door = barracks()
-    add_with_snow(sheet, 'building_barracks', b.c.image(), lambda: barracks()[0].c.image(),
+    b, door = draw_barracks()
+    add_with_snow(sheet, 'building_barracks', b.c.image(), lambda: draw_barracks()[0].c.image(),
                   footprint=b.footprint, door=door)
-    t = watchtower()
-    add_with_snow(sheet, 'military_watchtower', t.image(), lambda: watchtower().image(),
+    t = draw_watchtower()
+    add_with_snow(sheet, 'military_watchtower', t.image(), lambda: draw_watchtower().image(),
                   footprint=[2, 1], door=[t.w // 2, t.h - 2])
-    f = fort()
-    add_with_snow(sheet, 'military_fort', f.image(), lambda: fort().image(),
+    f = draw_fort()
+    add_with_snow(sheet, 'military_fort', f.image(), lambda: draw_fort().image(),
                   footprint=[6, 3], door=[f.w // 2, f.h - 2])
     for size, icons in ((16, ICON16), (8, ICON8)):
         for name, rows in icons.items():
-            sheet.add(f'map{size}_military_{name}', icon(rows, size, name), overlay=True)
+            sheet.add(f'map{size}_military_{name}', draw_icon(rows, size, name), overlay=True)
     return sheet
 
 

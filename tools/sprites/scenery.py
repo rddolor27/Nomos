@@ -31,7 +31,7 @@ from PIL import Image
 
 import nature
 from buildings import Canvas, add_with_snow, snowing
-from military import tops
+from military import get_top_symbols
 from seasons import snow_tile
 from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, map_symbols
 from walls import COURSE
@@ -1094,7 +1094,7 @@ def arch(c, top, bottom):
 
 def capped(c, x0, x1, y):
     """A parapet's cap, seen from above: two rows of stone, or snow."""
-    lit, plain, shade = tops()
+    lit, plain, shade = get_top_symbols()
     c.hline(x0, x1, y, lit)
     c.hline(x0, x1, y + 1, shade if snowing() else plain)
 
@@ -1196,7 +1196,7 @@ class DownBridge(BridgePiece):
     def stone(self, c):
         west, east = self.deck[0] - 4, self.deck[2]
         y0, y1 = {'span': (0, TILE - 1), 'end-top': (7, TILE - 1), 'end-bottom': (0, 8)}[self.part]
-        lit, plain, shade = tops()
+        lit, plain, shade = get_top_symbols()
         for x, ramp in ((west, (lit, lit, plain, 'x')), (east, (lit, plain, plain, 'x'))):
             for dx, ch in enumerate(ramp):
                 c.vline(x + dx, y0, y1, ch)

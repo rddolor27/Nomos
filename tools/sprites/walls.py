@@ -25,7 +25,7 @@ Build: python tools/sprites/walls.py
 from abc import ABC, abstractmethod
 
 from buildings import Canvas, add_with_snow, snowing
-from military import tops
+from military import get_top_symbols
 from spritekit import TILE, Sheet
 
 WALL_RISE = 24
@@ -43,7 +43,7 @@ def run_merlon(i):
     return i % 8 in (6, 7, 0, 1)
 
 
-def rim(widths):
+def compute_rim(widths):
     cols, x = set(), 0
     for i, w in enumerate(widths):
         if i % 2 == 0:
@@ -52,10 +52,10 @@ def rim(widths):
     return cols.__contains__
 
 
-def parapet(c, x0, y, width, is_merlon, far):
+def draw_parapet(c, x0, y, width, is_merlon, far):
     """Three rows of parapet seen from the front. The far side's crenels open on the sky and the
     near side's show the walkway."""
-    lit = tops()[0]
+    lit = get_top_symbols()[0]
     for i in range(width):
         if is_merlon(i):
             face = 'k' if is_merlon(i + 1) else 'x'
@@ -66,9 +66,9 @@ def parapet(c, x0, y, width, is_merlon, far):
             c.put(x0 + i, y + dy, ch)
 
 
-def side_parapet(c, x, y0, y1, west):
+def draw_side_parapet(c, x, y0, y1, west):
     """A parapet seen from above along a run's side: 2-px merlons every 8 px, south faces in shade."""
-    lit, plain, shade = tops()
+    lit, plain, shade = get_top_symbols()
     for y in range(y0, y1 + 1):
         k = (y - y0) % 8
         if k >= 3:
@@ -78,7 +78,7 @@ def side_parapet(c, x, y0, y1, west):
         c.hline(x, x + 1, y, ch)
 
 
-def deck(c, x0, y0, x1, y1):
+def draw_deck(c, x0, y0, x1, y1):
     """Flagstones open to the sky, a step paler than the faces; snow when snowing."""
     if snowing():
         c.rect(x0, y0, x1, y1, 'W')
@@ -86,22 +86,22 @@ def deck(c, x0, y0, x1, y1):
         c.tile(x0, y0, x1, y1, ['KKKKKKKk'] * 3 + ['k' * 8], stagger=4)
 
 
-def walkway_down(c):
+def draw_walkway_down(c):
     """A vertical run's walkway seen from above, over its own tile, with cols 0 and 15 left for the outline."""
-    side_parapet(c, 1, 0, TILE - 1, west=True)
-    deck(c, 3, 0, 12, TILE - 1)
-    c.vline(3, 0, TILE - 1, tops()[2])
-    side_parapet(c, 13, 0, TILE - 1, west=False)
+    draw_side_parapet(c, 1, 0, TILE - 1, west=True)
+    draw_deck(c, 3, 0, 12, TILE - 1)
+    c.vline(3, 0, TILE - 1, get_top_symbols()[2])
+    draw_side_parapet(c, 13, 0, TILE - 1, west=False)
 
 
-def face(c, x0, y0, x1, y1, edges=True):
+def draw_face(c, x0, y0, x1, y1, edges=True):
     c.tile(x0, y0, x1, y1, COURSE, stagger=4)
     if edges:
         c.vline(x0, y0, y1, 'K')
         c.vline(x1, y0, y1, 'x')
 
 
-def arch(c, x0, x1, crown, ground, ch):
+def draw_arch(c, x0, x1, crown, ground, ch):
     for y in range(crown, ground + 1):
         inset = ARCH[y - crown] if y - crown < len(ARCH) else 0
         c.hline(x0 + inset, x1 - inset, y, ch)
@@ -143,13 +143,13 @@ class Wall(WallPiece):
 
     def draw(self, c):
         if self.axis != 'horizontal':
-            walkway_down(c)
+            draw_walkway_down(c)
             return
-        parapet(c, 0, 1, TILE, run_merlon, far=True)
-        deck(c, 0, 4, TILE - 1, 12)
-        c.hline(0, TILE - 1, 4, tops()[2])
-        parapet(c, 0, 13, TILE, run_merlon, far=False)
-        face(c, 0, TILE, TILE - 1, c.h - 2, edges=False)
+        draw_parapet(c, 0, 1, TILE, run_merlon, far=True)
+        draw_deck(c, 0, 4, TILE - 1, 12)
+        c.hline(0, TILE - 1, 4, get_top_symbols()[2])
+        draw_parapet(c, 0, 13, TILE, run_merlon, far=False)
+        draw_face(c, 0, TILE, TILE - 1, c.h - 2, edges=False)
 
 
 class Tower(WallPiece):
@@ -160,15 +160,15 @@ class Tower(WallPiece):
 
     def draw(self, c):
         right, near = c.w - 2, c.h - 1 - self.rise
-        shade = tops()[2]
-        parapet(c, 1, 1, right, rim(RIM), far=True)
-        side_parapet(c, 1, 4, near - 3, west=True)
-        deck(c, 3, 4, right - 2, near - 3)
+        shade = get_top_symbols()[2]
+        draw_parapet(c, 1, 1, right, compute_rim(RIM), far=True)
+        draw_side_parapet(c, 1, 4, near - 3, west=True)
+        draw_deck(c, 3, 4, right - 2, near - 3)
         c.hline(3, right - 2, 4, shade)
         c.vline(3, 4, near - 3, shade)
-        side_parapet(c, right - 1, 4, near - 3, west=False)
-        parapet(c, 1, near - 2, right, rim(RIM), far=False)
-        face(c, 1, near + 1, right, c.h - 2)
+        draw_side_parapet(c, right - 1, 4, near - 3, west=False)
+        draw_parapet(c, 1, near - 2, right, compute_rim(RIM), far=False)
+        draw_face(c, 1, near + 1, right, c.h - 2)
         c.stamp(c.w // 2 - 2, near + 8, SLIT)
         if not snowing():
             c.stamp(c.w // 2 - 3, 12, HATCH)
@@ -182,16 +182,16 @@ class Gate(WallPiece):
 
     def draw(self, c):
         right, near, ground = c.w - 2, c.h - 1 - self.rise, c.h - 2
-        parapet(c, 1, 1, right, rim(RIM), far=True)
-        deck(c, 1, 4, right, near - 3)
-        c.hline(1, right, 4, tops()[2])
-        parapet(c, 1, near - 2, right, rim(RIM), far=False)
-        face(c, 1, near + 1, right, ground)
-        arch(c, 3, c.w - 4, ground - 24, ground, 'K')            # the ring of arch stones
+        draw_parapet(c, 1, 1, right, compute_rim(RIM), far=True)
+        draw_deck(c, 1, 4, right, near - 3)
+        c.hline(1, right, 4, get_top_symbols()[2])
+        draw_parapet(c, 1, near - 2, right, compute_rim(RIM), far=False)
+        draw_face(c, 1, near + 1, right, ground)
+        draw_arch(c, 3, c.w - 4, ground - 24, ground, 'K')            # the ring of arch stones
         for y in (ground - 12, ground - 6):
             c.hline(3, 4, y, 'x')
             c.hline(c.w - 5, c.w - 4, y, 'x')
-        arch(c, 5, c.w - 6, ground - 22, ground, '_')            # the opening, where the road shows
+        draw_arch(c, 5, c.w - 6, ground - 22, ground, '_')            # the opening, where the road shows
         c.rect(c.w // 2 - 2, ground - 25, c.w // 2 + 1, ground - 22, 'K')
         c.vline(c.w // 2 + 1, ground - 25, ground - 22, 'x')     # keystone
         for y in range(ground - 18, ground + 1):                 # the leaves, folded back
@@ -214,16 +214,16 @@ class GatePier(WallPiece):
 
     def draw(self, c):
         if not self.north:
-            walkway_down(c)
+            draw_walkway_down(c)
             c.rect(1, 0, TILE - 2, 3, '_')
-            parapet(c, 1, 1, TILE - 2, rim(PIER_RIM), far=True)
+            draw_parapet(c, 1, 1, TILE - 2, compute_rim(PIER_RIM), far=True)
             return
         right, near, ground = c.w - 2, c.h - 1 - self.rise, c.h - 2
-        parapet(c, 1, 1, right, rim(PIER_RIM), far=True)
-        deck(c, 1, 4, right, near - 3)
-        c.hline(1, right, 4, tops()[2])
-        parapet(c, 1, near - 2, right, rim(PIER_RIM), far=False)
-        face(c, 1, near + 1, right, ground)
+        draw_parapet(c, 1, 1, right, compute_rim(PIER_RIM), far=True)
+        draw_deck(c, 1, 4, right, near - 3)
+        c.hline(1, right, 4, get_top_symbols()[2])
+        draw_parapet(c, 1, near - 2, right, compute_rim(PIER_RIM), far=False)
+        draw_face(c, 1, near + 1, right, ground)
         top = ground - 17                                        # the open door
         c.rect(2, top, c.w - 3, ground, 'O')
         c.rect(3, top + 1, c.w - 4, ground, 'w')
@@ -263,19 +263,19 @@ def log(c, x, top, ground, width=4):
         c.put(x1, y, 'd')
 
 
-def logs(c, x0, x1, top, ground):
+def draw_logs(c, x0, x1, top, ground):
     for x in range(x0, x1, 4):
         log(c, x, top + DROP[x // 4 % 4], ground)
 
 
-def beam(c, x0, x1, y):
+def draw_beam(c, x0, x1, y):
     """A binding beam across the logs, lit on top, with its shadow on the logs under it."""
     c.hline(x0, x1, y, 'W' if snowing() else 'L')
     c.hline(x0, x1, y + 1, 'w')
     c.hline(x0, x1, y + 2, 'd')
 
 
-def points(c, y0, y1):
+def draw_log_points(c, y0, y1):
     """A vertical run seen from above: each log's point shows over the one in front of it. The
     second line is staggered 2 px and starts above y0, so its points join the tile above."""
     for y in range(y0, y1, 4):
@@ -288,7 +288,7 @@ def post(c, top, ground):
     log(c, LINE, top, ground, width=8)
 
 
-def gatepost(c, x, width, ground):
+def draw_gatepost(c, x, width, ground):
     """A post as tall as the gateway, lashed in two places."""
     log(c, x, ground - 35, ground, width)
     for y in (ground - 22, ground - 9):
@@ -305,11 +305,11 @@ class Palisade(WallPiece):
 
     def draw(self, c):
         if self.axis != 'horizontal':
-            points(c, 0, TILE)
+            draw_log_points(c, 0, TILE)
             return
         ground = c.h - 2
-        logs(c, 0, TILE, ground - 23, ground)
-        beam(c, 0, TILE - 1, ground - 15)
+        draw_logs(c, 0, TILE, ground - 23, ground)
+        draw_beam(c, 0, TILE - 1, ground - 15)
 
 
 class PalisadeCorner(WallPiece):
@@ -327,8 +327,8 @@ class PalisadeCorner(WallPiece):
     def draw(self, c):
         ground = c.h - 2
         x0, x1 = self.LOGS[self.side]
-        logs(c, x0, x1, ground - 23, ground)
-        beam(c, x0, x1 - 1, ground - 15)
+        draw_logs(c, x0, x1, ground - 23, ground)
+        draw_beam(c, x0, x1 - 1, ground - 15)
         post(c, ground - 27, ground)
 
 
@@ -341,10 +341,10 @@ class PalisadeGate(WallPiece):
     def draw(self, c):
         ground, right = c.h - 2, c.w - 6
         lintel = ground - 27
-        logs(c, 6, right, lintel - 6, lintel - 1)
-        beam(c, 0, c.w - 1, lintel)
+        draw_logs(c, 6, right, lintel - 6, lintel - 1)
+        draw_beam(c, 0, c.w - 1, lintel)
         for x in (0, right):
-            gatepost(c, x, 6, ground)
+            draw_gatepost(c, x, 6, ground)
         for y in range(lintel + 3, ground + 1):                  # the leaves, folded back
             band = y in (lintel + 7, ground - 5)
             c.hline(6, 7, y, 'd' if band else 'w')
@@ -365,9 +365,9 @@ class PalisadeGatePost(WallPiece):
 
     def draw(self, c):
         if self.north:
-            gatepost(c, LINE, 8, c.h - 2)
+            draw_gatepost(c, LINE, 8, c.h - 2)
             return
-        points(c, 8, TILE)
+        draw_log_points(c, 8, TILE)
         post(c, 1, 8)
 
 
