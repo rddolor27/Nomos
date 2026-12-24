@@ -35,7 +35,7 @@ def load_rgba(path):
         return image.convert('RGBA')
 
 
-def manifest_frames():
+def list_manifest_frames():
     """key -> (sheet, x, y, w, h, anchor, face, hold, eat) for every frame of every manifest, read without the build's
     help; face, hold and eat are None where a frame has none."""
     frames = {}
@@ -49,12 +49,12 @@ def manifest_frames():
     return frames
 
 
-def town_page_frames():
+def list_town_page_frames():
     """The manifest frames the town page packs: all but the snow and night variants."""
-    return {key: frame for key, frame in manifest_frames().items() if not key.endswith(LEFT_OFF_TOWN_PAGE)}
+    return {key: frame for key, frame in list_manifest_frames().items() if not key.endswith(LEFT_OFF_TOWN_PAGE)}
 
 
-def same_pixels(source, decoded):
+def are_pixels_equal(source, decoded):
     """Fully transparent pixels compare by alpha alone: lossless WebP without `exact` and oxipng's --alpha may rewrite
     their hidden RGB."""
     a, b = np.asarray(source), np.asarray(decoded)
@@ -64,7 +64,7 @@ def same_pixels(source, decoded):
     return bool((a[seen] == b[seen]).all())
 
 
-def too_big_problems():
+def find_too_big_problems():
     problems = []
     for label, sizes in (('three 800 px shelves', {f'a/{i}': (ATLAS_WIDTH, 800) for i in range(3)}),
                          ('a 2,049 px frame', {'a/wide': (ATLAS_WIDTH + 1, 1)})):
@@ -76,7 +76,7 @@ def too_big_problems():
     return problems
 
 
-def index_problems(index, expected, out):
+def find_index_problems(index, expected, out):
     problems = []
     packed = index['frames']
     width, height = index['size']
@@ -96,7 +96,7 @@ def index_problems(index, expected, out):
     return problems
 
 
-def placement_problems(index, expected):
+def find_placement_problems(index, expected):
     problems = []
     width, height = index['size']
     cover = np.zeros((height, width), np.uint8)
@@ -115,7 +115,7 @@ def placement_problems(index, expected):
     return problems
 
 
-def pixel_problems(index, expected, out, images=IMAGES, every=SAMPLE_EVERY):
+def find_pixel_problems(index, expected, out, images=IMAGES, every=SAMPLE_EVERY):
     problems = []
     sheets = {}
     atlases = {name: load_rgba(out / name) for name in images}
@@ -126,17 +126,17 @@ def pixel_problems(index, expected, out, images=IMAGES, every=SAMPLE_EVERY):
         source = sheets[sheet_path].crop((x, y, x + w, y + h))
         p = index['frames'][key]
         for name, atlas in atlases.items():
-            if not same_pixels(source, atlas.crop((p['x'], p['y'], p['x'] + w, p['y'] + h))):
+            if not are_pixels_equal(source, atlas.crop((p['x'], p['y'], p['x'] + w, p['y'] + h))):
                 problems.append(f'{key}: pixels differ in {name}')
     return problems
 
 
-def built_problems(out):
-    expected = town_page_frames()
+def find_build_problems(out):
+    expected = list_town_page_frames()
     index = json.loads((out / 'atlas.json').read_text(encoding='utf-8'))
-    problems = index_problems(index, expected, out)
+    problems = find_index_problems(index, expected, out)
     if not problems:
-        problems = placement_problems(index, expected) + pixel_problems(index, expected, out)
+        problems = find_placement_problems(index, expected) + find_pixel_problems(index, expected, out)
     sampled = len(sorted(expected)[::SAMPLE_EVERY])
     print(f'{len(expected)} town page frames, {len(index["frames"])} in atlas.json, {sampled} compared pixel by pixel')
     width, height = index['size']
@@ -145,9 +145,9 @@ def built_problems(out):
     return problems
 
 
-def map_page_problems(out):
+def find_map_page_problems(out):
     """The map page holds exactly the map-scale frames, within MAP_PAGE_WIDTH, each pixel for pixel."""
-    expected = {key: frame for key, frame in manifest_frames().items() if key.startswith(MAP_PREFIXES)}
+    expected = {key: frame for key, frame in list_manifest_frames().items() if key.startswith(MAP_PREFIXES)}
     index = json.loads((out / 'map.json').read_text(encoding='utf-8'))
     width, height = index['size']
     problems = [f'{key}: in map.json but no map frame' for key in index['frames'] if key not in expected]
@@ -157,20 +157,20 @@ def map_page_problems(out):
     if width > MAP_PAGE_WIDTH:
         problems.append(f'the map page is {width} px wide, over {MAP_PAGE_WIDTH}')
     if not problems:
-        problems = placement_problems(index, expected) + pixel_problems(index, expected, out, ('map.webp', 'map.png'), 1)
+        problems = find_placement_problems(index, expected) + find_pixel_problems(index, expected, out, ('map.webp', 'map.png'), 1)
     print(f'{len(expected)} map frames on a {width} x {height} page')
     return problems
 
 
 def main():
-    problems = too_big_problems()
+    problems = find_too_big_problems()
     with tempfile.TemporaryDirectory() as tmp:
         run = subprocess.run([sys.executable, str(HERE / 'build_atlas.py'), '--out', tmp], capture_output=True, text=True)
         print(run.stdout.strip())
         if run.returncode:
             problems.append(f'build_atlas.py exited {run.returncode}: {run.stderr.strip()}')
         else:
-            problems += built_problems(Path(tmp)) + map_page_problems(Path(tmp))
+            problems += find_build_problems(Path(tmp)) + find_map_page_problems(Path(tmp))
     for problem in problems[:20]:
         print('  ' + problem)
     print('ok' if not problems else f'{len(problems)} problem(s)')
