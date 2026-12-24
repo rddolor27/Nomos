@@ -12,8 +12,8 @@ import { TARGETS, type TargetId } from '../src/targets/targets.ts';
 
 const LONG = process.env.ECONOMY_LONG === '1';
 const CLI = fileURLToPath(new URL('../src/main.ts', import.meta.url));
-// M2.3 Ruling 12: a confirmation runs 100 months on 50 seeds it never tuned on. The replication's ran seeds 1001-1050, the
-// city's re-tune (Ruling 19) confirmed on 2001-2050, and its burn-in re-measured over 80,000 days (M2.4 review) on 3001-3050.
+// M2.3 Ruling 12: confirmations run on seeds never tuned on: 1001-1050 (replication), 2001-2050 (city re-tune, Ruling 19)
+// and 3001-3050 (burn-in re-measured over 80,000 days, M2.4 review).
 const CONFIRM_MONTHS = 100;
 const CONFIRM_SEED_COUNT = 50;
 
@@ -33,7 +33,6 @@ function readColumn(folder: string, column: string): Float64Array {
   return new Float64Array(new Uint8Array(readFileSync(join(folder, `${column}.f64`))).buffer);
 }
 
-// Each target's value on every cell of a design run, in the cells' name order.
 function summarizeRun(dir: string): Record<TargetId, number[]> {
   const values = Object.fromEntries(TARGETS.map((target) => [target.id, []])) as unknown as Record<TargetId, number[]>;
   for (const name of readdirSync(dir).sort()) {
@@ -91,9 +90,7 @@ describe.runIf(LONG)('the city preset on fresh seeds (ECONOMY_LONG=1)', () => {
     expect(values.unemployment_mean).toHaveLength(CONFIRM_SEED_COUNT);
   });
 
-  // The confirmation on seeds 3001-3050 (11 October 2026), after the 80,000-day burn-in re-measure, held every tier-1
-  // target, so no tier-1 gap is listed. Tier-2 misses are gaps that rank, never filter (Ruling 12), and M2.4's task.md
-  // documents them.
+  // The 3001-3050 confirmation (11 October 2026) held every tier-1 target. M2.4's task.md documents the tier-2 gaps.
   it.each(TARGETS.filter((target) => target.tier === 1))('$id holds', (target) => {
     expect(judgeTarget(target, values[target.id]).verdict).toBe('holds');
   });

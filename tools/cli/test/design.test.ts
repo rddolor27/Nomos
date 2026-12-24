@@ -180,7 +180,6 @@ function readColumn(folder: string, name: string): number[] {
   return Array.from(new Float64Array(new Uint8Array(readFileSync(join(folder, `${name}.f64`))).buffer));
 }
 
-// The rows a bare runEconomyDay loop gives for a started world, one Float64Array of stats a day.
 function runPlainRows(world: World, params: EconomyParams, days: number, shock: { day: number; layoffs: number }): Float64Array[] {
   const rows: Float64Array[] = [];
   for (let day = 0; day < days; day++) {
@@ -198,8 +197,7 @@ function expectColumns(folder: string, rows: readonly Float64Array[]): void {
   }
 }
 
-// R*, as M2.2's burn-in comparison makes it: seed 42's hand-built city after 472 whole months, which is the first month end
-// on or after the preset's 9,893 burn-in days.
+// As in M2.2's burn-in comparison: 472 months is the first month end on or after the preset's 9,893 burn-in days.
 function buildSourceRecord(): Float64Array {
   const world = createWorld(42, 'phone', undefined, LENGNICK.households);
   startEconomy(world, LENGNICK);
@@ -212,7 +210,6 @@ function buildSourceRecord(): Float64Array {
 describe('the design command', { timeout: 300_000 }, () => {
   let work = '';
   let handGrid = '';
-  // The one-thread runs of the smoke grid, from a spawn and from a hand-built start, that the tests read.
   let spawnRun: SpawnSyncReturns<string>;
   let handRun: SpawnSyncReturns<string>;
 

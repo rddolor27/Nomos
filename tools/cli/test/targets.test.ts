@@ -34,17 +34,13 @@ const META: SummaryMeta = {
   params: { firms: FIRMS, openingPrice: OPENING_PRICE },
 };
 
-// Each array runs over the window's months, 6 to 11. Month totals sit on the first or last day of the month, as the
-// flow log writes them, and sales and output are spread over its days. Levels, sales_units and produced have seven
-// entries, the first being month 5, which month 6 starts from and compares its output with; levels are read only on a
-// month's last day.
+// Arrays cover months 6 to 11, but levels, sales_units and produced start at month 5, which month 6 starts from and
+// compares its output with.
 type FoodColumn = Extract<SummaryColumn, `${'sold_cents' | 'made' | 'spoiled'}_${string}` | 'eaten' | 'unmet'>;
 type Plan = Record<Exclude<SummaryColumn, 'stayers' | 'stayer_cuts' | FoodColumn>, number[]>;
 
-// M2.4's food columns, which buildColumns() fills with the same figures on every day of the window and of month 5, which Okun
-// compares month 6's output with. Bread alone sells, the other foods stay at 0.
+// The same on every day of the window and of month 5. Bread alone sells.
 const FOOD_DAILY = { sold_cents_bread: 1_000, made_bread: 200, spoiled_bread: 10, eaten: 597, unmet: 3 } as const;
-// A month of that bread is 700 units of output, at PORTIONS_PER_UNIT portions to the unit.
 const FOOD_UNITS_A_MONTH = (FOOD_DAILY.made_bread * MONTH) / PORTIONS_PER_UNIT;
 
 const ON_FIRST_DAY = ['price_changes', 'price_change_ppm', 'hires', 'switches', 'job_visits', 'above_markup'] as const;
@@ -52,16 +48,14 @@ const ON_LAST_DAY = ['firings', 'wage_bill', 'exits', 'spell_months', 'long_spel
 const LEVELS = ['unemployed', 'vacancies', 'price_mean', 'wage_mean', 'stock', 'size_squares', 'size_cubes'] as const;
 
 const UNEMPLOYED = [50, 60, 70, 80, 60, 50, 40];
-// Wages fall by 0.05 minus the unemployment rate, vacancy rates are 0.10 minus it, and output grows by ten times the fall
-// in it, so each correlation is exactly -1 when it pairs the right months. Sales stay flat, so Okun is -1 only if it
-// reads the output: the goods produced and the food made, which makes up the 700 units a month of OUTPUT that PRODUCED
-// leaves out.
+// Each correlation is exactly -1 only when it pairs the right months. Sales stay flat, so Okun is -1 only if it reads the
+// output, goods and food.
 const WAGE_MEAN = buildMonthlySeries(100_000, (previous, i) => previous * (1.05 - UNEMPLOYED[i] / PEOPLE));
 const OUTPUT = buildMonthlySeries(210_000, (previous, i) => previous * (1 - (10 * (UNEMPLOYED[i] - UNEMPLOYED[i - 1])) / PEOPLE));
 const PRODUCED = OUTPUT.map((units) => units - FOOD_UNITS_A_MONTH);
 const SALES_UNITS = UNEMPLOYED.map(() => 210_000);
 const STOCK_PER_SALES = [1, 1, 1.2, 0.8, 1, 1, 1];
-// One firm in a hundred is big in some months and two in others; the rest hold 5. Skew then depends only on that share.
+// Skew depends only on the share of big firms.
 const BIG_FIRMS = [1, 1, 2, 1, 2, 1, 2];
 const SMALL_SIZE = 5;
 
@@ -134,8 +128,7 @@ function buildColumns(plan: Plan): SummaryColumns {
   return columns;
 }
 
-// Junk in everything the window must not read: months 0 to 4, month 5 but for the last-day levels, its sales, its output
-// and its food, which month 6 compares with, and the partial month after the window.
+// Junk in everything the window must not read.
 function polluteColumns(columns: SummaryColumns): SummaryColumns {
   const copy = Object.fromEntries(SUMMARY_COLUMNS.map((name) => [name, Float64Array.from(columns[name])])) as Record<
     SummaryColumn,
@@ -453,8 +446,7 @@ describe('the targets command', () => {
   });
 
   it('with --filter, passes the points whose tier-1 medians sit in their bands, and ranks them by tier-2 score', () => {
-    // exit_rate 0.0125 misses its band by 0.002, which is 1.0 of its width. A mean spell of 3.6 months misses its band by
-    // 1.0, which is 0.43 of its width, so only distances over width rank the short spells ahead.
+    // exit_rate misses by 1.0 of its band's width and the mean spell by 0.43, though its raw miss is larger.
     const shortExits = { ...BASE, exits: repeatSixTimes(1.25) };
     const shortSpells = { ...BASE, spell_months: [216, 252, 288, 216, 180, 144] };
     const text = capturePrinted(
