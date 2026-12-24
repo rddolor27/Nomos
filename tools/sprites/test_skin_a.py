@@ -20,14 +20,14 @@ SPACES |= {kind: {'name': 'sRGB1+CVD', 'cvd_type': kind, 'severity': 100}
            for kind in ('protanomaly', 'deuteranomaly', 'tritanomaly')}
 
 
-def rgb_of(hex_colour):
+def parse_rgb(hex_colour):
     return tuple(int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def palette_problems(skin):
+def find_palette_problems(skin):
     problems = [f'{role}: no colour' for role in ROLES if role not in skin]
     for key, colour in skin.items():
-        name, rgb = colour['name'], rgb_of(colour['rgb'])
+        name, rgb = colour['name'], parse_rgb(colour['rgb'])
         if name not in PALETTE:
             problems.append(f'{key}: {name} is not in spritekit.PALETTE')
         elif PALETTE[name] != rgb:
@@ -35,18 +35,18 @@ def palette_problems(skin):
     return problems
 
 
-def smallest_delta_e(skin, space):
-    colours = {role: [c / 255 for c in rgb_of(skin[role]['rgb'])] for role in ROLES}
+def compute_smallest_delta_e(skin, space):
+    colours = {role: [c / 255 for c in parse_rgb(skin[role]['rgb'])] for role in ROLES}
     return float(min(deltaE(colours[a], colours[b], input_space=space, uniform_space='CAM02-UCS')
                      for a, b in itertools.combinations(ROLES, 2)))
 
 
 def main():
     skin = json.loads(SKIN_A.read_text(encoding='utf-8'))
-    problems = palette_problems(skin)
+    problems = find_palette_problems(skin)
     print(f'{SKIN_A.name}: {len(skin)} colours checked against spritekit.PALETTE')
     if not problems:
-        smallest = {label: smallest_delta_e(skin, space) for label, space in SPACES.items()}
+        smallest = {label: compute_smallest_delta_e(skin, space) for label, space in SPACES.items()}
         print('smallest role deltaE, CAM02-UCS: ' + ', '.join(f'{label} {value:.1f}' for label, value in smallest.items()))
         problems = [f'role colours differ by only {value:.1f} with {label}, under {MIN_DELTA_E}'
                     for label, value in smallest.items() if value < MIN_DELTA_E]

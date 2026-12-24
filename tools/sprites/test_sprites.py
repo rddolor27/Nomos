@@ -36,7 +36,7 @@ NEW_BUBBLES = ('speech', 'music', 'ball')
 RESERVED = POLICE + ('TEAL', 'TEAL_D', 'VERMILLION', 'ROOF', 'ROOF_D')
 
 
-def outline_is_only_edges(im):
+def is_outline_only_edges(im):
     """OUTLINE pixels must touch transparency or another colour; a solid OUTLINE block would be a black fill."""
     a = np.array(im)
     is_outline = (a[:, :, 3] > 0) & (a[:, :, :3] == OUTLINE).all(axis=2)
@@ -58,25 +58,25 @@ def check(name):
             problems.append(f'{frame_name}: anchor ({ax},{ay}) outside {im.width}x{im.height}')
         if np.array(im)[:, :, 3].max() == 0:
             problems.append(f'{frame_name}: empty image')
-        if not frame_name.startswith(UNOUTLINED) and not outline_is_only_edges(im):
+        if not frame_name.startswith(UNOUTLINED) and not is_outline_only_edges(im):
             problems.append(f'{frame_name}: OUTLINE used as a fill')
     return len(sheet.frames), problems
 
 
 # ---------------------------------------------------------------------------- M2.7: life on the street
 @functools.cache
-def characters_sheet():
+def build_characters_sheet():
     return ch.build()
 
 
-def body_canvas(im, dx=0, dy=0):
+def build_body_canvas(im, dx=0, dy=0):
     """An image's opaque pixels on a blank body canvas padded by PAD all round, moved by (dx, dy)."""
     out = np.zeros((ch.H + 2 * PAD, ch.W + 2 * PAD), bool)
     out[PAD + dy:PAD + dy + im.height, PAD + dx:PAD + dx + im.width] = np.array(im)[:, :, 3] > 0
     return out
 
 
-def hold_problems():
+def find_hold_problems():
     """The carried item's hip hold: shared by down and left, mirrored for right, absent facing up, clear of every
     resting face, and written to the body frames that carry one."""
     problems = []
@@ -91,11 +91,11 @@ def hold_problems():
             cell = np.zeros((ch.H + 2 * PAD, ch.W + 2 * PAD), bool)
             cell[PAD + y:PAD + y + ITEM_PX, PAD + x:PAD + x + ITEM_PX] = True
             for resting in RESTING_FACES:
-                if (cell & body_canvas(ch.draw_face(resting, facing), *ch.get_face_offset(pose, facing))).any():
+                if (cell & build_body_canvas(ch.draw_face(resting, facing), *ch.get_face_offset(pose, facing))).any():
                     problems.append(f'{pose} {facing}: the item cell covers the {resting} face')
     if ch.eat_points('down')[0] != ch.hold_point('stand', 'down') or ch.eat_points('up') is not None:
         problems.append('eating does not start at the hold, or shows an item facing up')
-    bodies = {name: meta for name, _, _, meta in characters_sheet().frames if name.startswith('blob_')}
+    bodies = {name: meta for name, _, _, meta in build_characters_sheet().frames if name.startswith('blob_')}
     for name, meta in bodies.items():
         pose = f"walk_{meta['frame']}" if meta['pose'] == 'walk' else meta['pose']
         if {k: meta[k] for k in ('hold', 'eat') if k in meta} != ch.hold_fields(pose, meta['facing']):
@@ -105,11 +105,11 @@ def hold_problems():
     return problems
 
 
-def chew_problems():
+def find_chew_problems():
     """Two eating faces for each of down, left and right: the resting round eyes kept calm and open, a mouth that
     differs between the frames, and nothing off the standing body."""
     problems = []
-    frames = {name: im for name, im, _, _ in characters_sheet().frames}
+    frames = {name: im for name, im, _, _ in build_characters_sheet().frames}
     for facing in FACINGS:
         shown = np.array(ch.draw_body_fill('stand', facing))[:, :, 3] > 0
         eyes = np.array(frames[f'face_neutral_{facing}'])
@@ -124,7 +124,7 @@ def chew_problems():
     return problems
 
 
-def carry_problems():
+def find_carry_problems():
     """Each carried good is one 8x8 frame for all six hues, which no hue recolours, and the stock pips show 0 to 3 lit
     beads."""
     problems = []
@@ -147,13 +147,13 @@ def carry_problems():
     return problems
 
 
-def uses(im, colour):
+def is_using(im, colour):
     """True if any opaque pixel of the image is the palette colour."""
     a = np.array(im)
     return bool(((a[:, :, :3] == PALETTE[colour]).all(axis=2) & (a[:, :, 3] > 0)).any())
 
 
-def premises_problems():
+def find_premises_problems():
     """The three stalls, 48x48 on 3x2 tiles with a canopy coloured by good and no snow twin, and the four shop fronts,
     64x48 on 4x2 tiles, each with a snow twin that covers its roof only. Each has its door on the ground row, and no
     market stall wears a police colour."""
@@ -180,7 +180,7 @@ def premises_problems():
             problems.append(f'shop_market-stall_{good}: its canopy is not {canopy}, or it has a snow twin')
     for name, (im, _) in frames.items():
         if name.startswith('shop_market-stall'):
-            problems += [f'{name}: uses {colour}, a police colour' for colour in POLICE if uses(im, colour)]
+            problems += [f'{name}: uses {colour}, a police colour' for colour in POLICE if is_using(im, colour)]
     for front in fronts:
         twin, meta = frames.get(f'{front}_snow', (None, {}))
         if twin is None or frames[front][1].get('snow') != f'{front}_snow' or meta.get('layer') != 'snow':
@@ -191,7 +191,7 @@ def premises_problems():
 
 
 # ---------------------------------------------------------------------------- M3.2: emote bubbles
-def emote_problems():
+def find_emote_problems():
     """Every emote bubble is 12x12 and anchored at its tail tip, with each glyph pixel on the white of the bubble's
     body, so the ring and the tail stay the shared base's own. The speech, music and ball bubbles exist and wear no
     police, merchant or crime colour."""
@@ -214,12 +214,12 @@ def emote_problems():
             problems.append(f'{name}: missing')
             continue
         problems += [f'{name}: uses {colour}, a police, merchant or crime colour'
-                     for colour in RESERVED if uses(frames[name][0], colour)]
+                     for colour in RESERVED if is_using(frames[name][0], colour)]
     return problems
 
 
 # ---------------------------------------------------------------------------- M3.1 part 4: the octagon's pieces
-def chain(im, rising, tiles=3):
+def build_chain(im, rising, tiles=3):
     """`tiles` copies of a diagonal standing in a chain, each a tile along and a tile up (rising) or down: where
     their anchors put them on neighbouring tiles."""
     out = np.zeros((im.height + (tiles - 1) * TILE, tiles * TILE, 4), np.uint8)
@@ -229,12 +229,12 @@ def chain(im, rising, tiles=3):
     return out
 
 
-def foot_steps(pixels):
+def list_foot_steps(pixels):
     """How the lowest opaque row changes from each column of a chain to the next."""
     return np.diff([int(np.nonzero(column)[0].max()) for column in (pixels[:, :, 3] > 0).T])
 
 
-def bare_edges(pixels):
+def find_bare_edges(pixels):
     """Transparent pixels inside a chain's width that touch a fill pixel: the ring of OUTLINE has a gap there."""
     opaque = pixels[:, :, 3] > 0
     fill = opaque & ~(pixels[:, :, :3] == OUTLINE).all(axis=2)
@@ -248,7 +248,7 @@ def bare_edges(pixels):
     return int(bare.sum())
 
 
-def octagon_problems():
+def find_octagon_problems():
     """The cuts are one tile in four pieces, summer only, each at an explicit anchor, and a chain of three joins into
     one wall: its foot steps one row a column and its outline has no gap across every seam. The palisade's post with
     logs on both sides stands in a row of logs, its outer columns the run's, and has its snow twin."""
@@ -266,11 +266,11 @@ def octagon_problems():
                                 f'not one tile at an anchor above its foot')
             if 'snow' in meta or f'{name}_snow' in frames:
                 problems.append(f'{name}: has a snow twin, but a sheared run is summer only')
-            pixels = chain(im, rising)
-            if (foot_steps(pixels) != (-1 if rising else 1)).any():
+            pixels = build_chain(im, rising)
+            if (list_foot_steps(pixels) != (-1 if rising else 1)).any():
                 problems.append(f'{name}: a chain of three has a foot that does not step one row a column')
-            if bare_edges(pixels):
-                problems.append(f'{name}: a chain of three has {bare_edges(pixels)} gaps in its outline')
+            if find_bare_edges(pixels):
+                problems.append(f'{name}: a chain of three has {find_bare_edges(pixels)} gaps in its outline')
     both = 'palisade_corner_both'
     if both not in frames:
         return problems + [f'{both}: missing']
@@ -289,7 +289,7 @@ STREET_FILLS = {'terrain_cut-stone': 'terrain_cut-stone', 'terrain_cobbles': 'te
                 'terrain_gravel': 'terrain_gravel_0', 'terrain_dirt-path': 'terrain_dirt-path'}
 
 
-def corner_problems():
+def find_corner_problems():
     """Cut stone, cobbles, gravel and dirt each have a tile for each outer corner of a stepped street: the fill tile
     with that one corner cut away to the ground, within half a tile of the corner, and every other pixel the fill
     tile's own."""
@@ -317,11 +317,11 @@ def corner_problems():
     return problems
 
 
-def sit_up_problems():
+def find_sit_up_problems():
     """A blob sitting seen from behind, on every hue: the sit body without a face, as sit_down's, on its canvas and
     anchor, and every pattern and job item that the other poses have, on the same canvas."""
     problems = []
-    frames = {name: (im, anchor, meta) for name, im, anchor, meta in characters_sheet().frames}
+    frames = {name: (im, anchor, meta) for name, im, anchor, meta in build_characters_sheet().frames}
     for hue in BODY_HUES:
         name = f'blob_{hue}_sit_up'
         if name not in frames:
@@ -342,10 +342,10 @@ def sit_up_problems():
     return problems
 
 
-STREET_CHECKS = [('street holds', hold_problems), ('street chewing faces', chew_problems),
-                 ('street carried goods', carry_problems), ('street premises', premises_problems),
-                 ('emote bubbles', emote_problems), ('octagon pieces', octagon_problems),
-                 ('street corners', corner_problems), ('sitters from behind', sit_up_problems)]
+STREET_CHECKS = [('street holds', find_hold_problems), ('street chewing faces', find_chew_problems),
+                 ('street carried goods', find_carry_problems), ('street premises', find_premises_problems),
+                 ('emote bubbles', find_emote_problems), ('octagon pieces', find_octagon_problems),
+                 ('street corners', find_corner_problems), ('sitters from behind', find_sit_up_problems)]
 
 
 def main():
