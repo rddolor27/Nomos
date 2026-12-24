@@ -4,23 +4,19 @@ import { TRADE } from './keys.ts';
 import { isOnPlaza, requirePlaza, isTowerLeft } from './settlement.ts';
 import { findDoorOffset, findFrame, measureRise, type Cell, type CellTest, type Lot, type Site } from './site.ts';
 
-// Every other trade has shops, each in its own part of town.
 const MARKET: readonly number[] = [VEGETABLES, FISH, MILK];
-// Buildings a trade gets (the owner's several buildings to a trade, 11 October 2026): each market trade 2 stalls, and each
-// shop trade as many shops as its tier has. At Highcourt's 268 firms the trades' shares of the firm rows run to about 6 a
-// stall and 3 to 18 a shop.
+// Several buildings to a trade (owner, 11 October 2026). At Highcourt's 268 firms the trades' shares of the firm rows
+// run to about 6 a stall and 3 to 18 a shop.
 const STALLS = 2;
 const SHOPS: Readonly<Record<string, number>> = { capital: 4, city: 4, town: 3 };
-// The eight sectors of a town round its plaza, clockwise from north. Trade t starts at sector 3t, so the seven start apart,
-// and its n shops then fall 8 / n sectors apart.
+// Trade t starts at sector 3t, so the seven start apart, and its n shops then fall 8 / n sectors apart.
 export const SECTORS: readonly Cell[] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 const SECTOR_STEP = 3;
-// A shop's door may lie this many steps from a street, or this many when its sector has no lot and it goes by the plaza.
 const SHOP_SPUR = 1;
 const CENTRE_SPUR = 3;
 
-// M2.7 Part 1, Ruling 1. Every trade gets its r-th building before any gets another, so a crowded place still has
-// one of each. A village keeps its one general shop or stalls, and a hamlet has none.
+// M2.7 Part 1, Ruling 1: every trade gets its r-th building before any gets another, so a crowded place still has one of
+// each.
 export function placeTrades(site: Site): void {
   if (site.plaza === null) return;
   const doors = flagDoorTiles(site);
@@ -42,15 +38,14 @@ export function placeTrades(site: Site): void {
   }
 }
 
-// The inns and the stable of a town (M3.1's Part 3, Task 13, Rule 8): look-only buildings that sell and employ nothing,
-// since no trade has their frames. M2.7's premises place the bakeries and smithies. Gates come with Part 4's Task 26, so
-// until then each aims at the plaza's middle.
+// M3.1's Part 3, Task 13, Rule 8: look-only buildings that sell and employ nothing. Gates come with Part 4's Task 26,
+// so until then each aims at the plaza's middle.
 const INNS_AND_STABLES: Readonly<Record<string, readonly string[]>> = {
   capital: ['shop_inn', 'shop_inn', 'work_stable'],
   city: ['shop_inn', 'shop_inn', 'work_stable'],
   town: ['shop_inn', 'work_stable'],
 };
-// Lot salts of these buildings, clear of the premises' and the houses'.
+// Clear of the premises' and houses' lot salts.
 const INN_SALT = 300;
 
 export function placeInnsAndStables(site: Site): void {
@@ -68,15 +63,13 @@ export function placeInnsAndStables(site: Site): void {
   });
 }
 
-// The tiles of the doors built so far, which no premises's image may rise over.
 function flagDoorTiles(site: Site): Uint8Array {
   const doors = new Uint8Array(site.w * site.h);
   for (const { x, y } of site.doors) doors[site.toCell(x, y)] = 1;
   return doors;
 }
 
-// Ground a premises may stand on, beyond `base`: the tile below each cell is on the map and under no building's image,
-// and no door lies in the rows the premises's own image will rise over, so nobody at a door is hidden.
+// No door may lie in the rows the premises's image will rise over, so nobody at a door is hidden.
 function makeInViewTest(site: Site, doors: Uint8Array, up: number, base: CellTest): CellTest {
   return (x, y) => {
     if (!base(x, y) || !site.isInside(x, y + 1) || site.shade[site.toCell(x, y + 1)]) return false;
@@ -87,7 +80,6 @@ function makeInViewTest(site: Site, doors: Uint8Array, up: number, base: CellTes
   };
 }
 
-// A stall's lot: on the plaza near one of its ends, the ends taking stalls in turn, or else off it near its top middle.
 function findStallLot(site: Site, doors: Uint8Array, name: string, k: number): Lot | null {
   const [px, py, pw, ph] = requirePlaza(site);
   const f = findFrame('buildings', name);
@@ -101,7 +93,6 @@ function findStallLot(site: Site, doors: Uint8Array, name: string, k: number): L
   );
 }
 
-// A shop's lot: the nearest to its sector's aim whose door reaches a street, or else the nearest to the plaza's middle.
 function findShopLot(site: Site, doors: Uint8Array, name: string, t: number, j: number, count: number): Lot | null {
   const f = findFrame('buildings', name);
   const up = measureRise(f);
@@ -112,7 +103,6 @@ function findShopLot(site: Site, doors: Uint8Array, name: string, t: number, j: 
   return findLotNear(aimAtSector(site, t, j, count), SHOP_SPUR) ?? findLotNear([site.cx, site.cy], CENTRE_SPUR);
 }
 
-// Half way from the plaza's middle to the wall in the building's sector, moved by up to 4 tiles across and 2 down.
 function aimAtSector(site: Site, t: number, j: number, count: number): Cell {
   const { wall } = site;
   if (wall === null) throw new Error('a town stage ran before lay_town');

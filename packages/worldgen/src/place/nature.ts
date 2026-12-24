@@ -27,7 +27,6 @@ function makeWeighted(category: string, name: string, weight: number): Weighted 
   return { category, name, weight };
 }
 
-// Conifers when cold or high, palms when hot or coastal.
 export function pickTreeMix(site: Site): Weighted[] {
   const { temperature: t, biome } = site.ctx;
   if (biome === 'peak' || biome === 'mountain' || t < 70) return [makeWeighted('nature', 'tree_conifer', 10)];
@@ -70,7 +69,6 @@ export function choose(site: Site, mix: readonly Weighted[], sub: number, ...key
   return mix[mix.length - 1];
 }
 
-// 2 tiles off each side of the road's middle, every fourth cell from the seventh.
 export function plantAvenues(site: Site, mains: readonly (readonly Cell[])[]): void {
   const mix = pickTreeMix(site);
   for (const cells of mains) {
@@ -91,7 +89,6 @@ function plantAvenueTree(site: Site, mix: readonly Weighted[], x: number, y: num
   site.plantTree(tree.category, tree.name, x, y);
 }
 
-// Only garden trees grow there.
 export function flagNearBuilt(site: Site, reach: number): Uint8Array {
   const near = new Uint8Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
@@ -137,7 +134,6 @@ export function plant(site: Site): void {
   scatterPlants(site);
 }
 
-// Fruit trees grow at these.
 function listFarms(site: Site): Cell[] {
   const farms: Cell[] = site.fields.map(([fx, fy, fw, fh]) => [fx + floorDiv(fw, 2), fy + floorDiv(fh, 2)]);
   for (const door of site.doors) {
@@ -163,7 +159,6 @@ function plantAt(site: Site, bx: number, by: number, planting: Planting): void {
   site.plantTree(tree.category, tree.name, x, y);
 }
 
-// Per mille: denser where the noise clumps, thinner near roads and buildings, and thick on the outer two rings.
 function computeTreeOdds(site: Site, x: number, y: number, sand: boolean, planting: Planting): number {
   let p = floorDiv(planting.density * (planting.noise[site.toCell(x, y)] >= planting.mid ? 3 : 1), 2);
   if (planting.built[site.toCell(x, y)]) p = floorDiv(p, 3);
@@ -171,7 +166,6 @@ function computeTreeOdds(site: Site, x: number, y: number, sand: boolean, planti
   return p;
 }
 
-// Or on a tile next to it.
 function isNearBig(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {

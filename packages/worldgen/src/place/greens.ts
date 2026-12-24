@@ -3,15 +3,13 @@ import { GREEN } from './keys.ts';
 import type { Lot, Site } from './site.ts';
 import { SECTORS } from './trades.ts';
 
-// M3.1 Part 3, Task 13, Rule 9; each is 6 by 4 tiles.
+// M3.1 Part 3, Task 13, Rule 9.
 const GREENS: Readonly<Record<string, number>> = { capital: 3, city: 3, town: 2 };
 const GREEN_W = 6;
 const GREEN_H = 4;
-// Lot salts of the greens, clear of the houses' and the premises'.
+// Clear of the houses' and premises' lot salts.
 const GREEN_SALT = 400;
 
-// Each green aims two thirds of the way from the plaza's middle to the ring line, in a keyed one of the eight sectors,
-// and takes the nearest free lot. Its tiles turn meadow and stay clear, for M3.2's leisure.
 export function placeGreens(site: Site): void {
   const { wall } = site;
   if (wall === null) return;

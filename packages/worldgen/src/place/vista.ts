@@ -171,7 +171,6 @@ function listViewCells(site: Site, [x0, y0, x1, y1]: Box): Cell[] {
   return box;
 }
 
-// The shade a desert view needs.
 export function layOasis(site: Site, x0: number, y0: number): void {
   fill(site, x0 - 1, y0 - 1, x0 + 4, y0 + 3, 'grass');
   fill(site, x0, y0, x0 + 3, y0 + 2, 'water');
@@ -260,7 +259,6 @@ function placeBoulders(site: Site, [tx, ty, fw, fh]: Rect): void {
   }
 }
 
-// Along the way the view faces.
 function measureNearness(facing: string, [x, y]: Cell): number {
   if (facing === 'up') return y;
   if (facing === 'down') return -y;

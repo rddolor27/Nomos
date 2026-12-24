@@ -23,7 +23,6 @@ const NATURE_TILES: Readonly<Record<string, string>> = {
   soil: 'terrain_soil-tilled',
   stone: 'terrain_cut-stone',
 };
-// Road kinds drawn in two variants, mixed by position.
 const VARIED_TILES: Readonly<Record<string, string>> = { cobble: 'terrain_cobbles', gravel: 'terrain_gravel' };
 
 // The shore rule of tools/sprites/showcase_wonders.py: a land tile takes its shape from its water neighbours.

@@ -18,7 +18,6 @@ export function findEdgeCell(site: Site, side: string, t: number, depth: number)
   return [site.w - 1 - depth, t];
 }
 
-// Sand for deserts, whose sparse grass grows as tufts; elsewhere grass with drifts of meadow.
 export function layGround(site: Site): void {
   const ctx = site.ctx;
   if (site.isDesert()) {
@@ -55,7 +54,6 @@ function floodSeaSide(site: Site, side: string, i: number, depth: number, straig
   }
 }
 
-// Ends inside the map taper with corners.
 export function carveBand(site: Site, top: number, faces: number, foot: string, x0: number, x1: number): void {
   for (let x = x0; x <= x1; x++) {
     const left = x === x0 && x0 > 0;
@@ -72,7 +70,6 @@ function pickFace(left: boolean, right: boolean): string {
   return right ? 'cliff_corner-right' : 'cliff_face';
 }
 
-// Where water cut a one-face cliff, step it back a tile and taper the new ends.
 export function finishBands(site: Site): void {
   for (const { top, faces, foot } of site.bands) {
     if (faces !== 1) continue;
@@ -106,7 +103,6 @@ function removeCliff(site: Site, x: number, r: number): void {
   site.kind[c] = site.kind[c] === 'cliff_foot-water' ? 'sand' : 'grass';
 }
 
-// Runs of cliff shorter than three tiles go; longer runs are carved again with tapered ends.
 function trimRuns(site: Site, top: number, foot: string, rows: readonly number[]): void {
   const isCliff = (x: number): boolean => CLIFFS.includes(site.kind[site.toCell(x, top + 1)]);
   let x = 0;
@@ -128,7 +124,7 @@ function trimRuns(site: Site, top: number, foot: string, rows: readonly number[]
   }
 }
 
-// Pairs of river ends, leaning away from the centre, where the place itself sits.
+// Rivers lean away from the centre, where the place itself sits.
 export function pickRiverPoints(site: Site, sides: readonly string[]): River[] {
   const { w, h } = site;
   const drawEdgePoint = (side: string, high: boolean, salt: number): Cell => {
@@ -198,8 +194,7 @@ export function layPonds(site: Site, spare: CellTest): void {
   }
 }
 
-// Floods land too thin for the shore tiles: water on opposite sides or on opposite corners only. Each pass judges
-// every cell on the same grid before flooding any, so the result never depends on the order cells are visited in.
+// Each pass judges every cell on the same grid before flooding any, so visit order never matters.
 export function tidyWater(site: Site): void {
   for (;;) {
     const thinCells: number[] = [];
@@ -287,7 +282,6 @@ function growBeachRing(site: Site, frontier: readonly Cell[], dist: Int32Array):
   return next;
 }
 
-// Short cliffs with tapered ends on hills and mountains, kept off the middle of the place.
 export function layRidges(site: Site, count: number, spare: CellTest): void {
   for (let i = 0; i < count; i++) {
     for (let attempt = 0; attempt < 20; attempt++) {

@@ -1,4 +1,4 @@
-// place.py's first keys of the PLACE draws, one per purpose, so each stage draws on its own.
+// place.py's first keys of the PLACE draws, one per purpose.
 export const GROUND = 1;
 export const SEA = 2;
 export const RIVER = 3;
@@ -23,7 +23,6 @@ export const SPREAD = 20;
 export const TRADE = 21;
 export const GREEN = 22;
 export const AVENUE = 24;
-// Part 4's street plan: the style of a town and every knob of its streets and ring line.
 export const PLAN = 26;
 
 // place.py's first keys of the CROWD draws on a place's seed.

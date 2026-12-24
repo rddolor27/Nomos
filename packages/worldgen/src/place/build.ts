@@ -38,7 +38,6 @@ const SIZES: Readonly<Record<string, readonly [number, number]>> = {
 };
 const FIELDS: Readonly<Record<string, number>> = { hamlet: 1, village: 3 };
 const ROCKY = ['hills', 'mountain', 'peak'];
-// Biomes whose settlements keep a pasture beside their fields.
 const PASTORAL = ['farmland', 'grassland', 'hills'];
 
 // A wonder's vista has no ground to settle, so its map is null.
@@ -47,7 +46,6 @@ export interface BuiltPlace {
   map: MapV1 | null;
 }
 
-// place.py's build, plus the ground the port adds; the same context gives the same place.
 export function buildPlace(ctx: PlaceContext): BuiltPlace {
   const site = buildSite(ctx);
   return { layout: buildLayout(site), map: ctx.wonder ? null : buildGround(site) };
@@ -127,7 +125,6 @@ export function settleNature(site: Site): void {
   placeHerds(site);
 }
 
-// A hamlet's field, a village's three, or one for each side that faces farmland, and one more on farmland.
 function settleFields(site: Site): void {
   const { tier, biome, farmland } = site.ctx;
   const fields = (FIELDS[tier ?? ''] ?? (farmland.length || 1)) + (biome === 'farmland' ? 1 : 0);

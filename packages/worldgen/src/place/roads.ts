@@ -8,7 +8,7 @@ import { findEdgeCell } from './terrain.ts';
 
 export const INWARD: Readonly<Record<string, number>> = { n: 2, e: 3, s: 0, w: 1 };
 const TURN_COST = 15;
-// A road's width in tiles and its kind, by its role in the place (owner, 10 October 2026).
+// Width in tiles and kind, by role (owner, 10 October 2026).
 export const ROADS: Readonly<Record<string, readonly [width: number, kind: string]>> = {
   main: [3, 'stone'],
   street: [2, 'cobble'],
@@ -21,7 +21,6 @@ const BRIDGE_ENDS: Readonly<Record<string, readonly [first: string, last: string
   vertical: ['end-top', 'end-bottom'],
 };
 
-// A search state: a tile and the heading the road arrived on, as a cell index times four plus the heading.
 function encodeState(site: Site, x: number, y: number, heading: number): number {
   return site.toCell(x, y) * 4 + heading;
 }
@@ -31,9 +30,8 @@ function decodeCell(site: Site, state: number): Cell {
   return [getX(cell, site.w), getY(cell, site.w)];
 }
 
-// Cheapest road from start to a tile where goal holds. It never turns on, into or out of water, so every river
-// crossing is straight and has a bank tile at each end for a bridge. The heap pops by cost, then by push order, as
-// place.py's heapq does with its sequence number.
+// Never turns on, into or out of water, so every crossing is straight with a bank at each end for a bridge. The heap
+// pops by cost, then push order, as place.py's heapq does.
 export function findRoute(site: Site, start: Cell, heading: number, goal: CellTest): Cell[] | null {
   const [sx, sy] = start;
   const best = new Float64Array(site.w * site.h * 4).fill(Infinity);
@@ -83,7 +81,6 @@ function relax(site: Site, x: number, y: number, d: number, cost: number, search
   }
 }
 
-// Judges the tile itself, the one behind and the one ahead.
 function isWetTurn(site: Site, x: number, y: number, bx: number, by: number, nx: number, ny: number): boolean {
   return site.isWater(x, y) || site.isWater(bx, by) || site.isWater(nx, ny);
 }
@@ -94,7 +91,6 @@ function tracePathTo(site: Site, state: number, prev: Int32Array): Cell[] {
   return path.reverse();
 }
 
-// The tiles from a toward b in a line, stopping where a road may not go, before a long stretch of water, and short
 // of the river where it does not cross.
 export function traceStraightRoad(site: Site, a: Cell, b: Cell): Cell[] {
   let [x, y] = a;
@@ -117,7 +113,6 @@ function getSign(v: number): number {
   return (v > 0 ? 1 : 0) - (v < 0 ? 1 : 0);
 }
 
-// Water ahead that a road may cross: at most four tiles of it, with road-worthy land beyond.
 function isBridgeable(site: Site, x: number, y: number, dx: number, dy: number): boolean {
   let run = 0;
   while (site.isWater(x + dx * run, y + dy * run)) run++;
@@ -130,8 +125,6 @@ function isWetEnd(site: Site, [x, y]: Cell): boolean {
   return site.isWater(x, y) || (site.hasWaterBeside(x, y) && !site.road[site.toCell(x, y)]);
 }
 
-// Lays one road tile. A tile keeps the highest-ranked kind laid on it and water stays water, and a tile no road may cross
-// is left alone unless it is a road already.
 export function layRoad(site: Site, x: number, y: number, kind: string): void {
   if (!site.isInside(x, y)) return;
   const c = site.toCell(x, y);
@@ -146,12 +139,10 @@ export function layStreet(site: Site, x: number, y: number): void {
   if (!site.isWater(x, y)) layRoad(site, x, y, ROADS.street[1]);
 }
 
-// Skips water, as a street does.
 export function layLane(site: Site, x: number, y: number): void {
   if (!site.isWater(x, y)) layRoad(site, x, y, ROADS.lane[1]);
 }
 
-// A lane or track crosses a river on footbridges or a paved causeway, a wider road on a stone bridge.
 export function pave(site: Site, cells: readonly Cell[], role = 'lane'): void {
   const [width, kind] = ROADS[role];
   const spans = findWetSpans(site, cells, width);
@@ -176,7 +167,6 @@ function layNarrow(site: Site, cells: readonly Cell[], spans: readonly [number, 
   }
 }
 
-// Water is left to the bridges.
 function laySquare(site: Site, x: number, y: number, width: number, kind: string): void {
   const back = floorDiv(width - 1, 2);
   for (let sy = y - back; sy < y - back + width; sy++) {
@@ -186,9 +176,7 @@ function laySquare(site: Site, x: number, y: number, width: number, kind: string
   }
 }
 
-// A stone bridge where a wide road crosses water in a straight line, as route and straight keep it: a piece across the
-// road at each cell, its ends on the shore either side and spans between. A piece makes the water under it road, and is
-// left out where another piece lies (plan, Part 3, Ruling 6).
+// A bridge piece is left out where another lies (plan, Part 3, Ruling 6).
 function bridge(site: Site, span: readonly Cell[], role: string): void {
   const [width, kind] = ROADS[role];
   const back = floorDiv(width - 1, 2);
@@ -210,7 +198,6 @@ function bridge(site: Site, span: readonly Cell[], role: string): void {
   });
 }
 
-// Down a column for a road along x, across a row for one along y.
 function listPieceTiles(site: Site, tx: number, ty: number, horizontal: boolean, width: number): Cell[] {
   const tiles: Cell[] = [];
   for (let k = 0; k < width; k++) {
@@ -226,7 +213,6 @@ function pickPiece(t: number, lo: number, hi: number, [first, last]: readonly [s
   return t === hi ? last : 'span';
 }
 
-// First and last index of each water crossing, widened by a cell at either end. A lane's square is its own tile.
 function findWetSpans(site: Site, cells: readonly Cell[], width: number): [number, number][] {
   const spans: [number, number][] = [];
   let i = 0;
@@ -304,7 +290,6 @@ export function listRoadSides(site: Site): string[] {
   return [site.pick(dry.length > 0 ? dry : ['n'], ROUTE, 0)];
 }
 
-// Past a wall's ring the nearest road is a main road's end.
 export function layRoads(site: Site): void {
   listRoadSides(site).forEach((side, i) => {
     const start = findRoadEntry(site, side, i + 1);

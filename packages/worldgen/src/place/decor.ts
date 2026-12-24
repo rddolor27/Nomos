@@ -49,7 +49,6 @@ export function compareText(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
-// Drawn to the sides where the country map shows farmland.
 export function placeFields(site: Site, count: number, pasture: boolean): void {
   for (let i = 0; i < count + (pasture ? 1 : 0); i++) {
     const isPasture = pasture && i === count;
@@ -84,8 +83,8 @@ function findBestField(site: Site, i: number, fw: number, fh: number): Cell | nu
   return best === null ? null : [best[1], best[2]];
 }
 
-// bare() of every tile, worked out once a search, which asks of each tile up to 40 times. Budget: a capital or city
-// builds within twice Task 9's median (M3.1's plan, Part 3), and asking tile by tile cost about 40 ms of it.
+// Budget: a capital or city builds within twice Task 9's median (M3.1's plan, Part 3), and calling bare() tile by tile,
+// up to 40 times each, cost about 40 ms of it.
 function flagBareTiles(site: Site): Uint8Array {
   const open = new Uint8Array(site.w * site.h);
   for (let y = 0; y < site.h; y++) {
@@ -94,7 +93,6 @@ function flagBareTiles(site: Site): Uint8Array {
   return open;
 }
 
-// Includes the ring its fence stands on.
 function isRingBare(site: Site, open: Uint8Array, tx: number, ty: number, fw: number, fh: number): boolean {
   for (let y = ty - 1; y < ty + fh + 1; y++) {
     for (let x = tx - 1; x < tx + fw + 1; x++) {
@@ -192,7 +190,6 @@ function placePlazaBenches(site: Site, px: number, py: number, pw: number, ph: n
   }
 }
 
-// Or on a tile next to it.
 function isCrowded(site: Site, x: number, y: number): boolean {
   for (let dx = -1; dx <= 1; dx++) {
     for (let dy = -1; dy <= 1; dy++) {
@@ -212,7 +209,6 @@ function decorateGreen(site: Site): void {
   }
 }
 
-// Lamps, or in a village flowers, beside about a third of the dirt-path tiles, spaced apart.
 function lightRoads(site: Site, town: boolean): void {
   const lamps: Cell[] = [];
   const spacing = town ? 7 : 6;
@@ -229,7 +225,6 @@ function lightRoads(site: Site, town: boolean): void {
   }
 }
 
-// A building's clutter, each piece on the first bare tile of the ring beside its front, starting one further round.
 function placeClutter(site: Site, props: readonly string[], [tx, ty, fw, fh]: readonly number[]): void {
   const ring: Cell[] = [
     [tx - 1, ty + fh - 1],

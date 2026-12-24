@@ -11,7 +11,6 @@ import {
 import type { Person, Site, Sprite } from './site.ts';
 import { pickTile } from './tiles.ts';
 
-// "<sheet>/<frame>"
 class FrameCodes {
   readonly names: string[] = [];
   private readonly index = new Map<string, number>();

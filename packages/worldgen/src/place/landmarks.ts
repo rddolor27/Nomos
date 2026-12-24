@@ -38,7 +38,6 @@ export function placeLighthouse(site: Site): void {
   if (best) site.build('landmarks', name, best[1], best[2]);
 }
 
-// Two free rows of three tiles on the shore, with sea in front of the middle of the lower row.
 function canFitLighthouse(site: Site, tx: number, ty: number, up: number): boolean {
   for (const y of [ty, ty + 1]) {
     for (let x = tx; x < tx + 3; x++) {
@@ -53,7 +52,6 @@ function isLighthouseGround(site: Site, c: number): boolean {
   return site.solid[c] === null && !site.road[c] && !site.shade[c] && !CLIFFS.includes(site.kind[c]);
 }
 
-// No sprite stands in the rows the image rises into.
 function hasClearRows(site: Site, tx: number, ty: number, fw: number, up: number): boolean {
   for (let y = Math.max(0, ty - up); y < ty; y++) {
     for (let x = tx; x < tx + fw; x++) {
@@ -63,7 +61,6 @@ function hasClearRows(site: Site, tx: number, ty: number, fw: number, up: number
   return true;
 }
 
-// Needs a river two tiles wide with four free tiles on each side.
 export function placeViaduct(site: Site): void {
   let best: Spot | null = null;
   for (let y = 2; y < site.h - 1; y++) {
@@ -95,7 +92,6 @@ function canFitViaduct(site: Site, x: number, y: number): boolean {
   return isClearBehind(site, x, y);
 }
 
-// Nothing stands, and no footprint lies, in the two rows behind the viaduct's image.
 function isClearBehind(site: Site, x: number, y: number): boolean {
   for (const ry of [y - 2, y - 1]) {
     for (let cx = x - 4; cx < x + 6; cx++) {
@@ -105,7 +101,6 @@ function isClearBehind(site: Site, x: number, y: number): boolean {
   return true;
 }
 
-// An end of the viaduct stands on dry, open land, a lane or a farm track, never on a wider road.
 function isEndFree(site: Site, cx: number, y: number): boolean {
   if (!site.isInside(cx, y)) return false;
   const c = site.toCell(cx, y);

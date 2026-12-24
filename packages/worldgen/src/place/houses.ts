@@ -13,15 +13,13 @@ const HOUSES: Readonly<Record<string, readonly [lo: number, hi: number]>> = {
   village: [30, 50],
   hamlet: [8, 14],
 };
-// Attempts in a row that find no lot, after which a place has no room left for houses.
 const MISSES = 6;
-// A walled place's targets spread to this share, per mille, of its half-width and half-height (Irwin-Hall, below). The
-// plan's 900 left the median place with 5.4% of its houses past the wall, the floor of its 5-20% band, so Task 27 took 1200.
+// The plan's 900 left the median place with 5.4% of its houses past the wall, the floor of its 5-20% band, so Task 27
+// took 1200.
 const SPREAD_PER_MILLE = 1200;
 
-// What an attempt aims to build, per mille of the attempts aimed in each zone (M3.1's Part 3, Task 13, Rule 4). A terrace
-// is a row of houses on one lot. The rim's detached houses are row terraces: the plan's first tuning when a capital holds
-// under 380 houses.
+// M3.1's Part 3, Task 13, Rule 4. The rim's detached houses are row terraces: the plan's first tuning when a capital
+// holds under 380 houses.
 const SUBURBAN: readonly (readonly [kind: string, perMille: number])[] = [
   ['detached', 300],
   ['cabin', 300],
@@ -43,8 +41,6 @@ const DETACHED = 'detached';
 // A cabin is as wide as a terrace house, so it fills the 2-wide gaps the terraces leave.
 const INFILL = 'cabin';
 
-// What a lot needs: how far a single house's door may lie from a road, and how many tiles stay clear round the lot.
-// Inside the wall houses stand side by side. Outside it, and in open places, a tile stays clear round each.
 interface Lots {
   spur: number;
   margin: number;
@@ -52,8 +48,7 @@ interface Lots {
 const INSIDE: Lots = { spur: 1, margin: 0 };
 const OUTSIDE: Lots = { spur: 3, margin: MARGIN };
 
-// A corner house's plain end: its form, the column of the tile beside the corner's outer side and how far the end's left
-// moves from the corner's. A corner is 3 wide and its plain end the 2 inner columns.
+// beside is the column outside the corner's outer side, and shift how far the end's left moves from the corner's.
 interface PlainEnd {
   form: string;
   beside: number;
@@ -100,8 +95,6 @@ function buildTerrace(site: Site, kind: string, i: number, units: number): strin
   return forms.map((form, unit) => (!form.startsWith('corner') && isHanded(site, i, unit) ? form + HANDED : form));
 }
 
-// Tried in turn: the full terrace, then the shortest, with rows standing in for townhouses where the block is too
-// shallow. Inside the wall a detached house comes next, and a cabin last.
 function listHouseWays(site: Site, i: number, where: Zone, left: number): string[][] {
   const kind = pickKind(where, site.drawBelow(1000, FORM, i));
   const ways: string[][] = [];
@@ -118,14 +111,13 @@ function listHouseWays(site: Site, i: number, where: Zone, left: number): string
   return ways;
 }
 
-// Four uniform draws on 0..n, less their mean 2n: a bell from -2n to 2n with a standard deviation of about 0.58n.
+// Irwin-Hall: a bell from -2n to 2n with a standard deviation of about 0.58n.
 function drawBellOffset(site: Site, n: number, i: number, axis: number): number {
   let sum = 0;
   for (let k = 0; k < 4; k++) sum += site.drawBelow(n + 1, SPREAD, i, axis, k);
   return sum - 2 * n;
 }
 
-// A walled place's houses fall round the plaza in a bell.
 function pickTarget(site: Site, i: number): Cell {
   const { wall } = site;
   if (wall === null) return [site.cx, site.cy];
@@ -148,7 +140,6 @@ export function placeHouses(site: Site): void {
   }
 }
 
-// Returns 0 when no way finds a lot.
 function placeNextHouses(site: Site, i: number, left: number, failed: Set<string>): number {
   const target = pickTarget(site, i);
   const where = findZone(site, target[0], target[1]);
@@ -158,9 +149,8 @@ function placeNextHouses(site: Site, i: number, left: number, failed: Set<string
   return 0;
 }
 
-// Whether it found a lot. A search fails only where none fits anywhere, and building only takes ground, so a failed
-// shape stays in `failed` until a spur lays a road. Budget: a capital or city builds within 250 ms at the median,
-// where the failed searches of its last houses took half of it.
+// Building only takes ground, so a failed shape stays in `failed` until a spur lays a road. Budget: a capital or city
+// builds within 250 ms at the median, where the failed searches of its last houses took half of it.
 function placeRow(site: Site, i: number, forms: readonly string[], target: Cell, where: Zone, failed: Set<string>): boolean {
   const names = forms.map((form, unit) => pickHouseName(site, i, unit, form));
   const frames = names.map((name) => findFrame('houses', name));
@@ -193,9 +183,7 @@ function placeRow(site: Site, i: number, forms: readonly string[], target: Cell,
   return true;
 }
 
-// Corner houses stand where a terrace meets a street (the houses designer's advice). Where the tile beside a corner's
-// outer side, on the terrace's front row, is no road, the corner gives way to a plain end on its two inner columns,
-// leaving its outer column free, if that end's door is on a road; otherwise the corner stays.
+// Corner houses stand where a terrace meets a street (the houses designer's advice).
 function fitCornerToStreet(site: Site, i: number, unit: number, form: string, name: string, x: number, front: number): Piece {
   const end = PLAIN_ENDS[form];
   if (end === undefined || isRoadAt(site, x + end.beside, front)) return { name, x };

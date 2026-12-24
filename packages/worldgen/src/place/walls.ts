@@ -1,8 +1,7 @@
 import type { Site } from './site.ts';
 
-// The ring a walled town keeps for its wall: the rectangle from (x0, y0) to (x1, y1) with each corner cut off by a
-// diagonal that runs `cuts` tiles along both edges, so an octagon, or a plain rectangle when cuts is 0. The line is
-// 8-connected, so a 4-way flood cannot cross it.
+// A rectangle with each corner cut `cuts` tiles along both edges. The line is 8-connected, so a 4-way flood cannot
+// cross it.
 export class Wall {
   readonly x0: number;
   readonly y0: number;
@@ -20,8 +19,8 @@ export class Wall {
     this.material = material;
   }
 
-  // How many tiles (x, y) lies inside the ring line: 0 on it, and less than 0 outside. Across a cut it counts steps
-  // along the edges, which is what a street running at right angles to the cut needs.
+  // 0 on the line and negative outside. Across a cut it counts steps along the edges, as a street at right angles to the
+  // cut needs.
   measureInset(x: number, y: number): number {
     const left = x - this.x0;
     const right = this.x1 - x;
@@ -41,7 +40,6 @@ export class Wall {
     return this.measureInset(x, y) === 0;
   }
 
-  // Keeps every tile of the line that no road crosses, so nothing is built where the wall will stand.
   reserve(site: Site): void {
     for (let y = this.y0; y <= this.y1; y++) {
       for (let x = this.x0; x <= this.x1; x++) {

@@ -68,14 +68,12 @@ function placeDucks(site: Site): void {
   }
 }
 
-// Fresh water with water on at least three sides, off the roads.
 function isPondTile(site: Site, x: number, y: number): boolean {
   const c = site.toCell(x, y);
   if (!site.isWater(x, y) || site.sea[c] || site.road[c]) return false;
   return DIRS.filter(([dx, dy]) => site.isWater(x + dx, y + dy)).length >= 3;
 }
 
-// One dog or cat, beside the first door a keyed draw picks that has room.
 function placePet(site: Site): void {
   const kind = site.pick(PETS, HERD, 30);
   for (let k = 0; k < site.doors.length; k++) {

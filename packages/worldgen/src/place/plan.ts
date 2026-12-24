@@ -17,8 +17,8 @@ export interface Line {
   readonly cuts: number;
 }
 
-// M3.1 Part 4. Every number is a PLAN draw of only the seed and the tier, so a layout never follows who lives
-// there (content rule 8). A winding town lays Part 3's grid until its lanes come.
+// M3.1 Part 4. Every number draws from only the seed and the tier, so a layout never follows who lives there (content
+// rule 8).
 export interface Plan {
   readonly style: Style;
   readonly line: Line;
@@ -27,18 +27,16 @@ export interface Plan {
 }
 
 export const STYLES: readonly Style[] = ['rings', 'winding', 'grid'];
-// The draws out of four that deal each style, in STYLES order, by tier.
+// Draws out of four, in STYLES order.
 export const WEIGHTS: Readonly<Record<string, readonly number[]>> = {
   capital: [2, 1, 1],
   city: [2, 1, 1],
   town: [1, 2, 1],
 };
-// The ring line's half-sizes. A ring town's is rounder than Part 3's, which winding towns and grids keep, and each
-// holds up to a tenth more than Part 3's area (129 × 81 and 113 × 61): at Part 3's own, Task 27's houses left the median
-// capital or city at 374 inside the wall and the median ring town at 216, over the first 6 standard worlds.
+// Up to a tenth over Part 3's area (129 × 81, 113 × 61): at Part 3's own, Task 27 put 374 houses inside the wall of the
+// median capital or city and 216 of the median ring town, over the first 6 standard worlds.
 const ROUND: Readonly<Record<string, Pair>> = { capital: [63, 46], city: [63, 46], town: [54, 36] };
 const BOXED: Readonly<Record<string, Pair>> = { capital: [67, 42], city: [67, 42], town: [58, 31] };
-// Tiles the ring line keeps from the place's edge, for the farm belt.
 const BELT_MIN = 6;
 // Tiles a cut corner leaves between a gate's road and the end of the straight edge.
 const GATE_MARGIN = 3;
@@ -95,13 +93,11 @@ function pickLine(site: Site, style: Style): Line {
   };
 }
 
-// A grid is a plain rectangle half the time, and otherwise has its corners cut by 4 to 8 tiles.
 function drawGridCuts(site: Site): number {
   return site.drawBelow(2, PLAN, CUT_ON) === 0 ? 0 : 4 + site.drawBelow(5, PLAN, CUT);
 }
 
-// The ring line of a plan round the plaza's centre, each edge kept BELT_MIN tiles inside the place. The corners are cut
-// no deeper than leaves the straight edges room for the gates of the main roads.
+// Corners are cut no deeper than leaves the straight edges room for the main roads' gates.
 export function buildRing(site: Site, plan: Plan): Wall {
   const { hx, hy, offsetX, offsetY, cuts } = plan.line;
   const cx = site.cx + offsetX;

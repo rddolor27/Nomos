@@ -16,9 +16,8 @@ import type { Cell } from './site.ts';
 const OCEAN = BIOME_NAMES.indexOf('ocean');
 const LAKE = BIOME_NAMES.indexOf('lake');
 const FARMLAND = BIOME_NAMES.indexOf('farmland');
-// climate.py's COASTS: a place by the sea names its coast, and inland is no coast at all.
+// climate.py's COASTS.
 const COASTS = ['', 'beach', 'cliffs'];
-// Diagonals included.
 const FACING: readonly (readonly [string, readonly Cell[]])[] = [
   ['n', [[-1, -1], [0, -1], [1, -1]]],
   ['e', [[1, -1], [1, 0], [1, 1]]],
@@ -28,8 +27,7 @@ const FACING: readonly (readonly [string, readonly Cell[]])[] = [
 
 type Extra = Pick<PlaceContext, 'tier' | 'population' | 'landmarks' | 'wonder'>;
 
-// world.py's place_contexts: one per settlement in id order, then one per wonder, each with its own keyed seed.
-// Place p of the map worker's requests is contexts[p].
+// world.py's place_contexts order: place p of the map worker's requests is contexts[p].
 export function listPlaceContexts(map: WorldMap): PlaceContext[] {
   const { settlements, wonders } = map;
   const contexts: PlaceContext[] = [];
@@ -56,7 +54,7 @@ function listLandmarks(map: WorldMap, id: number): string[] {
   return names;
 }
 
-// world.py's _context, with model.py's field order, so the record reads as Python's does.
+// model.py's field order, so the record reads as Python's does.
 function buildContext(map: WorldMap, cell: number, seed: number, name: string, extra: Extra): PlaceContext {
   const x = getX(cell, map.width);
   const y = getY(cell, map.width);

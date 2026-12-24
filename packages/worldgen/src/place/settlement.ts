@@ -12,8 +12,7 @@ import type { Wall } from './walls.ts';
 type Pair = readonly [number, number];
 
 export const PLAZAS: Readonly<Record<string, Pair>> = { capital: [28, 8], city: [26, 8], town: [20, 6] };
-// A capital's and a city's civic set is the large one (M3.1's Part 3, Task 13, Rule 7). The first is the hall, which faces
-// the plaza from the north.
+// M3.1's Part 3, Task 13, Rule 7. The first is the hall, which faces the plaza from the north.
 const LARGE_CIVIC = [
   'civic_town-hall_large',
   'civic_courthouse_large',
@@ -46,7 +45,7 @@ export function requirePlaza(site: Site): readonly [px: number, py: number, pw: 
   return site.plaza;
 }
 
-// Returns each main road's cells, from the plaza out.
+// Each main road's cells run from the plaza out.
 export function layTown(site: Site): Cell[][] {
   const tier = site.ctx.tier ?? '';
   const [pw, ph] = PLAZAS[tier];
@@ -72,7 +71,6 @@ export function layTown(site: Site): Cell[][] {
   return mains;
 }
 
-// Each narrows to a country road, as wide as the gate, from a tile inside the ring line to 2 tiles past it.
 function laySpokes(site: Site, wall: Wall): Cell[][] {
   const [px, py, pw, ph] = requirePlaza(site);
   const { cx, cy } = site;
@@ -92,7 +90,6 @@ function laySpokes(site: Site, wall: Wall): Cell[][] {
   });
 }
 
-// A winding town lays the grid until its lanes come.
 function layStreets(site: Site, wall: Wall, plan: Plan, mains: readonly (readonly Cell[])[]): void {
   const plaza = requirePlaza(site);
   if (plan.rings !== null) {
@@ -102,7 +99,6 @@ function layStreets(site: Site, wall: Wall, plan: Plan, mains: readonly (readonl
   }
 }
 
-// No road from the map, or one that came to nothing.
 function listSidesWithoutMain(site: Site, mains: readonly (readonly Cell[])[]): string[] {
   const sides = listRoadSides(site);
   return [...'nesw'].filter((side) => !sides.some((s, i) => s === side && mains[i].length > 0));
@@ -126,7 +122,6 @@ export function layVillage(site: Site): void {
   }
 }
 
-// A green's inner tiles are meadow kept clear, and a path rings them.
 function layGreenTile(site: Site, x: number, y: number, inner: boolean): void {
   const c = site.toCell(x, y);
   if (inner) {
@@ -138,13 +133,12 @@ function layGreenTile(site: Site, x: number, y: number, inner: boolean): void {
   }
 }
 
-// In building order, the hall first; no civic library where the landmarks hold one.
 export function listCivicBuildings(site: Site): string[] {
   const library = site.ctx.landmarks.includes('library');
   return CIVIC[site.ctx.tier ?? ''].filter((name) => !(library && name === 'civic_library_large'));
 }
 
-// `first` is the list position of names[0]; a building's lot salt is its position.
+// A building's lot salt is its position in the list, and `first` that of names[0].
 export function placeCivic(site: Site, names: readonly string[], first = 0): void {
   const [, py, , ph] = requirePlaza(site);
   names.forEach((name, k) => {
@@ -173,7 +167,6 @@ export function findPlazaLot(site: Site, category: string, name: string, target:
   return lot;
 }
 
-// placeTrades sets the stalls between these.
 export function placePlaza(site: Site): void {
   const [px, py, pw, ph] = requirePlaza(site);
   const marks = site.ctx.landmarks;
@@ -184,7 +177,6 @@ export function placePlaza(site: Site): void {
   if (marks.includes('fountain')) findPlazaLot(site, 'landmarks', nameLandmarkFrame('fountain'), [site.cx, py + ph - 1], 2);
 }
 
-// Whether the clock tower stands at the plaza's left end, which puts the first stall at the right.
 export function isTowerLeft(site: Site): boolean {
   return site.drawChance(500, MARK, 1);
 }
@@ -205,7 +197,6 @@ export function placeVillageShop(site: Site): void {
   }
 }
 
-// A keyed point past a walled place's ring line, where its direction points, or a third of the way to the edge of an open
 // place.
 export function pickOutskirtsPoint(site: Site, salt: number): Cell {
   const [dx, dy] = site.pick(OUTSKIRTS, WORK, salt);
@@ -214,14 +205,12 @@ export function pickOutskirtsPoint(site: Site, salt: number): Cell {
   return [stepPastLine(dx, site.cx, wall.x0, wall.x1), stepPastLine(dy, site.cy, wall.y0, wall.y1)];
 }
 
-// BEYOND tiles past the edge of the ring line that `step` points to, or `middle` along a zero step.
 function stepPastLine(step: number, middle: number, lo: number, hi: number): number {
   if (step === 0) return middle;
   return step > 0 ? hi + BEYOND : lo - BEYOND;
 }
 
-// The works of a walled place that go out to its outskirts stand past the ring line, however near the nearest lot inside
-// it lies to a road. Undefined for an open place, whose works take any buildable ground.
+// Undefined for an open place, whose works take any buildable ground.
 function makePastWallTest(site: Site): CellTest | undefined {
   const { wall } = site;
   return wall === null ? undefined : (x, y) => site.isBuildable(x, y) && !wall.contains(x, y);
@@ -272,7 +261,6 @@ export function placeDock(site: Site): void {
   site.doors.push({ name: 'work_dock', x: best[1] - 1, y: best[2] + 1 });
 }
 
-// Sea in both rows below the dock's footprint.
 function hasSeaBelow(site: Site, tx: number, ty: number): boolean {
   for (const dy of [2, 3]) {
     for (let x = tx; x < tx + 4; x++) {
@@ -282,7 +270,6 @@ function hasSeaBelow(site: Site, tx: number, ty: number): boolean {
   return true;
 }
 
-// The shed stands on land, its front row on the shore tiles of a south-facing coast.
 export function isDockGround(site: Site, x: number, y: number, ty: number): boolean {
   const c = site.toCell(x, y);
   if (!OPEN.includes(site.kind[c]) || site.road[c] || site.solid[c] !== null || site.keep[c] || site.shade[c]) return false;

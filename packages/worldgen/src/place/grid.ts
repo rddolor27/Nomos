@@ -11,7 +11,7 @@ export interface GridKnobs {
   readonly skip: number;
 }
 
-// Part 3's grid, which every town laid before the styles, and which winding towns lay until their lanes come.
+// Part 3's grid, which winding towns lay until their lanes come.
 export const TIGHT: GridKnobs = { rowGap: 6, crossGap: 24, shift: 0, skip: 0 };
 
 // Keys of the PLAN draws, after plan.ts's from 0 and rings.ts's from 10.
@@ -40,9 +40,6 @@ export function drawGridKnobs(site: Site): GridKnobs {
   };
 }
 
-// Cobbled streets in a grid inside the ring: rows north and south of the plaza, and columns beside it and further out.
-// Each runs from 2 tiles inside one ring line to 2 inside the other and skips water, so a town's bridges are its main
-// roads'.
 export function layGrid(site: Site, wall: Wall, plaza: Rect, knobs: GridKnobs): void {
   const columns = listCrossColumns(wall, plaza, knobs.crossGap);
   for (const row of buildRows(site, wall, plaza, knobs)) layRow(site, wall, row, columns, knobs.skip);

@@ -10,8 +10,7 @@ interface Reach {
   readonly queue: Int32Array;
 }
 
-// M3.1 Part 4, Ruling 6: every road tile must be walkable from the middle, with the ring line shut where no road
-// crosses it. An unreached road gets the cheapest lane to a reached one, else it goes back to grass.
+// M3.1 Part 4, Ruling 6: every road tile must be walkable from the middle, with the ring line shut where no road crosses.
 export function connect(site: Site): void {
   const reach: Reach = { reached: new Uint8Array(site.w * site.h), queue: new Int32Array(site.w * site.h) };
   spread(site, reach, listCentreCells(site));
@@ -27,12 +26,10 @@ export function connect(site: Site): void {
   }
 }
 
-// As the map's walk grid judges it.
 function isWalkable(site: Site, c: number): boolean {
   return pickWalk(site, c, false) !== WALK_BLOCKED;
 }
 
-// The wall will stand there.
 function isShut(site: Site, x: number, y: number, c: number): boolean {
   return site.wall !== null && site.road[c] === 0 && site.wall.isOnLine(x, y);
 }
@@ -56,7 +53,6 @@ function listCentreCells(site: Site): number[] {
   return cells;
 }
 
-// Returns how many tiles it marked, which are the queue's first.
 function spread(site: Site, reach: Reach, from: readonly number[]): number {
   let tail = 0;
   for (const c of from) tail = takeTile(site, reach, c, tail);
@@ -64,7 +60,6 @@ function spread(site: Site, reach: Reach, from: readonly number[]): number {
   return tail;
 }
 
-// Returns the new tail.
 function takeTile(site: Site, reach: Reach, c: number, tail: number): number {
   if (reach.reached[c] === 1 || !isWalkable(site, c) || isShut(site, getX(c, site.w), getY(c, site.w), c)) return tail;
   reach.reached[c] = 1;
@@ -92,7 +87,6 @@ function findLane(site: Site, reached: Uint8Array, c: number): Cell[] | null {
   return findRoute(site, [x, y], pickHeadingToMiddle(site, x, y), isReachedRoad);
 }
 
-// A DIRS index, along the longer of the two gaps.
 function pickHeadingToMiddle(site: Site, x: number, y: number): number {
   const dx = site.cx - x;
   const dy = site.cy - y;

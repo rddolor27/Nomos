@@ -53,8 +53,7 @@ const ENTITY_OF_BUILT: Readonly<Record<string, MapEntity['kind']>> = {
   shop: ENTITY_SHOP,
   civic: ENTITY_CIVIC,
 };
-// export_map.py's placeholders from the plan: a home's capacity by form, and a shop's opening and closing minute. A handed
-// piece holds as many as its plain one.
+// Placeholders from the plan, as export_map.py holds them.
 const CAPACITY: Readonly<Record<string, number>> = {
   hut: 2,
   cabin: 3,
@@ -94,7 +93,7 @@ const NO_HOURS: readonly [number, number] = [0, 0];
 const PAVED_KIND = 'paving';
 const PAVED_FRAME = 'nature/terrain_paving';
 
-// Names numbered in order of first use, as export_map.py's dict.fromkeys numbers them.
+// Numbered by first use, as export_map.py's dict.fromkeys numbers them.
 class Numbering {
   readonly names: string[] = [];
   private readonly codes = new Map<string, number>();
@@ -139,8 +138,8 @@ function listFootprints(site: Site): Footprint[] {
   return ordered;
 }
 
-// Names repeat, so a door belongs to the footprint it lies just below. A stall the plaza builds has none, and nor has a
-// dock, so each takes the tile below its middle, where Site.settle puts one. A dock's lies in the water it stands at.
+// Names repeat, so a door belongs to the footprint it lies just below. A plaza stall or a dock has none, so it takes
+// the tile below its middle, where Site.settle puts one.
 function findDoor(site: Site, f: Footprint): Cell {
   for (const door of site.doors) {
     if (door.name === f.name && door.y === f.ty + f.fh && f.tx <= door.x && door.x < f.tx + f.fw) return [door.x, door.y];
@@ -197,8 +196,7 @@ export function pickWalk(site: Site, c: number, isDoor: boolean): number {
   return kind === 'water' || CLIFFS.includes(kind) ? WALK_BLOCKED : WALK_OPEN;
 }
 
-// Per cell, row by row: its terrain kind, its walk value and its ground tile's frame. The kinds and frames are numbered
-// by first use.
+// Kinds and frames are numbered by first use, row by row.
 function buildCells(site: Site, built: readonly (string | null)[], placed: readonly Placed[]): Cells {
   const n = site.w * site.h;
   const cells: Cells = {
@@ -224,7 +222,6 @@ function buildCells(site: Site, built: readonly (string | null)[], placed: reado
   return cells;
 }
 
-// An entity names its building's frame by this.
 function mapStandingFrames(site: Site): Map<string, string> {
   const frames = new Map<string, string>();
   for (const s of site.standing) frames.set(s.name, `${s.category}/${s.name}`);
@@ -237,8 +234,7 @@ function getSpriteFrame(standing: ReadonlyMap<string, string>, name: string): st
   return frame;
 }
 
-// The open ground or road tile of `area` nearest `target`, the first in reading order at a tie, or null where it has none. A
-// door tile is no place to stand, since blobs buy there, and a wall or a prop blocks.
+// The first in reading order wins a tie. A door tile is no place to stand, since blobs buy there.
 function openNear(cells: Cells, width: number, target: Cell, area: Rect): Cell | null {
   const [x0, y0, w, h] = area;
   let best: Cell | null = null;
@@ -256,15 +252,13 @@ function openNear(cells: Cells, width: number, target: Cell, area: Rect): Cell |
   return best;
 }
 
-// Kept on the map.
 function growRect(site: Site, [x, y, w, h]: Rect, margin: number): Rect {
   const x0 = Math.max(0, x - margin);
   const y0 = Math.max(0, y - margin);
   return [x0, y0, Math.min(site.w, x + w + margin) - x0, Math.min(site.h, y + h + margin) - y0];
 }
 
-// A leisure place of M3.2 as an entity: it stands on no footprint, so its door is a tile of the place itself, and its frame
-// is the ground tile there. It has no door tile in the walk grid, since nobody enters it.
+// A leisure place has no footprint, and no door tile in the walk grid since nobody enters it.
 function makeLeisureEntity(
   kind: typeof ENTITY_PLAZA | typeof ENTITY_GREEN,
   [x, y, w, h]: Rect,
@@ -280,8 +274,6 @@ function findFountainFront(site: Site): Cell {
   return fountain === undefined ? [site.cx, site.cy] : [fountain[0] + floorDiv(fountain[2], 2), fountain[1] + fountain[3]];
 }
 
-// A town's plaza is its paved square, with its door in front of the fountain. A village's is its green, and its door the tile
-// just below the well, which stands in the middle.
 function buildPlazaEntity(site: Site, cells: Cells): MapEntity | null {
   if (site.plaza !== null) {
     const door = openNear(cells, site.w, findFountainFront(site), site.plaza);
@@ -297,7 +289,6 @@ function buildPlazaEntity(site: Site, cells: Cells): MapEntity | null {
   return door === null ? null : makeLeisureEntity(ENTITY_PLAZA, green, door, cells, site.w);
 }
 
-// A green's door is its middle, open ground kept clear.
 function buildGreenEntities(site: Site, cells: Cells): MapEntity[] {
   const greens: MapEntity[] = [];
   for (const green of site.townGreens) {
@@ -308,14 +299,13 @@ function buildGreenEntities(site: Site, cells: Cells): MapEntity[] {
   return greens;
 }
 
-// The places blobs go to for their own sake (M3.2): the plaza, then the greens. Water is not listed, since the terrain has it.
+// Water is not listed, since the terrain has it.
 function listLeisureEntities(site: Site, cells: Cells): MapEntity[] {
   const plaza = buildPlazaEntity(site, cells);
   return [...(plaza === null ? [] : [plaza]), ...buildGreenEntities(site, cells)];
 }
 
-// export_map.py's town_map: a settlement's walk grid and its buildings with their doors, as map v1 holds them, then the
-// leisure places of M3.2 after every building, so the premises keep their indexes.
+// export_map.py's town_map. Leisure places come after every building, so the premises keep their indexes.
 export function buildGround(site: Site): MapV1 {
   const found = listFootprints(site);
   const placed = listPlaced(site, found);

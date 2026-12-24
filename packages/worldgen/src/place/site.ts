@@ -20,7 +20,7 @@ export interface Sprite {
   y: number;
 }
 
-// place.py's Person, with its stem split into pose, facing and step. lift raises a sitter onto a bench.
+// lift raises a sitter onto a bench.
 export interface Person {
   look: number;
   pose: string;
@@ -51,7 +51,7 @@ export interface LotOptions {
   spur?: number;
   groundOk?: CellTest;
   salt?: number;
-  // Tiles that stay clear of any footprint round the lot, MARGIN unless set.
+  // Tiles clear round the lot, MARGIN unless set.
   margin?: number;
 }
 
@@ -85,7 +85,7 @@ export const CLIFFS: readonly string[] = [
   'cliff_foot',
   'cliff_foot-water',
 ];
-// Road kinds, lowest first: a road tile keeps the highest-ranked kind laid on it.
+// Lowest first: a road tile keeps the highest-ranked kind laid on it.
 export const RANK: readonly string[] = ['path', 'track', 'gravel', 'cobble', 'stone', 'paving'];
 export const DIRS: readonly Cell[] = [
   [0, -1],
@@ -97,7 +97,6 @@ export const DIRS: readonly Cell[] = [
 export const PROP_Y = 12;
 export const BEAST_Y = 13;
 export const PERSON_Y = 14;
-// find_lot's and fits' margin: no footprint may touch another's.
 export const MARGIN = 1;
 const SPUR_STEPS: readonly Cell[] = [
   [0, 1],
@@ -119,7 +118,6 @@ export function measureRise(f: Frame): number {
   return -floorDiv(f.footprintH * TILE - 1 - f.anchorY, TILE);
 }
 
-// Where people enter a building, in px from its footprint's left: the sprite's door, or the middle of its front.
 export function findDoorOffset(f: Frame): number {
   return f.doorX > 0 ? f.doorX : floorDiv(f.footprintW * TILE, 2);
 }
@@ -153,7 +151,6 @@ export function traceLine(a: Cell, b: Cell): Cell[] {
   }
 }
 
-// The grids a place is built on: terrain kinds plus what stands where, a row-major cell per tile.
 export class Site {
   readonly ctx: PlaceContext;
   readonly w: number;
@@ -161,7 +158,6 @@ export class Site {
   readonly kind: string[];
   readonly sea: Uint8Array;
   readonly road: Uint8Array;
-  // What stands on a tile: footprints, trunks, props and animals.
   readonly solid: (string | null)[];
   readonly big: Uint8Array;
   // Under a big sprite's image, above its footprint.
@@ -170,11 +166,9 @@ export class Site {
   readonly crown: Uint8Array;
   // Kept clear: plaza, green, fields, the view of a wonder, a wall's line.
   readonly keep: Uint8Array;
-  // Under a stone bridge piece.
   readonly bridged: Uint8Array;
   ground: Sprite[] = [];
   readonly standing: Sprite[] = [];
-  // Cliffs laid over water: top row, face rows and foot kind.
   readonly bands: { top: number; faces: number; foot: string }[] = [];
   cx: number;
   cy: number;
@@ -188,7 +182,6 @@ export class Site {
   readonly doors: Door[] = [];
   readonly fields: Rect[] = [];
   readonly pastures: Rect[] = [];
-  // A walled town's greens, meadow kept clear, which M3.2 will use as leisure sites.
   readonly townGreens: Rect[] = [];
   people: Person[] = [];
 
@@ -288,7 +281,6 @@ export class Site {
     return ground && this.solid[c] === null && !this.shade[c] && !this.crown[c] && !this.isBank(x, y);
   }
 
-  // Cost of a road through a tile, or null where no road may go.
   computeRoadCost(x: number, y: number): number | null {
     const c = this.toCell(x, y);
     const k = this.kind[c];
@@ -302,7 +294,6 @@ export class Site {
     (ground ? this.ground : this.standing).push({ category, name, x, y });
   }
 
-  // A footprinted sprite with its footprint's top-left tile at (tx, ty).
   build(category: string, name: string, tx: number, ty: number): void {
     const f = findFrame(category, name);
     const fw = f.footprintW;
@@ -322,14 +313,12 @@ export class Site {
     this.cover(category, name, tx, ty);
   }
 
-  // A footprinted sprite anchored as build anchors one, at its footprint's bottom middle, over tiles it leaves as they
-  // are: a bridge, or a gate over a road.
+  // Unlike build, leaves the tiles under it as they are: a bridge, or a gate over a road.
   cover(category: string, name: string, tx: number, ty: number, ground = false): void {
     const f = findFrame(category, name);
     this.put(category, name, tx * TILE + floorDiv(f.footprintW * TILE, 2), (ty + f.footprintH) * TILE - 1, ground);
   }
 
-  // A prop centred on one tile, or on two side by side when wide.
   placeProp(category: string, name: string, tx: number, ty: number, wide = false): void {
     const span = wide ? 2 : 1;
     for (let cx = tx; cx < tx + span; cx++) this.solid[this.toCell(cx, ty)] = name;
@@ -359,8 +348,8 @@ export class Site {
     }
   }
 
-  // place.py's order is ground, margin, then above. What stands nearby is checked first here, since most lots a search
-  // tries are taken and the ground test costs most. Budget: a capital or city builds within twice Task 9's median.
+  // Unlike place.py, neighbours are checked before ground, which costs most and most lots are taken. Budget: a capital
+  // or city builds within twice Task 9's median.
   canFit(tx: number, ty: number, fw: number, fh: number, up: number, groundOk: CellTest, margin = MARGIN): boolean {
     if (tx < 0 || ty - up < 0 || tx + fw > this.w || ty + fh > this.h) return false;
     return (
@@ -368,7 +357,6 @@ export class Site {
     );
   }
 
-  // Free tiles leading from (x, y) to a road, at most limit of them, or null.
   findSpur(x: number, y: number, limit: number, avoid: ReadonlySet<number>): Cell[] | null {
     if (!this.isInside(x, y)) return null;
     if (this.road[this.toCell(x, y)]) return [];
@@ -386,7 +374,7 @@ export class Site {
     return null;
   }
 
-  // The cheapest footprint whose doors reach a road; doors are pixel offsets from its left.
+  // doors are pixel offsets from the footprint's left.
   findLot(fw: number, fh: number, up: number, doors: readonly number[], target: Cell, options: LotOptions = {}): Lot | null {
     const search: LotSearch = {
       fw,
@@ -408,7 +396,6 @@ export class Site {
     return best;
   }
 
-  // Builds on a lot from findLot, lays its spur paths and notes its door, on the row below its front.
   settle(category: string, name: string, lot: Lot): void {
     this.build(category, name, lot.tx, lot.ty);
     for (const path of lot.spurs) this.layPath(path);
@@ -420,9 +407,8 @@ export class Site {
     return !this.keep[c] && !this.shade[c];
   }
 
-  // `best`, or the lot in row ty that beats it. Columns nearest the target come first, and the row stops once the gap
-  // alone costs more than `best`: a lot costs at least 8 a step of gap. Budget: a capital builds in about 150 ms in Node,
-  // where a full scan for each of 200 houses took 480 ms.
+  // The row stops once the gap alone costs more than `best`, at 8 or more a step. Budget: a capital builds in about
+  // 150 ms in Node, where a full scan for each of 200 houses took 480 ms.
   private findBestInRow(search: LotSearch, ty: number, rowGap: number, best: Lot | null): Lot | null {
     const { fw, fh, up, doors, target, options, ok, cols } = search;
     for (const tx of cols) {
@@ -435,8 +421,7 @@ export class Site {
     return best;
   }
 
-  // The tiles a spur of at most `limit` steps can start from: roads, and tiles within `limit` of a dry road. A spur of
-  // none starts on a road, so the road grid serves as it is.
+  // A spur of no steps starts on a road, so the road grid serves as it is.
   private flagSpurReach(limit: number): Uint8Array {
     if (limit === 0) return this.road;
     const near = new Uint8Array(this.w * this.h);
@@ -457,7 +442,6 @@ export class Site {
     }
   }
 
-  // Whether a spur could start at every door of a lot at (tx, ty).
   private canDoorsReach(search: LotSearch, tx: number, ty: number): boolean {
     for (const dx of search.doors) {
       const x = tx + floorDiv(dx, TILE);
@@ -520,7 +504,6 @@ export class Site {
     return true;
   }
 
-  // One breadth-first step of spur from cell c: the path back to the start once a dry road is next to it.
   private extendSpur(c: number, parent: Map<number, number>, avoid: ReadonlySet<number>, next: number[]): Cell[] | null {
     const cx = getX(c, this.w);
     const cy = getY(c, this.w);
@@ -559,7 +542,6 @@ export class Site {
   }
 }
 
-// The indexes 0..count-1 by their distance to `at - offset`, nearest first and, at equal distance, lower index first:
 // place.py's sorted(range(count), key=lambda i: (abs(i + offset - at), i)), without a sort.
 function listNearestIndexes(count: number, offset: number, at: number): number[] {
   const order: number[] = [];
@@ -571,7 +553,7 @@ function listNearestIndexes(count: number, offset: number, at: number): number[]
   return order;
 }
 
-// find_lot's (cost, ty, tx) order: the cheaper lot, and of equal cost the one a scan in reading order meets first.
+// find_lot's (cost, ty, tx) order.
 function isEarlierLot(lot: Lot, best: Lot): boolean {
   return lot.cost < best.cost || (lot.cost === best.cost && (lot.ty < best.ty || (lot.ty === best.ty && lot.tx < best.tx)));
 }

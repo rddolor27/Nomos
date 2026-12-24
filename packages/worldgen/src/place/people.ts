@@ -15,7 +15,7 @@ const CROWDS: Readonly<Record<string, readonly [lo: number, hi: number]>> = {
   village: [25, 50],
   hamlet: [10, 20],
 };
-// The populations a crowd rises across: a tier's smallest settlement to ten times that, as settle.py's tiers divide them.
+// From a tier's smallest settlement to ten times that, as settle.py's tiers divide them.
 const CROWD_POPULATIONS: Readonly<Record<string, readonly [smallest: number, largest: number]>> = {
   capital: [50_000, 500_000],
   city: [50_000, 500_000],
@@ -39,7 +39,6 @@ function drawCrowdBelow(site: Site, n: number, sub: number, ...key: number[]): n
   return drawKeyedBelow(n, site.ctx.seed, CROWD, sub, ...key);
 }
 
-// Jobs come first.
 export function populate(
   site: Site,
   count: number,
@@ -59,7 +58,6 @@ export function populate(
   site.people = crowd.people;
 }
 
-// A keyed walk through the job's tiles. Whether one was free.
 function placeWorker(crowd: Crowd, job: string, tiles: readonly Cell[], i: number): boolean {
   const site = crowd.site;
   for (let k = 0; k < tiles.length; k++) {
@@ -82,7 +80,6 @@ function listFreeBenches(crowd: Crowd): Cell[] {
   return benches;
 }
 
-// A lonely sort keeps off taken neighbours.
 function placeFromPool(crowd: Crowd, pool: Cell[], benches: Cell[], i: number): void {
   const site = crowd.site;
   const [x, y] = pool.splice(drawCrowdBelow(site, pool.length, SPOT, i), 1)[0];
@@ -106,7 +103,7 @@ function addPerson(crowd: Crowd, x: number, y: number, job: string | null, pose:
   const expression = EXPRESSIONS[drawCrowdBelow(site, 10, FACE, i)];
   const step = pose === 'walk' ? drawCrowdBelow(site, 2, POSE, i, 2) : 0;
   const emote = pickEmote(crowd, job, pose, expression, i);
-  // A sitter is anchored just in front of the bench, so it draws over it, and lifted onto the seat.
+  // A sitter is anchored just in front of the bench, so it draws over it.
   const lift = pose === 'sit' && site.solid[site.toCell(x, y)] === 'prop_bench' ? 5 : 0;
   const jitter = lift ? 0 : drawCrowdBelow(site, 5, SPOT, i, 9) - 2;
   const look = drawLook(site.ctx.seed, crowd.people.length);
@@ -134,7 +131,6 @@ function pickFacing(crowd: Crowd, x: number, y: number, i: number, kind: string)
   return west || east ? ['left', 'right'][turn] : ['down', 'up'][turn];
 }
 
-// A crowd's size: three parts the settlement's population across its tier's band, one part a keyed wobble.
 function computeCrowdSize(site: Site): number {
   const tier = site.ctx.tier ?? '';
   const [lo, hi] = CROWDS[tier];
@@ -155,7 +151,6 @@ export function populateSettlement(site: Site): void {
   populate(site, count, listJobs(site), spots);
 }
 
-// Standable tiles on a road, in a kept space or near the centre, off the fields.
 function isCrowdSpot(site: Site, x: number, y: number): boolean {
   const c = site.toCell(x, y);
   if (!site.isStandable(x, y) || site.kind[c].startsWith('crop')) return false;
@@ -188,8 +183,7 @@ function listBuilderJobs(site: Site): Job[] {
   return works.length > 0 ? [['builder', works]] : [];
 }
 
-// Standable tiles in front of each door of a building, reach either side, on the door's row and the one below. A large
-// civic building's name extends its small one's, so the clinic's nurse stands at either.
+// A large civic building's name extends its small one's, so the clinic's nurse stands at either.
 function listTilesByDoors(site: Site, name: string, reach: number): Cell[] {
   const tiles: Cell[] = [];
   for (const door of site.doors) {

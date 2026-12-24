@@ -20,14 +20,11 @@ const JITTER = 11;
 const RADIALS = 12;
 const QUADRANT = 13;
 const MAX_RINGS = 8;
-// A ring is a band of streets this many tiles thick.
 const BAND = 2;
-// The last ring lies this many tiles inside the ring line on the axes.
 const INSIDE_LINE = 4;
-// The first ring's inner edge keeps this many tiles across and down from the plaza's corners.
 const CLEAR_X = 2;
 const CLEAR_Y = 3;
-// Rows from one east-west lane to the next: an apartment is 4 rows tall, and the lane it faces takes one more.
+// An apartment is 4 rows tall, and the lane it faces takes one more.
 const LANE_GAP = 5;
 // Far enough along a radial to leave any ring line.
 const REACH = 80;
@@ -56,7 +53,6 @@ export function drawRingKnobs(site: Site): RingKnobs {
   };
 }
 
-// Whether (dx, dy) from the centre lies inside the ellipse of half-sizes (a, b), in integers.
 function isInEllipse(dx: number, dy: number, a: number, b: number): boolean {
   return dx * dx * b * b + dy * dy * a * a <= a * a * b * b;
 }
@@ -72,8 +68,7 @@ function isInAnyRingBand(dx: number, dy: number, sizes: readonly Pair[]): boolea
   return false;
 }
 
-// No main road takes the plain streets in `bare`. `half` is the ring line's half-sizes. Houses face south, so only
-// east-west streets give frontage, and lanes make up for the rings' upright stretches in the east and west.
+// Houses face south, so only east-west streets give frontage, and lanes make up for the rings' upright stretches.
 export function layRings(
   site: Site,
   wall: Wall,
@@ -97,8 +92,6 @@ export function layRings(
   for (const side of bare) layAxis(site, wall, plaza, side, sizes[sizes.length - 1]);
 }
 
-// Innermost first. The first clears the plaza, the last lies INSIDE_LINE tiles inside the ring line, and every
-// ring is as much wider than tall as the line, so the gap between rings is the same all round.
 function computeRingSizes([hx, hy]: Pair, [, , pw, ph]: Rect, knobs: RingKnobs): Pair[] {
   const lean = hx - hy;
   const last = hy - INSIDE_LINE;
@@ -113,14 +106,12 @@ function computeRingSizes([hx, hy]: Pair, [, , pw, ph]: Rect, knobs: RingKnobs):
   return sizes;
 }
 
-// Its inner edge must keep a corner of the plaza inside.
 function findFirstRingSize(lean: number, cornerX: number, cornerY: number): number {
   let b = BAND + 1;
   while (!isInEllipse(cornerX, cornerY, b + lean - BAND, b - BAND)) b++;
   return b;
 }
 
-// Streets clip 2 tiles inside the ring line, as the grid's do.
 function layBands(site: Site, wall: Wall, sizes: readonly Pair[]): void {
   const [reachX, reachY] = sizes[sizes.length - 1];
   for (let y = site.cy - reachY; y <= site.cy + reachY; y++) {
@@ -130,8 +121,6 @@ function layBands(site: Site, wall: Wall, sizes: readonly Pair[]): void {
   }
 }
 
-// A street out of the first ring along (dx, dy) up to the ring line. It is 2 tiles thick: each cell of its line takes
-// the one below it where the street runs across more than up, and the one beside it where it runs up more.
 function layRadial(site: Site, wall: Wall, dx: number, dy: number, first: Pair): void {
   const acrossMore = Math.abs(dx) >= Math.abs(dy);
   for (const [x, y] of traceLine([site.cx, site.cy], [site.cx + dx * REACH, site.cy + dy * REACH])) {
@@ -139,7 +128,6 @@ function layRadial(site: Site, wall: Wall, dx: number, dy: number, first: Pair):
   }
 }
 
-// Runs from outside the first ring to the ring line, between the diagonals.
 function layLaneRow(site: Site, wall: Wall, dy: number, first: Pair): void {
   const y = site.cy + dy;
   for (let x = wall.x0 + BAND; x <= wall.x1 - BAND; x++) {
@@ -163,7 +151,6 @@ function findAxisStart(site: Site, [px, py, pw, ph]: Rect, side: string): Cell {
   return side === 'w' ? [px - 1, site.cy] : [px + pw, site.cy];
 }
 
-// Both tiles must lie 2 inside the ring line.
 function layBroad(site: Site, wall: Wall, x: number, y: number, below: boolean): void {
   const nx = below ? x : x + 1;
   const ny = below ? y + 1 : y;
