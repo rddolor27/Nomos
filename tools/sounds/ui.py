@@ -15,7 +15,7 @@ from soundkit import add_effect, build_bell, build_hiss, build_pluck
 E4, C5, E5, G5, A5, C6, E6 = 64, 72, 76, 79, 81, 84, 88
 
 
-def verdict(notes):
+def build_verdict(notes):
     """Bell notes, the last left to ring with an octave shimmer: the lab verdicts differ only in notes."""
     *steps, last = notes
     at = 0.085 * len(steps)
@@ -75,9 +75,9 @@ SOUNDS = {
         build_hiss(0, [2000, 7000], 0.3, 0.07, attack=0.2, lowpass=4000, highpass=500),
         *[build_pluck(at, C6, 0.04, 0.15) for at in (0.1, 0.18, 0.26)],
     ]),
-    'ui_lab_result-held': (-27, verdict([C5, E5, G5, C6])),
-    'ui_lab_result-failed': (-27, verdict([C6, G5, E5, C5])),
-    'ui_lab_result-inconclusive': (-27, verdict([C5, G5, C5, G5])),
+    'ui_lab_result-held': (-27, build_verdict([C5, E5, G5, C6])),
+    'ui_lab_result-failed': (-27, build_verdict([C6, G5, E5, C5])),
+    'ui_lab_result-inconclusive': (-27, build_verdict([C5, G5, C5, G5])),
     'ui_build_brush': (-29, [
         build_hiss(0, [6000, 3500], 0.1, 0.3, attack=0.03, highpass=600, lowpass=3500),
     ]),

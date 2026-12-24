@@ -15,7 +15,7 @@ from soundkit import add_effect, build_bell, build_hiss, build_pitch_fields, bui
 G4, A6 = 67, 93
 
 
-def voice(at, pitch, length, volume, release=0.03, **extra):
+def build_voice(at, pitch, length, volume, release=0.03, **extra):
     """The emote voice, the same for everyone: a triangle with a faint pulse edge."""
     tone = {'start': at, **build_pitch_fields(pitch), 'length': length, 'attack': 0.01, 'release': release, **extra}
     return [{**tone, 'wave': 'triangle', 'volume': volume},
@@ -29,14 +29,14 @@ def call(at, wave, freq, length, volume, beat=0.0, **extra):
     return [tone, {**tone, 'detune': beat}] if beat else [tone]
 
 
-def ping(at, hz, ring, volume):
+def build_ping(at, hz, ring, volume):
     """A small metal ping: three inharmonic partials, which read as metal rather than a note."""
     return [build_pluck(at, [hz, hz], ring, volume),
             build_pluck(at, [hz * 1.46, hz * 1.46], ring * 0.75, volume * 0.55, 'sine'),
             build_pluck(at, [hz * 2.18, hz * 2.18], ring * 0.5, volume * 0.25, 'sine')]
 
 
-def flutter(at, flaps, gap, rate, volume):
+def build_flutter(at, flaps, gap, rate, volume):
     """Wing beats that fade as the bird climbs away."""
     return [build_hiss(at + gap * k + 0.006 * (k % 3), rate, 0.03, volume * (1 - k / (flaps + 2)), attack=0.008,
                        highpass=600, lowpass=3500) for k in range(flaps)]
@@ -45,29 +45,29 @@ def flutter(at, flaps, gap, rate, volume):
 SOUNDS = {
     'trade_purchase': (-27.5, [
         build_hiss(0, 12000, 0.005, 0.1, highpass=3000),
-        *ping(0, 2000, 0.1, 0.35),
+        *build_ping(0, 2000, 0.1, 0.35),
         build_hiss(0.06, 12000, 0.005, 0.08, highpass=3000),
-        *ping(0.06, 2250, 0.16, 0.35),
+        *build_ping(0.06, 2250, 0.16, 0.35),
     ]),
-    'emote_heart': (-25, voice(0, [523, 784], 0.1, 0.4, release=0.2, vibrato=[6, 0.25])),
-    'emote_question': (-24, [*voice(0, G4, 0.06, 0.35), *voice(0.1, [415, 660], 0.1, 0.35, release=0.04)]),
-    'emote_exclaim': (-25.5, [*voice(0, [880, 1760], 0.035, 0.35, release=0.01),
-                              *voice(0.05, A6, 0.04, 0.3, release=0.06)]),
+    'emote_heart': (-25, build_voice(0, [523, 784], 0.1, 0.4, release=0.2, vibrato=[6, 0.25])),
+    'emote_question': (-24, [*build_voice(0, G4, 0.06, 0.35), *build_voice(0.1, [415, 660], 0.1, 0.35, release=0.04)]),
+    'emote_exclaim': (-25.5, [*build_voice(0, [880, 1760], 0.035, 0.35, release=0.01),
+                              *build_voice(0.05, A6, 0.04, 0.3, release=0.06)]),
     'emote_food': (-22, [
         layer for at in (0, 0.11) for layer in (
-            *voice(at, [330, 247], 0.05, 0.35),
+            *build_voice(at, [330, 247], 0.05, 0.35),
             build_hiss(at + 0.01, 3000, 0.03, 0.12, highpass=500, lowpass=2500),
         )
     ]),
     'emote_sleep': (-26, [
-        *voice(0, [620, 330], 0.35, 0.3, release=0.12, attack=0.06, decay=0.29, sustain=0.4, vibrato=[5, 0.3]),
+        *build_voice(0, [620, 330], 0.35, 0.3, release=0.12, attack=0.06, decay=0.29, sustain=0.4, vibrato=[5, 0.3]),
         build_hiss(0, 1500, 0.4, 0.05, attack=0.1, lowpass=1200),
     ]),
     'emote_sweat': (-23.5, [
         build_pluck(0, [800, 1900], 0.04, 0.45, 'sine'),
         build_pluck(0.08, [900, 2100], 0.035, 0.25, 'sine'),
     ]),
-    'emote_coin': (-27.5, [build_hiss(0, 12000, 0.004, 0.08, highpass=3000), *ping(0, 1800, 0.2, 0.4)]),
+    'emote_coin': (-27.5, [build_hiss(0, 12000, 0.004, 0.08, highpass=3000), *build_ping(0, 1800, 0.2, 0.4)]),
     'door_open': (-26.5, [
         build_hiss(0, 9000, 0.008, 0.15, highpass=1500),
         build_pluck(0, [1300, 900], 0.012, 0.15),
@@ -162,8 +162,8 @@ SOUNDS = {
         )
     ]),
     'animal_birds-takeoff': (-27.5, [
-        *flutter(0, 12, 0.045, 4000, 0.35),
-        *flutter(0.025, 10, 0.05, 5000, 0.25),
+        *build_flutter(0, 12, 0.045, 4000, 0.35),
+        *build_flutter(0.025, 10, 0.05, 5000, 0.25),
         build_pluck(0.02, [2800, 3600], 0.04, 0.2, 'sine'),
         build_pluck(0.2, [3200, 2600], 0.05, 0.15, 'sine'),
         build_pluck(0.33, [3000, 3800], 0.035, 0.12, 'sine'),

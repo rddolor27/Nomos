@@ -17,7 +17,7 @@ A4, B4, E4 = 69, 71, 64
 OUTCOME_DB = -24
 
 
-def outcome(transient, notes):
+def build_outcome(transient, notes):
     """The frame an arrest and a wrongful stop share: a transient, then two soft tones."""
     tones = []
     for at, note in zip((0.15, 0.38), notes):
@@ -45,12 +45,12 @@ SOUNDS = {
             build_hiss(at, 8000, 0.006, 0.12, highpass=2000),
         )
     ]),
-    'justice_arrest': (OUTCOME_DB, outcome([
+    'justice_arrest': (OUTCOME_DB, build_outcome([
         *[build_hiss(0.02 * k, 14000, 0.004, 0.25, highpass=3000) for k in range(4)],
         build_pluck(0.08, [2100, 2100], 0.15, 0.2),
         build_pluck(0.08, [3070, 3070], 0.1, 0.1, 'sine'),
     ], [A4, E4])),
-    'justice_wrongful-stop': (OUTCOME_DB, outcome([
+    'justice_wrongful-stop': (OUTCOME_DB, build_outcome([
         build_pluck(0, [300, 200], 0.06, 0.4),
         build_hiss(0, 4000, 0.03, 0.25, lowpass=3000),
         build_pluck(0.08, [620, 620], 0.15, 0.45),
