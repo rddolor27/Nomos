@@ -10,20 +10,20 @@ const RIM = 30;
 const GRID = 12;
 
 // A flood fills every pit to the rim, so filled is the rim, or an ocean cell's own height, since the flood seeds it.
-function lakesOf(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Pools {
+function formLakesIn(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Pools {
   return formLakes(width, height, elevation, elevation.map((e) => Math.max(e, RIM)), ocean);
 }
 
-function heightOf(symbol: string): number {
+function readHeight(symbol: string): number {
   if (symbol === '.') return RIM;
   return symbol === 'o' ? RIM + 4 : Number(symbol);
 }
 
 // '.' is the rim, a digit a pit floor at that height, and 'o' an ocean cell standing above the rim.
-function poolsOf(rows: readonly string[]): Pools {
+function buildPools(rows: readonly string[]): Pools {
   const symbols = Array.from(rows.join(''));
   const ocean = Uint8Array.from(symbols, (symbol) => (symbol === 'o' ? 1 : 0));
-  return lakesOf(rows[0].length, rows.length, Int32Array.from(symbols, heightOf), ocean);
+  return formLakesIn(rows[0].length, rows.length, Int32Array.from(symbols, readHeight), ocean);
 }
 
 function drawRows(values: ArrayLike<number>, width: number, symbols: string): string[] {
@@ -39,7 +39,7 @@ function drawLakes(pools: Pools, width: number): string[] {
   return drawRows(pools.lake.map((flag, i) => flag + pools.terminal[i]), width, '.#T');
 }
 
-function block(x0: number, y0: number, w: number, h: number): number[] {
+function listBlockCells(x0: number, y0: number, w: number, h: number): number[] {
   const cells: number[] = [];
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) cells.push(y * GRID + x);
@@ -51,21 +51,21 @@ function block(x0: number, y0: number, w: number, h: number): number[] {
 function fillPit(pit: readonly number[]): { lake: number; terminal: number; dry: number[] } {
   const elevation = new Int32Array(GRID * GRID).fill(RIM);
   for (const cell of pit) elevation[cell] = 0;
-  const pools = lakesOf(GRID, GRID, elevation, new Uint8Array(elevation.length));
+  const pools = formLakesIn(GRID, GRID, elevation, new Uint8Array(elevation.length));
   return { lake: sum(pools.lake), terminal: sum(pools.terminal), dry: pit.filter((cell) => pools.lake[cell] === 0) };
 }
 
 describe('the drainage rules the goldens barely see', () => {
   it('holds a pit of 79 cells as a lake', () => {
-    expect(fillPit(block(1, 1, 8, 10).slice(0, -1))).toEqual({ lake: 79, terminal: 0, dry: [] });
+    expect(fillPit(listBlockCells(1, 1, 8, 10).slice(0, -1))).toEqual({ lake: 79, terminal: 0, dry: [] });
   });
 
   it('holds a pit of MAX_LAKE, 80 cells, as a lake', () => {
-    expect(fillPit(block(1, 1, 8, 10))).toEqual({ lake: 80, terminal: 0, dry: [] });
+    expect(fillPit(listBlockCells(1, 1, 8, 10))).toEqual({ lake: 80, terminal: 0, dry: [] });
   });
 
   it('holds a pit of 81 cells as a terminal lake of its lowest 80, leaving the last corner dry', () => {
-    expect(fillPit(block(1, 1, 9, 9))).toEqual({ lake: 80, terminal: 80, dry: [117] });
+    expect(fillPit(listBlockCells(1, 1, 9, 9))).toEqual({ lake: 80, terminal: 80, dry: [117] });
   });
 
   it('grows a terminal lake from the lowest-numbered of two equally deep cells', () => {
@@ -104,7 +104,7 @@ describe('the drainage rules the goldens barely see', () => {
   });
 
   it('holds a pit of two cells as a lake until the shore pass, so a dry cell it helps ring joins the lake', () => {
-    const pools = poolsOf([
+    const pools = buildPools([
       '......',
       '.0.00.',
       '.0....',
@@ -123,7 +123,7 @@ describe('the drainage rules the goldens barely see', () => {
   });
 
   it('leaves an ocean cell out of the shore pass, however many lake cells ring it', () => {
-    const pools = poolsOf([
+    const pools = buildPools([
       '.....',
       '.000.',
       '.0o0.',

@@ -62,14 +62,14 @@ export function readManifestFrames(sheet: string): Record<string, ManifestFrame>
   return JSON.parse(readFileSync(new URL(`${sheet}.json`, SPRITES), 'utf8')).frames;
 }
 
-export function fieldsOf(frame: ManifestFrame): number[] {
+export function listFrameFields(frame: ManifestFrame): number[] {
   const [fw, fh] = frame.footprint ?? [0, 0];
   return [frame.w, frame.anchor[0], frame.anchor[1], fw, fh, frame.door ? frame.door[0] : 0];
 }
 
 function formatEntry(key: string, frame: ManifestFrame | undefined): string {
   if (!frame) throw new Error(`no frame ${key} in assets/sprites`);
-  return `  '${key}': [${fieldsOf(frame).join(', ')}],`;
+  return `  '${key}': [${listFrameFields(frame).join(', ')}],`;
 }
 
 export function placeFramesSource(): string {

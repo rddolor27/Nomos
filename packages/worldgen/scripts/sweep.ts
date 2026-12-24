@@ -15,7 +15,7 @@ import { computeSquaredDistance, getX, getY } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
 import { listPlaceNames } from '../src/names/place-names.ts';
 import { PLACE_WORDS } from '../src/names/words.ts';
-import { featureWorldOf } from '../test/feature-world.ts';
+import { buildFeatureWorld } from '../test/feature-world.ts';
 import { cutOffHubs, findUnclassedRoads } from '../test/major-roads.ts';
 
 const FIRST_SEED = 0x5eed0001;
@@ -179,7 +179,7 @@ function findHotspotProblems(map: WorldMap): string[] {
     if (HOT_WONDERS.includes(kind[w])) hot.push(w);
   }
   if (hot.length === 0) return [];
-  const { hotspot, hotReach } = surveyLand(featureWorldOf(map));
+  const { hotspot, hotReach } = surveyLand(buildFeatureWorld(map));
   const out: string[] = [];
   for (const w of hot) {
     const name = `${WONDER_NAMES[kind[w]]} at ${formatCell(map, cell[w])}`;
@@ -219,7 +219,7 @@ function findNameProblems(map: WorldMap): string[] {
   return out;
 }
 
-function problemsOf(map: WorldMap, size: WorldSize, index: number): string[] {
+function findProblems(map: WorldMap, size: WorldSize, index: number): string[] {
   const found =
     index < STRUCTURE_WORLDS
       ? [...findCountryProblems(map), ...findRegionProblems(map), ...findUnclassedRoads(map), ...cutOffHubs(map)]
@@ -242,7 +242,7 @@ function sweep(): { worlds: number; problems: string[]; roads: number; major: nu
       const seed = FIRST_SEED + index;
       const name = `${size} ${seed.toString(16)}`;
       const map = generateWorld(seed, size);
-      for (const problem of problemsOf(map, size, index)) problems.push(`${name}: ${problem}`);
+      for (const problem of findProblems(map, size, index)) problems.push(`${name}: ${problem}`);
       if (index < STRUCTURE_WORLDS) {
         roads += map.roadClass.length;
         major += countMajorRoads(map);

@@ -17,7 +17,7 @@ import type { Person, Site, Sprite } from '../../src/place/site.ts';
 import { layGround } from '../../src/place/terrain.ts';
 import { buildVista } from '../../src/place/vista.ts';
 import { generateWorld } from '../../src/world/generate.ts';
-import { fold, toHex8 } from './fold.ts';
+import { foldParts, toHex8 } from './fold.ts';
 
 export interface PlaceGoldens {
   version: number;
@@ -59,7 +59,7 @@ function encodeText(s: string): number[] {
 
 // json.dumps of the context with compact separators, as Python writes it.
 export function foldContext(ctx: PlaceContext): number {
-  return fold(encodeText(JSON.stringify(Object.fromEntries(CONTEXT_FIELDS.map((field) => [field, ctx[field]])))));
+  return foldParts(encodeText(JSON.stringify(Object.fromEntries(CONTEXT_FIELDS.map((field) => [field, ctx[field]])))));
 }
 
 function encodeSprites(items: readonly Sprite[]): number[] {
@@ -102,12 +102,12 @@ export function foldSite(site: Site, kinds: readonly string[]): number {
   }
   const doors = site.doors.flatMap((d) => [d.x, d.y]);
   const people = site.people.flatMap(encodePerson);
-  return fold(kind, flags, encodeSprites(site.ground), encodeSprites(site.standing), doors, [site.cx, site.cy], people);
+  return foldParts(kind, flags, encodeSprites(site.ground), encodeSprites(site.standing), doors, [site.cx, site.cy], people);
 }
 
 export function foldLayout(layout: PlaceLayout): number {
   const p = layout.people;
-  return fold(
+  return foldParts(
     [layout.width, layout.height],
     encodeText(layout.frames.join('\n')),
     layout.tiles,

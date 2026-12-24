@@ -5,7 +5,7 @@ export type Part = number | ArrayLike<number>;
 const FOLD_SEED = 0x57a6e;
 
 // goldens.py's fold: each part's length, then its values, so [1], [2] and [1, 2] differ.
-export function fold(...parts: Part[]): number {
+export function foldParts(...parts: Part[]): number {
   let h = mixToUint32(FOLD_SEED);
   for (const part of parts) {
     if (typeof part === 'number') {

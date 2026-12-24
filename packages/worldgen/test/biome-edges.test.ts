@@ -70,18 +70,18 @@ function scoreRiverCells(cells: ReadonlyArray<readonly [cover: number, elevation
   const width = 13;
   const height = 11;
   const n = width * height;
-  const cellAt = (k: number): number => 5 * width + 4 + 2 * k;
+  const getCellAt = (k: number): number => 5 * width + 4 + 2 * k;
   const biome = new Uint8Array(n);
   const elevation = new Int32Array(n).fill(50);
   const river = new Uint8Array(n);
   for (let k = 0; k < cells.length; k++) {
-    biome[cellAt(k)] = cells[k][0];
-    elevation[cellAt(k)] = cells[k][1];
-    river[cellAt(k)] = 3;
+    biome[getCellAt(k)] = cells[k][0];
+    elevation[getCellAt(k)] = cells[k][1];
+    river[getCellAt(k)] = 3;
   }
   const mild = new Uint8Array(n).fill(100);
   const score = scoreHabitability(width, height, biome, elevation, river, new Uint8Array(n), mild, mild, new Int32Array(n));
-  return cells.map((_, k) => score[cellAt(k)]);
+  return cells.map((_, k) => score[getCellAt(k)]);
 }
 
 describe('the biome and habitability choices the goldens barely see', () => {

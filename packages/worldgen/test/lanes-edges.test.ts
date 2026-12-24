@@ -8,7 +8,7 @@ import { TOWN, type Settlement } from '../src/settle/settle.ts';
 // A glyph for each biome code up to grassland: sea, lake and land.
 const GLYPHS = '~L.';
 
-function lanesOf(rows: readonly string[], spots: readonly (readonly [number, number])[]): number[][] {
+function buildLanes(rows: readonly string[], spots: readonly (readonly [number, number])[]): number[][] {
   const width = rows[0].length;
   const biome = Uint8Array.from(rows.join(''), (glyph) => GLYPHS.indexOf(glyph));
   const settlements: Settlement[] = spots.map(([x, y], id) => ({
@@ -29,14 +29,14 @@ describe('the sea-lane choices the goldens barely see', () => {
     // neighbour. The sail meets the goal on its first step. A search that looked for the goal only from a sea cell
     // would reach it a step later, or never. No sail in the 200 golden worlds is this short.
     const rows = ['...~', '..~.', '.~..', '~...'];
-    expect(lanesOf(rows, [[1, 1], [2, 2]])).toEqual([[5, 10]]);
+    expect(buildLanes(rows, [[1, 1], [2, 2]])).toEqual([[5, 10]]);
   });
 
   it('does not count a lake shore as a port', () => {
     // The same corner with lake between the landmasses and sea only beside (2, 2): one port, so no pair. Counting a
     // lake as sea would make (1, 1) a port too, and the corner a lane.
     const rows = ['...L', '..L.', '.L..', 'L..~'];
-    expect(lanesOf(rows, [[1, 1], [2, 2]])).toEqual([]);
+    expect(buildLanes(rows, [[1, 1], [2, 2]])).toEqual([]);
   });
 
   it('passes over a pair with no sea between and joins the landmasses by a farther one', () => {
@@ -55,7 +55,7 @@ describe('the sea-lane choices the goldens barely see', () => {
       '......~~~.....',
       '......~~~.....',
     ];
-    expect(lanesOf(rows, [[2, 2], [5, 8], [9, 2]])).toEqual([[37, 50, 64, 78, 91, 104, 117]]);
+    expect(buildLanes(rows, [[2, 2], [5, 8], [9, 2]])).toEqual([[37, 50, 64, 78, 91, 104, 117]]);
   });
 
   it('sails pairs of equal distance by their lower cell first, then their higher', () => {
@@ -73,7 +73,7 @@ describe('the sea-lane choices the goldens barely see', () => {
       '~~.~~~~~~~~~~~~~~~',
       '~~~~~~~~~~~~~~~~~~',
     ];
-    expect(lanesOf(rows, [[8, 3], [13, 3], [2, 1], [2, 6]])).toEqual([
+    expect(buildLanes(rows, [[8, 3], [13, 3], [2, 1], [2, 6]])).toEqual([
       [20, 38, 56, 74, 92, 110],
       [62, 63, 64, 65, 66, 67],
       [20, 21, 22, 23, 24, 43, 62],

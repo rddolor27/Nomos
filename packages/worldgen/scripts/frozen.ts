@@ -9,7 +9,7 @@ const STAGES = ['regions', 'names'];
 const GOLDENS = new URL('../test/fixtures/goldens-v1.json', import.meta.url);
 const FROZEN = new URL('../test/fixtures/frozen-v1.json', import.meta.url);
 
-function printOf(prints: Map<string, number>, stage: string): string {
+function requirePrint(prints: Map<string, number>, stage: string): string {
   const print = prints.get(stage);
   if (print === undefined) throw new Error(`the mirror has no ${stage} stage`);
   return toHex8(print);
@@ -18,7 +18,7 @@ function printOf(prints: Map<string, number>, stage: string): string {
 function rebuildGoldens(goldens: Goldens): Goldens {
   const worlds = goldens.worlds.map(({ size, seed }) => {
     const prints = printStages(seed, size);
-    return { size, seed, prints: STAGES.map((stage) => printOf(prints, stage)).join(' ') };
+    return { size, seed, prints: STAGES.map((stage) => requirePrint(prints, stage)).join(' ') };
   });
   return { version: 1, stages: STAGES, worlds };
 }

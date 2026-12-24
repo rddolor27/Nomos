@@ -6,7 +6,7 @@ import { surveyLand } from '../src/features/survey.ts';
 import { getX, getY } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
 import type { FeatureWorld, Spot } from '../src/world/draft.ts';
-import { featureWorldOf } from './feature-world.ts';
+import { buildFeatureWorld } from './feature-world.ts';
 
 const SEED = 0x5eed0001;
 
@@ -29,7 +29,7 @@ function mapLandmarksByCell(map: WorldMap, world: FeatureWorld): Map<number, num
 describe('landmarks follow a settlement by its cell, not its id', { timeout: 60_000 }, () => {
   it("rebuilds the generator's own landmarks from the map's columns", () => {
     const map = generateWorld(SEED, 'standard');
-    const world = featureWorldOf(map);
+    const world = buildFeatureWorld(map);
     const spots = placeWorldLandmarks(world, surveyLand(world), readWonderSpots(map));
     expect(spots.map((p) => p.kind)).toEqual(Array.from(map.landmarks.kind));
     expect(spots.map((p) => p.y * map.width + p.x)).toEqual(Array.from(map.landmarks.cell));
@@ -40,10 +40,10 @@ describe('landmarks follow a settlement by its cell, not its id', { timeout: 60_
   // Coastal settlements are left out: two of them may share a lighthouse cell, and the one that comes first takes it.
   it('gives every inland settlement the same landmarks when the ids run the other way', () => {
     const map = generateWorld(SEED, 'standard');
-    const forward = featureWorldOf(map);
+    const forward = buildFeatureWorld(map);
     const was = mapLandmarksByCell(map, forward);
 
-    const backward = featureWorldOf(map);
+    const backward = buildFeatureWorld(map);
     backward.settlements = backward.settlements.reverse().map((s, id) => ({ ...s, id }));
     const now = mapLandmarksByCell(map, backward);
 

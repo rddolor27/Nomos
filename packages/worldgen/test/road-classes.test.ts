@@ -15,7 +15,7 @@ interface Sample {
 let made: Sample[] | undefined;
 
 // The first 20 standard and 5 large worlds, made once for every test.
-function sample(): Sample[] {
+function buildSamples(): Sample[] {
   made ??= (['standard', 'large'] as const).flatMap((size) =>
     Array.from({ length: COUNTS[size] }, (_, k) => {
       const seed = FIRST_SEED + k;
@@ -26,7 +26,7 @@ function sample(): Sample[] {
 }
 
 function collectProblems(check: (map: WorldMap) => string[]): string[] {
-  return sample().flatMap(({ name, map }) => check(map).map((problem) => `${name}: ${problem}`));
+  return buildSamples().flatMap(({ name, map }) => check(map).map((problem) => `${name}: ${problem}`));
 }
 
 describe('road classes', { timeout: 120_000 }, () => {
@@ -39,7 +39,7 @@ describe('road classes', { timeout: 120_000 }, () => {
   });
 
   it('leaves some roads minor, in most of them', () => {
-    const withMinor = sample().filter(({ map }) => map.roadClass.includes(MINOR)).length;
-    expect(withMinor).toBeGreaterThan(sample().length / 2);
+    const withMinor = buildSamples().filter(({ map }) => map.roadClass.includes(MINOR)).length;
+    expect(withMinor).toBeGreaterThan(buildSamples().length / 2);
   });
 });

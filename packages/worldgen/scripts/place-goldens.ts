@@ -13,7 +13,7 @@ import { placePrints, type PlaceGoldens } from '../test/engines/places.ts';
 const FILE = new URL('../test/fixtures/place-goldens-v1.json', import.meta.url);
 const NAME = 'packages/worldgen/test/fixtures/place-goldens-v1.json';
 
-function printsOf(ctx: PlaceContext, kinds: readonly string[]): string {
+function joinPrints(ctx: PlaceContext, kinds: readonly string[]): string {
   return placePrints(ctx, kinds)
     .map(toHex8)
     .join(' ');
@@ -25,12 +25,12 @@ function printWorld(seed: number, places: readonly string[], kinds: readonly str
     throw new Error(`world ${seed.toString(16)} has ${contexts.length} places, but the goldens list ${places.length}`);
   }
   console.error(`world ${seed.toString(16)}: ${contexts.length} places`);
-  return contexts.map((ctx) => printsOf(ctx, kinds));
+  return contexts.map((ctx) => joinPrints(ctx, kinds));
 }
 
 function rebuildGoldens(goldens: PlaceGoldens): PlaceGoldens {
   const { kinds } = goldens;
-  const pinned = goldens.pinned.map((pin) => ({ ...pin, prints: printsOf(pin.context, kinds) }));
+  const pinned = goldens.pinned.map((pin) => ({ ...pin, prints: joinPrints(pin.context, kinds) }));
   const worlds = goldens.worlds.map((world) => ({ ...world, places: printWorld(world.seed, world.places, kinds) }));
   return { ...goldens, pinned, worlds };
 }

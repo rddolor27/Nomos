@@ -2,7 +2,7 @@ import type { PathTable, WorldMap } from '@nomos/sim-protocol/world-map';
 import { getX, getY } from '../src/grid/grid.ts';
 import type { FeatureWorld } from '../src/world/draft.ts';
 
-function pathsOf(table: PathTable): number[][] {
+function listPaths(table: PathTable): number[][] {
   const paths: number[][] = [];
   for (let p = 0; p < table.offsets.length - 1; p++) {
     paths.push(Array.from(table.cells.subarray(table.offsets[p], table.offsets[p + 1])));
@@ -11,7 +11,7 @@ function pathsOf(table: PathTable): number[][] {
 }
 
 // What generateWorld handed survey and landmarks, read back from the map's columns.
-export function featureWorldOf(map: WorldMap): FeatureWorld {
+export function buildFeatureWorld(map: WorldMap): FeatureWorld {
   const { settlements, width } = map;
   return {
     seed: map.seed,
@@ -33,7 +33,7 @@ export function featureWorldOf(map: WorldMap): FeatureWorld {
       uid: cell,
       landmarks: [],
     })),
-    roads: pathsOf(map.roads),
+    roads: listPaths(map.roads),
     bridges: Array.from(map.bridges),
   };
 }

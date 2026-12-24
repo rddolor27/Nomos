@@ -38,7 +38,7 @@ const BARE: PlaceContext = {
 };
 
 // The tiles a walk starts from: a town's plaza, or the green of a village or hamlet with the path round it.
-function middleOf(site: Site): Cell[] {
+function listMiddleTiles(site: Site): Cell[] {
   const tiles: Cell[] = [];
   if (site.plaza !== null) {
     const [px, py, pw, ph] = site.plaza;
@@ -65,10 +65,10 @@ function take(map: MapV1, seen: Uint8Array, queue: number[], x: number, y: numbe
 }
 
 // A 4-way flood of the map's walk grid from the middle of the place.
-function floodOf(map: MapV1, site: Site): Uint8Array {
+function floodFromPlaza(map: MapV1, site: Site): Uint8Array {
   const seen = new Uint8Array(map.width * map.height);
   const queue: number[] = [];
-  for (const [x, y] of middleOf(site)) take(map, seen, queue, x, y);
+  for (const [x, y] of listMiddleTiles(site)) take(map, seen, queue, x, y);
   for (let head = 0; head < queue.length; head++) {
     const x = queue[head] % map.width;
     const y = (queue[head] - x) / map.width;
@@ -91,7 +91,7 @@ describe('the doors of the places of the first 2 standard worlds and Highcourt',
     const surveyPlace = (label: string, ctx: PlaceContext): void => {
       const site = buildSite(ctx);
       const map = buildGround(site);
-      const seen = floodOf(map, site);
+      const seen = floodFromPlaza(map, site);
       places++;
       for (const entity of map.entities) {
         if (isDock(map, entity.frame)) continue;
@@ -135,11 +135,11 @@ describe('connect', () => {
   it('gives a street a river cuts off a crossing on footbridges', () => {
     const { site, far } = buildRiverVillage();
     const at = far[1] * site.w + far[0];
-    expect(floodOf(buildGround(site), site)[at]).toBe(0);
+    expect(floodFromPlaza(buildGround(site), site)[at]).toBe(0);
 
     connect(site);
 
-    expect(floodOf(buildGround(site), site)[at]).toBe(1);
+    expect(floodFromPlaza(buildGround(site), site)[at]).toBe(1);
     expect([site.cx + 10, site.cx + 11].map((x) => site.road[site.toCell(x, site.cy)])).toEqual([1, 1]);
     expect(site.ground.filter((sprite) => sprite.name === 'prop_footbridge')).toHaveLength(2);
   });

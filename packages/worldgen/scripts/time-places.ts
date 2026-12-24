@@ -6,7 +6,7 @@
 import { parseArgs } from 'node:util';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { buildPlace, generateWorld, listPlaceContexts, type PlaceContext } from '../src/index.ts';
-import { median } from '../test/median.ts';
+import { computeMedian } from '../test/median.ts';
 
 const FIRST_SEED = 0x5eed0001;
 const WORLDS = 6;
@@ -20,7 +20,7 @@ function parseWorldCount(text: string): number {
 }
 
 // Wonders have no tier.
-function sample(worlds: number): Map<string, PlaceContext[]> {
+function pickSample(worlds: number): Map<string, PlaceContext[]> {
   const byTier = new Map(TIER_NAMES.map((tier): [string, PlaceContext[]] => [tier, []]));
   for (let k = 0; k < worlds; k++) {
     for (const ctx of listPlaceContexts(generateWorld(FIRST_SEED + k, 'standard'))) {
@@ -42,12 +42,12 @@ function formatTierLine(tier: string, ms: readonly number[]): string {
   return [
     tier.padEnd(TIER_WIDTH),
     `n=${ms.length}`,
-    `median ${median(ms).toFixed(1)} ms`,
+    `median ${computeMedian(ms).toFixed(1)} ms`,
     `worst ${Math.max(...ms).toFixed(1)} ms`,
   ].join('  ');
 }
 
 const { values } = parseArgs({ options: { worlds: { type: 'string', default: String(WORLDS) } } });
-for (const [tier, contexts] of sample(parseWorldCount(values.worlds))) {
+for (const [tier, contexts] of pickSample(parseWorldCount(values.worlds))) {
   console.log(formatTierLine(tier, contexts.map(timeBuild)));
 }

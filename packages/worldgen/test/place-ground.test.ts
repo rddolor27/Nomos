@@ -75,7 +75,7 @@ function findDoorProblems(label: string, map: MapV1): string[] {
   return problems;
 }
 
-function leisureOf(map: MapV1, kind: MapEntity['kind']): MapEntity[] {
+function filterLeisure(map: MapV1, kind: MapEntity['kind']): MapEntity[] {
   return map.entities.filter((entity) => entity.kind === kind);
 }
 
@@ -91,8 +91,8 @@ function isStandingOn(map: MapV1, entity: MapEntity, margin: number): boolean {
 // A village's or hamlet's plaza is its green, whose door may lie on the path that rings it.
 function findLeisureDoorProblems(label: string, tier: string | null, map: MapV1): string[] {
   const margin = (tier ?? '') in GREENS_OF_TIER ? 0 : 1;
-  const plazas = leisureOf(map, ENTITY_PLAZA).filter((entity) => !isStandingOn(map, entity, margin));
-  const greens = leisureOf(map, ENTITY_GREEN).filter((entity) => !isStandingOn(map, entity, 0));
+  const plazas = filterLeisure(map, ENTITY_PLAZA).filter((entity) => !isStandingOn(map, entity, margin));
+  const greens = filterLeisure(map, ENTITY_GREEN).filter((entity) => !isStandingOn(map, entity, 0));
   return [
     ...plazas.map(() => `${label}: the door of its plaza is not on open ground in it`),
     ...greens.map(() => `${label}: the door of a green is not on open ground in it`),
@@ -102,8 +102,8 @@ function findLeisureDoorProblems(label: string, tier: string | null, map: MapV1)
 // Each place has one plaza and, if it is walled, up to its tier's greens, all with doors on open ground, and it lists them after
 // every building, so a premises keeps its index.
 function findLeisureProblems(label: string, tier: string | null, map: MapV1): string[] {
-  const plazas = leisureOf(map, ENTITY_PLAZA).length;
-  const greens = leisureOf(map, ENTITY_GREEN).length;
+  const plazas = filterLeisure(map, ENTITY_PLAZA).length;
+  const greens = filterLeisure(map, ENTITY_GREEN).length;
   const firstLeisure = map.entities.findIndex((entity) => entity.kind > ENTITY_CIVIC);
   const problems = findLeisureDoorProblems(label, tier, map);
   if (plazas !== 1) problems.push(`${label}: ${plazas} plazas`);
@@ -158,8 +158,8 @@ describe('the ground of a place', { timeout: 300_000 }, () => {
     const readPosition = (entity: MapEntity): number[] => [entity.x, entity.y, entity.w, entity.h, entity.doorX, entity.doorY];
     // The plaza is 28 by 8 from (74, 52), and its fountain stands at (87, 57), 3 wide and 2 high: the door is the tile below its
     // middle. The greens are 6 by 4, the door at (x + 3, y + 2).
-    expect(leisureOf(map, ENTITY_PLAZA).map(readPosition)).toEqual([[74, 52, 28, 8, 88, 59]]);
-    expect(leisureOf(map, ENTITY_GREEN).map(readPosition)).toEqual([
+    expect(filterLeisure(map, ENTITY_PLAZA).map(readPosition)).toEqual([[74, 52, 28, 8, 88, 59]]);
+    expect(filterLeisure(map, ENTITY_GREEN).map(readPosition)).toEqual([
       [128, 22, 6, 4, 131, 24],
       [38, 22, 6, 4, 41, 24],
       [129, 17, 6, 4, 132, 19],

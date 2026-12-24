@@ -13,11 +13,11 @@ const GLYPHS = '~L.fd';
 // above or below.
 const GRASS = Array.from({ length: 9 }, () => '.'.repeat(12));
 
-function biomeOf(rows: readonly string[]): Uint8Array {
+function parseBiome(rows: readonly string[]): Uint8Array {
   return Uint8Array.from(rows.join(''), (glyph) => GLYPHS.indexOf(glyph));
 }
 
-function rowsOf(biome: Uint8Array, width: number): string[] {
+function formatRows(biome: Uint8Array, width: number): string[] {
   const rows: string[] = [];
   for (let start = 0; start < biome.length; start += width) {
     rows.push(Array.from(biome.subarray(start, start + width), (code) => GLYPHS[code]).join(''));
@@ -25,13 +25,13 @@ function rowsOf(biome: Uint8Array, width: number): string[] {
   return rows;
 }
 
-function placeAt(width: number, x: number, y: number, tier: number): Settlement {
+function buildSettlementAt(width: number, x: number, y: number, tier: number): Settlement {
   return { id: 0, x, y, tier, population: 1_000, uid: y * width + x, landmarks: [] };
 }
 
-function fieldsOf(rows: readonly string[], x: number, y: number, tier: number): string[] {
+function plantFields(rows: readonly string[], x: number, y: number, tier: number): string[] {
   const width = rows[0].length;
-  return rowsOf(plantFarmland(SEED, width, biomeOf(rows), [placeAt(width, x, y, tier)]), width);
+  return formatRows(plantFarmland(SEED, width, parseBiome(rows), [buildSettlementAt(width, x, y, tier)]), width);
 }
 
 describe('the farmland choices the goldens barely see', () => {
@@ -40,7 +40,7 @@ describe('the farmland choices the goldens barely see', () => {
     // stand, the fields would reach x = -1. A window left unclipped reads that cell on the capital's row as (11, 3),
     // the last cell of the row above, and farms it whatever the draw. Clipping a column too many would leave column 0
     // bare.
-    expect(fieldsOf(GRASS, 2, 4, CAPITAL)).toEqual([
+    expect(plantFields(GRASS, 2, 4, CAPITAL)).toEqual([
       '............',
       '..ff........',
       'fffff.......',
@@ -57,7 +57,7 @@ describe('the farmland choices the goldens barely see', () => {
     // At x = 9, the furthest right the margin allows on a map 12 wide, the fields reach x = 12. A window left unclipped
     // reads that cell on the capital's row as (0, 5), the first cell of the row below, and farms it whatever the draw.
     // Clipping a column too many would leave column 11 bare.
-    expect(fieldsOf(GRASS, 9, 4, CAPITAL)).toEqual([
+    expect(plantFields(GRASS, 9, 4, CAPITAL)).toEqual([
       '............',
       '........ff..',
       '.......fffff',
@@ -75,11 +75,11 @@ describe('the farmland choices the goldens barely see', () => {
     // only the input afterwards tells, and the goldens never read it again. The town's own forest and the sea stay as
     // they are, and so does the forest at (2, 1): its squared distance is 5, and the radius allows 4 plus a draw of 0.
     const rows = ['.........', '..d......', '....d....', '......~..', '.........'];
-    const biome = biomeOf(rows);
+    const biome = parseBiome(rows);
     const before = biome.slice();
-    const out = plantFarmland(SEED, rows[0].length, biome, [placeAt(rows[0].length, 4, 2, TOWN)]);
+    const out = plantFarmland(SEED, rows[0].length, biome, [buildSettlementAt(rows[0].length, 4, 2, TOWN)]);
     expect(biome).toEqual(before);
-    expect(rowsOf(out, rows[0].length)).toEqual([
+    expect(formatRows(out, rows[0].length)).toEqual([
       '...fff...',
       '..dffff..',
       '..ffdff..',

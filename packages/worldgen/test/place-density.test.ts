@@ -5,7 +5,7 @@ import { MATERIALS, ROOFS } from '../src/place/houses.ts';
 import { STYLES } from '../src/place/plan.ts';
 import { findZone } from '../src/place/zone.ts';
 import { countInside, isTerrace, surveyWalled, WALLED_ZONES, type House, type Survey } from './density-survey.ts';
-import { median } from './median.ts';
+import { computeMedian } from './median.ts';
 
 // M3.1's Part 3, Task 13, built as Part 4's Task 27: a walled town is packed round its plaza and thins out toward and past
 // its wall. The places are the walled ones of the first two standard worlds, each surveyed once.
@@ -48,13 +48,13 @@ describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 
       const smaller = filterTowns().filter((s) => s.style === style).map(countInside);
       expect(capitals.length, `${style} capitals and cities`).toBeGreaterThan(0);
       expect(smaller.length, `${style} towns`).toBeGreaterThan(0);
-      expect(isBetween(median(capitals), BIG), `${style} capitals and cities ${median(capitals)}`).toBe(true);
-      expect(isBetween(median(smaller), TOWN_HOUSES), `${style} towns ${median(smaller)}`).toBe(true);
+      expect(isBetween(computeMedian(capitals), BIG), `${style} capitals and cities ${computeMedian(capitals)}`).toBe(true);
+      expect(isBetween(computeMedian(smaller), TOWN_HOUSES), `${style} towns ${computeMedian(smaller)}`).toBe(true);
     }
   });
 
   it('cover more land with houses by the plaza than by the wall, and more inside the wall than past it', () => {
-    const [centre, rim, outside] = WALLED_ZONES.map((where) => median(surveys.map((s) => computeShare(s, where))));
+    const [centre, rim, outside] = WALLED_ZONES.map((where) => computeMedian(surveys.map((s) => computeShare(s, where))));
 
     expect(centre).toBeGreaterThan(rim);
     expect(rim).toBeGreaterThan(outside);
@@ -63,7 +63,7 @@ describe(`the walled places of the first ${WORLDS} standard worlds`, { timeout: 
   it('put 5-20% of their houses past the wall in the median, each within 3 tiles of a road', () => {
     const past = surveys.map((s) => s.houses.filter((h) => !h.inside).length / s.houses.length);
 
-    expect(isBetween(median(past), PAST_WALL), `${median(past)} of the houses past the wall`).toBe(true);
+    expect(isBetween(computeMedian(past), PAST_WALL), `${computeMedian(past)} of the houses past the wall`).toBe(true);
     expect(houses.filter((h) => !h.inside && !h.nearRoad)).toEqual([]);
   });
 

@@ -26,7 +26,7 @@ function divideRegionsOn(rows: readonly string[], seats: readonly Settlement[]):
 }
 
 // world.generate up to the countries stage, as the goldens' mirror runs it.
-function countriesOf(seed: number, size: WorldSize) {
+function buildCountries(seed: number, size: WorldSize) {
   const [width, height] = WORLD_SIZES[size];
   const shaped = shapeLand(seed, width, height);
   const rained = simulateRain(seed, width, height, shaped.elevation, shaped.ocean);
@@ -71,7 +71,7 @@ describe('regions and market territories', { timeout: 120_000 }, () => {
 
   it('gives every land cell a region of its own country, and every seat its own region', () => {
     for (const [seed, size] of SAMPLE) {
-      const world = countriesOf(seed, size);
+      const world = buildCountries(seed, size);
       const { width, height, biome, river, receiver, country, settlements } = world;
       const zones = divideRegions(width, height, biome, river, receiver, country, settlements);
       const where = `${size} ${seed.toString(16)}`;

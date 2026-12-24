@@ -58,7 +58,7 @@ function isCornerBesideRoad(site: Site, form: string, tx: number, ty: number, fw
   return site.isInside(x, ty + fh - 1) && site.road[site.toCell(x, ty + fh - 1)] === 1;
 }
 
-function houseOf(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]): House {
+function readHouse(site: Site, name: string, [tx, ty, fw, fh]: readonly number[]): House {
   const [, material, formName, roof] = name.split('_');
   const wall = site.wall;
   const form = formName.replace(HANDED, '');
@@ -82,7 +82,7 @@ function isLand(site: Site, c: number): boolean {
   return !site.big[c] || (site.solid[c] ?? '').startsWith('house_');
 }
 
-function landOf(site: Site): { land: Record<string, number>; under: Record<string, number> } {
+function measureLand(site: Site): { land: Record<string, number>; under: Record<string, number> } {
   const land: Record<string, number> = { centre: 0, rim: 0, outside: 0 };
   const under: Record<string, number> = { centre: 0, rim: 0, outside: 0 };
   for (let y = 0; y < site.h; y++) {
@@ -109,14 +109,14 @@ function flagWorksOutside(site: Site): boolean[] {
   return outside;
 }
 
-export function surveyOf(label: string, ctx: PlaceContext): Survey {
+export function surveyDensity(label: string, ctx: PlaceContext): Survey {
   const site = buildSite(ctx);
   const houses: House[] = [];
   for (const [name, rects] of site.places) {
     if (!name.startsWith('house_')) continue;
-    for (const rect of rects) houses.push(houseOf(site, name, rect));
+    for (const rect of rects) houses.push(readHouse(site, name, rect));
   }
-  const { land, under } = landOf(site);
+  const { land, under } = measureLand(site);
   const meadow = site.townGreens.every(([tx, ty, fw, fh]) => {
     for (let y = ty; y < ty + fh; y++) {
       for (let x = tx; x < tx + fw; x++) {
@@ -146,7 +146,7 @@ export function surveyWalled(worlds: number): Survey[] {
   for (let k = 0; k < worlds; k++) {
     const seed = FIRST_SEED + k;
     listPlaceContexts(generateWorld(seed, 'standard')).forEach((ctx, i) => {
-      if (WALLED.includes(ctx.tier ?? '')) surveys.push(surveyOf(`${seed.toString(16)} place ${i} (${ctx.tier})`, ctx));
+      if (WALLED.includes(ctx.tier ?? '')) surveys.push(surveyDensity(`${seed.toString(16)} place ${i} (${ctx.tier})`, ctx));
     });
   }
   return surveys;
