@@ -15,11 +15,11 @@ GUIDE = (214, 56, 160, 255)           # review marks only (hold points): never p
 FONT = {**FONT3x5, '_': ['...', '...', '...', '...', '###']}
 
 
-def text_width(s):
+def measure_text(s):
     return 4 * len(s) - 1
 
 
-def text(img, x, y, s, colour=INK):
+def draw_text(img, x, y, s, colour=INK):
     px = img.load()
     for ch in s.upper():
         for gy, row in enumerate(FONT.get(ch, FONT['?'])):
@@ -37,9 +37,9 @@ class Board:
         self.width = width
         self.y = 4
 
-    def heading(self, s):
+    def add_heading(self, s):
         self.image.paste(BAR, (0, self.y, self.width, self.y + 11))
-        text(self.image, 5, self.y + 3, s, PLATE)
+        draw_text(self.image, 5, self.y + 3, s, PLATE)
         self.y += 15
 
     def put(self, im, x, y):
@@ -47,14 +47,14 @@ class Board:
 
     def label(self, x, y, s, centre_on=None):
         """A light plate with dark letters, its top-left at (x, y), or centred on `centre_on`."""
-        w = text_width(s) + 4
+        w = measure_text(s) + 4
         if centre_on is not None:
             x = centre_on - w // 2
         self.image.paste(PLATE, (x, y, x + w, y + 9))
-        text(self.image, x + 2, y + 2, s)
+        draw_text(self.image, x + 2, y + 2, s)
 
     def note(self, x, y, s, colour=INK):
-        text(self.image, x, y, s, colour)
+        draw_text(self.image, x, y, s, colour)
 
     def save(self, path, scale=4):
         assert self.y <= self.image.height, f'the sheet needs {self.y} rows and has {self.image.height}'

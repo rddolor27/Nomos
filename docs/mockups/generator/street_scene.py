@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from street_art import ANCHOR, CHEW, GOOD, HOLD, Carrier  # noqa: E402
 from street_buildings import BY_GOOD, PIPS, Draper, FuelStore, MarketStall  # noqa: E402
-from showcase import Sheets, tile_name  # noqa: E402
+from showcase import Sheets, pick_grass_tile  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[1] / 'm2.7-street' / '07-street-scene.png'
 W, H, TILE, SCALE = 384, 224, 16, 3
@@ -38,27 +38,27 @@ class Scene:
         self.sprites = []           # (ground y, order, image, top-left)
         self.over = []              # drawn last: bubbles and pips
 
-    def tiles(self, name, x0, y0, x1, y1):
+    def lay_tiles(self, name, x0, y0, x1, y1):
         """Tile `name` over the cells x0..x1, y0..y1 (in tiles); None picks a grass tile by cell."""
         for ty in range(y0, y1 + 1):
             for tx in range(x0, x1 + 1):
-                im, _ = self.atlas.get('nature', name or tile_name(tx, ty))
+                im, _ = self.atlas.get('nature', name or pick_grass_tile(tx, ty))
                 self.image.alpha_composite(im, (tx * TILE, ty * TILE))
 
     def put(self, im, gx, gy, anchor, stock=None):
         """Queue an image whose ground point `anchor` lands on (gx, gy), with `stock` pips over it if given."""
         self.sprites.append((gy, len(self.sprites), im, (gx - anchor[0], gy - anchor[1])))
         if stock is not None:
-            self.over.append((self.pips.image(stock), (gx - 4, gy - anchor[1] - 9)))
+            self.over.append((self.pips.render_image(stock), (gx - 4, gy - anchor[1] - 9)))
 
-    def sprite(self, category, name, gx, gy, stock=None):
+    def place_sprite(self, category, name, gx, gy, stock=None):
         im, anchor = self.atlas.get(category, name)
         self.put(im, gx, gy, anchor, stock)
 
-    def blob(self, im, gx, gy):
+    def place_blob(self, im, gx, gy):
         self.put(im, gx, gy, ANCHOR)
 
-    def coin(self, gx, gy):
+    def place_coin(self, gx, gy):
         im, anchor = self.atlas.get('icons', 'emote_coin')
         self.over.append((im, (gx + 7 - anchor[0], gy - 15 - anchor[1])))
 
@@ -83,34 +83,34 @@ PROPS = (
 def build():
     s = Scene(PIPS[0])
     hold = HOLD['1']
-    s.tiles(None, 0, 0, W // TILE - 1, H // TILE)                        # grass
-    s.tiles('terrain_dirt-path', 0, 6, W // TILE - 1, 6)                 # the street
-    s.tiles('terrain_paving', 3, 7, 20, 12)                              # the market plaza
+    s.lay_tiles(None, 0, 0, W // TILE - 1, H // TILE)                        # grass
+    s.lay_tiles('terrain_dirt-path', 0, 6, W // TILE - 1, 6)                 # the street
+    s.lay_tiles('terrain_paving', 3, 7, 20, 12)                              # the market plaza
     for name, gx, gy in PROPS:
-        s.sprite('nature', name, gx, gy)
+        s.place_sprite('nature', name, gx, gy)
 
-    s.sprite('houses', 'house_brick_detached_roof-terracotta', 40, SHOPS)
-    s.sprite('buildings', 'shop_bakery', 120, SHOPS, stock=3)
-    s.put(Draper('2').image(), 200, SHOPS, SHOP_ANCHOR, stock=1)
-    s.put(FuelStore('1').image(), 280, SHOPS, SHOP_ANCHOR, stock=2)
+    s.place_sprite('houses', 'house_brick_detached_roof-terracotta', 40, SHOPS)
+    s.place_sprite('buildings', 'shop_bakery', 120, SHOPS, stock=3)
+    s.put(Draper('2').render_image(), 200, SHOPS, SHOP_ANCHOR, stock=1)
+    s.put(FuelStore('1').render_image(), 280, SHOPS, SHOP_ANCHOR, stock=2)
 
     # the market: three stalls, a keeper behind the first with a buyer at its counter under the coin bubble
     for good, gx, stock in (('vegetables', 108, 3), ('fish', 192, 2), ('milk', 276, 1)):
-        s.put(MarketStall(good, BY_GOOD[good]).image(), gx, STALLS, STALL_ANCHOR, stock)
-    s.blob(Carrier('rose', job='merchant').frame('down', 'stand'), 98, STALLS - 16)
-    s.blob(Carrier('sun').frame('up', 'stand'), 100, STALLS + 16)
-    s.coin(100, STALLS + 16)
-    s.blob(Carrier('ice').frame('down', 'walk_0', GOOD['fish'], hold), 176, STALLS + 18)
-    s.blob(Carrier('mint').frame('left', 'walk_0', GOOD['milk'], hold), 284, STALLS + 20)
+        s.put(MarketStall(good, BY_GOOD[good]).render_image(), gx, STALLS, STALL_ANCHOR, stock)
+    s.place_blob(Carrier('rose', job='merchant').draw_frame('down', 'stand'), 98, STALLS - 16)
+    s.place_blob(Carrier('sun').draw_frame('up', 'stand'), 100, STALLS + 16)
+    s.place_coin(100, STALLS + 16)
+    s.place_blob(Carrier('ice').draw_frame('down', 'walk_0', GOOD['fish'], hold), 176, STALLS + 18)
+    s.place_blob(Carrier('mint').draw_frame('left', 'walk_0', GOOD['milk'], hold), 284, STALLS + 20)
 
     # the street: bread out of the bakery, and cloth, firewood and vegetables on their way home
-    s.blob(Carrier('ice').frame('down', 'walk_0', GOOD['bread'], hold), 120, SHOPS + 12)
-    s.blob(Carrier('lilac').frame('down', 'walk_1', GOOD['cloth'], hold), 206, SHOPS + 14)
-    s.blob(Carrier('mint').frame('right', 'walk_0', GOOD['fuel'], hold), 258, 107)
-    s.blob(Carrier('silver').frame('left', 'walk_1', GOOD['vegetables'], hold), 84, 106)
+    s.place_blob(Carrier('ice').draw_frame('down', 'walk_0', GOOD['bread'], hold), 120, SHOPS + 12)
+    s.place_blob(Carrier('lilac').draw_frame('down', 'walk_1', GOOD['cloth'], hold), 206, SHOPS + 14)
+    s.place_blob(Carrier('mint').draw_frame('right', 'walk_0', GOOD['fuel'], hold), 258, 107)
+    s.place_blob(Carrier('silver').draw_frame('left', 'walk_1', GOOD['vegetables'], hold), 84, 106)
 
     # a blob on its doorstep, eating its bread
-    s.blob(Carrier('sun').eating('down', 1, GOOD['bread'], hold, CHEW['1']), 40, SHOPS + DOORSTEP)
+    s.place_blob(Carrier('sun').draw_eating('down', 1, GOOD['bread'], hold, CHEW['1']), 40, SHOPS + DOORSTEP)
     return s.render()
 
 

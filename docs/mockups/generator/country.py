@@ -5,15 +5,15 @@ import sys
 import math
 from PIL import Image
 import numpy as np
-from pix import OUTLINE, draw_text, text_width, blend_rect, upscale, from_ascii
-from tiles import hexc
+from pix import OUTLINE, draw_text, measure_text, blend_rect, upscale, render_ascii
+from tiles import parse_hex
 import town
 
 W, H = 320, 180
 rng = np.random.default_rng(31)
 K = OUTLINE[:3]
 
-C = {k: hexc(v) for k, v in {
+C = {k: parse_hex(v) for k, v in {
     'grass': '#73ad28', 'grass_d': '#5a9e2b', 'grass_l': '#8dbc25',
     'sea_deep': '#2f6fa0', 'sea': '#43b1de', 'sea_l': '#72c4e6', 'foam': '#cde9ff', 'bank': '#2a5963',
     'sand': '#ffd896', 'sand_d': '#f1b07e',
@@ -31,7 +31,7 @@ C = {k: hexc(v) for k, v in {
 
 
 # ------------------------------------------------------------------------------------------ helpers
-def value_noise(w, h, cell, seed):
+def compute_value_noise(w, h, cell, seed):
     r = np.random.default_rng(seed)
     gw, gh = w // cell + 3, h // cell + 3
     grid = r.random((gh, gw))
@@ -52,17 +52,17 @@ def value_noise(w, h, cell, seed):
     return top * (1 - fy)[:, None] + bot * fy[:, None]
 
 
-def fractal(w, h, seed, cells=(32, 16, 8, 4)):
+def compute_fractal_noise(w, h, seed, cells=(32, 16, 8, 4)):
     f = np.zeros((h, w))
     amp, tot = 1.0, 0.0
     for i, c in enumerate(cells):
-        f += amp * value_noise(w, h, c, seed + i)
+        f += amp * compute_value_noise(w, h, c, seed + i)
         tot += amp
         amp *= 0.5
     return f / tot
 
 
-def interp(points, y):
+def interpolate(points, y):
     ys = [p[0] for p in points]
     xs = [p[1] for p in points]
     return np.interp(y, ys, xs)
@@ -93,7 +93,7 @@ def dilate(m, n=1):
     return out
 
 
-def bezier(p0, p1, bend=0.0, n=None):
+def list_bezier_points(p0, p1, bend=0.0, n=None):
     (x0, y0), (x1, y1) = p0, p1
     mx, my = (x0 + x1) / 2, (y0 + y1) / 2
     dx, dy = x1 - x0, y1 - y0
@@ -109,7 +109,7 @@ def bezier(p0, p1, bend=0.0, n=None):
     return pts
 
 
-def raster(pts):
+def list_line_pixels(pts):
     out = []
     for (x, y) in pts:
         p = (int(round(x)), int(round(y)))
@@ -161,10 +161,10 @@ CARAVANS = [('STONEGATE', 'MILLBRIDGE', 0.56), ('MILLBRIDGE', 'SALTHAVEN', 0.74)
 ROBBERY = ('STONEGATE', 'FELLWICK', 0.5)
 
 
-def land_mask():
+def build_land_mask():
     yy, xx = np.mgrid[0:H, 0:W]
-    coast = interp(COAST, yy)
-    n = fractal(W, H, 5)
+    coast = interpolate(COAST, yy)
+    n = compute_fractal_noise(W, H, 5)
     f = (coast - xx) / 9.0 + (n - 0.5) * 3.2
     land = f > 0
     for (cx, cy, rx, ry) in ISLANDS:
@@ -176,7 +176,7 @@ def land_mask():
 def build_terrain():
     a = np.zeros((H, W, 4), np.uint8)
     a[:, :, 3] = 255
-    land = land_mask()
+    land = build_land_mask()
     sea = ~land
     # --- sea: deep / shallow / foam, with little wave marks
     near = dilate(land, 4) & sea
@@ -199,14 +199,14 @@ def build_terrain():
     a[beach, :3] = C['sand']
     # lake
     yy, xx = np.mgrid[0:H, 0:W]
-    lake = (((xx - 66) / 8.0) ** 2 + ((yy - 124) / 4.5) ** 2 + (fractal(W, H, 9) - 0.5) * 0.8) < 1
+    lake = (((xx - 66) / 8.0) ** 2 + ((yy - 124) / 4.5) ** 2 + (compute_fractal_noise(W, H, 9) - 0.5) * 0.8) < 1
     a[dilate(lake, 1) & ~lake & land, :3] = C['bank']
     a[lake, :3] = C['sea']
     a[lake & (g < 0.08), :3] = C['sea_l']
     return a, land, lake
 
 
-def farmland(a, land, x0, y0, cols, rows, fw=7, fh=5):
+def draw_farmland(a, land, x0, y0, cols, rows, fw=7, fh=5):
     kinds = ['wheat', 'crop', 'soil', 'wheat', 'crop']
     for j in range(rows):
         for i in range(cols):
@@ -232,7 +232,7 @@ def farmland(a, land, x0, y0, cols, rows, fw=7, fh=5):
 def draw_river(a, land):
     pts = []
     for i in range(len(RIVER) - 1):
-        pts += bezier(RIVER[i], RIVER[i + 1], bend=(2 if i % 2 else -2))
+        pts += list_bezier_points(RIVER[i], RIVER[i + 1], bend=(2 if i % 2 else -2))
     m = np.zeros((H, W), bool)
     for (x, y) in pts:
         xi, yi = int(round(x)), int(round(y))
@@ -251,7 +251,7 @@ def draw_river(a, land):
 MOUNTAIN_CACHE = {}
 
 
-def mountain(a, cx, by, w, h):
+def draw_mountain(a, cx, by, w, h):
     """Triangle mountain with lit left face, shaded right face, snow cap, dark outline."""
     for y in range(h):
         half = (w // 2) * (y + 1) / h
@@ -272,12 +272,12 @@ def mountain(a, cx, by, w, h):
     put(a, cx, by - h - 1, K)
 
 
-def hill(a, x, y):
+def draw_hill(a, x, y):
     rows = ["..OOO..", ".OLLGO.", "OLGGGgO"]
     stamp(a, rows, x, y, {'O': C['hill_d'], 'L': C['grass_l'], 'G': C['grass'], 'g': C['grass_d']})
 
 
-def tree(a, x, y, pine=False):
+def draw_tree(a, x, y, pine=False):
     if pine:
         rows = ["..O..", ".OPO.", "OPPpO", "OPppO", ".OdO."]
         cmap = {'O': K, 'P': C['pine'], 'p': C['pine_d'], 'd': C['wood_d']}
@@ -310,36 +310,36 @@ HALL = ["...O...",            # town hall with a little spire
         "OOOOOOO"]
 
 
-def _cm(roof):
+def _build_colour_map(roof):
     return {'O': K, 'r': C[roof], 'w': C['wall'], 'd': C['door']}
 
 
-def hut(a, x, y, roof):
-    stamp(a, HUT, x, y, _cm(roof))
+def draw_hut(a, x, y, roof):
+    stamp(a, HUT, x, y, _build_colour_map(roof))
 
 
-def house(a, x, y, roof):
-    stamp(a, HOUSE, x, y, _cm(roof))
+def draw_house(a, x, y, roof):
+    stamp(a, HOUSE, x, y, _build_colour_map(roof))
 
 
-def village_icon(a, cx, cy):
+def draw_village_icon(a, cx, cy):
     """A village: a couple of huts."""
-    hut(a, cx - 7, cy - 4, 'thatch')
-    hut(a, cx - 1, cy - 3, 'plaster')
+    draw_hut(a, cx - 7, cy - 4, 'thatch')
+    draw_hut(a, cx - 1, cy - 3, 'plaster')
     return (cx - 7, cy - 4, cx + 6, cy + 3)
 
 
-def town_icon(a, cx, cy):
+def draw_town_icon(a, cx, cy):
     """A town: a cluster of roofs around a hall."""
-    house(a, cx - 10, cy - 4, 'thatch')
-    stamp(a, HALL, cx - 3, cy - 8, _cm('teal'))
-    house(a, cx + 3, cy - 4, 'tile')
-    house(a, cx - 7, cy + 1, 'tile')
-    house(a, cx + 1, cy + 1, 'thatch')
+    draw_house(a, cx - 10, cy - 4, 'thatch')
+    stamp(a, HALL, cx - 3, cy - 8, _build_colour_map('teal'))
+    draw_house(a, cx + 3, cy - 4, 'tile')
+    draw_house(a, cx - 7, cy + 1, 'tile')
+    draw_house(a, cx + 1, cy + 1, 'thatch')
     return (cx - 10, cy - 8, cx + 12, cy + 7)
 
 
-def capital_icon(a, cx, cy):
+def draw_capital_icon(a, cx, cy):
     """The capital: a walled cluster of roofs with a central keep tower and a flag."""
     x0, y0, x1, y1 = cx - 15, cy - 7, cx + 15, cy + 10
     # courtyard paving
@@ -353,7 +353,7 @@ def capital_icon(a, cx, cy):
         for hx in (x0 + 3, x0 + 11, x1 - 19, x1 - 11):
             if abs(hx + 4 - cx) < 6:
                 continue
-            house(a, hx, hy, roofs[i % len(roofs)])
+            draw_house(a, hx, hy, roofs[i % len(roofs)])
             i += 1
     # wall ring: 2px stone with dark outline, crenellated top
     for x in range(x0 - 2, x1 + 3):
@@ -413,7 +413,7 @@ PALE = (226, 226, 232)
 PALE_B = (206, 212, 228)
 
 
-def crime_bar(a, x, y, rate, h=10, rec=0.0):
+def draw_crime_bar(a, x, y, rate, h=10, rec=0.0):
     """Paired bar in one frame: wide red column = true crime rate, thin blue column = recorded rate."""
     for yy in range(y, y + h + 2):
         put(a, x, yy, K)
@@ -433,7 +433,7 @@ def crime_bar(a, x, y, rate, h=10, rec=0.0):
 # ------------------------------------------------------------------------------------------ overlays
 def label(img, text, cx, y, color):
     """3x5 text with a 1px dark outline, centred on cx."""
-    w = text_width(text)
+    w = measure_text(text)
     x = int(round(cx - w / 2))
     x = max(2, min(W - w - 2, x))
     tmp = Image.new('RGBA', (w + 2, 7), (0, 0, 0, 0))
@@ -458,24 +458,24 @@ def label(img, text, cx, y, color):
                 px[X, Y] = (16, 14, 22, 255)
 
 
-def tag_text(img, text, x, y, color):
+def draw_tag_text(img, text, x, y, color):
     """Left-aligned 3x5 text with a 1px dark outline."""
-    w = text_width(text)
+    w = measure_text(text)
     label(img, text, x + w / 2.0, y, color)
 
 
-def road_points(p, q):
+def list_road_points(p, q):
     for (a_, b_, main, bend) in ROADS:
         if (a_, b_) == (p, q):
-            return bezier(SX[p], SX[q], bend)
+            return list_bezier_points(SX[p], SX[q], bend)
         if (a_, b_) == (q, p):
-            return list(reversed(bezier(SX[q], SX[p], bend)))
+            return list(reversed(list_bezier_points(SX[q], SX[p], bend)))
     raise KeyError((p, q))
 
 
-def flow_band(img, p, q, offset=4, trim0=9, trim1=12, color=(250, 246, 232)):
+def draw_flow_band(img, p, q, offset=4, trim0=9, trim1=12, color=(250, 246, 232)):
     """Migration flow drawn as a band running alongside the road from p to q, with an arrowhead."""
-    pts = road_points(p, q)
+    pts = list_road_points(p, q)
     (sx0, sy0), (tx1, ty1) = SX[p], SX[q]
     keep = [(x, y) for (x, y) in pts if math.hypot(x - sx0, y - sy0) >= trim0 and math.hypot(x - tx1, y - ty1) >= trim1]
     off = []
@@ -486,7 +486,7 @@ def flow_band(img, p, q, offset=4, trim0=9, trim1=12, color=(250, 246, 232)):
         nx, ny = -(yb - ya) / L, (xb - xa) / L
         off.append((keep[i][0] + nx * offset, keep[i][1] + ny * offset))
     m = np.zeros((H, W), bool)
-    for (x, y) in raster(off[:-3]):
+    for (x, y) in list_line_pixels(off[:-3]):
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
             if 0 <= y + dy < H and 0 <= x + dx < W:
                 m[y + dy, x + dx] = True
@@ -507,9 +507,9 @@ def flow_band(img, p, q, offset=4, trim0=9, trim1=12, color=(250, 246, 232)):
         px[int(x), int(y)] = color + (255,)
 
 
-def arrow(img, p0, p1, bend, color=(250, 246, 232)):
+def draw_arrow(img, p0, p1, bend, color=(250, 246, 232)):
     """Migration flow: dashed 2px light line with dark outline and a chevron head."""
-    pts = raster(bezier(p0, p1, bend))
+    pts = list_line_pixels(list_bezier_points(p0, p1, bend))
     m = np.zeros((H, W), bool)
     body = pts[:-3]
     for i, (x, y) in enumerate(body):
@@ -544,9 +544,9 @@ CARAVAN = [
 ]
 
 
-def caravan(img, x, y):
-    im = from_ascii(CARAVAN, {'O': OUTLINE, 'c': (246, 240, 222), 'C': (204, 196, 176), 'b': (189, 121, 89),
-                              'w': (90, 60, 40)})
+def draw_caravan(img, x, y):
+    im = render_ascii(CARAVAN, {'O': OUTLINE, 'c': (246, 240, 222), 'C': (204, 196, 176), 'b': (189, 121, 89),
+                                'w': (90, 60, 40)})
     img.alpha_composite(im, (x - 4, y - 4))
 
 
@@ -562,12 +562,12 @@ MINI_ALERT = [
 ]
 
 
-def alert(img, x, y):
-    im = from_ascii(MINI_ALERT, {'O': OUTLINE, 'W': (255, 255, 255), 'R': (226, 52, 44)})
+def draw_alert(img, x, y):
+    im = render_ascii(MINI_ALERT, {'O': OUTLINE, 'W': (255, 255, 255), 'R': (226, 52, 44)})
     img.alpha_composite(im, (x - 3, y - 8))
 
 
-def live_highlight(img, box):
+def draw_live_highlight(img, box):
     x0, y0, x1, y1 = box
     x0, y0, x1, y1 = x0 - 3, y0 - 3, x1 + 3, y1 + 2
     px = img.load()
@@ -589,7 +589,7 @@ def live_highlight(img, box):
                     px[x, y] = c
     # LIVE tag: dark box, red dot, white text
     t = 'LIVE'
-    w = text_width(t) + 9
+    w = measure_text(t) + 9
     tx, ty = (x0 + x1) // 2 - w // 2, y0 - 10
     for yy in range(ty, ty + 7):
         for xx in range(tx, tx + w):
@@ -602,7 +602,7 @@ def live_highlight(img, box):
     return (tx, ty, tx + w, ty + 7)
 
 
-def hud_country(img):
+def draw_country_hud(img):
     blend_rect(img, (0, 0, W, 10), (16, 18, 30), 0.74)
     px = img.load()
     for x in range(W):
@@ -610,16 +610,16 @@ def hud_country(img):
         px[x, 10] = (int(r * 0.7), int(g * 0.7), int(b * 0.7), 255)
     white = (246, 244, 236, 255)
     dim = (170, 176, 196, 255)
-    x = town.chip(img, 2, 2, 'REGION VIEW')
+    x = town.draw_chip(img, 2, 2, 'REGION VIEW')
     x = draw_text(img, x + 5, 3, 'YEAR 3', white)
     x = draw_text(img, x + 3, 3, '\u00b7', dim)
     x = draw_text(img, x + 3, 3, 'POP 310K', white)
     # which world the overlays show: the TRUE state (robbery "!", red bars) vs the RECORD
-    town.chip(img, x + 7, 2, 'VIEW: TRUE', fg=(24, 20, 30), bg=TRUE_C)
+    town.draw_chip(img, x + 7, 2, 'VIEW: TRUE', fg=(24, 20, 30), bg=TRUE_C)
     parts = [('THEFTS/YR', dim), ('TRUE', TRUE_C + (255,)), ('48K', white),
              ('RECORDED', REC_C + (255,)), ('12K', white)]
     gaps = [5, 3, 6, 3]
-    total = sum(text_width(p) for p, _ in parts) + sum(gaps)
+    total = sum(measure_text(p) for p, _ in parts) + sum(gaps)
     x = W - 4 - total
     for i, (p, c) in enumerate(parts):
         x = draw_text(img, x, 3, p, c)
@@ -635,7 +635,7 @@ MINI_CITY = ["....O....",
              "OOOOOOOOO"]
 
 
-def legend(img):
+def draw_legend(img):
     """Compact footer legend strip (same dark translucent style as the HUD), three rows."""
     y0 = H - 30
     blend_rect(img, (0, y0, W, H), (16, 18, 30), 0.82)
@@ -649,35 +649,35 @@ def legend(img):
     x = 5
     a = np.array(img)
     items1 = []
-    stamp(a, HUT, x, r1 - 1, _cm('thatch'))
+    stamp(a, HUT, x, r1 - 1, _build_colour_map('thatch'))
     items1.append(('VILLAGE', x + 10))
-    x = x + 10 + text_width('VILLAGE') + 8
-    stamp(a, HUT, x, r1 - 1, _cm('tile'))
-    stamp(a, HUT, x + 4, r1, _cm('thatch'))
+    x = x + 10 + measure_text('VILLAGE') + 8
+    stamp(a, HUT, x, r1 - 1, _build_colour_map('tile'))
+    stamp(a, HUT, x + 4, r1, _build_colour_map('thatch'))
     items1.append(('TOWN', x + 14))
-    x = x + 14 + text_width('TOWN') + 8
+    x = x + 14 + measure_text('TOWN') + 8
     stamp(a, MINI_CITY, x, r1 - 1, {'O': K, 'n': C['navy'], 's': C['stone'], 'd': C['door']})
     items1.append(('CITY', x + 12))
-    x = x + 12 + text_width('CITY') + 8
+    x = x + 12 + measure_text('CITY') + 8
     for xx in range(x, x + 10):
         put(a, xx, r1 + 2, C['road'])
         put(a, xx, r1 + 3, C['road'])
         put(a, xx, r1 + 4, C['road_d'])
     items1.append(('ROUTE', x + 13))
-    x = x + 13 + text_width('ROUTE') + 8
+    x = x + 13 + measure_text('ROUTE') + 8
     cx_car = x + 4
     items1.append(('CARAVAN', x + 11))
-    x = x + 11 + text_width('CARAVAN') + 8
+    x = x + 11 + measure_text('CARAVAN') + 8
     ax_mig = x
     items1.append(('MIGRATION', x + 15))
-    x = x + 15 + text_width('MIGRATION') + 8
+    x = x + 15 + measure_text('MIGRATION') + 8
     ax_rob = x + 3
     items1.append(('ROBBERY', x + 9))
-    crime_bar(a, 6, r2 - 2, 0.7, h=6, rec=0.34)
+    draw_crime_bar(a, 6, r2 - 2, 0.7, h=6, rec=0.34)
     img.paste(Image.fromarray(a).copy())
-    caravan(img, cx_car, r1 + 3)
-    arrow(img, (ax_mig, r1 + 3), (ax_mig + 11, r1 + 3), 0)
-    alert(img, ax_rob, r1 + 7)
+    draw_caravan(img, cx_car, r1 + 3)
+    draw_arrow(img, (ax_mig, r1 + 3), (ax_mig + 11, r1 + 3), 0)
+    draw_alert(img, ax_rob, r1 + 7)
     for t, xx in items1:
         draw_text(img, xx, r1 + 1, t, white)
     # row 2: crime bars
@@ -705,26 +705,26 @@ def legend(img):
 def build():
     a, land, lake = build_terrain()
     # farmland around the plains settlements (drawn before trees and roads)
-    farmland(a, land, 116, 88, 4, 2)
-    farmland(a, land, 76, 116, 4, 2)
-    farmland(a, land, 172, 64, 3, 2)
-    farmland(a, land, 150, 112, 4, 2)
-    farmland(a, land, 6, 130, 3, 2)
-    farmland(a, land, 222, 72, 2, 2)
-    farmland(a, land, 46, 104, 3, 1)
+    draw_farmland(a, land, 116, 88, 4, 2)
+    draw_farmland(a, land, 76, 116, 4, 2)
+    draw_farmland(a, land, 172, 64, 3, 2)
+    draw_farmland(a, land, 150, 112, 4, 2)
+    draw_farmland(a, land, 6, 130, 3, 2)
+    draw_farmland(a, land, 222, 72, 2, 2)
+    draw_farmland(a, land, 46, 104, 3, 1)
     river = draw_river(a, land)
     # hills
     for (x, y) in [(70, 40), (80, 46), (62, 46), (92, 52), (140, 104), (150, 108), (128, 112), (30, 76),
                    (178, 118), (170, 126), (116, 128), (230, 46), (60, 136), (20, 144)]:
-        hill(a, x, y)
+        draw_hill(a, x, y)
     # mountains (north-west range), back to front
     peaks = [(18, 30, 13, 10), (30, 26, 15, 12), (44, 30, 13, 10), (58, 26, 15, 13), (72, 30, 13, 10),
              (86, 27, 13, 11), (100, 31, 11, 9), (112, 28, 11, 8), (8, 40, 11, 9), (24, 40, 13, 10),
              (38, 42, 11, 9), (52, 40, 13, 10), (66, 42, 11, 8), (82, 41, 11, 8), (122, 36, 9, 7)]
     for (cx, by, w, h) in sorted(peaks, key=lambda p: p[1]):
-        mountain(a, cx, by, w, h)
+        draw_mountain(a, cx, by, w, h)
     # forests
-    nf = fractal(W, H, 21)
+    nf = compute_fractal_noise(W, H, 21)
     yy, xx = np.mgrid[0:H, 0:W]
     forest = np.zeros((H, W), bool)
     for (fx, fy, rx, ry) in [(196, 50, 28, 13), (66, 76, 16, 9), (166, 140, 18, 8), (10, 100, 9, 8),
@@ -743,12 +743,12 @@ def build():
             if forest[y, x] and not keep_clear[y, x] and rng.random() < 0.9:
                 trees.append((x + int(rng.integers(-1, 2)), y + int(rng.integers(-1, 2))))
     for (x, y) in sorted(trees, key=lambda p: p[1]):
-        tree(a, x - 2, y - 3, pine=(y < 70 and rng.random() < 0.6) or rng.random() < 0.2)
+        draw_tree(a, x - 2, y - 3, pine=(y < 70 and rng.random() < 0.6) or rng.random() < 0.2)
     # roads
     road_px = set()
     main_px = set()
     for (p, q, main, bend) in ROADS:
-        pts = raster(bezier(sx[p], sx[q], bend))
+        pts = list_line_pixels(list_bezier_points(sx[p], sx[q], bend))
         for (x, y) in pts:
             road_px.add((x, y))
             if main:
@@ -767,11 +767,11 @@ def build():
     boxes = {}
     for n, (k, x, y, rate, ldx, ldy) in SETTLEMENTS.items():
         if k == 'capital':
-            boxes[n] = capital_icon(a, x, y)
+            boxes[n] = draw_capital_icon(a, x, y)
         elif k == 'town':
-            boxes[n] = town_icon(a, x, y)
+            boxes[n] = draw_town_icon(a, x, y)
         else:
-            boxes[n] = village_icon(a, x, y)
+            boxes[n] = draw_village_icon(a, x, y)
     bars = {}
     for n, (k, x, y, rate, ldx, ldy) in SETTLEMENTS.items():
         bx0, by0, bx1, by1 = boxes[n]
@@ -781,7 +781,7 @@ def build():
             bx = bx0 - 7
         if n == FOCUS:
             bx = bx1 + 6        # keep the live town's bar outside its gold LIVE outline
-        crime_bar(a, bx, byy, rate, h=bh, rec=RECORDED[n])
+        draw_crime_bar(a, bx, byy, rate, h=bh, rec=RECORDED[n])
         bars[n] = (bx, byy, bh)
     hx, hy = SETTLEMENTS['SALTHAVEN'][1], SETTLEMENTS['SALTHAVEN'][2]
     land_now = land
@@ -796,28 +796,28 @@ def build():
     img = Image.fromarray(a).copy()
     # overlays: migration arrows, caravans, robbery, live focus, names
     for (p, q, side) in MIGRATION:
-        flow_band(img, p, q, offset=4 if side > 0 else -4, trim0=32 if p == 'HOLLOWAY' else 12,
-                  trim1=19 if SETTLEMENTS[q][0] == 'capital' else 13)
+        draw_flow_band(img, p, q, offset=4 if side > 0 else -4, trim0=32 if p == 'HOLLOWAY' else 12,
+                       trim1=19 if SETTLEMENTS[q][0] == 'capital' else 13)
     for (p, q, t) in CARAVANS:
         bend = [r[3] for r in ROADS if (r[0], r[1]) == (p, q)][0]
-        pts = bezier(sx[p], sx[q], bend)
+        pts = list_bezier_points(sx[p], sx[q], bend)
         x, y = pts[int(t * (len(pts) - 1))]
-        caravan(img, int(round(x)), int(round(y)))
+        draw_caravan(img, int(round(x)), int(round(y)))
     p, q, t = ROBBERY
     bend = [r[3] for r in ROADS if (r[0], r[1]) == (p, q)][0]
-    pts = bezier(sx[p], sx[q], bend)
+    pts = list_bezier_points(sx[p], sx[q], bend)
     x, y = pts[int(t * (len(pts) - 1))]
-    alert(img, int(round(x)), int(round(y)) - 1)
-    live_box = live_highlight(img, boxes[FOCUS])
+    draw_alert(img, int(round(x)), int(round(y)) - 1)
+    live_box = draw_live_highlight(img, boxes[FOCUS])
     for n, (bx, byy, bh) in bars.items():          # every settlement except the live one is modelled
         if n != FOCUS:
-            ex = bx - 2 - text_width('EST.') if n in BAR_LEFT else bx + 7
-            tag_text(img, 'EST.', ex, byy + bh // 2 - 1, (200, 204, 220))
+            ex = bx - 2 - measure_text('EST.') if n in BAR_LEFT else bx + 7
+            draw_tag_text(img, 'EST.', ex, byy + bh // 2 - 1, (200, 204, 220))
     for n, (k, x, y, rate, ldx, ldy) in SETTLEMENTS.items():
         col = (255, 216, 74) if k == 'capital' else ((255, 255, 255) if k == 'town' else (236, 232, 214))
         label(img, n, x + ldx, y + ldy, col)
-    hud_country(img)
-    legend(img)
+    draw_country_hud(img)
+    draw_legend(img)
     BOXES.update(boxes)
     BOXES['_live_tag'] = live_box
     return img

@@ -10,7 +10,7 @@ pupils, and a 1px dark outline. There is no skin, hair or face shape that could 
 Canvas is 18x22 like the human sprites, with the blob's bottom on the same ground row (20).
 """
 from PIL import Image
-from pix import from_ascii, add_outline, OUTLINE
+from pix import render_ascii, add_outline, OUTLINE
 
 W, H = 18, 22
 
@@ -52,7 +52,7 @@ CMAP = {
 }
 
 
-def _sym(widths, bottom=20, cx2=17):
+def _build_symmetric_spans(widths, bottom=20, cx2=17):
     """Symmetric interior spans centred on x = 8.5; bottom row on the ground line."""
     top = bottom - len(widths) + 1
     spans = {}
@@ -63,21 +63,21 @@ def _sym(widths, bottom=20, cx2=17):
 
 
 SHAPES = {
-    'stand': _sym([4, 8, 10, 12, 12, 14, 14, 14, 14, 14, 14, 14, 12, 10]),
-    'squash': _sym([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 16, 14, 12]),     # walk frame
-    'sit': _sym([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 14, 12]),
+    'stand': _build_symmetric_spans([4, 8, 10, 12, 12, 14, 14, 14, 14, 14, 14, 14, 12, 10]),
+    'squash': _build_symmetric_spans([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 16, 14, 12]),     # walk frame
+    'sit': _build_symmetric_spans([6, 10, 12, 14, 16, 16, 16, 16, 16, 16, 14, 12]),
     # crouched and leaning forward (facing left): hunched back on the right, long low front
     'sneak': {11: (9, 13), 12: (6, 14), 13: (4, 15), 14: (3, 16), 15: (2, 16), 16: (1, 16),
               17: (1, 16), 18: (1, 16), 19: (1, 16), 20: (2, 15)},
 }
 
 
-def _span(spans, y):
+def _get_span(spans, y):
     ys = sorted(spans)
     return spans[min(max(y, ys[0]), ys[-1])]
 
 
-def _grid():
+def _create_grid():
     return [['.'] * W for _ in range(H)]
 
 
@@ -93,7 +93,7 @@ def _stamp(g, rows, x0, y0):
                 _set(g, x0 + dx, y0 + dy, ch)
 
 
-def _body(g, spans):
+def _draw_body(g, spans):
     ys = sorted(spans)
     top, bot = ys[0], ys[-1]
     for y in ys:
@@ -118,7 +118,7 @@ def _body(g, spans):
     return top, bot
 
 
-def _eyes(g, lx, y, look=0, closed=False, squint=False, gap=2):
+def _draw_eyes(g, lx, y, look=0, closed=False, squint=False, gap=2):
     """Two 4x4 Primer-style eyes: white with a 2x2 dark pupil. look: -1 left, 0 front, +1 right."""
     for k, ex in enumerate((lx, lx + 4 + gap)):
         if closed:                               # sleeping: little downward arcs
@@ -173,7 +173,7 @@ class Blob:
         self.role, self.item = role, item
 
     @staticmethod
-    def _shape(direction, pose):
+    def _build_shape(direction, pose):
         if pose == 'sneak':
             return 'sneak'
         if pose == 'sit':
@@ -182,25 +182,25 @@ class Blob:
             return 'squash'
         return 'stand'
 
-    def sprite(self, direction='down', pose='', loot=False):
+    def draw_sprite(self, direction='down', pose='', loot=False):
         if direction == 'right':
-            return self.sprite('left', pose, loot=loot).transpose(Image.FLIP_LEFT_RIGHT)
-        shape = self._shape(direction, pose)
+            return self.draw_sprite('left', pose, loot=loot).transpose(Image.FLIP_LEFT_RIGHT)
+        shape = self._build_shape(direction, pose)
         spans = SHAPES[shape]
-        g = _grid()
-        top, bot = _body(g, spans)
-        a, b = _span(spans, top + 5)
+        g = _create_grid()
+        top, bot = _draw_body(g, spans)
+        a, b = _get_span(spans, top + 5)
         mid = (a + b) / 2.0
         lx = int(round(mid + 0.5 - 5))           # left eye x for a centred face
         # ------------------------------------------------ face
         if shape == 'sneak':
-            _eyes(g, 3, 15, look=-1, squint=True, gap=2)
+            _draw_eyes(g, 3, 15, look=-1, squint=True, gap=2)
         elif direction == 'down':
-            _eyes(g, lx, top + 4, look=0, closed=(pose in ('sit', 'sleep')))
+            _draw_eyes(g, lx, top + 4, look=0, closed=(pose in ('sit', 'sleep')))
             _set(g, int(mid), top + 8, 'm')
             _set(g, int(mid) + 1, top + 8, 'm')
         elif direction == 'left':
-            _eyes(g, lx - 2, top + 4, look=-1)
+            _draw_eyes(g, lx - 2, top + 4, look=-1)
             _set(g, lx + 1, top + 8, 'm')
             _set(g, lx + 2, top + 8, 'm')
         # 'up' = back view: no face
@@ -212,20 +212,20 @@ class Blob:
             _stamp(g, rows, x0, top - 1)
         if self.role == 'merchant':
             for yy, ch in ((top + 2, 'R'), (top + 3, 'r')):        # headband
-                p, q = _span(spans, yy)
+                p, q = _get_span(spans, yy)
                 for xx in range(p, q + 1):
                     _set(g, xx, yy, ch)
             if direction in ('down', 'left'):                       # knot tails out at the side
-                q = _span(spans, top + 3)[1]
+                q = _get_span(spans, top + 3)[1]
                 _stamp(g, ["RR", ".r"], q + 1, top + 3)
             else:
                 _stamp(g, ["RR", "rr"], int(mid), top + 4)
             # waist apron: vermillion across the lower third of the body, cream waistband, pocket
             for yy in range(top + 9, bot):
-                p, q = _span(spans, yy)
+                p, q = _get_span(spans, yy)
                 for xx in range(p, q + 1):
                     _set(g, xx, yy, 'r' if (yy == bot - 1 or xx == q) else 'R')
-            p, q = _span(spans, top + 9)
+            p, q = _get_span(spans, top + 9)
             for xx in range(p, q + 1):
                 _set(g, xx, top + 9, 'Q')
             if direction == 'down':
@@ -237,17 +237,17 @@ class Blob:
         # ------------------------------------------------ neutral citizen items (unrelated to role)
         if self.item == 'scarf':
             for yy, ch in ((top + 9, 'Q'), (top + 10, 'q')):
-                p, q = _span(spans, yy)
+                p, q = _get_span(spans, yy)
                 for xx in range(p, q + 1):
                     _set(g, xx, yy, ch if (xx + yy) % 3 else 'q')
-            p, q = _span(spans, top + 11)
+            p, q = _get_span(spans, top + 11)
             tx = q if direction == 'left' else p - 1        # tails hang outside the body edge
             for yy in range(top + 10, top + 13):
                 _set(g, tx, yy, 'Q')
                 _set(g, tx + (1 if direction == 'left' else 1), yy, 'q')
             _set(g, tx, top + 13, 'q')
         if self.item == 'bag':
-            p, q = _span(spans, top + 8)
+            p, q = _get_span(spans, top + 8)
             if direction == 'left':
                 sx, ex, bx = p + 3, q - 2, q - 2
             else:
@@ -262,7 +262,7 @@ class Blob:
             _stamp(g, BEANIE, (W - 16) // 2 + 1, top - 2)
         # ------------------------------------------------ render
         rows = [''.join(r) for r in g]
-        im = add_outline(from_ascii(rows, CMAP))
+        im = add_outline(render_ascii(rows, CMAP))
         if loot:
             im = _add_loot(im)
         return im
@@ -281,8 +281,8 @@ SACK = [
 
 def _add_loot(im):
     """Loot sack carried on the back of the crouched blob (left-facing sprite)."""
-    sack = from_ascii(SACK, {'O': OUTLINE, 'k': (110, 74, 44), 'B': (204, 160, 100), 'b': (150, 108, 64),
-                             'G': GOLD})
+    sack = render_ascii(SACK, {'O': OUTLINE, 'k': (110, 74, 44), 'B': (204, 160, 100), 'b': (150, 108, 64),
+                               'G': GOLD})
     out = Image.new('RGBA', (W + 3, H), (0, 0, 0, 0))
     out.alpha_composite(sack, (13, 6))
     out.alpha_composite(im, (0, 0))

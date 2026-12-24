@@ -1,5 +1,5 @@
 from PIL import Image
-from chars import Person, bubble, coin, HAIR
+from chars import Person, draw_bubble, draw_coin, HAIR
 from pix import upscale
 bg=(120,170,80,255)
 people=[
@@ -19,12 +19,12 @@ cw,ch=24,26
 sheet=Image.new('RGBA',(cw*len(cols)+4, ch*len(people)+4),bg)
 for j,p in enumerate(people):
     for i,(d,pose) in enumerate(cols):
-        im=p.sprite(d,pose,loot=(pose=='sneak'))
+        im=p.draw_sprite(d,pose,loot=(pose=='sneak'))
         sheet.alpha_composite(im,(2+i*cw,2+j*ch))
 upscale(sheet,4).save('view/chars_test.png')
 b=Image.new('RGBA',(80,20),bg)
 for i,ic in enumerate(['!','$','z','food','?']):
-    b.alpha_composite(bubble(ic),(2+i*15,2))
-b.alpha_composite(coin(),(2+5*15,4))
+    b.alpha_composite(draw_bubble(ic),(2+i*15,2))
+b.alpha_composite(draw_coin(),(2+5*15,4))
 upscale(b,8).save('view/bubbles_test.png')
 print(sheet.size)

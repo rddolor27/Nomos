@@ -2,21 +2,21 @@
 derived pieces (recolours, wall stretch) and a few original props drawn for this mockup."""
 from PIL import Image
 import numpy as np
-from pix import from_ascii, OUTLINE
+from pix import render_ascii, OUTLINE
 
 BASE = '/tmp/claude-0/-home-user/35ba81c6-3dea-5b8e-ba6b-ebc48a230ba6/scratchpad/mockup/sap/ninja-adventure/'
 TS = Image.open(BASE + 'background-elements/tileset.png').convert('RGBA')
 
 
-def tile(c, r, w=1, h=1):
+def crop_tile(c, r, w=1, h=1):
     return TS.crop((c * 16, r * 16, (c + w) * 16, (r + h) * 16))
 
 
-def item(name):
+def load_item(name):
     return Image.open(BASE + 'items/' + name).convert('RGBA')
 
 
-def hexc(s):
+def parse_hex(s):
     s = s.lstrip('#')
     return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -30,8 +30,8 @@ def recolor_region(im, mapping, box=None):
     sub = a[y0:y1, x0:x1]
     osub = out[y0:y1, x0:x1]
     for src, dst in mapping.items():
-        s = hexc(src) if isinstance(src, str) else src
-        d = hexc(dst) if isinstance(dst, str) else dst
+        s = parse_hex(src) if isinstance(src, str) else src
+        d = parse_hex(dst) if isinstance(dst, str) else dst
         m = (sub[:, :, 0] == s[0]) & (sub[:, :, 1] == s[1]) & (sub[:, :, 2] == s[2]) & (sub[:, :, 3] > 0)
         osub[m, 0], osub[m, 1], osub[m, 2] = d
     return Image.fromarray(out)
@@ -45,21 +45,21 @@ def stretch_rows(im, row, n):
 
 
 # ------------------------------------------------------------------ buildings (CC0 sprites, lightly modified)
-def house_thatch():
-    return stretch_rows(tile(0, 0, 4, 3), 38, 4)
+def draw_thatch_house():
+    return stretch_rows(crop_tile(0, 0, 4, 3), 38, 4)
 
 
-def house_thatch2():
-    return stretch_rows(tile(8, 0, 4, 3), 38, 4)
+def draw_second_thatch_house():
+    return stretch_rows(crop_tile(8, 0, 4, 3), 38, 4)
 
 
-def house_plaster():
-    return stretch_rows(tile(4, 0, 4, 3), 38, 4)
+def draw_plaster_house():
+    return stretch_rows(crop_tile(4, 0, 4, 3), 38, 4)
 
 
-def police_station():
+def draw_police_station():
     """CC0 tiled-roof hall, roof recoloured to charcoal slate and timber to police navy."""
-    im = tile(12, 0, 4, 3)
+    im = crop_tile(12, 0, 4, 3)
     roof = {'#db3024': '#5d6578', '#f55f2a': '#7d8699', '#ff8b62': '#a3abbd', '#e38967': '#8e97aa',
             '#862b26': '#353a49'}
     walls = {'#db3024': '#34477e', '#f55f2a': '#4b62a3', '#ff8b62': '#6f86c4', '#e38967': '#8e9fcf',
@@ -70,7 +70,7 @@ def police_station():
 
 
 # ------------------------------------------------------------------ original props
-def awning(width=66, c1=(70, 158, 92), c2=(246, 238, 214)):
+def draw_awning(width=66, c1=(70, 158, 92), c2=(246, 238, 214)):
     """Scalloped striped shop awning (original)."""
     h = 8
     im = Image.new('RGBA', (width, h), (0, 0, 0, 0))
@@ -95,9 +95,9 @@ def awning(width=66, c1=(70, 158, 92), c2=(246, 238, 214)):
     return im
 
 
-def plate(text, fg, bg, border=OUTLINE, padx=2, pady=1):
-    from pix import text_width, draw_text
-    w = text_width(text) + 2 * padx + 2
+def draw_plate(text, fg, bg, border=OUTLINE, padx=2, pady=1):
+    from pix import measure_text, draw_text
+    w = measure_text(text) + 2 * padx + 2
     h = 5 + 2 * pady + 2
     im = Image.new('RGBA', (w, h), border)
     px = im.load()
@@ -127,8 +127,8 @@ BENCH = [
 ]
 
 
-def bench():
-    return from_ascii(BENCH, {'O': OUTLINE, 'W': (189, 121, 89), 'w': (226, 160, 112), 'd': (125, 62, 36)})
+def draw_bench():
+    return render_ascii(BENCH, {'O': OUTLINE, 'W': (189, 121, 89), 'w': (226, 160, 112), 'd': (125, 62, 36)})
 
 
 COUNTER = [
@@ -146,7 +146,7 @@ COUNTER = [
 ]
 
 
-def counter(width=42):
+def draw_counter(width=42):
     rows = []
     for r in COUNTER:
         mid = r[1:-1]
@@ -155,7 +155,7 @@ def counter(width=42):
         if r.startswith('OW') and 'd' in r:
             body = ''.join('d' if (i % 15 == 12) else 'W' for i in range(width - 2))
         rows.append(r[0] + body + r[-1])
-    return from_ascii(rows, {'O': OUTLINE, 'T': (210, 179, 125), 't': (238, 207, 155),
+    return render_ascii(rows, {'O': OUTLINE, 'T': (210, 179, 125), 't': (238, 207, 155),
                                 'W': (189, 121, 89), 'w': (214, 150, 108), 'd': (125, 62, 36)})
 
 
@@ -176,12 +176,12 @@ LAMP = [
 ]
 
 
-def police_lamp():
-    return from_ascii(LAMP, {'O': OUTLINE, 'B': (90, 150, 240), 'b': (190, 225, 255), 'w': (60, 100, 190),
-                             'd': (60, 64, 80)})
+def draw_police_lamp():
+    return render_ascii(LAMP, {'O': OUTLINE, 'B': (90, 150, 240), 'b': (190, 225, 255), 'w': (60, 100, 190),
+                               'd': (60, 64, 80)})
 
 
-def badge_emblem():
+def draw_badge_emblem():
     rows = [
         "..OOO..",
         ".OGGGO.",
@@ -191,4 +191,4 @@ def badge_emblem():
         ".OGGGO.",
         "..OOO..",
     ]
-    return from_ascii(rows, {'O': OUTLINE, 'G': (255, 204, 64), 'w': (200, 140, 30)})
+    return render_ascii(rows, {'O': OUTLINE, 'G': (255, 204, 64), 'w': (200, 140, 30)})

@@ -8,7 +8,7 @@ cw,ch=24,26
 sheet=Image.new('RGBA',(cw*len(cols)+4,ch*len(rows)+4),bg)
 for j,b in enumerate(rows):
     for i,(d,p) in enumerate(cols):
-        im=b.sprite(d,p,loot=(p=='sneak'))
+        im=b.draw_sprite(d,p,loot=(p=='sneak'))
         sheet.alpha_composite(im,(2+i*cw,2+j*ch))
 upscale(sheet,4).save('view/blobs_test.png')
 print(sheet.size)

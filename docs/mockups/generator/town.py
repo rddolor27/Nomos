@@ -2,25 +2,25 @@
 import sys
 from PIL import Image
 import numpy as np
-from pix import OUTLINE, draw_text, text_width, blend_rect, upscale, from_ascii
-from tiles import (tile, item, hexc, house_thatch, house_thatch2, house_plaster, police_station, awning,
-                   plate, bench, counter, police_lamp, badge_emblem, recolor_region)
-from chars import Person, bubble, shadow, coin
+from pix import OUTLINE, draw_text, measure_text, blend_rect, upscale, render_ascii
+from tiles import (crop_tile, load_item, parse_hex, draw_thatch_house, draw_second_thatch_house, draw_plaster_house, draw_police_station, draw_awning,
+                   draw_plate, draw_bench, draw_counter, draw_police_lamp, draw_badge_emblem, recolor_region)
+from chars import Person, draw_bubble, draw_shadow, draw_coin
 from blobs import Blob
 
 W, H = 320, 180
 RNG = np.random.default_rng(7)
 
-GRASS = tile(14, 16)
-PAVE = tile(19, 11)
-SAND = hexc('#ffcb8d')
-SAND_PEBBLE = [hexc('#ffbc75'), hexc('#ffad5d')]
-RIM = hexc('#e19a71')
-RIM2 = hexc('#f1b07e')
-GRASS_DARK = hexc('#4a952d')
+GRASS = crop_tile(14, 16)
+PAVE = crop_tile(19, 11)
+SAND = parse_hex('#ffcb8d')
+SAND_PEBBLE = [parse_hex('#ffbc75'), parse_hex('#ffad5d')]
+RIM = parse_hex('#e19a71')
+RIM2 = parse_hex('#f1b07e')
+GRASS_DARK = parse_hex('#4a952d')
 
 
-def rrect(mask, x0, y0, x1, y1, r=3):
+def fill_rounded_rect(mask, x0, y0, x1, y1, r=3):
     """Fill rounded rectangle [x0,x1) x [y0,y1) in mask."""
     for y in range(max(0, y0), min(mask.shape[0], y1)):
         for x in range(max(0, x0), min(mask.shape[1], x1)):
@@ -30,21 +30,21 @@ def rrect(mask, x0, y0, x1, y1, r=3):
                 mask[y, x] = True
 
 
-def ground(path_rects, pave_rects, flower_tiles=(), yellow_tiles=()):
+def draw_ground(path_rects, pave_rects, flower_tiles=(), yellow_tiles=()):
     img = Image.new('RGBA', (W, H))
     for y in range(0, H, 16):
         for x in range(0, W, 16):
             img.paste(GRASS, (x, y))
     for (c, r) in yellow_tiles:
-        img.paste(tile(13, 16), (c * 16, r * 16))
+        img.paste(crop_tile(13, 16), (c * 16, r * 16))
     for (c, r) in flower_tiles:
-        img.paste(tile(16, 16), (c * 16, r * 16))
+        img.paste(crop_tile(16, 16), (c * 16, r * 16))
     mask = np.zeros((H, W), bool)
     for rc in path_rects:
-        rrect(mask, *rc)
+        fill_rounded_rect(mask, *rc)
     pave = np.zeros((H, W), bool)
     for rc in pave_rects:
-        rrect(pave, *rc)
+        fill_rounded_rect(pave, *rc)
     mask |= pave
     # irregular edge: little grass tufts poking into the path
     edge = mask & ~(np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1))
@@ -96,11 +96,11 @@ class Scene:
     def add(self, im, x, y, sort_y=None):
         self.items.append((y + im.height if sort_y is None else sort_y, x, y, im))
 
-    def person(self, p, x, y, direction='down', pose='', loot=False, shadow_w=12):
-        spr = p.sprite(direction, pose, loot=loot)
+    def draw_person(self, p, x, y, direction='down', pose='', loot=False, shadow_w=12):
+        spr = p.draw_sprite(direction, pose, loot=loot)
         PEOPLE.append(('stealing' if pose == 'sneak' else p.role, x + 9, y + 20))
         feet = y + 21
-        sh = shadow(shadow_w, 4, 80)
+        sh = draw_shadow(shadow_w, 4, 80)
         self.items.append((feet - 0.5, x + (spr.width - shadow_w) // 2 + (1 if loot and direction == 'left' else 0),
                            feet - 2, sh))
         self.items.append((feet, x, y, spr))
@@ -123,9 +123,9 @@ def _paste_clip(img, im, x, y):
     img.alpha_composite(im.crop((x0 - x, y0 - y, x1 - x, y1 - y)), (x0, y0))
 
 
-def chip(img, x, y, text, fg=(24, 20, 30), bg=(255, 204, 64)):
+def draw_chip(img, x, y, text, fg=(24, 20, 30), bg=(255, 204, 64)):
     """Small rounded label chip (original). Returns end x."""
-    w = text_width(text) + 5
+    w = measure_text(text) + 5
     px = img.load()
     for yy in range(y, y + 7):
         for xx in range(x, x + w):
@@ -137,7 +137,7 @@ def chip(img, x, y, text, fg=(24, 20, 30), bg=(255, 204, 64)):
     return x + w
 
 
-def hud(img, mode='LAB MODE', day='DAY 12', clock='08:40', true_n=9, rec_n=4):
+def draw_hud(img, mode='LAB MODE', day='DAY 12', clock='08:40', true_n=9, rec_n=4):
     """Tiny HUD strip (original 3x5 pixel font): mode chip, day/clock, true vs recorded thefts."""
     blend_rect(img, (0, 0, W, 10), (16, 18, 30), 0.74)
     px = img.load()
@@ -146,7 +146,7 @@ def hud(img, mode='LAB MODE', day='DAY 12', clock='08:40', true_n=9, rec_n=4):
         px[x, 10] = (int(r * 0.7), int(g * 0.7), int(b * 0.7), 255)
     white = (246, 244, 236, 255)
     dim = (170, 176, 196, 255)
-    x = chip(img, 2, 2, mode)
+    x = draw_chip(img, 2, 2, mode)
     x = draw_text(img, x + 5, 3, day, white)
     x = draw_text(img, x + 3, 3, '\u00b7', dim)
     x = draw_text(img, x + 3, 3, clock, white)
@@ -154,22 +154,22 @@ def hud(img, mode='LAB MODE', day='DAY 12', clock='08:40', true_n=9, rec_n=4):
     rec_c = (120, 170, 240, 255)
     label = 'THEFTS TODAY'
     seg = 3
-    bar_w = lambda n: n * (seg + 1) - 1
+    get_bar_width = lambda n: n * (seg + 1) - 1
 
-    def block(x0, name, n, col):
+    def draw_block(x0, name, n, col):
         x0 = draw_text(img, x0, 3, name, dim) + 3
         for i in range(n):
             for yy in range(3, 8):
                 for xx in range(seg):
                     px[x0 + i * (seg + 1) + xx, yy] = col
-        x0 += bar_w(n) + 3
+        x0 += get_bar_width(n) + 3
         return draw_text(img, x0, 3, str(n), white)
-    total = (text_width(label) + 6 + text_width('TRUE') + 3 + bar_w(true_n) + 3 + text_width(str(true_n)) + 7
-             + text_width('RECORDED') + 3 + bar_w(rec_n) + 3 + text_width(str(rec_n)))
+    total = (measure_text(label) + 6 + measure_text('TRUE') + 3 + get_bar_width(true_n) + 3 + measure_text(str(true_n)) + 7
+             + measure_text('RECORDED') + 3 + get_bar_width(rec_n) + 3 + measure_text(str(rec_n)))
     x0 = W - 4 - total
     x0 = draw_text(img, x0, 3, label, dim) + 6
-    x0 = block(x0, 'TRUE', true_n, true_c) + 7
-    block(x0, 'RECORDED', rec_n, rec_c)
+    x0 = draw_block(x0, 'TRUE', true_n, true_c) + 7
+    draw_block(x0, 'RECORDED', rec_n, rec_c)
     return img
 
 
@@ -177,7 +177,7 @@ LAYOUT = {}
 PEOPLE = []   # (role/state, feet_x, feet_y) in close-up pixels, reused by the city view
 
 
-def sightline(img, p0, p1, color=(255, 236, 120), alpha=0.75, dash=(2, 3)):
+def draw_sightline(img, p0, p1, color=(255, 236, 120), alpha=0.75, dash=(2, 3)):
     """Dotted 'line of sight' overlay (lab-mode debug view)."""
     px = img.load()
     (x0, y0), (x1, y1) = p0, p1
@@ -194,8 +194,8 @@ def sightline(img, p0, p1, color=(255, 236, 120), alpha=0.75, dash=(2, 3)):
                         int(b * (1 - alpha) + color[2] * alpha), 255)
 
 
-def tag(text, fg=(255, 120, 96), bg=(22, 20, 32)):
-    w = text_width(text) + 4
+def draw_tag(text, fg=(255, 120, 96), bg=(22, 20, 32)):
+    w = measure_text(text) + 4
     im = Image.new('RGBA', (w, 9), (0, 0, 0, 0))
     px = im.load()
     for y in range(0, 7):
@@ -215,7 +215,7 @@ def build(variant='human'):
     PEOPLE.clear()
     blob = variant == 'blob'
 
-    def cast(person, item=None):
+    def draw_cast(person, item=None):
         """Same scene, either the human cast or one shared blob body (role by accessory only)."""
         return Blob(person.role, item) if blob else person
 
@@ -236,135 +236,135 @@ def build(variant='human'):
         (8, 112, 140, 168, 6),       # plaza
         (138, 112, 152, 130, 0),
     ]
-    base, mask = ground(sand_rects, pave_rects,
-                        flower_tiles=[(17, 10), (18, 10), (19, 9)],
-                        yellow_tiles=[(0, 11), (9, 11), (12, 7), (19, 6)])
+    base, mask = draw_ground(sand_rects, pave_rects,
+                             flower_tiles=[(17, 10), (18, 10), (19, 9)],
+                             yellow_tiles=[(0, 11), (9, 11), (12, 7), (19, 6)])
     sc = Scene()
 
     # ------------------------------------------------------------------ backdrop trees (top border)
-    pine = tile(6, 10, 2, 2)
-    round_tree = tile(0, 10, 2, 2)
-    cluster = tile(2, 9, 4, 3)
-    pine_cluster = tile(8, 9, 4, 3)
+    pine = crop_tile(6, 10, 2, 2)
+    round_tree = crop_tile(0, 10, 2, 2)
+    cluster = crop_tile(2, 9, 4, 3)
+    pine_cluster = crop_tile(8, 9, 4, 3)
     for x, y, im in [(-18, -24, pine_cluster), (58, -22, pine), (150, -26, cluster), (246, -22, pine),
                      (300, -24, cluster)]:
         sc.add(im, x, y)
 
     # ------------------------------------------------------------------ buildings
-    hA = house_thatch()
+    hA = draw_thatch_house()
     sc.add(hA, xs['houseA'], by - hA.height)
-    shop = house_thatch2()
+    shop = draw_second_thatch_house()
     sc.add(shop, xs['shop'], by - shop.height)
-    pol = police_station()
+    pol = draw_police_station()
     sc.add(pol, xs['police'], by - pol.height)
-    hB = house_plaster()
+    hB = draw_plaster_house()
     sc.add(hB, xs['houseB'], by - hB.height)
 
-    ps = plate('POLICE', (250, 250, 255), (44, 62, 128))
+    ps = draw_plate('POLICE', (250, 250, 255), (44, 62, 128))
     sc.overlays.append((xs['police'] + 32 - ps.width // 2, by - 26, ps))
-    lamp = police_lamp()
+    lamp = draw_police_lamp()
     sc.add(lamp, xs['police'] + 64 + 1, by - lamp.height + 2)
-    aw = awning(68)
+    aw = draw_awning(68)
     sc.add(aw, xs['shop'] - 2, by - 22, sort_y=by - 14)
-    ss = plate('MARKET', (40, 110, 60), (246, 238, 214))
+    ss = draw_plate('MARKET', (40, 110, 60), (246, 238, 214))
     sc.overlays.append((xs['shop'] + 32 - ss.width // 2, by - 31, ss))
 
     # ------------------------------------------------------------------ props
-    lantern = tile(10, 5, 1, 2)
+    lantern = crop_tile(10, 5, 1, 2)
     sc.add(lantern, 68, by - 26)
-    sc.add(tile(2, 6), xs['shop'] - 16, by - 15)          # barrel of goods by the shop
-    sc.add(tile(12, 6), xs['shop'] - 15, by - 6)          # basket
-    well = tile(5, 6, 1, 2)
+    sc.add(crop_tile(2, 6), xs['shop'] - 16, by - 15)          # barrel of goods by the shop
+    sc.add(crop_tile(12, 6), xs['shop'] - 15, by - 6)          # basket
+    well = crop_tile(5, 6, 1, 2)
     sc.add(well, 66, 122)
-    bn = bench()
+    bn = draw_bench()
     sc.add(bn, 22, 148)
     sc.add(bn, 100, 148)
     sc.add(round_tree, 4, 110)
     sc.add(round_tree, 110, 108)
     for x in range(262, 330, 16):
-        sc.add(tile(22, 3), x, 116)
-    sc.add(tile(0, 6), 262, 126)
-    sc.add(tile(1, 8), 296, 140)
-    sc.add(tile(2, 8), 280, 158)
+        sc.add(crop_tile(22, 3), x, 116)
+    sc.add(crop_tile(0, 6), 262, 126)
+    sc.add(crop_tile(1, 8), 296, 140)
+    sc.add(crop_tile(2, 8), 280, 158)
     sc.add(pine, 288, 90)
     for x, y, im in [(186, 156, round_tree), (226, 160, pine)]:
         sc.add(im, x, y)
 
     # shop counter (original) with goods (CC0 food icons)
-    ct = counter(56)
+    ct = draw_counter(56)
     cx, cy = xs['shop'] + 18, by - 4
     sc.add(ct, cx, cy, sort_y=cy + ct.height)
     for i, name in enumerate(['fish.png', 'onigiri.png']):
-        sc.add(item('food/' + name), cx + 2 + i * 13, cy - 10, sort_y=cy + ct.height + 0.2)
+        sc.add(load_item('food/' + name), cx + 2 + i * 13, cy - 10, sort_y=cy + ct.height + 0.2)
 
     # ------------------------------------------------------------------ people (x, y = sprite top-left)
-    merchant = cast(Person(4, 'curly', 'black', 'red', 'brown', role='merchant'))
+    merchant = draw_cast(Person(4, 'curly', 'black', 'red', 'brown', role='merchant'))
     mx, my = cx + 29, cy - 18
-    sc.add(merchant.sprite('down'), mx, my, sort_y=by + 1)   # behind the counter, in front of the shop
+    sc.add(merchant.draw_sprite('down'), mx, my, sort_y=by + 1)   # behind the counter, in front of the shop
     PEOPLE.append(('merchant', mx + 9, my + 20))
-    buyer = cast(Person(1, 'bun', 'ginger', 'purple', 'olive'), 'bag')
+    buyer = draw_cast(Person(1, 'bun', 'ginger', 'purple', 'olive'), 'bag')
     bx, byy = cx + ct.width + 1, cy - 6
-    sc.person(buyer, bx, byy, 'left')
-    thief = cast(Person(2, 'short', 'brown', 'teal', 'denim'))
+    sc.draw_person(buyer, bx, byy, 'left')
+    thief = draw_cast(Person(2, 'short', 'brown', 'teal', 'denim'))
     tx, ty = 46, 82
-    sc.person(thief, tx, ty, 'left', 'sneak', loot=True)
-    cop1 = cast(Person(6, 'short', 'black', 'teal', 'denim', role='police'))
+    sc.draw_person(thief, tx, ty, 'left', 'sneak', loot=True)
+    cop1 = draw_cast(Person(6, 'short', 'black', 'teal', 'denim', role='police'))
     c1x, c1y = 196, 72
-    sc.person(cop1, c1x, c1y, 'left')
-    cop2 = cast(Person(3, 'bob', 'brown', 'teal', 'denim', role='police'))
-    sc.person(cop2, 156, 126, 'up', 'walk')
-    sleepy = cast(Person(5, 'pony', 'black', 'green', 'tan'), 'beanie')
+    sc.draw_person(cop1, c1x, c1y, 'left')
+    cop2 = draw_cast(Person(3, 'bob', 'brown', 'teal', 'denim', role='police'))
+    sc.draw_person(cop2, 156, 126, 'up', 'walk')
+    sleepy = draw_cast(Person(5, 'pony', 'black', 'green', 'tan'), 'beanie')
     sx, sy = 21, 134
-    sc.add(sleepy.sprite('down', 'sit'), sx, sy, sort_y=148 + 11 + 1)
+    sc.add(sleepy.draw_sprite('down', 'sit'), sx, sy, sort_y=148 + 11 + 1)
     PEOPLE.append(('citizen', sx + 9, sy + 19))
     walkers = [
-        (cast(Person(3, 'curly', 'dark', 'orange', 'black')), 100, 86, 'up', 'walk'),     # hungry, heading to shop
-        (cast(Person(1, 'short', 'grey', 'pink', 'brown'), 'hat'), 82, 130, 'right', 'walk'),
-        (cast(Person(4, 'bob', 'blonde', 'yellow', 'denim'), 'scarf'), 226, 134, 'left', 'walk'),
-        (cast(Person(6, 'bun', 'black', 'red', 'grey'), 'bag'), 272, 84, 'down', 'walk'),
-        (cast(Person(2, 'bob', 'ginger', 'white', 'olive'), 'scarf'), 8, 66, 'down', 'walk'),
-        (cast(Person(5, 'short', 'black', 'purple', 'tan')), 236, 92, 'right', 'walk'),
+        (draw_cast(Person(3, 'curly', 'dark', 'orange', 'black')), 100, 86, 'up', 'walk'),     # hungry, heading to shop
+        (draw_cast(Person(1, 'short', 'grey', 'pink', 'brown'), 'hat'), 82, 130, 'right', 'walk'),
+        (draw_cast(Person(4, 'bob', 'blonde', 'yellow', 'denim'), 'scarf'), 226, 134, 'left', 'walk'),
+        (draw_cast(Person(6, 'bun', 'black', 'red', 'grey'), 'bag'), 272, 84, 'down', 'walk'),
+        (draw_cast(Person(2, 'bob', 'ginger', 'white', 'olive'), 'scarf'), 8, 66, 'down', 'walk'),
+        (draw_cast(Person(5, 'short', 'black', 'purple', 'tan')), 236, 92, 'right', 'walk'),
     ]
     for p, x, y, d, pose in walkers:
-        sc.person(p, x, y, d, pose)
+        sc.draw_person(p, x, y, d, pose)
 
     # lab-mode debug overlay: the officer's line of sight, drawn on the ground so people occlude it
     base = base.copy()
     if blob:
-        sightline(base, (c1x + 4, c1y + 13), (tx + 8, ty + 16), alpha=0.9, dash=(3, 3))
+        draw_sightline(base, (c1x + 4, c1y + 13), (tx + 8, ty + 16), alpha=0.9, dash=(3, 3))
     else:
-        sightline(base, (c1x + 4, c1y + 10), (tx + 12, ty + 11), alpha=0.9, dash=(3, 3))
+        draw_sightline(base, (c1x + 4, c1y + 10), (tx + 12, ty + 11), alpha=0.9, dash=(3, 3))
     img = sc.render(base)
     # ------------------------------------------------------------------ emotes, coin, state tag
     if blob:
-        def top_row(spr):
+        def find_top_row(spr):
             a = np.array(spr)[:, :, 3]
             return int(np.nonzero(a.max(axis=1))[0][0])
-        def above(spr, y):            # bubble tail tip sits 1px above the sprite's outline
-            return y + top_row(spr) - 14
-        _paste_clip(img, bubble('!'), c1x + 2, above(cop1.sprite('left'), c1y))
-        _paste_clip(img, bubble('$'), bx + 3, above(buyer.sprite('left'), byy))
-        _paste_clip(img, bubble('z'), sx + 2, above(sleepy.sprite('down', 'sit'), sy))
-        _paste_clip(img, bubble('food'), 100 + 2, above(walkers[0][0].sprite('up', 'walk'), 86))
-        st = tag('STEALING')
-        _paste_clip(img, st, tx + 10 - st.width // 2, ty + top_row(thief.sprite('left', 'sneak', loot=True)) - 10)
+        def get_bubble_y(spr, y):            # bubble tail tip sits 1px above the sprite's outline
+            return y + find_top_row(spr) - 14
+        _paste_clip(img, draw_bubble('!'), c1x + 2, get_bubble_y(cop1.draw_sprite('left'), c1y))
+        _paste_clip(img, draw_bubble('$'), bx + 3, get_bubble_y(buyer.draw_sprite('left'), byy))
+        _paste_clip(img, draw_bubble('z'), sx + 2, get_bubble_y(sleepy.draw_sprite('down', 'sit'), sy))
+        _paste_clip(img, draw_bubble('food'), 100 + 2, get_bubble_y(walkers[0][0].draw_sprite('up', 'walk'), 86))
+        st = draw_tag('STEALING')
+        _paste_clip(img, st, tx + 10 - st.width // 2, ty + find_top_row(thief.draw_sprite('left', 'sneak', loot=True)) - 10)
     else:
-        _paste_clip(img, bubble('!'), c1x + 2, c1y - 13)
-        _paste_clip(img, bubble('$'), bx + 3, byy - 13)
-        _paste_clip(img, bubble('z'), sx + 2, sy - 12)
-        _paste_clip(img, bubble('food'), 100 + 2, 86 - 13)
-        st = tag('STEALING')
+        _paste_clip(img, draw_bubble('!'), c1x + 2, c1y - 13)
+        _paste_clip(img, draw_bubble('$'), bx + 3, byy - 13)
+        _paste_clip(img, draw_bubble('z'), sx + 2, sy - 12)
+        _paste_clip(img, draw_bubble('food'), 100 + 2, 86 - 13)
+        st = draw_tag('STEALING')
         _paste_clip(img, st, tx + 10 - st.width // 2, ty - 4)
-    cn = coin()
+    cn = draw_coin()
     _paste_clip(img, cn, bx - 9, byy - 2)
     px = img.load()
     for (x, y) in [(bx - 2, byy + 5), (bx, byy + 8), (bx + 2, byy + 10)]:   # arc trail from the buyer's hand
         px[x, y] = (255, 240, 170, 255)
     # dust puffs behind the sneaking citizen
-    puff = from_ascii([".ww.", "wWWw", ".ww."], {'w': (236, 226, 206, 170), 'W': (250, 246, 236, 210)})
+    puff = render_ascii([".ww.", "wWWw", ".ww."], {'w': (236, 226, 206, 170), 'W': (250, 246, 236, 210)})
     _paste_clip(img, puff, tx + 21, ty + 16)
     _paste_clip(img, puff.resize((3, 2), Image.NEAREST), tx + 26, ty + 13)
-    hud(img)
+    draw_hud(img)
     return img
 
 

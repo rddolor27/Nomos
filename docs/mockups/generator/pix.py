@@ -6,11 +6,11 @@ import numpy as np
 OUTLINE = (2, 2, 2, 255)          # matches the near-black outline used by the CC0 tileset
 
 
-def rgba(c, a=255):
+def to_rgba(c, a=255):
     return (c[0], c[1], c[2], a)
 
 
-def from_ascii(rows, cmap):
+def render_ascii(rows, cmap):
     """Render an ASCII grid to an RGBA image. '.' and ' ' are transparent."""
     h = len(rows)
     w = max(len(r) for r in rows)
@@ -25,7 +25,7 @@ def from_ascii(rows, cmap):
             c = cmap[ch]
             if c is None:
                 continue
-            px[x, y] = c if len(c) == 4 else rgba(c)
+            px[x, y] = c if len(c) == 4 else to_rgba(c)
     return im
 
 
@@ -48,7 +48,7 @@ def add_outline(im, color=OUTLINE, diagonal=False):
     return Image.fromarray(a).copy()
 
 
-def pad(im, l=1, t=1, r=1, b=1):
+def pad_image(im, l=1, t=1, r=1, b=1):
     out = Image.new('RGBA', (im.width + l + r, im.height + t + b), (0, 0, 0, 0))
     out.paste(im, (l, t))
     return out
@@ -128,7 +128,7 @@ FONT3x5 = {
 }
 
 
-def text_width(s, spacing=1):
+def measure_text(s, spacing=1):
     w = 0
     for ch in s:
         g = FONT3x5.get(ch.upper(), FONT3x5['?'])

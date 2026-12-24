@@ -7,7 +7,7 @@ is chosen independently of role. Roles are shown only by accessories/uniform:
   stealing -> not a costume: the citizen's own look, in a crouched sneaking pose holding a loot sack
 """
 from PIL import Image
-from pix import from_ascii, add_outline, OUTLINE
+from pix import render_ascii, add_outline, OUTLINE
 
 W, H = 18, 22  # 16px body centred in an 18px canvas so outlines/knots never clip
 
@@ -473,24 +473,24 @@ APRON = {
 APRON_ROW0 = 13
 
 
-def _p(rows):
+def _pad_rows(rows):
     return ['.' + r + '.' for r in rows]
 
 
 for _k in list(BODY):
-    BODY[_k] = _p(BODY[_k])
+    BODY[_k] = _pad_rows(BODY[_k])
 for _s in HAIR:
     for _d in HAIR[_s]:
-        HAIR[_s][_d] = _p(HAIR[_s][_d])
+        HAIR[_s][_d] = _pad_rows(HAIR[_s][_d])
 for _d in CAP:
-    CAP[_d] = _p(CAP[_d])
+    CAP[_d] = _pad_rows(CAP[_d])
 for _d in SCARF:
-    SCARF[_d] = _p(SCARF[_d])
+    SCARF[_d] = _pad_rows(SCARF[_d])
 for _d in APRON:
-    APRON[_d] = _p(APRON[_d])
+    APRON[_d] = _pad_rows(APRON[_d])
 
 
-def _overlay(base_rows, ov_rows, row0, offset_x=0):
+def _lay_rows_over(base_rows, ov_rows, row0, offset_x=0):
     rows = [list(r) for r in base_rows]
     for dy, orow in enumerate(ov_rows):
         y = row0 + dy
@@ -504,7 +504,7 @@ def _overlay(base_rows, ov_rows, row0, offset_x=0):
     return [''.join(r) for r in rows]
 
 
-def _shift(rows, dy=0, dx=0):
+def _shift_rows(rows, dy=0, dx=0):
     out = [['.'] * W for _ in range(H)]
     for y, r in enumerate(rows):
         for x, ch in enumerate(r):
@@ -573,10 +573,10 @@ class Person:
         self.skin, self.hair, self.hair_color = skin, hair, hair_color
         self.top, self.pants, self.role = top, pants, role
 
-    def sprite(self, direction='down', pose='', mirror=None, loot=False):
+    def draw_sprite(self, direction='down', pose='', mirror=None, loot=False):
         """direction: down/up/left/right. pose: '', 'walk', 'sleep', 'sit', 'sneak'."""
         if direction == 'right':
-            im = self.sprite('left', pose, loot=loot)
+            im = self.draw_sprite('left', pose, loot=loot)
             return im.transpose(Image.FLIP_LEFT_RIGHT)
         key = direction + ('_' + pose if pose else '')
         rows = list(BODY[key])
@@ -590,21 +590,21 @@ class Person:
         hair_style = self.hair
         # police cap hides most hair: keep only sides/back
         hair_rows = HAIR[hair_style][hdir]
-        hair_rows = _shift(hair_rows + ['.' * W] * (H - len(hair_rows)), dy=dy, dx=dx)
-        rows = _overlay(rows, hair_rows, 0)
+        hair_rows = _shift_rows(hair_rows + ['.' * W] * (H - len(hair_rows)), dy=dy, dx=dx)
+        rows = _lay_rows_over(rows, hair_rows, 0)
         if self.role == 'police':
             cap = CAP[hdir]
-            rows = _overlay(rows, cap, CAP_ROW0 + dy + 1, dx)
+            rows = _lay_rows_over(rows, cap, CAP_ROW0 + dy + 1, dx)
         if self.role == 'merchant':
-            rows = _overlay(rows, SCARF[hdir], SCARF_ROW0 + dy, dx)
+            rows = _lay_rows_over(rows, SCARF[hdir], SCARF_ROW0 + dy, dx)
             if hdir in APRON and pose in ('', 'walk'):
-                rows = _overlay(rows, APRON[hdir], APRON_ROW0)
+                rows = _lay_rows_over(rows, APRON[hdir], APRON_ROW0)
         if self.role == 'police' and hdir == 'down' and pose in ('', 'walk'):
             # light-blue collar + gold chest badge
-            rows = _overlay(rows, _p(["......WWWW......", "................", "........G.......",
-                                      "................"]), 13)
+            rows = _lay_rows_over(rows, _pad_rows(["......WWWW......", "................", "........G.......",
+                                                   "................"]), 13)
         if self.role == 'police' and hdir == 'left':
-            rows = _overlay(rows, _p(["................", "......G.........", ]), 14 + (2 if pose == 'sneak' else 0))
+            rows = _lay_rows_over(rows, _pad_rows(["................", "......G.........", ]), 14 + (2 if pose == 'sneak' else 0))
 
         sk, sk_s = SKIN[self.skin]
         hc, hc_s, hc_l = HAIRC[self.hair_color]
@@ -626,7 +626,7 @@ class Person:
         }
         if pose == 'sleep' or pose == 'sit':
             cmap['e'] = (60, 40, 40)
-        im = from_ascii(rows, cmap)
+        im = render_ascii(rows, cmap)
         im = add_outline(im)
         if loot:
             im = _add_loot(im, direction)
@@ -646,8 +646,8 @@ SACK = [
 
 def _add_loot(im, direction):
     """Loot sack slung on the back of the sneaking citizen (drawn for the left-facing sprite)."""
-    sack = from_ascii(SACK, {'O': OUTLINE, 'k': (110, 74, 44), 'B': (204, 160, 100), 'b': (150, 108, 64),
-                             'G': GOLD})
+    sack = render_ascii(SACK, {'O': OUTLINE, 'k': (110, 74, 44), 'B': (204, 160, 100), 'b': (150, 108, 64),
+                               'G': GOLD})
     out = Image.new('RGBA', (W + 3, H), (0, 0, 0, 0))
     out.alpha_composite(sack, (13, 10))
     out.alpha_composite(im, (0, 0))
@@ -687,10 +687,10 @@ ICONS = {
 }
 
 
-def bubble(icon):
-    im = from_ascii(BUBBLE, {'O': OUTLINE, 'W': (255, 255, 255)})
+def draw_bubble(icon):
+    im = render_ascii(BUBBLE, {'O': OUTLINE, 'W': (255, 255, 255)})
     rows, cmap = ICONS[icon]
-    ic = from_ascii(rows, cmap)
+    ic = render_ascii(rows, cmap)
     x = (13 - ic.width + 1) // 2
     y = 1 + (10 - ic.height + 1) // 2
     im.alpha_composite(ic, (x, y))
@@ -707,11 +707,11 @@ COIN = [
 ]
 
 
-def coin():
-    return from_ascii(COIN, {'O': (70, 40, 8), 'G': GOLD, 'g': GOLD_D, 'd': (150, 96, 20), 'W': (255, 250, 210)})
+def draw_coin():
+    return render_ascii(COIN, {'O': (70, 40, 8), 'G': GOLD, 'g': GOLD_D, 'd': (150, 96, 20), 'W': (255, 250, 210)})
 
 
-def shadow(w=10, h=3, alpha=90):
+def draw_shadow(w=10, h=3, alpha=90):
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     px = im.load()
     for y in range(h):

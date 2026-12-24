@@ -36,4 +36,4 @@ A hold point is the top-left pixel `(x, y)` of the item's 8×8 cell on the body'
 - **Beads, not dots on a board.** At 8×8 a board leaves 1-px dots that read as tally marks. Beads are 2×2 dots in a triangle, and unlit ones show the capacity.
 - **Stall look 3 hangs the good's carried icon where the coin hangs,** so one icon stands for a good everywhere. The closed stall stays one for all three, with its coin.
 - **Look 2's canopies are green, blue and lilac.** They avoid red, orange and the police navy, and teal stays the merchants' colour.
-- **Signs are pictograms.** The Draper's is a folded bolt and the Fuel Store's a pile of log ends. Snow comes from `buildings.snowfall()`, so the `_snow` overlay is the difference, as `add_with_snow` makes it.
+- **Signs are pictograms.** The Draper's is a folded bolt and the Fuel Store's a pile of log ends. Snow comes from `buildings.lay_snow()`, so the `_snow` overlay is the difference, as `add_with_snow` makes it.

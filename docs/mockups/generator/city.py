@@ -5,14 +5,14 @@ import sys
 import math
 from PIL import Image
 import numpy as np
-from pix import OUTLINE, draw_text, text_width, blend_rect, upscale
-from tiles import hexc
+from pix import OUTLINE, draw_text, measure_text, blend_rect, upscale
+from tiles import parse_hex
 import town
 
 W, H = 320, 180
 rng = np.random.default_rng(12)
 
-C = {k: hexc(v) for k, v in {
+C = {k: parse_hex(v) for k, v in {
     'grass': '#73ad28', 'grass_d': '#5a9e2b', 'grass_l': '#8dbc25',
     'path': '#ffcb8d', 'path_l': '#ffd896', 'rim': '#e19a71', 'pave_line': '#ffbc75',
     'water': '#43b1de', 'water_l': '#72c4e6', 'water_d': '#2a5963', 'foam': '#cde9ff',
@@ -35,7 +35,7 @@ def put(a, x, y, c):
         a[y, x, 3] = 255
 
 
-def rect(a, x0, y0, x1, y1, c):
+def fill_rect(a, x0, y0, x1, y1, c):
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
     if x1 > x0 and y1 > y0:
         a[y0:y1, x0:x1, :3] = c
@@ -53,35 +53,35 @@ def make_ground():
     return a
 
 
-def road_mask():
+def build_road_mask():
     m = np.zeros((H, W), bool)
-    def r(x0, y0, x1, y1):
+    def add_road(x0, y0, x1, y1):
         m[max(0, y0):min(H, y1), max(0, x0):min(W, x1)] = True
     # main avenue (continues the close-up's street: lab view at (60,42), street y 70..106 -> 59..68)
-    r(0, 60, 236, 69)
-    r(252, 60, W, 69)
+    add_road(0, 60, 236, 69)
+    add_road(252, 60, W, 69)
     # north road
-    r(0, 26, 236, 30)
-    r(252, 26, W, 30)
+    add_road(0, 26, 236, 30)
+    add_road(252, 26, W, 30)
     # south road
-    r(0, 124, 236, 129)
-    r(252, 124, W, 129)
+    add_road(0, 124, 236, 129)
+    add_road(252, 124, W, 129)
     # verticals
-    r(26, 10, 31, H)
-    r(98, 69, 105, H)        # the close-up's south path continues
-    r(172, 10, 178, H)
-    r(212, 30, 216, 124)
-    r(282, 10, 286, H)
+    add_road(26, 10, 31, H)
+    add_road(98, 69, 105, H)        # the close-up's south path continues
+    add_road(172, 10, 178, H)
+    add_road(212, 30, 216, 124)
+    add_road(282, 10, 286, H)
     # lanes inside blocks
-    r(31, 94, 98, 97)
-    r(105, 94, 172, 97)
-    r(178, 94, 236, 97)
-    r(130, 30, 133, 60)
-    r(52, 30, 55, 46)
+    add_road(31, 94, 98, 97)
+    add_road(105, 94, 172, 97)
+    add_road(178, 94, 236, 97)
+    add_road(130, 30, 133, 60)
+    add_road(52, 30, 55, 46)
     return m
 
 
-def plaza_mask():
+def build_plaza_mask():
     m = np.zeros((H, W), bool)
     m[77:81, 104:126] = True       # close-up's path to the garden
     # close-up plaza: x 8..140, y 112..168 -> 62..95, 70..84
@@ -93,7 +93,7 @@ def plaza_mask():
     return m
 
 
-def river(a):
+def draw_river(a):
     """Wavy river with two bridges; returns water mask."""
     m = np.zeros((H, W), bool)
     for y in range(H):
@@ -141,7 +141,7 @@ def paint_paths(a, roads, plaza):
 
 
 def bridge(a, x0, x1, y0, y1):
-    rect(a, x0, y0, x1, y1, C['wood'])
+    fill_rect(a, x0, y0, x1, y1, C['wood'])
     for x in range(x0, x1):
         if x % 2 == 0:
             for y in range(y0, y1):
@@ -151,8 +151,8 @@ def bridge(a, x0, x1, y0, y1):
         put(a, x, y1, OUTLINE[:3])
 
 
-def field(a, x0, y0, x1, y1):
-    rect(a, x0, y0, x1, y1, C['dirt'])
+def draw_field(a, x0, y0, x1, y1):
+    fill_rect(a, x0, y0, x1, y1, C['dirt'])
     for y in range(y0, y1):
         if (y - y0) % 3 == 1:
             for x in range(x0 + 1, x1 - 1):
@@ -177,29 +177,29 @@ ROOFS = {
 }
 
 
-def building(a, x, y, w, h, kind, shop=False, door=0.3):
+def draw_building(a, x, y, w, h, kind, shop=False, door=0.3):
     """Front-facing building block: roof (top ~2/3) + wall strip with door; dark outline."""
     roof, roof_l, roof_d, wall = ROOFS[kind]
     wall_h = max(3, h // 3)
     roof_h = h - wall_h
     # outline box
-    rect(a, x - 1, y - 1, x + w + 1, y + h + 1, OUTLINE[:3])
-    rect(a, x, y, x + w, y + roof_h, C[roof])
-    rect(a, x, y, x + w, y + 1, C[roof_l])
-    rect(a, x, y + roof_h - 1, x + w, y + roof_h, C[roof_d])
+    fill_rect(a, x - 1, y - 1, x + w + 1, y + h + 1, OUTLINE[:3])
+    fill_rect(a, x, y, x + w, y + roof_h, C[roof])
+    fill_rect(a, x, y, x + w, y + 1, C[roof_l])
+    fill_rect(a, x, y + roof_h - 1, x + w, y + roof_h, C[roof_d])
     if kind in ('tile', 'police', 'teal'):
         for yy in range(y + 2, y + roof_h - 1, 2):     # tile courses
             for xx in range(x + (yy // 2) % 2, x + w, 3):
                 put(a, xx, yy, C[roof_d] if kind != 'police' else C['slate_d'])
     else:
         put(a, x + w // 2, y + 1, C[roof_l])
-    rect(a, x, y + roof_h, x + w, y + h, C[wall])
+    fill_rect(a, x, y + roof_h, x + w, y + h, C[wall])
     # windows + door
     dx = x + max(1, int(w * door))
     for xx in range(x + 1, x + w - 1, 3):
         if abs(xx - dx) > 1:
             put(a, xx, y + roof_h + 1, C['window'])
-    rect(a, dx, y + h - 2, dx + 2, y + h, C['door'])
+    fill_rect(a, dx, y + h - 2, dx + 2, y + h, C['door'])
     if shop:
         for xx in range(x - 1, x + w + 1):
             put(a, xx, y + roof_h, C['awn_g'] if (xx // 2) % 2 == 0 else C['awn_c'])
@@ -213,7 +213,7 @@ def building(a, x, y, w, h, kind, shop=False, door=0.3):
 TREE = ["OOO", "OLGO", "OGgO", ".OO."]
 
 
-def tree(a, x, y, pine=False):
+def draw_tree(a, x, y, pine=False):
     if pine:
         rows = ["..O..", ".OPO.", ".OPO.", "OPpPO", "OpPpO", ".OdO."]
         cmap = {'O': OUTLINE[:3], 'P': C['pine'], 'p': C['pine_d'], 'd': C['trunk']}
@@ -226,7 +226,7 @@ def tree(a, x, y, pine=False):
                 put(a, x + dx, y + dy, cmap[ch])
 
 
-def forest(a, x0, y0, x1, y1, density=0.5, pine_ratio=0.4, avoid=None):
+def draw_forest(a, x0, y0, x1, y1, density=0.5, pine_ratio=0.4, avoid=None):
     pts = []
     for y in range(y0, y1, 3):
         for x in range(x0 + (y // 3) % 2 * 2, x1, 4):
@@ -235,7 +235,7 @@ def forest(a, x0, y0, x1, y1, density=0.5, pine_ratio=0.4, avoid=None):
     for (x, y) in sorted(pts, key=lambda p: p[1]):
         if avoid is not None and avoid[min(H - 1, max(0, y + 2)), min(W - 1, max(0, x + 2))]:
             continue
-        tree(a, x, y, pine=rng.random() < pine_ratio)
+        draw_tree(a, x, y, pine=rng.random() < pine_ratio)
 
 
 # ---------------------------------------------------------------------------------------- build
@@ -244,9 +244,9 @@ LAB = (60, 42)   # top-left of the close-up's 80x45 footprint in city px
 
 def build_map():
     a = make_ground()
-    roads = road_mask()
-    plaza = plaza_mask()
-    water = river(a)
+    roads = build_road_mask()
+    plaza = build_plaza_mask()
+    water = draw_river(a)
     roads &= ~water
     plaza &= ~water
     allp = paint_paths(a, roads, plaza)
@@ -255,9 +255,9 @@ def build_map():
     blocked = allp | water
 
     # farmland east of the river
-    field(a, 290, 34, 316, 56)
-    field(a, 292, 76, 318, 118)
-    field(a, 258, 136, 280, 170)
+    draw_field(a, 290, 34, 316, 56)
+    draw_field(a, 292, 76, 318, 118)
+    draw_field(a, 258, 136, 280, 170)
 
     # ---- the close-up block at 1/4 scale (house A, MARKET shop, POLICE, house B)
     lx, ly = LAB
@@ -279,7 +279,7 @@ def build_map():
     bl.append((216, 48, 16, 11, 'plaster', True))
 
     # ---- residential blocks
-    def row_of_houses(x0, x1, y, w=10, h=10, gap=3, kinds=('thatch', 'plaster', 'tile', 'teal', 'thatch')):
+    def draw_house_row(x0, x1, y, w=10, h=10, gap=3, kinds=('thatch', 'plaster', 'tile', 'teal', 'thatch')):
         x = x0
         i = 0
         while True:
@@ -294,29 +294,29 @@ def build_map():
             bl.append((x, y + (h - hh), ww, hh, kinds[int(rng.integers(0, len(kinds)))], False))
             x += ww + gap + int(rng.integers(0, 2))
             i += 1
-    row_of_houses(34, 96, 14, w=10, h=10)
-    row_of_houses(2, 24, 14, w=9, h=10)
-    row_of_houses(2, 24, 47, w=9, h=11)
-    row_of_houses(34, 50, 47, w=12, h=11)
-    row_of_houses(108, 128, 14, w=9, h=10)
-    row_of_houses(136, 170, 14, w=9, h=10)
-    row_of_houses(180, 210, 14, w=9, h=10)
-    row_of_houses(218, 232, 14, w=12, h=10)
-    row_of_houses(2, 24, 80, w=9, h=11)
-    row_of_houses(34, 60, 108, w=10, h=11)
-    row_of_houses(108, 170, 108, w=10, h=11)
-    row_of_houses(180, 234, 108, w=10, h=11)
-    row_of_houses(34, 96, 140, w=10, h=11)
-    row_of_houses(108, 170, 140, w=10, h=11)
-    row_of_houses(2, 24, 140, w=9, h=11)
-    row_of_houses(258, 280, 14, w=9, h=10)
-    row_of_houses(258, 280, 44, w=9, h=11)
-    row_of_houses(258, 280, 104, w=9, h=11)
-    row_of_houses(288, 318, 132, w=12, h=11)
-    row_of_houses(147, 170, 33, w=10, h=10)
-    row_of_houses(33, 58, 72, w=11, h=11)
-    row_of_houses(2, 24, 108, w=9, h=11)
-    row_of_houses(258, 280, 74, w=9, h=11)
+    draw_house_row(34, 96, 14, w=10, h=10)
+    draw_house_row(2, 24, 14, w=9, h=10)
+    draw_house_row(2, 24, 47, w=9, h=11)
+    draw_house_row(34, 50, 47, w=12, h=11)
+    draw_house_row(108, 128, 14, w=9, h=10)
+    draw_house_row(136, 170, 14, w=9, h=10)
+    draw_house_row(180, 210, 14, w=9, h=10)
+    draw_house_row(218, 232, 14, w=12, h=10)
+    draw_house_row(2, 24, 80, w=9, h=11)
+    draw_house_row(34, 60, 108, w=10, h=11)
+    draw_house_row(108, 170, 108, w=10, h=11)
+    draw_house_row(180, 234, 108, w=10, h=11)
+    draw_house_row(34, 96, 140, w=10, h=11)
+    draw_house_row(108, 170, 140, w=10, h=11)
+    draw_house_row(2, 24, 140, w=9, h=11)
+    draw_house_row(258, 280, 14, w=9, h=10)
+    draw_house_row(258, 280, 44, w=9, h=11)
+    draw_house_row(258, 280, 104, w=9, h=11)
+    draw_house_row(288, 318, 132, w=12, h=11)
+    draw_house_row(147, 170, 33, w=10, h=10)
+    draw_house_row(33, 58, 72, w=11, h=11)
+    draw_house_row(2, 24, 108, w=9, h=11)
+    draw_house_row(258, 280, 74, w=9, h=11)
     # second police station (north-east) + town hall-ish teal building
     bl.append((180, 140, 18, 13, 'police', False))
     bl.append((222, 158, 12, 10, 'teal', False))
@@ -327,20 +327,20 @@ def build_map():
 
     # trees: park SW, edges, gaps (avoid paths/buildings/water)
     avoid = blocked | occ
-    forest(a, 106, 146, 170, 178, density=0.0)
-    forest(a, 0, 160, 24, 180, density=0.9, avoid=avoid)
-    forest(a, 32, 156, 96, 180, density=0.7, avoid=avoid)
-    forest(a, 106, 154, 170, 180, density=0.6, avoid=avoid)
-    forest(a, 0, 0, W, 12, density=0.9, avoid=avoid)
-    forest(a, 30, 98, 96, 106, density=0.5, avoid=avoid)
-    forest(a, 196, 152, 236, 180, density=0.6, avoid=avoid)
-    forest(a, 258, 120, 286, 136, density=0.5, avoid=avoid)
-    forest(a, 288, 58, 320, 74, density=0.6, avoid=avoid)
-    forest(a, 214, 128, 236, 150, density=0.5, avoid=avoid)
+    draw_forest(a, 106, 146, 170, 178, density=0.0)
+    draw_forest(a, 0, 160, 24, 180, density=0.9, avoid=avoid)
+    draw_forest(a, 32, 156, 96, 180, density=0.7, avoid=avoid)
+    draw_forest(a, 106, 154, 170, 180, density=0.6, avoid=avoid)
+    draw_forest(a, 0, 0, W, 12, density=0.9, avoid=avoid)
+    draw_forest(a, 30, 98, 96, 106, density=0.5, avoid=avoid)
+    draw_forest(a, 196, 152, 236, 180, density=0.6, avoid=avoid)
+    draw_forest(a, 258, 120, 286, 136, density=0.5, avoid=avoid)
+    draw_forest(a, 288, 58, 320, 74, density=0.6, avoid=avoid)
+    draw_forest(a, 214, 128, 236, 150, density=0.5, avoid=avoid)
     for x in range(LAB[0] - 2, LAB[0] + 84, 4):
-        tree(a, x + int(rng.integers(0, 2)), LAB[1] - 6 + int(rng.integers(0, 2)), pine=rng.random() < 0.45)
+        draw_tree(a, x + int(rng.integers(0, 2)), LAB[1] - 6 + int(rng.integers(0, 2)), pine=rng.random() < 0.45)
     for x in range(LAB[0], LAB[0] + 82, 5):
-        tree(a, x + int(rng.integers(0, 2)), LAB[1] - 2, pine=rng.random() < 0.45)
+        draw_tree(a, x + int(rng.integers(0, 2)), LAB[1] - 2, pine=rng.random() < 0.45)
     # pond in the park
     for y in range(162, 172):
         for x in range(140, 160):
@@ -353,22 +353,22 @@ def build_map():
             put(a, fx + dx, fy + dy, c)
     # buildings last (drawn over grass), sorted top to bottom
     for (x, y, w, h, k, shop) in sorted(bl, key=lambda b: b[1] + b[3]):
-        building(a, x, y, w, h, k, shop=shop)
+        draw_building(a, x, y, w, h, k, shop=shop)
     # the close-up's details at 1/4 scale: tree line behind the buildings, trees on the plaza, well, fence
-    tree(a, lx + 1, ly + 27)
-    tree(a, lx + 27, ly + 27)
+    draw_tree(a, lx + 1, ly + 27)
+    draw_tree(a, lx + 27, ly + 27)
     put(a, lx + 17, ly + 32, C['wood_d'])
     put(a, lx + 17, ly + 31, C['thatch_l'])
     for x in range(lx + 66, lx + 82):
         put(a, x, ly + 29, C['tile_d'])
-    tree(a, lx + 71, ly + 22, pine=True)
-    tree(a, lx + 46, ly + 38)
-    tree(a, lx + 56, ly + 39, pine=True)
+    draw_tree(a, lx + 71, ly + 22, pine=True)
+    draw_tree(a, lx + 46, ly + 38)
+    draw_tree(a, lx + 56, ly + 39, pine=True)
     return a, roads, plaza, occ
 
 
 # ---------------------------------------------------------------------------------------- agents
-def heat_field(points, sig):
+def compute_heat_field(points, sig):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     f = np.zeros((H, W), np.float32)
     for (x, y, w) in points:
@@ -389,8 +389,8 @@ BANDS = [  # threshold, colour, alpha
 ]
 
 
-def heat_overlay(img):
-    f = heat_field(TRUE_HOT, 11.0)
+def draw_heat_overlay(img):
+    f = compute_heat_field(TRUE_HOT, 11.0)
     f /= f.max()
     a = np.array(img).astype(np.float32)
     # 2x2 ordered dither on band boundaries for a pixel-art look
@@ -407,9 +407,9 @@ def heat_overlay(img):
     return out, f
 
 
-def recorded_contour(img, thresh=0.42, color=(130, 196, 255)):
+def draw_recorded_contour(img, thresh=0.42, color=(130, 196, 255)):
     """Dashed outline of where thefts get *recorded* (near police), vs the true heat."""
-    f = heat_field(REC_HOT, 8.5)
+    f = compute_heat_field(REC_HOT, 8.5)
     f /= f.max()
     m = f >= thresh
     edge = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
@@ -454,41 +454,41 @@ def draw_agent(img, x, y, kind):
     px = img.load()
     dark = (20, 16, 24, 255)
 
-    def P(xx, yy, c):
+    def put_pixel(xx, yy, c):
         if 0 <= xx < W and 0 <= yy < H:
             px[xx, yy] = c
     if kind == 'citizen':
         for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            P(x + dx, y + dy, dark)
-        P(x, y, (252, 250, 240, 255))
+            put_pixel(x + dx, y + dy, dark)
+        put_pixel(x, y, (252, 250, 240, 255))
     elif kind == 'merchant':
         for dy in range(-1, 3):
             for dx in range(-1, 3):
-                P(x + dx, y + dy, dark)
+                put_pixel(x + dx, y + dy, dark)
         for dy in range(0, 2):
             for dx in range(0, 2):
-                P(x + dx, y + dy, (255, 204, 40, 255))
+                put_pixel(x + dx, y + dy, (255, 204, 40, 255))
     elif kind == 'police':
         # 2x2 blue core with a pointed (diamond) outline
         for (dx, dy) in ((0, -1), (1, -1), (-1, 0), (2, 0), (-1, 1), (2, 1), (0, 2), (1, 2)):
-            P(x + dx, y + dy, dark)
+            put_pixel(x + dx, y + dy, dark)
         for dy in range(0, 2):
             for dx in range(0, 2):
-                P(x + dx, y + dy, (70, 120, 236, 255))
-        P(x, y, (150, 190, 255, 255))
+                put_pixel(x + dx, y + dy, (70, 120, 236, 255))
+        put_pixel(x, y, (150, 190, 255, 255))
     elif kind == 'stealing':
         for dy in range(-2, 3):
             for dx in range(-2, 3):
                 if abs(dx) == 2 or abs(dy) == 2:
                     if not (abs(dx) == 2 and abs(dy) == 2):
-                        P(x + dx, y + dy, dark)
+                        put_pixel(x + dx, y + dy, dark)
         for dy in range(-1, 2):
             for dx in range(-1, 2):
-                P(x + dx, y + dy, (232, 40, 48, 255))
-        P(x, y, (252, 250, 240, 255))
+                put_pixel(x + dx, y + dy, (232, 40, 48, 255))
+        put_pixel(x, y, (252, 250, 240, 255))
 
 
-def legend(img):
+def draw_legend(img):
     x0, y0 = 4, H - 21
     w, h = 214, 18
     blend_rect(img, (x0, y0, x0 + w, y0 + h), (16, 18, 30), 0.78)
@@ -520,7 +520,7 @@ def legend(img):
     return img
 
 
-def lab_frame(img, chip_text='LAB MODE'):
+def draw_lab_frame(img, chip_text='LAB MODE'):
     lx, ly = LAB
     px = img.load()
     c = (255, 255, 255, 255)
@@ -533,15 +533,15 @@ def lab_frame(img, chip_text='LAB MODE'):
         if j % 4 < 2:
             px[lx, ly + j] = c
             px[lx + w - 1, ly + j] = c
-    town.chip(img, lx, ly - 8, chip_text)
+    town.draw_chip(img, lx, ly - 8, chip_text)
     return img
 
 
 def build(chip_text='LAB MODE'):
     a, roads, plaza, occ = build_map()
     img = Image.fromarray(a).copy()
-    img, true_f = heat_overlay(img)
-    recorded_contour(img)
+    img, true_f = draw_heat_overlay(img)
+    draw_recorded_contour(img)
     agents, taken, free, mark = place_agents(roads, plaza, occ, true_f)
     # merchants at the shop fronts
     merchants_in, police_in, stealing_in = [], [], []
@@ -581,10 +581,10 @@ def build(chip_text='LAB MODE'):
         draw_agent(img, x, y, 'police')
     for (x, y) in stealing:
         draw_agent(img, x, y, 'stealing')
-    lab_frame(img, chip_text)
+    draw_lab_frame(img, chip_text)
     pop = len(keep) + len(merchants) + len(police) + len(stealing)
-    town.hud(img, mode='CITY MODE')
-    legend(img)
+    town.draw_hud(img, mode='CITY MODE')
+    draw_legend(img)
     return img
 
 
