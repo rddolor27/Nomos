@@ -9,13 +9,11 @@ export interface Regions {
   region: Uint16Array;
   // Per cell: 0 for water, else the region whose seat's market reaches it cheapest, borders aside.
   market: Uint16Array;
-  // A settlement id.
   seat: Int32Array;
   country: Uint8Array;
 }
 
-// Country k's regions grow from its own seats over its own land and any water, so an island of k with no seat of its
-// own still joins one of k's regions, across the sea.
+// Regions grow over their country's land and any water, so an island with no seat joins one across the sea.
 function fillRegions(
   width: number,
   height: number,
