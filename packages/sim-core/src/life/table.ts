@@ -9,8 +9,8 @@ export const MODE_TRAVEL = 6;
 export const MODE_VISIT = 7;
 export const MODE_FAMILY = 8;
 
-// NEED_* per tick on 0-65,535, positive raising a need. Family company easing past -30 empties doorsteps: day-0 chats /
-// blobs with a friend after a week at Highcourt: 582/318 at 0, 514/241 at -30, 414/183 at -60 (measured, seed 42).
+// Hunger, rest, fun, company per tick, on 0-65,535. Family company easing past -30 empties doorsteps: day-0 chats / blobs
+// with a friend after a week at Highcourt: 582/318 at 0, 514/241 at -30, 414/183 at -60 (measured, seed 42).
 export const NEED_RATES = Int16Array.of(
   -40, -130, -45, -45, // bed
   20, 50, 45, 35, // busy
