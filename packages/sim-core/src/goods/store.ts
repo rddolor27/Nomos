@@ -5,15 +5,12 @@ import { BREAD, FUEL, GOOD_COUNT, splitByGood } from './goods.ts';
 export const FOOD_RING = 16;
 const RING_MASK = FOOD_RING - 1;
 
-// good, ring and wasted are canonical but off the arena's canonical list: hashState mixes them in last and only while
-// GOODS is 1, so worlds without goods hash as before.
+// good, ring and wasted are hashed last, and only while GOODS is 1, so worlds without goods hash as before.
 export interface GoodsStore {
   readonly capacity: number;
   readonly good: Uint8Array;
   readonly ring: Int32Array;
-  // Portions spoiled since the firm last decided.
   readonly wasted: Int32Array;
-  // The hash's region: the three columns above and padding.
   readonly byteOffset: number;
   readonly byteLength: number;
   // Scratch by good, outside the hash; firstRow and rowCount are fixed after start or spawn.

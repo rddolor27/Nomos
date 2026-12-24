@@ -10,7 +10,6 @@ export const MILK = 4;
 export const CLOTH = 5;
 export const TOOLS = 6;
 export const FUEL = 7;
-// Counts the generic good too.
 export const GOOD_COUNT = 8;
 
 export const GOOD_NAMES: readonly string[] = ['Generic', 'Bread', 'Vegetables', 'Fish', 'Milk', 'Cloth', 'Tools', 'Fuel'];
@@ -21,7 +20,6 @@ export const SHOP_NAMES: readonly string[] = [
 // Days a batch is on sale, from R6's use-by days (inference); 0 is a kept good.
 export const DAYS_ON_SALE = Uint8Array.of(0, 4, 7, 3, 14, 0, 0, 0);
 
-// Parts of 10,000 of firm rows and of jobs.
 export const SHARE_PER_10K = Int32Array.of(0, 450, 450, 450, 450, 2733, 2733, 2734);
 
 // A worker makes 18 portions a day against 3 units, so a portion costs a sixth of a unit.
@@ -31,7 +29,6 @@ export function isFood(good: number): boolean {
   return good >= BREAD && good <= MILK;
 }
 
-// M2.4 Ruling 2; the first FOOD_LINKS links sell food.
 export const PORTIONS_PER_DAY = 3;
 export const FOOD_LINKS = MILK - BREAD + 1;
 
@@ -57,8 +54,7 @@ export function splitByGood(total: number, least: number, out: Int32Array | Floa
   splitOver(total, least, BREAD, FUEL, out);
 }
 
-// splitByGood, but the foods take at least foodLeast jobs (or all the employed), since rounding can leave a small town
-// short of food: 30 blobs would make 72 of the 90 portions they eat.
+// Foods get at least foodLeast jobs: rounding can starve a small town (30 blobs would make 72 of 90 portions).
 export function splitJobs(employed: number, foodLeast: number, out: Int32Array | Float64Array): void {
   splitByGood(employed, 0, out);
   const foods = Math.min(foodLeast, employed);
