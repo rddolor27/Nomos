@@ -1097,12 +1097,12 @@ def canyon_view():
 
     # the far wall, then the floor in deep shade with a thin river glinting along it
     for x in range(1, CV_W - 1):
-        top, lip = far(x), near(x)
+        brow, lip = far(x), near(x)
         floor = lip - 6
         river = floor + 3 + round(1.2 * math.sin(x * 0.11 + 1))
-        for y in range(top, lip):
+        for y in range(brow, lip):
             if y < floor:
-                ch = _canyon_wall(x, y, top, floor)
+                ch = _canyon_wall(x, y, brow, floor)
             elif y == river:
                 ch = 'A' if (x + 3) % 9 < 2 else 'a'
             else:
