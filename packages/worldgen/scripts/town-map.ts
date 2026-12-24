@@ -1,6 +1,5 @@
-// Writes assets/maps/town.nmap, Highcourt's ground and every world's place 0, from the place builder:
-// node packages/worldgen/scripts/town-map.ts [--check]. The first screen loads this file, so it waits for no generator.
-// It parses what it builds, so a map that reaches disk loads; --check compares the file with the builder's output instead.
+// The first screen loads assets/maps/town.nmap, so it waits for no generator. Parsing before writing means a map that
+// reaches disk loads.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseMap, writeMap } from '@nomos/sim-protocol/map';
 import { buildPlace } from '../src/place/build.ts';

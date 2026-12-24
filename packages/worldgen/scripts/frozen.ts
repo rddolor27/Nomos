@@ -1,5 +1,4 @@
-// Fingerprints the stages Python doesn't have, over goldens-v1's worlds, from the same mirror the checks run:
-// node packages/worldgen/scripts/frozen.ts [--check]. Writes test/fixtures/frozen-v1.json; --check compares instead.
+// Writes test/fixtures/frozen-v1.json, the stages Python doesn't have; --check compares instead.
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Goldens } from '../test/engines/checks.ts';
 import { toHex8 } from '../test/engines/fold.ts';

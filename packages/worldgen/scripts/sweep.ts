@@ -1,7 +1,4 @@
-// M8.1's exit sweeps, over the same seeds from 5EED0001 every run: node packages/worldgen/scripts/sweep.ts. Countries,
-// regions and road classes are checked on the first 100 seeds of each size, wonders on 1,000 standard seeds and place
-// names on 1,000 seeds of each size. Prints the worlds made, the problems found and the major roads among the classed
-// ones, and exits 1 on any problem.
+// M8.1's exit sweeps.
 import {
   BIOME_NAMES,
   ROAD_CLASS_NAMES,
@@ -136,7 +133,6 @@ function findCountryProblems(map: WorldMap): string[] {
   ];
 }
 
-// Regions nest in countries, so a land cell's region belongs to the cell's own country.
 function findRegionCellProblems(map: WorldMap): string[] {
   const regions = map.regions.seat.length;
   return findWrongCells(map, 'in the wrong region', (cell) => {
@@ -205,7 +201,7 @@ function findWonderProblems(map: WorldMap): string[] {
   return [...out, ...findHotspotProblems(map)];
 }
 
-// Every place has one name, a word of the table (which words.test.ts holds to the name filter), and none repeats.
+// words.test.ts holds the table itself to the name filter.
 function findNameProblems(map: WorldMap): string[] {
   const names = listPlaceNames(map);
   const places = map.countries.capital.length + map.settlements.cell.length;

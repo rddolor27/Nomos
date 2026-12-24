@@ -1,5 +1,4 @@
-// Writes src/place/frames.ts, the sprite fields tools/worldgen/place.py reads, from assets/sprites/*.json:
-// node packages/worldgen/scripts/place-frames.ts. The map worker cannot read the manifests, and needs only these.
+// Writes src/place/frames.ts, since the map worker cannot read the sprite manifests.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 interface ManifestFrame {
@@ -12,7 +11,7 @@ interface ManifestFrame {
 const SPRITES = new URL('../../../assets/sprites/', import.meta.url);
 const TABLE = new URL('../src/place/frames.ts', import.meta.url);
 
-// Every frame place.py passes to frame(), prop(), tree() or build(), by sheet. Houses come by form, below.
+// Every frame place.py builds with, by sheet; houses come by form.
 const USED: Record<string, readonly string[]> = {
   nature: [
     'prop_barrel', 'prop_bench', 'prop_bush', 'prop_cart_grain_left', 'prop_crate', 'prop_fence_corner_bottom-left',
@@ -54,7 +53,7 @@ export const HOUSE_FORMS = [
   'row-middle', 'row-middle-handed', 'row-right', 'row-right-handed', 'townhouse-left', 'townhouse-left-handed',
   'townhouse-middle', 'townhouse-middle-handed', 'townhouse-right', 'townhouse-right-handed',
 ];
-// Every house of a form shares its size, anchor and door, whatever its material and roof; the test checks each one.
+// Any material: every house of a form shares its size, anchor and door, which a test checks.
 const SAMPLE_HOUSE = 'brick';
 const SAMPLE_ROOF = 'green';
 

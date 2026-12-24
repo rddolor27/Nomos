@@ -1,8 +1,5 @@
-// Fingerprints every place of the golden worlds from the TypeScript builder, stage by stage: node
-// packages/worldgen/scripts/place-goldens.ts [--check]. Writes test/fixtures/place-goldens-v1.json, keeping its contexts,
-// world seeds and stage lists; --check compares instead. tools/worldgen/place_goldens.py wrote the file until M2.7 gave
-// towns premises, which place.py never laid out, so its prints from the centre stage on are this builder's, as frozen.ts
-// keeps frozen-v1.json. All 20 worlds take about 3 minutes.
+// place.py lays out no trade premises (M2.7), so the prints from the centre stage on are this builder's. All 20 worlds
+// take about 3 minutes.
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { PlaceContext } from '../src/place/context.ts';
 import { listPlaceContexts } from '../src/place/contexts.ts';
