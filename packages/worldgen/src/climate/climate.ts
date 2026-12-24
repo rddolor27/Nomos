@@ -12,8 +12,7 @@ export const SPAN = 0x104;
 const NORTH = SIDE_NAMES.indexOf('n');
 const SOUTH = SIDE_NAMES.indexOf('s');
 
-// Warm to cold towards a keyed edge, colder with height. Returns the temperature, 0..255 a cell, and the cold side, an
-// index into SIDE_NAMES.
+// Temperature is 0..255 a cell, and the cold side an index into SIDE_NAMES.
 export function computeTemperature(
   seed: number,
   width: number,
@@ -37,8 +36,6 @@ export function computeTemperature(
   return { temperature: out, cold: coldSide };
 }
 
-// Rain, a keyed wobble, and a bonus that fades to nothing four steps from water or a river. Water is the ocean with the
-// lakes.
 export function computeMoisture(
   seed: number,
   width: number,
@@ -59,7 +56,6 @@ export function computeMoisture(
   return out;
 }
 
-// Beach or cliffs for each land cell beside the ocean: cliffs where high ground meets it.
 export function classifyCoasts(width: number, height: number, elevation: Int32Array, ocean: Uint8Array): Uint8Array {
   const nbrs = listNeighbours(width, height);
   const out = new Uint8Array(width * height);
@@ -70,7 +66,6 @@ export function classifyCoasts(width: number, height: number, elevation: Int32Ar
   return out;
 }
 
-// The steepest drop or climb to a neighbour, where a neighbour below sea level counts as sea level; water has none.
 export function measureSlopes(width: number, height: number, elevation: Int32Array, water: Uint8Array): Int32Array {
   const nbrs = listNeighbours(width, height);
   const out = new Int32Array(width * height);

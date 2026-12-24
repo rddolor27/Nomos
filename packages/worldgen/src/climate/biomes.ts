@@ -32,14 +32,13 @@ export const MARSH_BELOW = 140;
 // A sub-purpose on the MOISTURE stream, after rain.ts's WIND and WET (0x100, 0x101).
 export const BEACHES = 0x105;
 
-// 1 on ocean and lakes, which roads never enter and countries pay to cross.
 export function findWetCells(biome: Uint8Array): Uint8Array {
   const wet = new Uint8Array(biome.length);
   for (let i = 0; i < biome.length; i++) wet[i] = biome[i] === OCEAN || biome[i] === LAKE ? 1 : 0;
   return wet;
 }
 
-// No cover claims the cell yet: a code can be 0 (the ocean), so a helper cannot signal it by falsiness.
+// Not 0, which is the ocean's code.
 const NONE = -1;
 
 // The covers a lone cell gives up. A tie between neighbouring covers goes to the earliest here.
@@ -50,7 +49,6 @@ function isSandy(seed: number, width: number, i: number, ocean: Uint8Array, nbrs
   return hasFlaggedNeighbour(ocean, nbrs4, i) && sampleValueNoise(seed, MOISTURE, getX(i, width), getY(i, width), 10, BEACHES) >= 30000;
 }
 
-// Higher than its neighbours on average: a summit or ridge line, not a flank or a plateau.
 function isCrest(elevation: Int32Array, nbrs: Adjacency, i: number): boolean {
   const count = nbrs.start[i + 1] - nbrs.start[i];
   let around = 0;
@@ -58,7 +56,6 @@ function isCrest(elevation: Int32Array, nbrs: Adjacency, i: number): boolean {
   return count * elevation[i] - around >= 15 * count;
 }
 
-// The chain's first branches, the water and then the high ground; NONE passes the cell on.
 function pickWaterOrHeightCover(
   elevation: Int32Array,
   i: number,
@@ -76,7 +73,6 @@ function pickWaterOrHeightCover(
   return NONE;
 }
 
-// Cold lowland is snow and hot dry ground is sand; NONE passes the cell on.
 function pickColdOrDryCover(t: number, m: number): number {
   if (t < SNOW_BELOW) return SNOW;
   if (t >= 165 && m < 85) return SAND;
@@ -96,7 +92,6 @@ function markBeachSand(
   return shore === BEACH && e < BEACH_BELOW && t >= 70 && isSandy(seed, width, i, ocean, nbrs4);
 }
 
-// freshSteps is the distance to the nearest lake or river, capped at 4.
 function pickGreenCover(e: number, t: number, m: number, freshSteps: number): number {
   if (e < MARSH_BELOW && m >= 185 && freshSteps <= 1) return MARSH;
   if (m >= 130 && (t < 90 || e >= 280)) return CONIFER;
@@ -112,8 +107,7 @@ function countAround(biome: Uint8Array, nbrs: Adjacency, i: number, cover: numbe
   return count;
 }
 
-// A lone cell of a lowland cover takes its neighbours' most common cover. Every cell reads the covers as they were
-// before any cell changed.
+// Every cell reads the covers as they were before any cell changed.
 function despeckle(biome: Uint8Array, nbrs: Adjacency): Uint8Array {
   const out = biome.slice();
   for (let i = 0; i < biome.length; i++) {

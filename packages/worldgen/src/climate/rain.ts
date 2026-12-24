@@ -5,8 +5,7 @@ import { MOISTURE } from '../random/streams.ts';
 export const WIND = 0x100;
 export const WET = 0x101;
 
-// Cells from the windward edge in: the highest projection on the step towards the keyed side first, then the highest
-// cell. A cell reads only cells of a higher projection, so the order among equal projections never shows.
+// A cell reads only cells of a higher projection, so the order among equal projections never shows.
 function sortCellsDownwind(width: number, height: number, ux: number, uy: number): Int32Array {
   const projection = new Int32Array(width * height);
   const order = new Int32Array(projection.length);
@@ -17,8 +16,6 @@ function sortCellsDownwind(width: number, height: number, ux: number, uy: number
   return order.sort((a, b) => projection[b] - projection[a] || b - a);
 }
 
-// The humidity carried in from the cell upwind at (px, py): that cell counted twice and the two cells beside it, where
-// one off the map stands in as the upwind cell itself.
 function blendUpwindHumidity(
   carry: Int32Array,
   width: number,
@@ -35,8 +32,7 @@ function blendUpwindHumidity(
   return floorDiv(sideA + 2 * mid + sideB, 4);
 }
 
-// Humidity of air blown across the map from the keyed side: it gains over water and loses crossing high ground. Returns
-// the rain, 0..255 a cell, and the wind's side as an index into SIDE_NAMES.
+// Rain is 0..255 a cell, and the wind's side an index into SIDE_NAMES.
 export function simulateRain(
   seed: number,
   width: number,
