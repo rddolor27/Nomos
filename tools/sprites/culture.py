@@ -21,7 +21,7 @@ Build: python tools/sprites/culture.py
 import spritekit as sk
 
 # One key for every grid, as in icons.py. Upper case is the lighter tone of a pair.
-KEY = sk.cmap(
+KEY = sk.map_symbols(
     O='OUTLINE', W='WHITE',
     C='CREAM', c='CREAM_D',
     S='SAND', s='SAND_D',
@@ -49,12 +49,12 @@ def _check(rows, name, w=None, h=None):
 
 
 def grid(rows, name='grid'):
-    return sk.from_ascii(_check(rows, name), KEY)
+    return sk.render_ascii(_check(rows, name), KEY)
 
 
 def outlined(rows, name='prop'):
     """A prop drawn as fills, padded and ringed with the shared outline."""
-    return sk.add_outline(sk.pad(grid(rows, name)))
+    return sk.add_outline(sk.pad_image(grid(rows, name)))
 
 
 def icon(rows, size, name):

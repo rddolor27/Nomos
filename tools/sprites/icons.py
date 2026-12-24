@@ -10,7 +10,7 @@ Build: python tools/sprites/icons.py
 import spritekit as sk
 
 # One key for every grid. Upper case is the lighter tone of a pair.
-KEY = sk.cmap(
+KEY = sk.map_symbols(
     O='OUTLINE', W='WHITE',
     C='CREAM', c='CREAM_D',
     S='SAND', s='SAND_D',
@@ -42,7 +42,7 @@ def icon(rows, size, name):
     _check(rows, size, size, name)
     if rows[0].strip('.') or rows[-1].strip('.') or any(r[0] != '.' or r[-1] != '.' for r in rows):
         raise ValueError(f'{name}: keep a clear 1-px border for the outline')
-    return sk.add_outline(sk.from_ascii(rows, KEY))
+    return sk.add_outline(sk.render_ascii(rows, KEY))
 
 
 # ---------------------------------------------------------------------------- goods, 16x16
@@ -837,7 +837,7 @@ def bubble(name):
     rows = [''.join(g if g != '.' else b for g, b in zip(glyph, base))
             for glyph, base in zip(EMOTES[name], BUBBLE)]
     _check(rows, 12, 12, f'emote {name}')
-    return sk.from_ascii(rows, KEY)
+    return sk.render_ascii(rows, KEY)
 
 
 def build():

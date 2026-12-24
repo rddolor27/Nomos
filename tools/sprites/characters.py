@@ -26,7 +26,7 @@ from PIL import Image
 import spritekit as sk
 
 # The same key as icons.py. Upper case is the lighter tone of a pair.
-KEY = sk.cmap(
+KEY = sk.map_symbols(
     O='OUTLINE', W='WHITE',
     C='CREAM', c='CREAM_D',
     G='GRASS_L', g='GRASS', f='LEAF_D',
@@ -137,7 +137,7 @@ def body_rows(pose):
 
 
 def body_fill(pose, facing):
-    return _flip(sk.from_ascii(body_rows(pose), KEY), facing)
+    return _flip(sk.render_ascii(body_rows(pose), KEY), facing)
 
 
 def body(pose, facing):
@@ -209,7 +209,7 @@ def face(expression, facing):
         stamps = _eye_stamps('neutral', view) + CHEW_MOUTHS[expression][view]
     else:
         stamps = _eye_stamps(expression, view)
-    a = np.array(sk.from_ascii(_stamp(stamps), KEY))
+    a = np.array(sk.render_ascii(_stamp(stamps), KEY))
     a[~_mask(body_fill('stand', 'left'))] = 0
     return _flip(Image.fromarray(a), facing)
 
@@ -288,7 +288,7 @@ def body_pattern(pattern, pose, facing):
         h, w = len(mark), max(map(len, mark))
         cx, cy = _place(spans, *_relative(x + (w - 1) // 2, y + (h - 1) // 2))
         stamps += [(cy - (h - 1) // 2 + i, cx - (w - 1) // 2, row) for i, row in enumerate(mark)]
-    a = np.array(sk.from_ascii(_stamp(stamps), KEY))
+    a = np.array(sk.render_ascii(_stamp(stamps), KEY))
     a[~free] = 0
     return _flip(Image.fromarray(a), facing)
 
@@ -479,7 +479,7 @@ def job_rows(job, pose, view):
 def job_item(job, pose, facing):
     """The item on the blob canvas plus the outline it needs where it leaves the body."""
     view = 'left' if facing == 'right' else facing
-    a = np.array(sk.from_ascii(job_rows(job, pose, view), KEY))
+    a = np.array(sk.render_ascii(job_rows(job, pose, view), KEY))
     item = a[:, :, 3] > 0
     near = np.zeros_like(item)
     near[1:, :] |= item[:-1, :]
@@ -532,9 +532,9 @@ def hold_fields(pose, facing):
 # ---------------------------------------------------------------------------- composites
 def character(pose, facing, job=None, expression='neutral', hue='sun', eyes='round', pattern='plain'):
     """Body, pattern, face and job item drawn together, as the renderer stacks them."""
-    im = sk.body_hue(body(pose, facing), hue)
+    im = sk.recolour_body(body(pose, facing), hue)
     if pattern != 'plain':
-        im.alpha_composite(sk.body_hue(body_pattern(pattern, pose, facing), hue))
+        im.alpha_composite(sk.recolour_body(body_pattern(pattern, pose, facing), hue))
     if facing != 'up' and expression:
         if expression in ('neutral', 'blink') and eyes != 'round':
             expression = f'{expression}-{eyes}'
@@ -574,12 +574,12 @@ def build():
         face_at = {'face': face_offset(pose, facing)} if facing != 'up' else {}
         hold_at = hold_fields(pose, facing)
         for hue in sk.BODY_HUES:
-            sheet.add(f'blob_{hue}_{stem}', sk.body_hue(body(pose, facing), hue), anchor=ANCHOR, hue=hue,
+            sheet.add(f'blob_{hue}_{stem}', sk.recolour_body(body(pose, facing), hue), anchor=ANCHOR, hue=hue,
                       layer='body', **meta, **face_at, **hold_at)
         for pattern in PATTERNS:
             marks = body_pattern(pattern, pose, facing)
             for hue in sk.BODY_HUES:
-                sheet.add(f'pattern_{pattern}_{hue}_{stem}', sk.body_hue(marks, hue), anchor=ANCHOR, hue=hue,
+                sheet.add(f'pattern_{pattern}_{hue}_{stem}', sk.recolour_body(marks, hue), anchor=ANCHOR, hue=hue,
                           layer='pattern', pattern=pattern, **meta)
     for expression in [*FACES, *EYE_FACES]:
         resting, _, eyes = expression.partition('-')

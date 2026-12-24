@@ -17,9 +17,9 @@ from contextlib import contextmanager
 
 import icons
 import spritekit as sk
-from spritekit import TILE, Sheet, add_outline, cmap, from_ascii, hash_xy, overlay
+from spritekit import TILE, Sheet, add_outline, map_symbols, render_ascii, hash_xy, extract_overlay
 
-SYM = cmap(
+SYM = map_symbols(
     O='OUTLINE', W='WHITE', C='CREAM', c='CREAM_D', S='SAND', s='SAND_D',
     L='WOOD_L', w='WOOD', d='WOOD_D', g='GRASS_L', G='GRASS', l='LEAF_D',
     T='TEAL', t='TEAL_D', A='WATER_L', a='WATER', N='NAVY', n='NAVY_D',
@@ -83,12 +83,12 @@ class Canvas(sk.Canvas):
                     self.a[y][x] = mapping[ch]
 
     def image(self):
-        im = add_outline(from_ascii(self.rows(), SYM))
+        im = add_outline(render_ascii(self.rows(), SYM))
         if self.under:
             base = Canvas(self.w, self.h)
             for x, y, rows in self.under:
                 base.stamp(x, y, rows)
-            low = from_ascii(base.rows(), SYM)
+            low = render_ascii(base.rows(), SYM)
             low.alpha_composite(im)
             im = low
         return im
@@ -140,7 +140,7 @@ def snowing():
 def add_with_snow(sheet, name, im, redraw, anchor=None, **meta):
     """Add a sprite and, when snow changes it, its `<name>_snow` overlay from redraw() under snowfall()."""
     with snowfall():
-        snow = overlay(im, redraw())
+        snow = extract_overlay(im, redraw())
     if snow is None:
         sheet.add(name, im, anchor=anchor, **meta)
         return
@@ -2247,8 +2247,8 @@ def clinic_large():
 # M2.7 Part 1, where blobs buy: the market's three stalls, which sell vegetables, fish and milk, and the Draper's and the
 # Fuel Store's fronts, which sell cloth and fuel. Each front comes in two looks so that a town with several draws one a
 # building. They are made like the Bakery and the Smithy: signs are pictograms, nothing shows wealth, and none gets less care.
-TRADE_SYM = {**SYM, **cmap(Q='LILAC_L', Z='LILAC', z='LILAC_S', q='LILAC_D', e='ICE_S', E='ICE_D',
-                           F='ROSE', f='ROSE_S', H='ROSE_L', D='WATER_D')}
+TRADE_SYM = {**SYM, **map_symbols(Q='LILAC_L', Z='LILAC', z='LILAC_S', q='LILAC_D', e='ICE_S', E='ICE_D',
+                                  F='ROSE', f='ROSE_S', H='ROSE_L', D='WATER_D')}
 
 
 class TradeCanvas(Canvas):
@@ -2260,7 +2260,7 @@ class TradeCanvas(Canvas):
         self.over = []
 
     def image(self):
-        im = add_outline(from_ascii(self.rows(), TRADE_SYM))
+        im = add_outline(render_ascii(self.rows(), TRADE_SYM))
         for x, y, icon in self.over:
             im.alpha_composite(icon, (x, y))
         return im

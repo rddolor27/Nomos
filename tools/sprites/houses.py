@@ -17,11 +17,11 @@ Build: python tools/sprites/houses.py
 import numpy as np
 from PIL import Image
 
-from spritekit import PALETTE, TILE, Sheet, add_outline, cmap, from_ascii, make_blank_grid, overlay, recolor
+from spritekit import PALETTE, TILE, Sheet, add_outline, map_symbols, render_ascii, make_blank_grid, extract_overlay, recolor
 
 # One symbol per palette colour, shared by every grid in this module. The digits are the
 # roof ramp (light, base, shade, deep): roofs are drawn in terracotta and recoloured.
-SYM = cmap(**{
+SYM = map_symbols(**{
     'K': 'OUTLINE', 'w': 'WHITE', 'C': 'CREAM', 'c': 'CREAM_D', 'Y': 'SAND', 'y': 'SAND_D',
     'L': 'WOOD_L', 'W': 'WOOD', 'D': 'WOOD_D', 'G': 'GRASS_L', 'g': 'GRASS', 'F': 'LEAF_D',
     'B': 'WATER_L', 'b': 'WATER', 'N': 'NAVY', 'n': 'NAVY_D', 'S': 'STONE_L', 's': 'STONE',
@@ -60,7 +60,7 @@ def stamp(g, rows, x, y):
 
 
 def render(g):
-    return from_ascii([''.join(r) for r in g], SYM)
+    return render_ascii([''.join(r) for r in g], SYM)
 
 
 def at(tex, x, y):
@@ -845,7 +845,7 @@ def build():
             if plan.roof_of:
                 continue
             bare = draw_house(plan, style, 'terracotta')
-            sheet.add(snow, overlay(bare, draw_house(plan, style, 'terracotta', snow=True)),
+            sheet.add(snow, extract_overlay(bare, draw_house(plan, style, 'terracotta', snow=True)),
                       footprint=footprint(plan), layer='snow')
         sheet.add(night, draw_night(plan), footprint=footprint(plan), layer='night')
     return sheet

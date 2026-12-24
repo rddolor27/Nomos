@@ -33,11 +33,11 @@ import nature
 from buildings import Canvas, add_with_snow, snowing
 from military import tops
 from seasons import snow_tile
-from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, cmap
+from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, map_symbols
 from walls import COURSE
 
 # nature.py's symbols plus foam, the sea-glass shallows off a beach and lilac flowers
-P = {**nature.P, **cmap(I='ICE_L', Q='MINT_S', q='MINT_D', B='LILAC_L', b='LILAC_S')}
+P = {**nature.P, **map_symbols(I='ICE_L', Q='MINT_S', q='MINT_D', B='LILAC_L', b='LILAC_S')}
 KEYED = GridKey(P)
 grid = KEYED.draw_grid
 outlined = KEYED.draw_outlined

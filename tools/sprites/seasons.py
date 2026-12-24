@@ -20,9 +20,9 @@ import json
 from pathlib import Path
 
 import nature
-from spritekit import ASSETS, TILE, Sheet, add_outline, cmap, from_ascii, pad
+from spritekit import ASSETS, TILE, Sheet, add_outline, map_symbols, render_ascii, pad_image
 
-SYM = cmap(
+SYM = map_symbols(
     O='OUTLINE', W='WHITE', I='ICE_L', i='ICE',
     L='WOOD_L', w='WOOD', d='WOOD_D',
     G='GRASS_L', g='GRASS', k='LEAF_D', t='TEAL_D',
@@ -91,7 +91,7 @@ def snow_tile(cover, seed):
         g = melt(drifts(seed), seed, holes=3, size=2)
     else:
         g = clumps(seed)
-    return from_ascii([''.join(r) for r in g], SYM)
+    return render_ascii([''.join(r) for r in g], SYM)
 
 
 # ------------------------------------------------------------------ trees
@@ -151,7 +151,7 @@ BARE_ORCHARD = (16, 18, [                                    # pruned open in th
 
 def bare(spec):
     w, h, parts = spec
-    return add_outline(pad(from_ascii(limbs(w, h, parts), SYM)))
+    return add_outline(pad_image(render_ascii(limbs(w, h, parts), SYM)))
 
 
 def snowy_conifer():
@@ -169,7 +169,7 @@ def snowy_conifer():
                 ch = 'I'
             line += ch
         out.append(line)
-    return add_outline(pad(from_ascii(out, SYM)))
+    return add_outline(pad_image(render_ascii(out, SYM)))
 
 
 # ------------------------------------------------------------------ season icons
@@ -243,7 +243,7 @@ ICON8 = {
 def icon(rows, size, name):
     if len(rows) != size - 2 or any(len(r) != size - 2 for r in rows):
         raise ValueError(f'season_{name}_{size}: rows must be {size - 2}x{size - 2}')
-    return add_outline(pad(from_ascii(rows, SYM)))
+    return add_outline(pad_image(render_ascii(rows, SYM)))
 
 
 # ------------------------------------------------------------------ the season map

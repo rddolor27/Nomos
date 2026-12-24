@@ -153,7 +153,7 @@ class Emote:
     def draw(self):
         rows = [''.join(g if g != '.' else b for g, b in zip(glyph, base))
                 for glyph, base in zip(self.rows, icons.BUBBLE)]
-        return sk.from_ascii(rows, icons.KEY)
+        return sk.render_ascii(rows, icons.KEY)
 
 
 def emotes():

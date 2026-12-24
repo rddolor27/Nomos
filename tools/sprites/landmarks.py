@@ -20,9 +20,9 @@ from PIL import Image
 
 import buildings
 from buildings import BOOK, SHRUB, arched_window, entrance_bay, fanlight_arch, reading_hall, roof_hip
-from spritekit import Sheet, add_outline, cmap, draw_ringed, from_ascii, hash_xy, join_rows, make_blank_grid, pad
+from spritekit import Sheet, add_outline, map_symbols, draw_ringed, render_ascii, hash_xy, join_rows, make_blank_grid, pad_image
 
-KEY = {**buildings.SYM, **cmap(I='ICE_L', i='ICE', e='LILAC', o='ROSE', u='BODY_L')}
+KEY = {**buildings.SYM, **map_symbols(I='ICE_L', i='ICE', e='LILAC', o='ROSE', u='BODY_L')}
 
 
 class Canvas(buildings.Canvas):
@@ -37,7 +37,7 @@ class Canvas(buildings.Canvas):
         self.fill = fill
 
     def image(self):
-        im = add_outline(from_ascii(self.rows(), KEY))
+        im = add_outline(render_ascii(self.rows(), KEY))
         if self.fill:
             a = np.array(im)
             o = (a[:, :, 3] > 0) & (a[:, :, :3] == KEY['O']).all(axis=2)
@@ -49,7 +49,7 @@ class Canvas(buildings.Canvas):
             top = Canvas(self.w, self.h)
             for x, y, rows in self.over:
                 top.stamp(x, y, rows)
-            im.alpha_composite(from_ascii(top.rows(), KEY))
+            im.alpha_composite(render_ascii(top.rows(), KEY))
         return im
 
 
@@ -266,7 +266,7 @@ def observatory_night():
                 if ch in 'AaW':
                     g[wy + dy][wx + dx] = 'Y'
         g[wy + 2][wx + 1] = 'u'
-    return from_ascii(join_rows(g), KEY), [4, 3]
+    return render_ascii(join_rows(g), KEY), [4, 3]
 
 
 def observatory_canvas():
@@ -1229,8 +1229,8 @@ def build():
         for name, rows in icons.items():
             if len({len(r) for r in rows}) != 1 or len(rows[0]) != size - 2 or len(rows) > tall - 2:
                 raise ValueError(f'map{size} {name}: fill must be {size - 2} wide and at most {tall - 2} tall')
-            im = draw_ringed(from_ascii(rows, KEY))
-            sheet.add(f'map{size}_landmark_{name}', pad(im, 0, max(0, size - im.height), 0, 0))
+            im = draw_ringed(render_ascii(rows, KEY))
+            sheet.add(f'map{size}_landmark_{name}', pad_image(im, 0, max(0, size - im.height), 0, 0))
     return sheet
 
 

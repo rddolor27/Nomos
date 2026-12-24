@@ -91,7 +91,7 @@ BODY_HUES = {
 }
 
 
-def body_hue(im, hue):
+def recolour_body(im, hue):
     """Recolour a sun-yellow body to another body hue."""
     return recolor(im, dict(zip(BODY_HUES['sun'], BODY_HUES[hue]))) if hue != 'sun' else im
 
@@ -99,12 +99,12 @@ TILE = 16
 ASSETS = Path(__file__).resolve().parents[2] / 'assets' / 'sprites'
 
 
-def cmap(**symbols):
+def map_symbols(**symbols):
     """Map single-character symbols to palette names, e.g. cmap(O='OUTLINE', w='WHITE')."""
     return {ch: PALETTE[name] for ch, name in symbols.items()}
 
 
-def from_ascii(rows, symbols):
+def render_ascii(rows, symbols):
     """Render an ASCII grid to RGBA. '.' and ' ' are transparent; every other symbol must be mapped."""
     h, w = len(rows), max(len(r) for r in rows)
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
@@ -137,7 +137,7 @@ def add_outline(im, color=PALETTE['OUTLINE'], diagonal=False):
     return Image.fromarray(a)
 
 
-def pad(im, l=1, t=1, r=1, b=1):
+def pad_image(im, l=1, t=1, r=1, b=1):
     out = Image.new('RGBA', (im.width + l + r, im.height + t + b), (0, 0, 0, 0))
     out.paste(im, (l, t))
     return out
@@ -158,7 +158,7 @@ def recolor(im, mapping):
     return Image.fromarray(out)
 
 
-def overlay(base, changed):
+def extract_overlay(base, changed):
     """The pixels where `changed` differs from `base`, on transparency, or None if none differ."""
     a, b = np.array(base), np.array(changed)
     diff = (a != b).any(axis=2)
@@ -169,7 +169,7 @@ def overlay(base, changed):
     return Image.fromarray(out)
 
 
-def off_palette(im):
+def find_off_palette(im):
     """Return the set of opaque colours not in PALETTE, plus a flag for any partial alpha."""
     a = np.array(im.convert('RGBA'))
     alpha = a[:, :, 3]
@@ -193,7 +193,7 @@ def join_rows(grid):
 
 def draw_ringed(im):
     """A drawing made of fills, padded and ringed with the shared outline."""
-    return add_outline(pad(im))
+    return add_outline(pad_image(im))
 
 
 class GridKey:
@@ -210,7 +210,7 @@ class GridKey:
             raise ValueError(f'ragged rows {ragged} (expected width {width})')
         if size and (width, len(rows)) != size:
             raise ValueError(f'grid is {width}x{len(rows)}, expected {size[0]}x{size[1]}')
-        return from_ascii(rows, self.symbols)
+        return render_ascii(rows, self.symbols)
 
     def draw_tile(self, rows):
         return self.draw_grid(rows, (TILE, TILE))
@@ -267,7 +267,7 @@ class Canvas:
         return join_rows(self.a)
 
     def image(self):
-        return add_outline(from_ascii(self.rows(), self.symbols))
+        return add_outline(render_ascii(self.rows(), self.symbols))
 
 
 class Sheet:
@@ -284,7 +284,7 @@ class Sheet:
     def add(self, name, im, anchor=None, **meta):
         if any(f[0] == name for f in self.frames):
             raise ValueError(f'duplicate sprite name {name!r}')
-        bad, partial = off_palette(im)
+        bad, partial = find_off_palette(im)
         if bad or partial:
             raise ValueError(f'{name}: off-palette colours {sorted(bad)[:4]} partial_alpha={partial}')
         ax, ay = anchor if anchor else (im.width // 2, im.height - 1)
@@ -317,7 +317,7 @@ class Sheet:
         sheet.save(out_dir / f'{self.name}.png', optimize=True)
         manifest = {'image': f'{self.name}.png', 'size': [sheet.width, sheet.height], 'tile': TILE, 'frames': frames}
         (out_dir / f'{self.name}.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-        preview(self.frames, out_dir / 'previews' / f'{self.name}_preview.png')
+        save_preview(self.frames, out_dir / 'previews' / f'{self.name}_preview.png')
         return sheet, frames
 
 
@@ -356,7 +356,7 @@ def _draw_text(img, x, y, s, color):
         x += 4
 
 
-def preview(frames, path, scale=4, columns=6):
+def save_preview(frames, path, scale=4, columns=6):
     """A labelled contact sheet on a light background, for reviewing sprites at a glance."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

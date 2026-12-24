@@ -19,13 +19,13 @@ Build: python tools/sprites/map.py
 import numpy as np
 from PIL import Image
 
-from spritekit import PALETTE, GridKey, Sheet, add_outline, cmap, mirror, pad
+from spritekit import PALETTE, GridKey, Sheet, add_outline, map_symbols, mirror, pad_image
 
 # One symbol per palette colour; where colours pair up, uppercase is the lighter one.
 # The BODY_* colours stay out so the blob body is unique, VERMILLION is kept for the
 # true-crime pin and NAVY for the recorded-crime pin, so no settlement or terrain uses them.
 # ICE_L and ICE shade the snow tiles, as they shade the ground snow in seasons.py.
-P = cmap(
+P = map_symbols(
     O='OUTLINE', W='WHITE', C='CREAM', c='CREAM_D', S='SAND', s='SAND_D',
     L='WOOD_L', w='WOOD', d='WOOD_D', G='GRASS_L', g='GRASS', k='LEAF_D',
     T='TEAL', t='TEAL_D', A='WATER_L', a='WATER', N='NAVY', n='NAVY_D',
@@ -1013,7 +1013,7 @@ def forest(size, units, spots):
 def hills(base, spots):
     """Grass domes with a dark-green contour on a grass tile, back to front."""
     contour = PALETTE['LEAF_D']
-    return stack(base.size, [(add_outline(pad(grid(rows)), contour), xy) for rows, xy in spots], base=base)
+    return stack(base.size, [(add_outline(pad_image(grid(rows)), contour), xy) for rows, xy in spots], base=base)
 
 
 def tip(im):
@@ -1078,7 +1078,7 @@ def build():
     cart = grid(CARAVAN, (12, 8))
     sheet.add('caravan_left', cart)
     sheet.add('caravan_right', mirror(cart))
-    boat = add_outline(pad(grid(BOAT)))
+    boat = add_outline(pad_image(grid(BOAT)))
     sheet.add('boat_left', boat)
     sheet.add('boat_right', mirror(boat))
 

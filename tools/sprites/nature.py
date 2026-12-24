@@ -4,12 +4,12 @@ GBA-era top-down pixel art in three-quarter view with light from the top left, d
 ASCII grids in the shared 32-colour palette. Terrain and crop tiles have no outline and tile
 seamlessly with themselves; trees, rocks and props get the 1-px outline ring.
 """
-from spritekit import TILE, GridKey, Sheet, add_outline, cmap, mirror, pad
+from spritekit import TILE, GridKey, Sheet, add_outline, map_symbols, mirror, pad_image
 
 # One symbol per palette colour; where colours pair up, uppercase is the lighter one.
 # The BODY_* colours are left out on purpose so the blob body stays unique on the map,
 # and NAVY (the police colour) is not used; NAVY_D only darkens coal and well water.
-P = cmap(
+P = map_symbols(
     O='OUTLINE', W='WHITE', C='CREAM', c='CREAM_D', S='SAND', s='SAND_D',
     L='WOOD_L', w='WOOD', d='WOOD_D', G='GRASS_L', g='GRASS', k='LEAF_D',
     T='TEAL', t='TEAL_D', A='WATER_L', a='WATER', N='NAVY', n='NAVY_D',
@@ -1412,7 +1412,7 @@ def fence_piece(left=False, right=False, up=False):
 def pile(part, places, size):
     """Outlined copies of one part, stacked back to front, each keeping its own outline."""
     out = grid(['.' * size[0]] * size[1])
-    piece = add_outline(pad(grid(part)))
+    piece = add_outline(pad_image(grid(part)))
     for at in places:
         out.alpha_composite(piece, at)
     return out
@@ -1424,7 +1424,7 @@ def cart(load):
         # cargo rows stop above the near board, so the board still hides the cargo's base
         body.alpha_composite(grid(CART_LOADS[load]))
     body.alpha_composite(grid(WHEEL), WHEEL_AT)
-    return add_outline(pad(body))
+    return add_outline(pad_image(body))
 
 
 def fruit_tree(rows, places):
@@ -1432,7 +1432,7 @@ def fruit_tree(rows, places):
     apple = grid(['PV', 'Vr'])
     for x, y in places:
         im.alpha_composite(apple, (x, y))
-    return add_outline(pad(im))
+    return add_outline(pad_image(im))
 
 
 def build():

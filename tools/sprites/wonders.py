@@ -19,7 +19,7 @@ import math
 import spritekit as sk
 
 # Upper case is the lighter tone of a pair; the four-tone ramps run lightest first.
-KEY = sk.cmap(
+KEY = sk.map_symbols(
     O='OUTLINE', W='WHITE', C='CREAM', c='CREAM_D', S='SAND', s='SAND_D',
     L='WOOD_L', w='WOOD', d='WOOD_D', G='GRASS_L', g='GRASS', k='LEAF_D',
     T='TEAL', t='TEAL_D', A='WATER_L', a='WATER', N='NAVY', n='NAVY_D',
@@ -565,7 +565,7 @@ def sea_arch(frame):
     for b in SA_BOULDERS:
         boulder(c, *b)
     im = c.image()
-    im.alpha_composite(sk.from_ascii(_surf(frame).rows(), KEY))
+    im.alpha_composite(sk.render_ascii(_surf(frame).rows(), KEY))
     return im
 
 
@@ -735,7 +735,7 @@ def hot_springs(frame):
     for b in ((13, 59, 3, 2), (64, 59, 3, 2), (3, 59, 2, 2), (77, 58, 1, 2)):
         boulder(c, *b)
     im = c.image()
-    im.alpha_composite(sk.from_ascii(_steam(frame).rows(), KEY))
+    im.alpha_composite(sk.render_ascii(_steam(frame).rows(), KEY))
     return im
 
 
@@ -819,12 +819,12 @@ def geyser(frame):
     c = Canvas(GY_W, GY_H)
     _geyser_mound(c, frame)
     im = c.image()
-    plume = sk.add_outline(sk.from_ascii(_plume(frame).rows(), KEY), sk.PALETTE['ICE_D'])
+    plume = sk.add_outline(sk.render_ascii(_plume(frame).rows(), KEY), sk.PALETTE['ICE_D'])
     im.alpha_composite(plume)
     steam = Canvas(GY_W, GY_H)
     for x, y, r in GY_STEAM[frame]:
         puff(steam, x, y, r, ramp='W11')
-    im.alpha_composite(sk.from_ascii(steam.rows(), KEY))
+    im.alpha_composite(sk.render_ascii(steam.rows(), KEY))
     return im
 
 
@@ -1569,9 +1569,9 @@ def icon(rows, size, name):
     the tile's bottom edge."""
     if any(len(r) != size - 2 for r in rows):
         raise ValueError(f'map{size}_wonder_{name}: rows must be {size - 2} wide')
-    im = sk.add_outline(sk.pad(sk.from_ascii(rows, KEY)))
+    im = sk.add_outline(sk.pad_image(sk.render_ascii(rows, KEY)))
     if im.height < size:
-        im = sk.pad(im, 0, size - im.height, 0, 0)
+        im = sk.pad_image(im, 0, size - im.height, 0, 0)
     if im.height > size * 3 // 2:
         raise ValueError(f'map{size}_wonder_{name} rises too far: {im.height} rows')
     return im

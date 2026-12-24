@@ -18,7 +18,7 @@ import icons  # noqa: E402
 import nature  # noqa: E402
 import walls as wl  # noqa: E402
 from build_all import CATEGORIES  # noqa: E402
-from spritekit import BODY_HUES, PALETTE, TILE, body_hue, from_ascii  # noqa: E402
+from spritekit import BODY_HUES, PALETTE, TILE, recolour_body, render_ascii  # noqa: E402
 
 NAME = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*(?:_[a-z0-9]+(?:-[a-z0-9]+)*)*$')
 UNOUTLINED = ('terrain_', 'crop_')
@@ -137,7 +137,7 @@ def carry_problems():
         if item.size != (ITEM_PX, ITEM_PX):
             problems.append(f'carry_{good} is {item.size[0]}x{item.size[1]}, not {ITEM_PX}x{ITEM_PX}')
         for hue in BODY_HUES:
-            if not (np.array(body_hue(item, hue)) == np.array(item)).all():
+            if not (np.array(recolour_body(item, hue)) == np.array(item)).all():
                 problems.append(f'carry_{good}: the {hue} hue recolours it')
     for level in range(4):
         pip = np.array(frames[f'pip_stock_{level}'])
@@ -197,7 +197,7 @@ def emote_problems():
     police, merchant or crime colour."""
     problems = []
     frames = {name: (im, anchor) for name, im, anchor, _ in icons.build().frames if name.startswith('emote_')}
-    base = np.array(from_ascii(icons.BUBBLE, icons.KEY))
+    base = np.array(render_ascii(icons.BUBBLE, icons.KEY))
     body = (base[:, :, :3] == PALETTE['WHITE']).all(axis=2)
     body[BODY_ROWS:] = False
     for name, (im, anchor) in frames.items():

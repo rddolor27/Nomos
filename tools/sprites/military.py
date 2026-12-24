@@ -14,7 +14,7 @@ Build: python tools/sprites/military.py
 import buildings
 from buildings import Building, Canvas, add_with_snow, roof_hip, snowing, wall
 from landmarks import ring
-from spritekit import Sheet, add_outline, from_ascii, hash_xy, pad
+from spritekit import Sheet, add_outline, render_ascii, hash_xy, pad_image
 
 KEY = buildings.SYM
 
@@ -272,9 +272,9 @@ ICON8 = {
 def icon(rows, size, name):
     if any(len(r) != size - 2 for r in rows):
         raise ValueError(f'map{size}_military_{name}: rows must be {size - 2} wide')
-    im = add_outline(pad(from_ascii(rows, KEY)))
+    im = add_outline(pad_image(render_ascii(rows, KEY)))
     if im.height < size:
-        im = pad(im, 0, size - im.height, 0, 0)
+        im = pad_image(im, 0, size - im.height, 0, 0)
     if im.height > size * 3 // 2:
         raise ValueError(f'map{size}_military_{name} rises too far: {im.height} rows')
     return im

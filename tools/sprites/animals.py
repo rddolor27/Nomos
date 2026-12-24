@@ -6,7 +6,7 @@ down, up, left and right (right mirrors left). Extras: graze (cow, horse, sheep,
 (chicken, bird), swim (duck, fish) and fly (bird). Eyes are NAVY_D dots; OUTLINE only rings shapes.
 """
 import spritekit as sk
-from spritekit import add_outline, cmap, from_ascii, mirror, pad, recolor
+from spritekit import add_outline, map_symbols, render_ascii, mirror, pad_image, recolor
 
 EYE = 'NAVY_D'
 
@@ -24,17 +24,17 @@ def legs(body, strip):
 
 
 def render(rows, symbols):
-    return add_outline(pad(from_ascii(rows, symbols)))
+    return add_outline(pad_image(render_ascii(rows, symbols)))
 
 
 def with_ripples(im, rows, symbols):
     """Lay unoutlined ripples over a swimming sprite: the last row replaces the outline under its waterline."""
     out = im.copy()
-    out.alpha_composite(from_ascii(rows, symbols), (1, im.height - 1 - len(rows)))
+    out.alpha_composite(render_ascii(rows, symbols), (1, im.height - 1 - len(rows)))
     return out
 
 
-COW = cmap(w='WHITE', c='CREAM_D', s='STONE_L', k='STONE_D', p='PINK', q='PINK_D', h='SAND', e=EYE)
+COW = map_symbols(w='WHITE', c='CREAM_D', s='STONE_L', k='STONE_D', p='PINK', q='PINK_D', h='SAND', e=EYE)
 
 COW_LEFT = [
     # 0123456789012345678901
@@ -171,7 +171,7 @@ COW_UP_WALK = [
 
 
 # Horse: a bay, WOOD coat with WOOD_D mane, tail and lower legs, and a CREAM blaze.
-HORSE = cmap(b='WOOD', l='WOOD_L', d='WOOD_D', k='STONE_D', m='CREAM', e=EYE, n=EYE)
+HORSE = map_symbols(b='WOOD', l='WOOD_L', d='WOOD_D', k='STONE_D', m='CREAM', e=EYE, n=EYE)
 
 HORSE_LEFT = [
     # 0123456789012345678901
@@ -320,7 +320,7 @@ HORSE_UP_WALK = [
 
 
 # Sheep: CREAM wool with a scalloped top, STONE_D face and legs.
-SHEEP = cmap(w='CREAM', W='WHITE', c='CREAM_D', k='STONE_D', K='STONE', e=EYE)
+SHEEP = map_symbols(w='CREAM', W='WHITE', c='CREAM_D', k='STONE_D', K='STONE', e=EYE)
 
 SHEEP_LEFT = [
     # 01234567890123
@@ -406,7 +406,7 @@ SHEEP_UP = [
 ]
 
 # Goat: SAND coat, CREAM_D beard and socks, STONE_L horns curving back.
-GOAT = cmap(s='SAND', S='SAND_D', h='CREAM', c='CREAM_D', g='STONE_L', G='STONE', k='STONE_D', e=EYE)
+GOAT = map_symbols(s='SAND', S='SAND_D', h='CREAM', c='CREAM_D', g='STONE_L', G='STONE', k='STONE_D', e=EYE)
 
 GOAT_LEFT = [
     # 01234567890123
@@ -496,7 +496,7 @@ GOAT_UP = [
 ]
 
 # Pig: PINK with PINK_D shade, a flat snout and a curled tail.
-PIG = cmap(p='PINK', q='PINK_D', h='CREAM', n='PLUM', e=EYE)
+PIG = map_symbols(p='PINK', q='PINK_D', h='CREAM', n='PLUM', e=EYE)
 
 PIG_LEFT = [
     # 01234567890123
@@ -563,7 +563,7 @@ PIG_UP = [
 ]
 
 # Dog: WOOD_L coat, WOOD ears, SAND muzzle, chest and paws.
-DOG = cmap(b='WOOD_L', d='WOOD', s='SAND', n='WOOD_D', e=EYE)
+DOG = map_symbols(b='WOOD_L', d='WOOD', s='SAND', n='WOOD_D', e=EYE)
 
 DOG_LEFT = [
     # 01234567890123
@@ -638,7 +638,7 @@ DOG_UP_WALK = [
 ]
 
 # Cat: ROOF orange tabby with ROOF_D stripes, SAND muzzle and a PINK nose.
-CAT = cmap(o='ROOF', d='ROOF_D', s='SAND', p='PINK', e=EYE)
+CAT = map_symbols(o='ROOF', d='ROOF_D', s='SAND', p='PINK', e=EYE)
 
 CAT_LEFT = [
     # 01234567890123
@@ -707,7 +707,7 @@ CAT_UP = [
 ]
 
 # Chicken: WHITE hen, VERMILLION comb and wattle, GOLD beak and feet.
-CHICKEN = cmap(w='WHITE', c='CREAM_D', s='STONE_L', r='VERMILLION', y='GOLD', e=EYE)
+CHICKEN = map_symbols(w='WHITE', c='CREAM_D', s='STONE_L', r='VERMILLION', y='GOLD', e=EYE)
 
 CHICKEN_LEFT = [
     # 01234567890123
@@ -791,7 +791,7 @@ CHICKEN_UP = [
 ]
 
 # Duck: WHITE farm duck with a GOLD bill and feet. Swim frames sit in the water.
-DUCK = cmap(w='WHITE', c='CREAM_D', y='GOLD', Y='ROOF', e=EYE, r='WATER_L')
+DUCK = map_symbols(w='WHITE', c='CREAM_D', y='GOLD', Y='ROOF', e=EYE, r='WATER_L')
 
 DUCK_LEFT = [
     # 01234567890123
@@ -880,7 +880,7 @@ DUCK_RIPPLES = [
 ]
 
 # Pigeon: an ambient town bird on an 8x8 canvas.
-BIRD = cmap(g='STONE_L', G='STONE', k='STONE_D', t='TEAL', p='PINK_D', e=EYE)
+BIRD = map_symbols(g='STONE_L', G='STONE', k='STONE_D', t='TEAL', p='PINK_D', e=EYE)
 
 BIRD_LEFT = [
     # 012345
@@ -920,7 +920,7 @@ BIRD_FLY = [
 ]
 
 # Fish: side view for market stalls and docks, and swimming frames with a flicking tail.
-FISH = cmap(f='WATER', F='NAVY', l='WATER_L', e=EYE)
+FISH = map_symbols(f='WATER', F='NAVY', l='WATER_L', e=EYE)
 
 FISH_LEFT = [
     # 01234567890123
