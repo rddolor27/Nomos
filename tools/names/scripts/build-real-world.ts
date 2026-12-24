@@ -1,5 +1,4 @@
-// Rebuilds fixtures/ from CLDR and Wikidata. Needs the network, so it is run by hand and its output committed:
-// tokens only, never the raw query output.
+// Needs the network, so it is run by hand and its output committed: tokens only, never the raw query output.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { splitNameTokens } from '../src/text/fold.ts';
 import { CATEGORIES, FIXTURES, type Category } from '../src/filters/real-world.ts';

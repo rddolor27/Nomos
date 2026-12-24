@@ -1,6 +1,4 @@
-// Rebuilds fixtures/name-bases.json, the sounds the shared mixed sound set learns from: Fantasy Map Generator's
-// real-world name bases at a pinned commit, with its licence verbatim beside them. Needs the network, so it is run by
-// hand and its output committed: tokens only, never the raw file.
+// Needs the network, so it is run by hand and its output committed: tokens only, never the raw file.
 import { writeFileSync } from 'node:fs';
 import { FIXTURES } from '../src/filters/real-world.ts';
 import { splitNameTokens } from '../src/text/fold.ts';

@@ -1,7 +1,4 @@
-// Builds the word tables: words drawn from the shared sound set, kept when they pass the filter, and written as sorted
-// modules, one for people in sim-culture and one for places in worldgen, each with Fantasy Map Generator's licence
-// beside it. Run it to write the files, or with --check to name any that are stale. It prints what each rule rejected,
-// then samples for the owner to read.
+// Writes the word tables in sim-culture and worldgen, or with --check names any that are stale.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { draw1 } from '@nomos/sim-core/kernels';
 import { rejectName } from '../src/filters/name-filter.ts';
@@ -16,7 +13,6 @@ const MIN_LETTERS = 4;
 const MAX_LETTERS = 10;
 const WORDS_PER_LINE = 8;
 const SAMPLE_NAMES = 40;
-// Any stream shows how names read, so this one only has to stay fixed.
 const SAMPLE_STREAM = 2;
 const ROOT = new URL('../../../', import.meta.url);
 const HEADER =
@@ -32,7 +28,6 @@ export interface Table {
   readonly byLength: Record<number, [drawn: number, kept: number]>;
 }
 
-// One table to build: its seed, the constant it exports and the folder it is written to, relative to the repo root.
 export interface TableSpec {
   readonly seed: number;
   readonly constant: string;
@@ -109,7 +104,6 @@ function sampleNames(words: readonly string[]): string[] {
   return names;
 }
 
-// A place is one capitalised word of the table, as worldgen's picker names it.
 function sampleWords(words: readonly string[]): string[] {
   const table = [...words].sort();
   const names: string[] = [];

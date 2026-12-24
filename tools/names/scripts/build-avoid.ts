@@ -1,6 +1,5 @@
-// Rebuilds the fixtures rejectName reads beside the real-world ones: the franchise's settlements and species, and the
-// profanity lists. Needs the network, so it is run by hand and its output committed: tokens only, never raw output.
-// The repo scan reads this file, so it names the franchise only as "the franchise".
+// Needs the network, so it is run by hand and its output committed: tokens only, never raw output. The repo scan reads
+// this file, so it names the franchise only as "the franchise".
 import { writeFileSync } from 'node:fs';
 import { findFranchiseHits } from '../src/filters/franchise.ts';
 import { FIXTURES } from '../src/filters/real-world.ts';
@@ -23,15 +22,12 @@ const LDNOOBW_ATTRIBUTION =
   'without warranties (licence section 5). Modified: Latin-script lists merged, lowercased, diacritics stripped, ' +
   'entries other than single words of 3 or more letters a to z dropped, deduplicated and sorted.';
 
-// Every item numbered in the franchise's national catalogue (Q20005020). Regional forms share their species' number,
-// so the shortest label per number is the species.
+// Regional forms share their species' number, so the shortest label per number is the species.
 const SPECIES_QUERY = `SELECT ?item ?label ?rev ?number WHERE {
   ?item p:P1685 ?statement .
   ?statement pq:P972 wd:Q20005020 ; ps:P1685 ?number .
   ?item rdfs:label ?label . FILTER(LANG(?label) = "en")
   ?item schema:version ?rev . }`;
-// The cities, towns, villages and settlements of the franchise's universe (Q17562848) or of its fictional locations
-// (Q32860792).
 const PLACES_QUERY = `SELECT DISTINCT ?item ?label ?rev WHERE {
   VALUES ?class { wd:Q1964689 wd:Q106921111 wd:Q82551957 wd:Q108078133 }
   ?item wdt:P31 ?class .
