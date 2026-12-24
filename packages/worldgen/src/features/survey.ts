@@ -71,7 +71,6 @@ export function findCell(world: FeatureWorld, x: number, y: number): number {
   return x >= 0 && x < world.width && y >= 0 && y < world.height ? y * world.width + x : -1;
 }
 
-// Far enough inside the map for an icon that rises into the row above.
 export function isFramed(world: FeatureWorld, cell: number): boolean {
   const x = getX(cell, world.width);
   const y = getY(cell, world.width);

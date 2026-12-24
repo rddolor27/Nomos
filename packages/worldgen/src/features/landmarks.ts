@@ -40,15 +40,14 @@ export const CHANCES: readonly (readonly [kind: number, perMille: readonly numbe
   [LIGHTHOUSE, [700, 700, 600, 100, 0]],
 ];
 
-// A bridge becomes a viaduct when the banks stand this far above it; a map gets at most two.
+// A viaduct's banks stand at least this far above its bridge.
 const MIN_DEPTH = 40;
 const MAX_VIADUCTS = 2;
 
-// A viaduct: its depth, then its tie draw and its cell. An observatory: its height with a draw added, then its cell.
+// A Lookout's height has a draw added.
 type Crossing = readonly [depth: number, tie: number, cell: number];
 type Lookout = readonly [height: number, cell: number];
 
-// Coastal land beside the settlement but not under it, with room above for the icon and no other icon on it.
 function canLight(world: FeatureWorld, land: Land, cell: number, used: Uint8Array): boolean {
   if (cell < 0) return false;
   return (
@@ -60,8 +59,7 @@ function canLight(world: FeatureWorld, land: Land, cell: number, used: Uint8Arra
   );
 }
 
-// The cell among the settlement's own and its eight neighbours that faces the most sea, below it if possible, or -1. A
-// strict comparison keeps the first of two equal keys.
+// A strict comparison keeps the first of two equal keys.
 function findLighthouseSpot(world: FeatureWorld, land: Land, s: Settlement, used: Uint8Array): number {
   let best = -1;
   let bestSea = 0;
@@ -106,8 +104,6 @@ function moveClockTowerFirst(kinds: number[]): void {
   kinds.unshift(CLOCK_TOWER);
 }
 
-// The kinds that fit the site and win their roll, shuffled, then cut to what a settlement holds: 3 for the capital, 2
-// for the rest.
 function chooseLandmarkKinds(world: FeatureWorld, land: Land, s: Settlement, light: number): number[] {
   const rolled: number[] = [];
   for (const [kind, perMille] of CHANCES) {
@@ -120,8 +116,7 @@ function chooseLandmarkKinds(world: FeatureWorld, land: Land, s: Settlement, lig
   return kinds.slice(0, s.tier === CAPITAL ? 3 : 2);
 }
 
-// Per cell, how far the banks stand above a bridge a road crosses: the lower of the two banks' higher cells, less the
-// bridge's own height, at its deepest over every road. The two cells at each end of a road have no bank to read.
+// The two cells at each end of a road have no bank to read.
 function measureBridgeDepths(world: FeatureWorld, used: Uint8Array): Int32Array {
   const { elevation } = world;
   const bridges = new Uint8Array(elevation.length);
@@ -141,7 +136,6 @@ function measureBridgeDepths(world: FeatureWorld, used: Uint8Array): Int32Array 
   return depth;
 }
 
-// Where a road crosses a river between steep banks: at most two, apart from each other, the deepest first.
 function findViaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
   const depth = measureBridgeDepths(world, used);
   const ranked: Crossing[] = [];
@@ -171,7 +165,6 @@ function isHighGround(world: FeatureWorld, land: Land, cell: number, used: Uint8
   );
 }
 
-// 2 to 4 cells from the capital, a city or a town; the squares are 4 and 16.
 function isNearTown(x: number, y: number, towns: readonly Settlement[]): boolean {
   for (const t of towns) {
     const d = computeSquaredDistance(x, y, t.x, t.y);
@@ -180,7 +173,6 @@ function isNearTown(x: number, y: number, towns: readonly Settlement[]): boolean
   return false;
 }
 
-// A draw of up to 49 is added to the height.
 function rankLookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lookout[] {
   const { seed, width, elevation } = world;
   const towns = world.settlements.filter((s) => s.tier === CAPITAL || s.tier === CITY || s.tier === TOWN);
@@ -193,7 +185,6 @@ function rankLookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lo
   return sites.sort((p, q) => q[0] - p[0] || q[1] - p[1]);
 }
 
-// One or two per world, apart from each other.
 function findObservatories(world: FeatureWorld, land: Land, used: Uint8Array): Spot[] {
   const sites = rankLookoutSites(world, land, used);
   const wanted = 1 + drawKeyedBelow(2, world.seed, LANDMARK, LOOKOUTS);
@@ -209,8 +200,8 @@ function findObservatories(world: FeatureWorld, land: Land, used: Uint8Array): S
   return out;
 }
 
-// Fills each settlement's landmarks in place and returns the ones with cells of their own: lighthouses, then viaducts,
-// then observatories. used grows as they are placed, so a later one keeps off an earlier one's cell.
+// Lighthouses, then viaducts, then observatories: used grows as they are placed, so a later one keeps off an earlier
+// one's cell.
 export function placeWorldLandmarks(world: FeatureWorld, land: Land, wonderSpots: readonly Spot[]): Spot[] {
   const { width, height, settlements } = world;
   const used = new Uint8Array(width * height);

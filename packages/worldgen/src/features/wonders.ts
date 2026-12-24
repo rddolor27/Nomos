@@ -7,7 +7,6 @@ import { WONDER } from '../random/streams.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
 import { CAVE, findCell, COUNT, countAround, isFramed, isHeated, type Land, ORDER, TIE } from './survey.ts';
 
-// Wonders keep 8 cells apart; this is the squared distance.
 export const WONDER_GAP2 = 8 * 8;
 
 // Below any elevation, so banks that are all sea floor are not taken for no bank at all.
@@ -24,7 +23,6 @@ export function scoreWaterfall(world: FeatureWorld, _land: Land, cell: number): 
   return drop * 2 + world.river[cell] * 20 + (world.elevation[cell] >= HILLS_AT ? 40 : 0);
 }
 
-// 0 when both are off the map.
 function measureBankHeight(world: FeatureWorld, x: number, y: number, dx: number, dy: number): number {
   let top = NO_BANK;
   for (let k = 1; k <= 2; k++) {
@@ -145,7 +143,6 @@ export const SITES: readonly SiteRule[] = WONDER_NAMES.map((name) => RULES[name]
 
 const KINDS = WONDER_NAMES.map((_, kind) => kind);
 
-// Land at least 2 steps from a settlement and 3 from the capital or a city, with room above for an icon.
 function isEligible(world: FeatureWorld, land: Land, cell: number): boolean {
   return land.water[cell] === 0 && land.town[cell] >= 2 && land.big[cell] >= 3 && isFramed(world, cell);
 }
@@ -183,7 +180,6 @@ function findBestSite(world: FeatureWorld, land: Land, kind: number, placed: rea
   return best;
 }
 
-// 4 to 8 kinds, tried in a keyed order; each takes its best site, if it has one.
 export function placeWonders(world: FeatureWorld, land: Land): Spot[] {
   const { seed, width, height } = world;
   const landCells = width * height - sum(land.water);
