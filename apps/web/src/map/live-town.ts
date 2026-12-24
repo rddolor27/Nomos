@@ -5,7 +5,6 @@ import type { App } from '../app/app.ts';
 export const HOME_PLACE = 0;
 const HOME_NAME = 'Highcourt';
 
-// ground is .nmap bytes, which go to the sim worker.
 export interface TownEntry {
   place: number;
   name: string;
@@ -121,7 +120,6 @@ export class LiveTown {
     if (data.type === 'snapshot' && opened !== null && data.tick >= opened.tick) this.arrive(asked, opened);
   }
 
-  // Another place than asked means the sim refused it.
   private handleOpened(asked: Asked, opened: OpenedMessage): void {
     if (opened.place === asked.entry.place) {
       asked.opened = opened;

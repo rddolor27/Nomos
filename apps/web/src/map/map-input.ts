@@ -1,5 +1,4 @@
 export interface MapInputTarget {
-  // Each view decides what a step past its last does.
   zoom(steps: number, deviceX: number, deviceY: number): void;
   // A positive delta moves the view right or down, in device px.
   pan(dxDevice: number, dyDevice: number): void;

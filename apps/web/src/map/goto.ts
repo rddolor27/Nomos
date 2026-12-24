@@ -51,7 +51,6 @@ export function mountGoTo(select: HTMLSelectElement, groups: readonly GoToGroup[
   select.disabled = false;
 }
 
-// A tie goes to the lower step, showing more land.
 function pickCloseStep(dpr: number): number {
   const want = CLOSE_CSS_PX * dpr;
   let best = MAP_CELL_PX[0];
@@ -78,7 +77,6 @@ export function buildCameraOn(map: WorldMap, place: number, deviceWidth: number,
   return { x, y, cellPx };
 }
 
-// -1 when out of reach; a tie goes to the lower place.
 export function findPlaceUnder(map: WorldMap, camera: MapCamera, deviceX: number, deviceY: number, dpr: number): number {
   const reach = Math.max(TAP_CELLS, (TAP_CSS_PX * dpr) / camera.cellPx);
   const x = camera.x + deviceX / camera.cellPx;

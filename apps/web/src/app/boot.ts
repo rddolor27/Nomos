@@ -4,7 +4,6 @@ import townMapUrl from '../../../../assets/maps/town.nmap?url';
 export interface Boot {
   worker: Worker;
   map: Promise<ArrayBuffer>;
-  // A worker error fired before the app listened.
   failed?: boolean;
 }
 

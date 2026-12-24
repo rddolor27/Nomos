@@ -43,7 +43,6 @@ const RANGE_PAD = 0.1;
 const NUMBER = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const MILLISECONDS = new Intl.NumberFormat('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// From index.html's tokens, read once at mount.
 function buildBaseAxis(root: HTMLElement): uPlot.Axis {
   const tokens = getComputedStyle(root);
   const grid = { stroke: tokens.getPropertyValue('--ui-raised').trim() };
@@ -183,7 +182,6 @@ const DAY_RANGES: Record<'level' | 'zero', uPlot.Scale.Range> = { level: compute
 
 export interface DaySpec {
   title: string;
-  // Carries the unit.
   axis: string;
   labels: readonly string[];
   colours: readonly number[];
@@ -231,7 +229,6 @@ export class DayChart {
     fitWidth(this.chart, host);
   }
 
-  // Rows are newest first; rows[0][1] is the first series' latest value.
   show(count: number, rows: readonly (readonly string[])[]): void {
     this.chart.setData(this.views[count]);
     setRows(this.tbody, rows);

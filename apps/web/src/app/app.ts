@@ -25,7 +25,6 @@ const NO_ROW = -1;
 export interface Start {
   seed: number;
   tier: Tier;
-  // ?tier= named it: the tier's whole count in stand-in homes.
   tierNamed: boolean;
   backend: 'auto' | 'canvas2d';
   paused: boolean;
@@ -48,10 +47,8 @@ export interface App {
   setPaused(paused: boolean): void;
   setSpeed(speed: Speed): void;
   onStats(listener: StatsListener): void;
-  // Called at once with the latest message, if any, so a late panel catches up.
   onEconomy(listener: EconomyListener): void;
   redraw(): void;
-  // A view too small to measure fits on its first real size.
   fit(): void;
   readonly map: MapV1;
   // From open to opened; a query sent meanwhile is answered for the new town.
@@ -106,7 +103,6 @@ async function loadMap(boot: Boot, status: HTMLElement): Promise<{ bytes: ArrayB
   }
 }
 
-// A hidden view measures 0 × 0.
 function fitTownToView(app: App, scene: Scene): void {
   const { map, size } = scene;
   if (scene.fitted || !size) return;
@@ -128,7 +124,6 @@ function markFirstFrame(scene: Scene): void {
   scene.firstFrameDrawn = null;
 }
 
-// Draws only on a change, which spares phones' batteries.
 function drawFrame(app: App, scene: Scene, nowMs: number): void {
   if (!scene.size) return;
   const alpha = Math.max(0, Math.min(1, (nowMs - scene.snapshotAtMs) / TICK_MS));

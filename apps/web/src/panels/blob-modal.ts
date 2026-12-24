@@ -36,7 +36,6 @@ function create<K extends keyof HTMLElementTagNameMap>(doc: Document, tag: K, te
   return node;
 }
 
-// Rewriting the same text would force a layout.
 function write(node: Element, text: string): void {
   if (node.textContent !== text) node.textContent = text;
 }
@@ -147,7 +146,6 @@ export class BlobModal {
     this.closeButton = create(doc, 'button', '×', 'btn btn-quiet');
     this.closeButton.type = 'button';
     this.closeButton.setAttribute('aria-label', CLOSE_LABEL);
-    // aria-hidden, as the Look row says it; hidden until drawn.
     this.picture = doc.createElement('canvas');
     this.picture.setAttribute('aria-hidden', 'true');
     this.picture.hidden = true;

@@ -67,7 +67,6 @@ interface PendingPlace {
 interface MapPanel {
   readonly app: App;
   readonly parts: Parts;
-  // Inert under the map (Ruling 8).
   readonly town: readonly HTMLElement[];
   readonly live: LiveTown;
   readonly hook: MapHook;
@@ -96,7 +95,6 @@ interface MapPanel {
   focus: number;
   focusCamera: MapCamera | null;
   focusView: MapView | null;
-  // The town view covers the map, so the map draws nothing.
   placeOpen: boolean;
   // Bumped by every entry and close, so a view whose map closed while loading never opens.
   entries: number;
@@ -373,7 +371,6 @@ function failPlaceRequest(panel: MapPanel, place: number, why: string): void {
   pending.onFail(why);
 }
 
-// A new request drops the earlier callbacks, so a late reply lands nowhere.
 function requestPlace(panel: MapPanel, place: number, onReply: PendingPlace['onReply'], onFail: PendingPlace['onFail']): void {
   if (panel.pending) clearTimeout(panel.pending.timer);
   panel.pending = null;
@@ -407,7 +404,6 @@ function enter(panel: MapPanel, place: number, returnFocus: HTMLElement): void {
   else enterTown(panel, placeInfo);
 }
 
-// The town view, place pass and atlas are a chunk loaded on first entry.
 function enterWonder(panel: MapPanel, info: PlaceInfo, returnFocus: HTMLElement): void {
   panel.placeOpen = true;
   const entry = ++panel.entries;
@@ -486,7 +482,6 @@ function tapAt(panel: MapPanel, deviceX: number, deviceY: number): void {
   else if (place >= 0) goTo(panel, place);
 }
 
-// The Go to list resets, so it never names a place the view has left.
 function goTo(panel: MapPanel, place: number): void {
   panel.parts.goTo.value = '';
   if (!panel.world || panel.deviceWidth === 0 || panel.deviceHeight === 0) return;
@@ -551,7 +546,6 @@ function toggleFlat(panel: MapPanel): void {
   requestDraw(panel);
 }
 
-// Drawn inside the observer, so a resize never shows a blank frame.
 function onSize(panel: MapPanel, width: number, height: number, dpr: number): void {
   panel.deviceWidth = width;
   panel.deviceHeight = height;

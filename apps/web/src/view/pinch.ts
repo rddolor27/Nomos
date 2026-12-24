@@ -18,7 +18,6 @@ export class Pinch {
     if (this.points.size === 2) this.reference = this.measure();
   }
 
-  // 1 spread by a quarter, -1 closed by a fifth, else 0.
   move(pointer: number, x: number, y: number): number {
     const point = this.points.get(pointer);
     if (!point) return 0;

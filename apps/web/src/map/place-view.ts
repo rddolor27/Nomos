@@ -33,12 +33,9 @@ declare global {
 }
 
 export interface PlaceHost {
-  // Inert while the town view covers it.
   readonly map: HTMLElement;
   readonly backend: 'auto' | 'canvas2d';
-  // One of the callbacks always runs.
   request(place: number, onReply: (reply: PlaceReply) => void, onFail: (why: string) => void): void;
-  // Runs before focus goes back.
   onLeave(): void;
 }
 
@@ -60,7 +57,6 @@ interface Parts {
   info: HTMLElement;
 }
 
-// The renderer lives only while a place shows.
 interface PlaceView {
   readonly host: PlaceHost;
   readonly parts: Parts;
@@ -68,7 +64,6 @@ interface PlaceView {
   readonly onFrame: FrameRequestCallback;
   canvas: HTMLCanvasElement;
   renderer: PlaceRenderer | null;
-  // A failed load is retried.
   page: AtlasPage | null;
   pageLoading: boolean;
   pageFailed: boolean;

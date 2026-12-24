@@ -5,7 +5,6 @@ import { getShopName } from './shop-name.ts';
 import './economy.css';
 
 export interface Measure extends DaySpec {
-  // Values divide by this to reach the unit on screen.
   listSeries(message: EconomyMessage): readonly Float64Array[];
   divisor: number;
   format: Intl.NumberFormat;
@@ -142,7 +141,6 @@ class TradeList {
     const day = COUNT.format(message.day);
     this.title.textContent = `Last trades of day ${day}`;
     this.none.textContent = `Nobody shopped on day ${day}.`;
-    // An empty list would leave its label describing nothing.
     this.list.hidden = lines.length === 0;
     this.none.hidden = lines.length > 0;
     while (this.list.children.length > lines.length) this.list.lastElementChild?.remove();
