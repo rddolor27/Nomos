@@ -41,7 +41,7 @@ def add_pack(copy, name, source=PACK, licence_file='LICENSE.txt'):
         add_file(copy, f'cc0/{name}/SOURCE.json', json.dumps(source).encode())
 
 
-def row_for(ledger, name):
+def find_row(ledger, name):
     return next((line for line in ledger.splitlines() if line.startswith(f'| `{name}` |')), '')
 
 
@@ -74,11 +74,11 @@ def paid_folder_is_git_ignored():
     return [] if run.returncode == 0 else [f'git check-ignore says assets/paid/x.png is not ignored ({run.returncode})']
 
 
-def generators_exist():
-    ledger = licenses.ledger_text()
+def every_generator_exists():
+    ledger = licenses.render_ledger()
     problems = [f'{path} is named in the ledger but does not exist'
                 for path in sorted(set(re.findall(r'`(tools/[\w/.-]+\.py)`', ledger))) if not (ROOT / path).is_file()]
-    if 'tools/sprites/seasons.py' not in row_for(ledger, 'sprites/season_map.json'):
+    if 'tools/sprites/seasons.py' not in find_row(ledger, 'sprites/season_map.json'):
         problems.append('sprites/season_map.json does not name tools/sprites/seasons.py')
     return problems
 
@@ -91,14 +91,14 @@ def line_ends_do_not_change_hashes():
     with tempfile.TemporaryDirectory() as tmp:
         copy = copy_assets(tmp)
         add_file(copy, 'sprites/animals.json', lf)
-        as_lf = licenses.ledger_text(copy)
+        as_lf = licenses.render_ledger(copy)
         add_file(copy, 'sprites/animals.json', lf.replace(b'\n', b'\r\n'))
-        as_crlf = licenses.ledger_text(copy)
+        as_crlf = licenses.render_ledger(copy)
     if as_lf != as_crlf:
         problems.append('a CRLF copy of animals.json gives a different ledger from the LF copy')
-    if hashlib.sha256(lf).hexdigest() not in row_for(as_lf, 'sprites/animals.json'):
+    if hashlib.sha256(lf).hexdigest() not in find_row(as_lf, 'sprites/animals.json'):
         problems.append('animals.json is not hashed as LF')
-    if hashlib.sha256(png).hexdigest() not in row_for(as_lf, 'sprites/animals.png'):
+    if hashlib.sha256(png).hexdigest() not in find_row(as_lf, 'sprites/animals.png'):
         problems.append('animals.png is not hashed byte for byte')
     return problems
 
@@ -114,10 +114,10 @@ def cc0_rows_come_from_source_json():
         if found:
             problems.append(f'a good pack should pass once the ledger is rewritten: {found}')
         wanted = [PACK['author'], PACK['url'], PACK['licence'], PACK['edits'], hashlib.sha256(b'\x89PNG tile').hexdigest()]
-        problems += [f'cc0/demo/tile.png: its row lacks {text}' for text in wanted if text not in row_for(ledger, 'cc0/demo/tile.png')]
-        if not row_for(ledger, 'cc0/demo/LICENSE.txt'):
+        problems += [f'cc0/demo/tile.png: its row lacks {text}' for text in wanted if text not in find_row(ledger, 'cc0/demo/tile.png')]
+        if not find_row(ledger, 'cc0/demo/LICENSE.txt'):
             problems.append("cc0/demo/LICENSE.txt: the pack's licence file has no row")
-        if row_for(ledger, 'cc0/demo/SOURCE.json'):
+        if find_row(ledger, 'cc0/demo/SOURCE.json'):
             problems.append('cc0/demo/SOURCE.json feeds the rows and should not have one')
     return problems
 
@@ -144,7 +144,7 @@ def broken_packs_are_named():
     return problems
 
 
-CHECKS = [ledger_is_current, strays_fail_and_ignored_folders_pass, paid_folder_is_git_ignored, generators_exist,
+CHECKS = [ledger_is_current, strays_fail_and_ignored_folders_pass, paid_folder_is_git_ignored, every_generator_exists,
           line_ends_do_not_change_hashes, cc0_rows_come_from_source_json, broken_packs_are_named]
 
 

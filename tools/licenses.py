@@ -61,14 +61,14 @@ Each SHA-256 is of the bytes git stores. Git stores `.json`, `.md` and `.txt` fi
 """
 
 
-def sha256(path):
+def compute_sha256(path):
     data = path.read_bytes()
     if path.suffix in TEXT_SUFFIXES:
         data = data.replace(b'\r\n', b'\n')
     return hashlib.sha256(data).hexdigest()
 
 
-def asset_files(assets):
+def list_asset_files(assets):
     """Every file's path parts, sorted the same on Windows and Linux; the ledger and git-ignored folders are left out."""
     found = []
     for path in assets.rglob('*'):
@@ -79,13 +79,13 @@ def asset_files(assets):
     return sorted(found)
 
 
-def row(assets, parts, author, source, licence, edits):
-    return f'| `{"/".join(parts)}` | {author} | {source} | {licence} | `{sha256(assets.joinpath(*parts))}` | {edits} |'
+def format_row(assets, parts, author, source, licence, edits):
+    return f'| `{"/".join(parts)}` | {author} | {source} | {licence} | `{compute_sha256(assets.joinpath(*parts))}` | {edits} |'
 
 
-def original_row(assets, parts):
+def format_original_row(assets, parts):
     source = SOURCE_OVERRIDES.get('/'.join(parts)) or SOURCES[parts[0]].format(stem=Path(parts[-1]).stem)
-    return row(assets, parts, 'Nomos contributors', source, 'Original; repository licence', 'None')
+    return format_row(assets, parts, 'Nomos contributors', source, 'Original; repository licence', 'None')
 
 
 def pack_source(assets, name):
@@ -111,7 +111,7 @@ def survey_pack(assets, name, files):
     source, source_problems = pack_source(assets, name)
     rows = []
     if source:
-        rows = [(parts, row(assets, parts, source['author'], source['url'], source['licence'], source['edits']))
+        rows = [(parts, format_row(assets, parts, source['author'], source['url'], source['licence'], source['edits']))
                 for parts in files if parts != (CC0, name, SOURCE_FILE)]
     return rows, problems + source_problems
 
@@ -119,9 +119,9 @@ def survey_pack(assets, name, files):
 def survey(assets):
     """(rows, problems): a ledger row for every file in a family, and a problem for every file outside them."""
     rows, problems, packs = [], [], {}
-    for parts in asset_files(assets):
+    for parts in list_asset_files(assets):
         if parts[0] in SOURCES:
-            rows.append((parts, original_row(assets, parts)))
+            rows.append((parts, format_original_row(assets, parts)))
         elif parts[0] == CC0 and len(parts) > 2:
             packs.setdefault(parts[1], []).append(parts)
         else:
@@ -137,7 +137,7 @@ def render(rows):
     return HEADER + '\n'.join(rows) + '\n'
 
 
-def ledger_text(assets=ASSETS):
+def render_ledger(assets=ASSETS):
     return render(survey(assets)[0])
 
 
