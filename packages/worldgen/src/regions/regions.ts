@@ -38,8 +38,7 @@ function fillRegions(
   }
 }
 
-// Every capital, city and town seats one region, in id order. Regions grow inside their country with the countries'
-// growth, and market territories from the same seats across every border, since trade crosses them (Countries).
+// Market territories cross every border, since trade does (Countries).
 export function divideRegions(
   width: number,
   height: number,
