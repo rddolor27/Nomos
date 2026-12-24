@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 import buildings
-from buildings import BOOK, SHRUB, arched_window, entrance_bay, fanlight_arch, reading_hall, roof_hip
+from buildings import BOOK, SHRUB, build_arched_window, draw_entrance_bay, draw_fanlight_arch, draw_reading_hall, draw_hip_roof
 from spritekit import Sheet, add_outline, map_symbols, draw_ringed, render_ascii, hash_xy, join_rows, make_blank_grid, pad_image
 
 KEY = {**buildings.SYM, **map_symbols(I='ICE_L', i='ICE', e='LILAC', o='ROSE', u='BODY_L')}
@@ -111,22 +111,22 @@ def library():
     c = Canvas(W, H)
     E, base, g = 22, 63, 70                    # eave row, wall base row, ground row
     wx0, wx1 = 3, W - 4
-    roof_hip(c, 1, W - 2, 1, E - 1, 'slate', 'slate')
+    draw_hip_roof(c, 1, W - 2, 1, E - 1, 'slate', 'slate')
     c.hline(wx0, wx1, E, 'O')
-    reading_hall(c, wx0, wx1, E, base)
+    draw_reading_hall(c, wx0, wx1, E, base)
     for px in (4, 17, 29, W - 31, W - 19, W - 6):     # cream pilasters between the windows
         c.vline(px, E + 5, base - 7, 'W' if px < W // 2 else 'C')
         c.vline(px + 1, E + 5, base - 7, 'C')
         c.vline(px + 2, E + 5, base - 7, 's')
     for x in (7, 19, W - 28, W - 16):
-        c.stamp(x, E + 6, arched_window(9, 28))
+        c.stamp(x, E + 6, build_arched_window(9, 28))
         c.put(x + 4, E + 5, 'W')                # keystone
         c.hline(x, x + 8, E + 34, 'C')
         c.swap(x, E + 35, x + 8, E + 35, buildings.SHADE)
     top = 7                                     # cream entrance bay rising above the eave
-    entrance_bay(c, W // 2 - 14, W // 2 + 13, top, base - 6)
+    draw_entrance_bay(c, W // 2 - 14, W // 2 + 13, top, base - 6)
     c.prop(W // 2 - 9, top + 5, BOOK)
-    fanlight_arch(c, W // 2, 9, base - 17, base)
+    draw_fanlight_arch(c, W // 2, 9, base - 17, base)
     for i in range(3):                          # steps, widening toward the street
         y = base + 1 + 2 * i
         x0, x1 = 26 - 3 * i, W - 27 + 3 * i
@@ -236,7 +236,7 @@ def clock_tower():
     c.vline(27, base + 2, g, 'x')
     c.rect(5, g - 17, 26, g, 'K')
     c.vline(26, g - 16, g, 'k')
-    c.stamp(7, g - 15, buildings.door_double(h=16))
+    c.stamp(7, g - 15, buildings.build_double_door(h=16))
     return c.image(), [2, 2]
 
 
@@ -316,7 +316,7 @@ def observatory_canvas():
     c.prop(sx0 + 2, rim - 25, ['OOOOO', 'OxAxO', 'OOOOO'])     # dew cap and lens
     c.rect(int(cx) - 11, base - 18, int(cx) + 10, base - 1, 'K')   # stone door surround
     c.vline(int(cx) + 10, base - 17, base - 1, 'k')
-    c.stamp(int(cx) - 9, base - 16, buildings.door_double(h=16))
+    c.stamp(int(cx) - 9, base - 16, buildings.build_double_door(h=16))
     windows = [(int(cx) - 15, rim + 4), (int(cx) + 11, rim + 4)]
     for x, y in windows:
         c.stamp(x, y, SMALL_ARCH)
@@ -380,7 +380,7 @@ def windmill(frame):
         for x in range(x0, x1 + 1):
             u = (x - x0) / (x1 - x0)
             c.put(x, y, 'W' if u < 0.18 else 'c' if u > 0.78 else 'C')
-    c.stamp(15, base - 13, buildings.door_double(h=14))
+    c.stamp(15, base - 13, buildings.build_double_door(h=14))
     for (x, y) in ((21, 31), (25, 38)):
         c.stamp(x, y, ['OOOO', 'OAaO', 'OaaO', 'OOOO'])
     cap = [                                        # domed slate cap, wider than the tower top

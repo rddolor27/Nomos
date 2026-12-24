@@ -12,7 +12,7 @@ of their footprint, and the fort is stamped together from ringed parts, back to 
 Build: python tools/sprites/military.py
 """
 import buildings
-from buildings import Building, Canvas, add_with_snow, roof_hip, snowing, wall
+from buildings import Building, Canvas, add_with_snow, draw_hip_roof, is_snowing, draw_wall
 from landmarks import ring
 from spritekit import Sheet, add_outline, render_ascii, hash_xy, pad_image
 
@@ -64,7 +64,7 @@ def draw_watchtower():
                 ch = {'L': 'w', 'w': 'd', 'd': 'd'}[ch]
             c.put(x, 1 + i, ch)
     c.hline(1, W - 2, 9, 'w')
-    if snowing():
+    if is_snowing():
         c.swap(0, 1, W - 1, 9, {'L': 'W', 'w': 'W', 'd': 'I'})
     c.hline(1, W - 2, 10, 'd')
     c.hline(3, W - 4, 11, 'O')
@@ -114,7 +114,7 @@ def draw_watchtower():
 # ------------------------------------------------------------------ fort
 def get_top_symbols():
     """Lit, plain and shaded symbols for surfaces open to the sky: stone, or snow."""
-    return ('W', 'W', 'I') if snowing() else ('K', 'k', 'x')
+    return ('W', 'W', 'I') if is_snowing() else ('K', 'k', 'x')
 
 
 def draw_merlons(w, far):
@@ -156,7 +156,7 @@ def draw_gatehouse(w, h):
     """A raised stretch of wall over an arched gate of plain plank doors."""
     c = Canvas(w, h)
     c.stamp(0, 0, draw_curtain_wall(w, h))
-    gate = buildings.doorway(inner='w', floor='w', h=h - 7)
+    gate = buildings.build_doorway(inner='w', floor='w', h=h - 7)
     gx = (w - len(gate[0])) // 2
     c.stamp(gx, 7, gate)
     for dx in (3, 6, 12, 15):                                  # planks either side of where the leaves meet
@@ -182,9 +182,9 @@ def draw_walkway(h, side):
 def draw_yard_house(w):
     """A long plain storehouse against the back wall."""
     c = Canvas(w, 19)
-    roof_hip(c, 0, w - 1, 0, 9, 'shingle', 'shingle')
+    draw_hip_roof(c, 0, w - 1, 0, 9, 'shingle', 'shingle')
     c.hline(2, w - 3, 10, 'O')
-    wall(c, 2, w - 3, 11, 18, 'sand', plinth=None)
+    draw_wall(c, 2, w - 3, 11, 18, 'sand', plinth=None)
     for x in (7, 15, w - 20, w - 12):
         c.stamp(x, 12, ['OOOOO', 'OAAAO', 'OaaaO', 'OOOOO'])
     c.stamp(w // 2 - 3, 12, ['OOOOOO', 'OddddO', 'OddddO', 'OddddO', 'OwwwwO', 'OwwwwO', 'OwwwwO'])
@@ -194,7 +194,7 @@ def draw_yard_house(w):
 def draw_fort():
     W, H = 96, 64
     c = Canvas(W, H)
-    earth, speck = ('W', 'I') if snowing() else ('s', 'S')
+    earth, speck = ('W', 'I') if is_snowing() else ('s', 'S')
     c.rect(9, 17, W - 10, 44, earth)                           # the packed-earth yard
     for y in range(17, 45):
         for x in range(9, W - 9):

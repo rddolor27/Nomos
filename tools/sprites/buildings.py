@@ -8,7 +8,7 @@ no grand or shabby variants, and police and jail imagery stays plain.
 A standard building matches the houses: a 24-row roof, an eave line, a 21-row front wall and
 a 2-px roof overhang, so a 4-tile building is 64x48 and eaves line up along a street.
 
-Every building also gets a snow overlay: it is drawn a second time under snowfall(), where the
+Every building also gets a snow overlay: it is drawn a second time under lay_snow(), where the
 roof helpers lay snow on every roof, and the pixels that change become `<name>_snow`.
 """
 import math
@@ -123,7 +123,7 @@ _snowing = False
 
 
 @contextmanager
-def snowfall():
+def lay_snow():
     """While active, every roof helper draws its roof under snow."""
     global _snowing
     _snowing = True
@@ -133,13 +133,13 @@ def snowfall():
         _snowing = False
 
 
-def snowing():
+def is_snowing():
     return _snowing
 
 
 def add_with_snow(sheet, name, im, redraw, anchor=None, **meta):
-    """Add a sprite and, when snow changes it, its `<name>_snow` overlay from redraw() under snowfall()."""
-    with snowfall():
+    """Add a sprite and, when snow changes it, its `<name>_snow` overlay from redraw() under lay_snow()."""
+    with lay_snow():
         snow = extract_overlay(im, redraw())
     if snow is None:
         sheet.add(name, im, anchor=anchor, **meta)
@@ -153,7 +153,7 @@ SHOULDER = [5, 3, 2, 1, 1, 0]     # rounded roof shoulders: inset per row under 
 SHADE = {'C': 'c', 'W': 'C', 'S': 's', 'k': 'x', 'K': 'k', 'w': 'd', 'L': 'w', 'V': 'r', 'R': 'r'}
 
 
-def roof_mark(tex, rel, x, H, B, D):
+def pick_roof_mark(tex, rel, x, H, B, D):
     """Quiet surface marks on a roof face; rel is the row index under the beam."""
     if tex == 'tile':                     # clay tiles: scalloped course lines every 5 rows
         cy, course = rel % 5, rel // 5
@@ -192,7 +192,7 @@ def roof_mark(tex, rel, x, H, B, D):
     return B
 
 
-def roof_hip(c, x0, x1, y0, y1, ramp, tex):
+def draw_hip_roof(c, x0, x1, y0, y1, ramp, tex):
     """Rounded hipped roof: a ridge beam on top, curved shoulders lit on the left and shaded on
     the right, a quiet textured face and a two-tone eave lip on the last three rows. Under snow
     the face is plain and only the lowest eave row keeps the roof's colour."""
@@ -218,7 +218,7 @@ def roof_hip(c, x0, x1, y0, y1, ramp, tex):
             if y == top and b0 <= x <= b1:
                 c.put(x, y, 'O')
             else:
-                c.put(x, y, roof_mark(tex, k - 1, x - x0, H, B, D) if k >= 2 and y < y1 - 2 else B)
+                c.put(x, y, pick_roof_mark(tex, k - 1, x - x0, H, B, D) if k >= 2 and y < y1 - 2 else B)
         if y < y1 - 2:                    # lit left band, shaded right band
             c.put(lx + 1, y, H)
             c.put(rx - 1, y, D)
@@ -233,7 +233,7 @@ def roof_hip(c, x0, x1, y0, y1, ramp, tex):
     c.put(x1, y1 - 1, D)
 
 
-def roof_gable(c, x0, x1, front, rise, depth, ramp, trim='C'):
+def draw_gable_roof(c, x0, x1, front, rise, depth, ramp, trim='C'):
     """Front-gable roof: two planes in a chevron band (lit left, shaded right) above a gable.
 
     `front` is the trim row at the eave corners, `rise` the apex height above it (slope 1:2) and
@@ -270,7 +270,7 @@ def roof_gable(c, x0, x1, front, rise, depth, ramp, trim='C'):
     return xm, trim_row
 
 
-def roof_flat(c, x0, x1, y0, y1):
+def draw_flat_roof(c, x0, x1, y0, y1):
     """Flat stone roof seen from above: a light parapet around a paved deck, front face below."""
     c.rect(x0, y0, x1, y1, 'K')
     c.rect(x0 + 2, y0 + 2, x1 - 2, y1 - 5, 'k')
@@ -288,7 +288,7 @@ def roof_flat(c, x0, x1, y0, y1):
         c.swap(x0, y0, x1, y1 - 3, SNOW_DECK)
 
 
-def wall(c, x0, x1, y0, y1, ramp, tex='plaster', plinth='stone'):
+def draw_wall(c, x0, x1, y0, y1, ramp, tex='plaster', plinth='stone'):
     """Front wall from the row under the eave (y0) to the ground row (y1)."""
     rp = RAMPS[ramp]
     H, B, D = rp['H'], rp['B'], rp['D']
@@ -324,17 +324,17 @@ class Building(Sprite):
         super().__init__(Canvas(self.W, self.H), [w_tiles, depth], door=[self.W // 2, self.g] if door else None)
 
     def roof(self, ramp, tex):
-        roof_hip(self.c, 1, self.W - 2, self.top + 1, self.E - 1, ramp, tex)
+        draw_hip_roof(self.c, 1, self.W - 2, self.top + 1, self.E - 1, ramp, tex)
         self.c.hline(self.wx0, self.wx1, self.E, 'O')
 
     def wall(self, ramp, tex='plaster', plinth='stone'):
-        wall(self.c, self.wx0, self.wx1, self.E + 1, self.g, ramp, tex, plinth)
+        draw_wall(self.c, self.wx0, self.wx1, self.E + 1, self.g, ramp, tex, plinth)
 
     def storeys(self, ramp, tex='plaster', plinth='stone', band=('C', 'c')):
         """An upper storey over a ground storey of the standard height, with a lit cornice band
         between them, on a wall of STOREYS rows. Returns the top rows of the two storeys."""
         c, x0, x1 = self.c, self.wx0, self.wx1
-        wall(c, x0, x1, self.E + 1, self.g, ramp, tex, plinth)
+        draw_wall(c, x0, x1, self.E + 1, self.g, ramp, tex, plinth)
         cy = self.E + 1 + UPPER
         c.hline(x0, x1, cy, band[0])
         c.hline(x0, x1, cy + 1, band[1])
@@ -345,18 +345,18 @@ class Building(Sprite):
         return (self.W - 18) // 2
 
     def doorway(self, x=None, **kw):
-        self.c.stamp(self.door_x() if x is None else x, self.g - DOOR_H + 1, doorway(**kw))
+        self.c.stamp(self.door_x() if x is None else x, self.g - DOOR_H + 1, build_doorway(**kw))
 
     def window(self, x, frame='W', y=None, sill='K', w=10, h=10):
         y = self.E + 5 if y is None else y
-        self.c.stamp(x, y, window(frame, w, h))
+        self.c.stamp(x, y, build_window(frame, w, h))
         if sill:
             self.c.hline(x, x + w - 1, y + h, sill)
             self.c.swap(x, y + h + 1, x + w - 1, y + h + 1, SHADE)
 
 
 # ------------------------------------------------------------------ stamps
-def doorway(inner='d', floor='w', h=DOOR_H):
+def build_doorway(inner='d', floor='w', h=DOOR_H):
     """Arched open doorway, 18 wide (16 inside), bottom on the ground row."""
     rows = ['...' + 'O' * 12 + '...',
             '.OO' + inner * 12 + 'OO.']
@@ -365,7 +365,7 @@ def doorway(inner='d', floor='w', h=DOOR_H):
     return rows
 
 
-def door_double(leaf='w', hi='L', lo='d', band=None, h=DOOR_H):
+def build_double_door(leaf='w', hi='L', lo='d', band=None, h=DOOR_H):
     """Closed double door, 18 wide (16 inside): planked leaves, optional iron bands."""
     rows = ['O' * 18]
     for i in range(1, h):
@@ -383,7 +383,7 @@ def door_double(leaf='w', hi='L', lo='d', band=None, h=DOOR_H):
     return [''.join(r) for r in rows]
 
 
-def window(frame='W', w=10, h=10):
+def build_window(frame='W', w=10, h=10):
     """Four-pane window with a glint; the frame colour is the trim."""
     f = frame
     inner = w - 2
@@ -419,7 +419,7 @@ NARROW_WINDOW = [
 ]
 
 
-def awning(w, c1='T', d1='t', c2='C', d2='c', h=7):
+def build_awning(w, c1='T', d1='t', c2='C', d2='c', h=7):
     """Striped awning seen from above: outlined top, sloped stripes, dark fold, scalloped valance."""
     rows = []
     for y in range(h):
@@ -728,7 +728,7 @@ def log_pile(tiers):
 
 
 # ------------------------------------------------------------------ civic
-def clinic():
+def draw_clinic():
     b = Building(4)
     c = b.c
     E, dx = b.E, b.door_x()
@@ -739,12 +739,12 @@ def clinic():
         b.window(x, sill=None)
         c.prop(x - 1, E + 14, FLOWER_BOX)
     c.prop((b.W - 13) // 2, E - 10, CROSS)
-    hood(c, dx - 4, E + 1, 26, 'green')                       # the large clinic's entrance canopy, small
-    posts(c, (dx - 3, dx + 17), E + 6, b.g)
+    draw_hood(c, dx - 4, E + 1, 26, 'green')                       # the large clinic's entrance canopy, small
+    draw_posts(c, (dx - 3, dx + 17), E + 6, b.g)
     return b
 
 
-def police():
+def draw_police():
     b = Building(4)
     c = b.c
     b.roof('slate', 'slate')
@@ -767,7 +767,7 @@ def police():
     return b
 
 
-def school():
+def draw_school():
     b = Building(4, top=13)
     c = b.c
     E, dx = b.E, b.door_x()
@@ -775,16 +775,16 @@ def school():
     b.wall('cream', 'clapboard')
     b.doorway()
     for x in (b.wx0 + 2, b.wx1 - 14):                         # classroom windows, as on the large school
-        c.stamp(x, E + 3, class_window(2))
+        c.stamp(x, E + 3, build_class_window(2))
         c.hline(x, x + 12, E + 16, 'L')
         c.swap(x, E + 17, x + 12, E + 17, SHADE)
     c.prop(b.W // 2 - 7, b.top + 4 - len(CUPOLA) + 1, CUPOLA)
-    hood(c, dx - 4, E + 1, 26, 'terracotta')
-    posts(c, (dx - 3, dx + 17), E + 6, b.g)
+    draw_hood(c, dx - 4, E + 1, 26, 'terracotta')
+    draw_posts(c, (dx - 3, dx + 17), E + 6, b.g)
     return b
 
 
-def town_hall():
+def draw_town_hall():
     b = Building(5, top=12)
     c = b.c
     b.roof('terracotta', 'tile')
@@ -822,13 +822,13 @@ def town_hall():
     for x in (b.wx0 + 5, b.wx0 + 17, b.wx1 - 26, b.wx1 - 14):
         b.window(x, 'C', sill=None)
         c.prop(x - 1, b.E + 14, FLOWER_BOX)
-    quoins(c, b.wx0, b.E + 1, b.g - 3)
-    quoins(c, b.wx1, b.E + 1, b.g - 3, right=True)
-    front_steps(c, dx - 3, dx + 20, b.g, 2)
+    draw_quoins(c, b.wx0, b.E + 1, b.g - 3)
+    draw_quoins(c, b.wx1, b.E + 1, b.g - 3, right=True)
+    draw_front_steps(c, dx - 3, dx + 20, b.g, 2)
     return b
 
 
-def records_office():
+def draw_records_office():
     b = Building(4)
     c = b.c
     dx = b.door_x()
@@ -849,7 +849,7 @@ def records_office():
     return b
 
 
-def portico(c, px0, px1, E, g, columns, pict, rise):
+def draw_portico(c, px0, px1, E, g, columns, pict, rise):
     """A pediment with its pictogram over an entablature on plain columns, and steps across the
     front; the pediment rises `rise` rows at a slope of 1:2."""
     xm = (px0 + px1) // 2
@@ -874,30 +874,30 @@ def portico(c, px0, px1, E, g, columns, pict, rise):
     c.put(px0 - 3, g, 'K')
 
 
-def courthouse():
+def draw_courthouse():
     b = Building(5)
     c = b.c
     W, E, g = b.W, b.E, b.g
     b.roof('slate', 'slate')
-    wall(c, b.wx0, b.wx1, E + 1, g, 'cream', plinth=None)
+    draw_wall(c, b.wx0, b.wx1, E + 1, g, 'cream', plinth=None)
     c.rect(9, E + 1, W - 10, g - 3, 'c')                      # wall in the portico's shade
     c.hline(9, W - 10, E + 3, 'S')
-    c.stamp(W // 2 - 9, g - 3 - DOOR_H + 1, doorway())        # doorway on the top step
+    c.stamp(W // 2 - 9, g - 3 - DOOR_H + 1, build_doorway())        # doorway on the top step
     for x in (17, W - 22):                                    # narrow windows between columns
         c.stamp(x, E + 8, NARROW_WINDOW)
-    portico(c, 7, W - 8, E, g, (10, 24, 51, 65), SCALES, 13)
+    draw_portico(c, 7, W - 8, E, g, (10, 24, 51, 65), SCALES, 13)
     return b
 
 
-def jail():
+def draw_jail():
     b = Building(4)
     c = b.c
-    roof_flat(c, 2, b.W - 3, 1, b.E - 1)
+    draw_flat_roof(c, 2, b.W - 3, 1, b.E - 1)
     c.hline(b.wx0, b.wx1, b.E, 'O')
     b.wall('stone', 'stone', plinth=None)
     dx = b.door_x()
     c.hline(dx, dx + 17, b.g - DOOR_H, 'K')                   # stone lintel
-    c.stamp(dx, b.g - DOOR_H + 1, door_double(band='x'))
+    c.stamp(dx, b.g - DOOR_H + 1, build_double_door(band='x'))
     c.prop(dx + 18, b.E + 5, LANTERN)
     for x in (b.wx0 + 6, b.wx1 - 13):                         # small high barred windows
         c.stamp(x, b.E + 4, ['OOOOOOOO', 'OkdkdkdO', 'OkdkdkdO', 'OkdkdkdO', 'OOOOOOOO'])
@@ -906,20 +906,20 @@ def jail():
 
 
 # ------------------------------------------------------------------ commerce
-def shop():
+def draw_shop():
     b = Building(4)
     c = b.c
     b.roof('terracotta', 'tile')
     b.wall('sand')
     dx = b.wx1 - 21
     b.doorway(dx)
-    c.stamp(b.wx0 + 3, b.E + 8, window('w', w=22, h=11))
+    c.stamp(b.wx0 + 3, b.E + 8, build_window('w', w=22, h=11))
     for row, goods in ((b.E + 16, 'VVSSGGaaVS'), (b.E + 12, 'YiRSPiYRSi')):   # goods on two shelves
         for i, ch in enumerate(goods):
             c.put(b.wx0 + 5 + i * 2, row, ch)
             c.put(b.wx0 + 6 + i * 2, row, ch)
     c.hline(b.wx0 + 3, b.wx0 + 24, b.E + 19, 'C')
-    c.prop(b.wx0 - 2, b.E, awning(b.wx1 - b.wx0 + 5))
+    c.prop(b.wx0 - 2, b.E, build_awning(b.wx1 - b.wx0 + 5))
     c.swap(b.wx0, b.E + 7, b.wx1, b.E + 7, SHADE)             # awning shadow on the wall
     c.prop(b.wx0 + 26, b.E + 9, LANTERN)
     c.prop(dx + 4, b.E - 12, COIN)
@@ -952,7 +952,7 @@ CRATE_BREAD = [
 ]
 
 
-def stall_frame(c):
+def draw_stall_frame(c):
     """A market stall's counter, front posts and striped canopy on its canvas; returns the counter's top row."""
     W, H = c.w, c.h
     g = H - 2
@@ -968,15 +968,15 @@ def stall_frame(c):
     c.tile(2, 1, W - 3, 10, ['TTTTCCCC'], ox=2)                # canopy, lighter at the back
     c.swap(2, 1, W - 3, 3, {'T': 'g', 'C': 'W'})
     c.swap(2, 1, W - 3, 1, {'g': 'T', 'W': 'C'})
-    c.prop(1, 7, awning(W - 2, h=7))
+    c.prop(1, 7, build_awning(W - 2, h=7))
     c.tile(2, 7, W - 3, 7, ['TTTTCCCC'], ox=2)
     return ct
 
 
-def market_stall(open_=True):
+def draw_market_stall(open_=True):
     W, H = 48, 48
     c = Canvas(W, H)
-    ct = stall_frame(c)
+    ct = draw_stall_frame(c)
     if open_:
         for x, crate in ((5, CRATE_APPLES), (17, CRATE_GREENS), (29, CRATE_BREAD)):
             c.prop(x, ct - 5, crate)
@@ -998,7 +998,7 @@ def market_stall(open_=True):
     return Sprite(c, [3, 2])
 
 
-def big_doors(c, x0, y_ground, w, leaf='w', hi='L', lo='d', brace='L'):
+def draw_big_doors(c, x0, y_ground, w, leaf='w', hi='L', lo='d', brace='L'):
     """Wide double doors with X braces, bottom on the ground row; w includes the outline."""
     h = DOOR_H
     c.rect(x0, y_ground - h + 1, x0 + w - 1, y_ground, 'O')
@@ -1017,14 +1017,14 @@ def big_doors(c, x0, y_ground, w, leaf='w', hi='L', lo='d', brace='L'):
     return mid
 
 
-def warehouse():
+def draw_warehouse():
     b = Building(4)
     c = b.c
     b.roof('slate', 'ribbed')
     b.wall('wood', 'vboard', plinth=None)
-    big_doors(c, b.W // 2 - 13, b.g, 26)
+    draw_big_doors(c, b.W // 2 - 13, b.g, 26)
     c.hline(b.W // 2 - 14, b.W // 2 + 13, b.g - DOOR_H, 'x')  # door rail
-    gablet(c, b.W // 2 - 10, 2, 20, LOFT_CRATES, 'slate')     # a loft over the doors, with its hoist
+    draw_gablet(c, b.W // 2 - 10, 2, 20, LOFT_CRATES, 'slate')     # a loft over the doors, with its hoist
     c.prop(b.W // 2 - 2, 8, ['OOOO', 'OLwO', 'OwdO', 'OOOO'])
     c.vline(b.W // 2, 12, 21, 'S')
     c.prop(b.W // 2 - 2, 22, ['.OOO.', 'OxkxO', '.OkO.', '..O..'])
@@ -1038,23 +1038,23 @@ def warehouse():
 
 
 # ------------------------------------------------------------------ workplaces
-def farm():
+def draw_farm():
     W, H = 80, 60
     c = Canvas(W, H)
     g = H - 2
     bx0, bx1 = 1, 54                                          # barn with a front gable
     front = g - WALL
-    xm, trim_row = roof_gable(c, bx0, bx1, front, 13, 15, 'slate', trim='C')
+    xm, trim_row = draw_gable_roof(c, bx0, bx1, front, 13, 15, 'slate', trim='C')
     for x in range(bx0 + 2, bx1 - 1):                         # gable wall
         c.vline(x, trim_row(x) + 1, front, 'V')
         if x > xm:
             c.put(x, trim_row(x) + 1, 'r')
-    wall(c, bx0 + 2, bx1 - 2, front + 1, g, 'red', 'vboard', plinth=None)
+    draw_wall(c, bx0 + 2, bx1 - 2, front + 1, g, 'red', 'vboard', plinth=None)
     c.hline(bx0 + 2, bx1 - 2, front + 1, 'C')
     c.hline(bx0 + 2, bx1 - 2, front + 2, 'r')
     c.stamp(xm - 3, front - 8, ['OOOOOOOO', 'OCCCCCCO', 'OCddddCO', 'OCdSSdCO', 'OCSSSSCO', 'OCCCCCCO',
                                 'OOOOOOOO'])
-    big_doors(c, xm - 10, g, 22, leaf='r', hi='V', lo='r', brace='C')
+    draw_big_doors(c, xm - 10, g, 22, leaf='r', hi='V', lo='r', brace='C')
     c.ground(xm + 11, HAY)                                    # hay against the doors' frame
     c.prop(xm + 13, H - 15, HAY[:7] + ['.OOOOOOO..'])
     c.ground(bx0 + 3, BUCKET)
@@ -1090,7 +1090,7 @@ def farm():
     return Sprite(c, [5, 2])
 
 
-def pasture():
+def draw_pasture():
     b = Building(4, roof_rows=20)
     c = b.c
     b.roof('thatch', 'thatch')
@@ -1117,7 +1117,7 @@ def pasture():
     return b
 
 
-def boat_rows():
+def build_boat_rows():
     """A rowing boat seen from above, bow up: lit left gunwale, two thwarts, oars shipped."""
     prof = [1, 2, 3, 3, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 3]
     w, cx = 15, 7
@@ -1139,17 +1139,17 @@ def boat_rows():
     return rows
 
 
-def dock():
+def draw_dock():
     W, H = 64, 66
     c = Canvas(W, H)
     hx0, hx1 = 1, 34                                          # fish hut on the bank
     E = 17
     g = E + WALL
     shore = g + 5                                             # first water row
-    roof_hip(c, hx0, hx1, 1, E - 1, 'shingle', 'shingle')
+    draw_hip_roof(c, hx0, hx1, 1, E - 1, 'shingle', 'shingle')
     c.hline(hx0 + 2, hx1 - 2, E, 'O')
-    wall(c, hx0 + 2, hx1 - 2, E + 1, g, 'wood', 'log', plinth=None)
-    c.stamp(hx0 + 4, g - DOOR_H + 1, doorway())
+    draw_wall(c, hx0 + 2, hx1 - 2, E + 1, g, 'wood', 'log', plinth=None)
+    c.stamp(hx0 + 4, g - DOOR_H + 1, build_doorway())
     c.stamp(hx1 - 9, E + 4, ['OOOOOO', 'OwwwwO', 'OAAWAO', 'OaaaaO', 'OwwwwO', 'OOOOOO'])
     for x in (hx1 - 9, hx1 - 6):                              # fish drying by the door
         c.stamp(x, E + 11, ['.O.', 'OKO', 'OkO', 'OxO', '.O.'])
@@ -1173,7 +1173,7 @@ def dock():
     c.prop(px1 - 5, pend - 16, LANTERN)                       # a lamp on a post at the pier's end
     c.prop(px1 - 4, pend - 10, ['OwdO'] * 9)
     bx, by = 23, shore + 3                                    # rowing boat beside the pier
-    c.stamp(bx, by, boat_rows())
+    c.stamp(bx, by, build_boat_rows())
     c.hline(bx + 13, px0 - 1, by + 7, 'S')                    # mooring rope
     c.stamp(px0 + 1, by + 5, ['OOOO', 'OKxO', 'OxxO', 'OOOO'])  # bollard
     water = []                                                # unoutlined, so it merges with water tiles
@@ -1194,11 +1194,11 @@ def dock():
     return Sprite(c, [4, 2], anchor=(W // 2, g + 1))
 
 
-def lumber_camp():
+def draw_lumber_camp():
     W, H = 80, 46
     c = Canvas(W, H)
     g = H - 2
-    roof_hip(c, 1, 38, 1, 18, 'shingle', 'shingle')            # open shed on posts
+    draw_hip_roof(c, 1, 38, 1, 18, 'shingle', 'shingle')            # open shed on posts
     c.hline(3, 36, 19, 'O')
     c.rect(3, 20, 36, g, 'd')
     c.hline(3, 36, 20, 'n')
@@ -1230,7 +1230,7 @@ def lumber_camp():
     return Sprite(c, [5, 2])
 
 
-def _in_rrect(x, y, box):
+def _is_in_rounded_rect(x, y, box):
     x0, y0, x1, y1, r = box
     if not (x0 <= x <= x1 and y0 <= y <= y1):
         return False
@@ -1239,15 +1239,15 @@ def _in_rrect(x, y, box):
     return (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r
 
 
-def quarry():
+def draw_quarry():
     W, H = 64, 46
     c = Canvas(W, H)
     g = H - 2
     levels = [(1, 7, 44, g, 7), (4, 9, 41, g - 2, 6), (8, 16, 37, g - 4, 5), (12, 23, 33, g - 6, 4)]
     for y in range(H):
         for x in range(W):
-            lv = max((i for i, box in enumerate(levels) if _in_rrect(x, y, box)), default=-1)
-            if lv == 0 and not _in_rrect(x, y, (2, 8, 43, g - 1, 7)) and hash_xy(x, y) % 3 == 0:
+            lv = max((i for i, box in enumerate(levels) if _is_in_rounded_rect(x, y, box)), default=-1)
+            if lv == 0 and not _is_in_rounded_rect(x, y, (2, 8, 43, g - 1, 7)) and hash_xy(x, y) % 3 == 0:
                 continue                                      # ragged outer edge
             if lv < 0:
                 continue
@@ -1256,7 +1256,7 @@ def quarry():
             elif lv == 3:                                     # pit floor
                 ch = 'k' if hash_xy(x, y) % 11 == 0 else 'x'
             else:
-                top = min(yy for yy in range(H) if _in_rrect(x, yy, levels[lv]))
+                top = min(yy for yy in range(H) if _is_in_rounded_rect(x, yy, levels[lv]))
                 nxt = levels[lv + 1]
                 if y <= top + 1:
                     ch = 'K'                                  # ledge edge, lit
@@ -1269,7 +1269,7 @@ def quarry():
             c.put(x, y, ch)
     for lv in (1, 2, 3):                                      # drop edges
         for x in range(W):
-            ys = [yy for yy in range(H) if _in_rrect(x, yy, levels[lv])]
+            ys = [yy for yy in range(H) if _is_in_rounded_rect(x, yy, levels[lv])]
             if ys:
                 c.put(x, ys[0], 'O')
     for (x, y) in ((15, 31), (24, 34), (29, 29), (18, 36)):    # rubble
@@ -1292,7 +1292,7 @@ def quarry():
     return Sprite(c, [4, 2])
 
 
-def mine():
+def draw_mine():
     W, H = 64, 50
     c = Canvas(W, H)
     g = H - 2
@@ -1354,7 +1354,7 @@ def mine():
     return Sprite(c, [4, 2])
 
 
-def fuel_works():
+def draw_fuel_works():
     W, H = 64, 48
     c = Canvas(W, H)
     g = H - 2
@@ -1389,7 +1389,7 @@ def fuel_works():
     return Sprite(c, [4, 2])
 
 
-def workshop():
+def draw_workshop():
     b = Building(4, top=9)
     c = b.c
     b.roof('slate', 'shingle')
@@ -1557,7 +1557,7 @@ def sign_board(pict):
     return [''.join(r) for r in rows]
 
 
-def hanging_sign(c, x, y, pict):
+def draw_hanging_sign(c, x, y, pict):
     """A sign board hung on two short chains from a wooden bracket fixed to the wall at its left end."""
     board = sign_board(pict)
     bw = len(board[0])
@@ -1577,7 +1577,7 @@ def stack(c, x, y, h, smoke=False):
         c.prop(x + 1, y - len(SMOKE), SMOKE)
 
 
-def stall_door():
+def build_stall_door():
     """A stable's half door: a braced lower leaf under the open upper leaf and the dark stall."""
     rows = ['O' * 14] + ['O' + 'n' * 12 + 'O'] * 6
     rows += ['O' * 14, 'OLLLLLLLLLLLwO'] + ['OLwwwwwwwwwwdO'] * 4
@@ -1588,7 +1588,7 @@ def stall_door():
     return [''.join(r) for r in rows]
 
 
-def gablet(c, x, y, w, front, ramp):
+def draw_gablet(c, x, y, w, front, ramp):
     """A small gabled dormer on a roof face: its roof in the roof's ramp, or snow, with `front`
     stamped under it. (x, y) is the top left of its roof."""
     H, B, D = ('W', 'W', 'I') if _snowing else (RAMPS[ramp]['H'], RAMPS[ramp]['B'], RAMPS[ramp]['D'])
@@ -1604,15 +1604,15 @@ def gablet(c, x, y, w, front, ramp):
     c.prop(x + 1, y + half + 1, front)
 
 
-def inn():
+def draw_inn():
     b = Building(5, roof_rows=20, top=6, wall_rows=37, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
     jetty = E + 15
     ux0, ux1 = b.wx0 - 1, b.wx1 + 1                          # the upper storey overhangs a pixel
-    roof_hip(c, 1, W - 2, b.top + 1, E - 1, 'terracotta', 'tile')
+    draw_hip_roof(c, 1, W - 2, b.top + 1, E - 1, 'terracotta', 'tile')
     c.hline(ux0, ux1, E, 'O')
-    wall(c, ux0, ux1, E + 1, jetty - 1, 'cream', plinth=None)
+    draw_wall(c, ux0, ux1, E + 1, jetty - 1, 'cream', plinth=None)
     c.hline(ux0, ux1, E + 1, 'd')
     for px in (ux0, 21, 39, 57, ux1 - 1):                     # half-timbered: posts between the windows
         c.vline(px, E + 1, jetty - 1, 'w')
@@ -1622,20 +1622,20 @@ def inn():
         c.prop(x - 1, E + 11, FLOWER_BOX)
     for row, ch in enumerate('wdO'):
         c.hline(ux0, ux1, jetty + row, ch)
-    wall(c, b.wx0, b.wx1, jetty + 3, g, 'sand')
+    draw_wall(c, b.wx0, b.wx1, jetty + 3, g, 'sand')
     b.doorway()
     b.window(6, 'w', y=jetty + 6)
     b.window(W - 15, 'w', y=jetty + 6)
     c.ground(5, BENCH)
     c.prop(b.door_x() - 7, jetty + 5, LANTERN)
     c.ground(b.door_x() + 20, BARREL)
-    hanging_sign(c, b.door_x() + 18, jetty + 3, BED)
+    draw_hanging_sign(c, b.door_x() + 18, jetty + 3, BED)
     stack(c, 12, 0, 5)
     stack(c, W - 20, 0, 5)
     return b
 
 
-def bakery():
+def draw_bakery():
     b = Building(4, top=10, door=True)
     c = b.c
     W, E = b.W, b.E
@@ -1644,14 +1644,14 @@ def bakery():
     stack(c, W - 21, b.top - 1, 5, smoke=True)
     b.doorway()
     x0 = b.wx0 + 2                                            # loaves on show under an awning
-    c.stamp(x0, E + 7, window('w', w=16, h=11))
+    c.stamp(x0, E + 7, build_window('w', w=16, h=11))
     c.hline(x0, x0 + 15, E + 18, 'w')
     c.swap(x0, E + 19, x0 + 15, E + 19, SHADE)
     for i, x in enumerate(range(x0 + 2, x0 + 14, 4)):
         c.rect(x, E + 9, x + 2, E + 10, 'S')
         c.put(x + 2, E + 10, 's')
         c.rect(x, E + 14, x + 2, E + 15, 'S' if i % 2 else 's')
-    c.prop(b.wx0, E, awning(20, 'R', 'r', 'C', 'c', h=6))
+    c.prop(b.wx0, E, build_awning(20, 'R', 'r', 'C', 'c', h=6))
     c.prop(W // 2 - 8, E - 11, sign_board(LOAF))
     b.window(b.wx1 - 13, 'w', sill='w')
     c.ground(b.wx1 - 9, SACK)
@@ -1659,7 +1659,7 @@ def bakery():
     return b
 
 
-def smithy():
+def draw_smithy():
     b = Building(4, top=9, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
@@ -1688,18 +1688,18 @@ def smithy():
     return b
 
 
-def stable():
+def draw_stable():
     b = Building(5, top=6, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
     b.roof('thatch', 'thatch')
     b.wall('wood', 'vboard', plinth=None)
-    big_doors(c, W // 2 - 13, g, 26)
+    draw_big_doors(c, W // 2 - 13, g, 26)
     c.stamp(W // 2 - 2, E + 1, ['xk.kx', 'xk.kx', '.xkx.'])   # a shoe nailed over the doors is the sign
     for x in (b.wx0 + 5, b.wx1 - 18):
-        c.stamp(x, g - 12, stall_door())
+        c.stamp(x, g - 12, build_stall_door())
     c.prop(b.wx0 + 4, g - 17, HORSE_HEAD)
-    gablet(c, W // 2 - 10, b.top + 1, 20, HAYLOFT, 'thatch')
+    draw_gablet(c, W // 2 - 10, b.top + 1, 20, HAYLOFT, 'thatch')
     c.prop(b.wx0 + 5, g - 5, TROUGH)                          # its top rail is the stall door's
     c.ground(b.wx1 - 10, HAY)
     return b
@@ -1747,7 +1747,7 @@ FLUME = [               # a plank channel bringing water onto the wheel's top
 ]
 
 
-def tall_doors(c, x0, y_ground, w, h):
+def draw_tall_doors(c, x0, y_ground, w, h):
     """Wagon doors h rows tall: two planked leaves with X braces and a middle rail."""
     top = y_ground - h + 1
     c.rect(x0, top, x0 + w - 1, y_ground, 'O')
@@ -1767,7 +1767,7 @@ def tall_doors(c, x0, y_ground, w, h):
             c.put(b - round(t * span), top + 2 + i, 'L')
 
 
-def barn():
+def draw_barn():
     """A stone threshing barn under thatch, with a timber wagon porch in the middle."""
     b = Building(5, top=8, door=True)
     c = b.c
@@ -1775,14 +1775,14 @@ def barn():
     b.roof('thatch', 'thatch')
     b.wall('stone', 'stone', plinth=None)
     px0, px1 = W // 2 - 16, W // 2 + 15
-    xm, trim_row = roof_gable(c, px0, px1, E + 2, 12, 4, 'thatch', trim='L')
+    xm, trim_row = draw_gable_roof(c, px0, px1, E + 2, 12, 4, 'thatch', trim='L')
     for x in range(px0 + 2, px1 - 1):
         c.vline(x, trim_row(x) + 1, g, 'w' if (x - px0) % 4 else 'd')
         c.put(x, trim_row(x) + 1, 'd')
     c.vline(px0 + 1, trim_row(px0 + 1) + 1, g, 'L')
     c.vline(px1 - 1, trim_row(px1 - 1) + 1, g, 'd')
     c.stamp(xm - 4, E - 6, LOFT)
-    tall_doors(c, px0 + 3, g, px1 - px0 - 5, 22)
+    draw_tall_doors(c, px0 + 3, g, px1 - px0 - 5, 22)
     for x in (b.wx0 + 7, b.wx1 - 10):                         # slit vents in the stone
         c.stamp(x, E + 4, VENT)
         c.hline(x, x + 3, E + 10, 'K')
@@ -1792,15 +1792,15 @@ def barn():
     return b
 
 
-def granary():
+def draw_granary():
     """A small timber store on staddle stones, its door above the reach of mice."""
     W, H = 32, 48
     c = Canvas(W, H)
     g = H - 2
     E, floor = 19, g - 8
-    roof_hip(c, 1, W - 2, 1, E - 1, 'thatch', 'thatch')
+    draw_hip_roof(c, 1, W - 2, 1, E - 1, 'thatch', 'thatch')
     c.hline(3, W - 4, E, 'O')
-    wall(c, 3, W - 4, E + 1, floor - 2, 'wood', 'vboard', plinth=None)
+    draw_wall(c, 3, W - 4, E + 1, floor - 2, 'wood', 'vboard', plinth=None)
     for row, ch in enumerate('OLdO'):                         # the floor beam
         c.hline(2, W - 3, floor - 1 + row, ch)
     for x in (2, W // 2 - 4, W - 10):
@@ -1809,15 +1809,15 @@ def granary():
     return Sprite(c, [2, 2], door=[W // 2, g])
 
 
-def shed():
+def draw_shed():
     """A small tool shed with a water butt and a stack of logs."""
     W, H = 32, 32
     c = Canvas(W, H)
     g = H - 2
     E = 12
-    roof_hip(c, 1, W - 2, 1, E - 1, 'shingle', 'shingle')
+    draw_hip_roof(c, 1, W - 2, 1, E - 1, 'shingle', 'shingle')
     c.hline(3, W - 4, E, 'O')
-    wall(c, 3, W - 4, E + 1, g, 'wood', 'vboard', plinth=None)
+    draw_wall(c, 3, W - 4, E + 1, g, 'wood', 'vboard', plinth=None)
     door = [list('OOOOOOOOOO')] + [list('OLwwwwwwdO') for _ in range(14)]
     for i in range(6):                                        # a Z brace and a latch
         door[2 + i][2 + i] = 'd'
@@ -1829,7 +1829,7 @@ def shed():
     return Sprite(c, [2, 1], door=[W // 2 - 2, g])
 
 
-def paddle_wheel(r):
+def build_paddle_wheel(r):
     """A paddle wheel of radius r seen face on: lit rim, eight spokes, twelve paddles and a hub."""
     size = 2 * r + 3
     c0 = size / 2
@@ -1850,7 +1850,7 @@ def paddle_wheel(r):
     return [''.join(r) for r in rows]
 
 
-def watermill():
+def draw_watermill():
     """A mill house on the bank with its overshot wheel on the river to the right (east). The
     footprint is the house alone; the wheel, flume and foam stand on the water tiles beside it, the
     foam unringed so it merges with the river."""
@@ -1858,15 +1858,15 @@ def watermill():
     c = Canvas(W, H)
     top, bw = 2, 64
     E, g = top + 1 + ROOF, H - 2
-    roof_hip(c, 1, bw - 2, top + 1, E - 1, 'slate', 'slate')
+    draw_hip_roof(c, 1, bw - 2, top + 1, E - 1, 'slate', 'slate')
     c.hline(3, bw - 4, E, 'O')
-    wall(c, 3, bw - 4, E + 1, E + 12, 'wood', 'vboard', plinth=None)
-    wall(c, 3, bw - 4, E + 13, g, 'stone', 'stone', plinth=None)
+    draw_wall(c, 3, bw - 4, E + 1, E + 12, 'wood', 'vboard', plinth=None)
+    draw_wall(c, 3, bw - 4, E + 13, g, 'stone', 'stone', plinth=None)
     c.hline(3, bw - 4, E + 13, 'K')
     dx = (bw - 18) // 2
-    c.stamp(dx, g - DOOR_H + 1, doorway())
+    c.stamp(dx, g - DOOR_H + 1, build_doorway())
     for x in (7, bw - 17):
-        c.stamp(x, E + 2, window('w'))
+        c.stamp(x, E + 2, build_window('w'))
     c.stamp(dx + 4, E + 2, LOFT_DOOR)                         # sack loft with its hoist
     c.prop(dx + 6, E - 3, HOIST)
     c.vline(dx + 10, E + 1, E + 3, 'S')
@@ -1875,7 +1875,7 @@ def watermill():
     c.ground(11, SACK)
     r, cx = 15, bw + 9
     wy = g - 2 * r - 2
-    c.prop(cx - r - 1, wy, paddle_wheel(r))
+    c.prop(cx - r - 1, wy, build_paddle_wheel(r))
     fy = wy - 3
     c.prop(bw - 9, fy, FLUME)
     spill = []                                                # water falling behind the paddles, foam below
@@ -1923,7 +1923,7 @@ SHRUB = [               # a clipped shrub in a stone planter
 ]
 
 
-def arched_window(w, h, frame='C'):
+def build_arched_window(w, h, frame='C'):
     """A tall window under a round head: a fanlit head, then two lights in four panes."""
     f = frame
     left = (w - 3) // 2
@@ -1943,9 +1943,9 @@ def arched_window(w, h, frame='C'):
     return [''.join(r) for r in rows]
 
 
-def reading_hall(c, x0, x1, E, base):
+def draw_reading_hall(c, x0, x1, E, base):
     """Sandstone walls under a frieze, on a rusticated stone plinth that ends on row `base`."""
-    wall(c, x0, x1, E + 1, base, 'sand', plinth=None)
+    draw_wall(c, x0, x1, E + 1, base, 'sand', plinth=None)
     for y, ch in ((E + 1, 's'), (E + 2, 'C'), (E + 3, 'C'), (E + 4, 's')):
         c.hline(x0, x1, y, ch)
     c.rect(x0, base - 5, x1, base, 'k')
@@ -1955,7 +1955,7 @@ def reading_hall(c, x0, x1, E, base):
     c.vline(x1, base - 5, base, 'x')
 
 
-def entrance_bay(c, x0, x1, top, bottom):
+def draw_entrance_bay(c, x0, x1, top, bottom):
     """A cream ashlar bay rising above the eave, with a lit cornice and outlined sides."""
     c.rect(x0, top, x1, bottom, 'C')
     c.tile(x0, top + 3, x1, bottom, ['CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC', 'CCCCCCCCCCCCCC',
@@ -1968,7 +1968,7 @@ def entrance_bay(c, x0, x1, top, bottom):
     c.vline(x1, top + 4, bottom, 'c')
 
 
-def fanlight_arch(c, ax, r, spring, base):
+def draw_fanlight_arch(c, ax, r, spring, base):
     """Double doors under a round arch of radius r with a fanlight, a lit surround and a keystone;
     the arch springs at row `spring` and the doors stand on row `base`."""
     for y in range(spring - r - 2, base + 1):
@@ -1986,7 +1986,7 @@ def fanlight_arch(c, ax, r, spring, base):
                 c.put(x, y, 'W' if x < ax else 'c')
     c.rect(ax - 1, spring - r - 2, ax, spring - r - 1, 'W')
     c.hline(ax - r + 1, ax + r - 2, spring, 'C')
-    c.stamp(ax - 9, spring + 1, door_double(h=base - spring))
+    c.stamp(ax - 9, spring + 1, build_double_door(h=base - spring))
 
 
 # ------------------------------------------------------------------ large civic buildings
@@ -2025,7 +2025,7 @@ ROUND_WINDOW = ['.OOOOO.', 'OWAAAcO', 'OAAWAcO', 'OAaaacO', '.OOOOO.']
 SQUARE_WINDOW = ['OOOOOOO', 'OCCCCCO', 'OCAAACO', 'OCAWACO', 'OCaaaCO', 'OCCCCCO', 'OOOOOOO']
 
 
-def quoins(c, x, y0, y1, right=False):
+def draw_quoins(c, x, y0, y1, right=False):
     """Dressed corner stones up a wall corner: long and short cream blocks, each over a shaded course."""
     face, edge = ('c', 's') if right else ('C', 'c')
     for i, y in enumerate(range(y0, y1 - 1, 3)):
@@ -2036,7 +2036,7 @@ def quoins(c, x, y0, y1, right=False):
         c.hline(a, a + w - 1, y + 2, edge)
 
 
-def front_steps(c, x0, x1, g, n):
+def draw_front_steps(c, x0, x1, g, n):
     """n steps before a door, each wider than the one above it."""
     for i in range(n):
         y = g - 2 * (n - 1 - i) - 1
@@ -2046,7 +2046,7 @@ def front_steps(c, x0, x1, g, n):
         c.put(z, y + 1, 'K')
 
 
-def clock_tower(c, cx, top, bottom, half=13):
+def draw_clock_tower(c, cx, top, bottom, half=13):
     """A sandstone clock tower on the facade's centre line: a slate pyramid, a cornice, the clock
     and a slit window, standing down to row `bottom`."""
     x0, x1 = cx - half, cx + half - 1
@@ -2077,7 +2077,7 @@ def clock_tower(c, cx, top, bottom, half=13):
     c.hline(x0, x1, bottom, 's')
 
 
-def class_window(n, frame='w'):
+def build_class_window(n, frame='w'):
     """A classroom window: n tall lights side by side, with a transom across them."""
     rail = 'O' + (frame * 5 + 'O') * n
     rows = ['O' * (6 * n + 1), rail]
@@ -2089,7 +2089,7 @@ def class_window(n, frame='w'):
     return [''.join(r) for r in rows]
 
 
-def porch_roof(c, x, y):
+def draw_porch_roof(c, x, y):
     """A little gabled terracotta roof over a porch, under snow in winter."""
     R, r, S = ('W', 'I', 'W') if _snowing else ('R', 'r', 'S')
     c.prop(x, y, ['......OOOOOOOOOOOO......', '....OO' + R * 11 + r * 2 + 'OO....',
@@ -2097,7 +2097,7 @@ def porch_roof(c, x, y):
                   'O' + 'r' * 22 + 'O', 'O' * 24])
 
 
-def hood(c, x, y, w, ramp):
+def draw_hood(c, x, y, w, ramp):
     """A narrow roof or canopy over a door, seen from above, its lowest row the eave; snow lies on
     it in winter."""
     rp = RAMPS['snow' if _snowing else ramp]
@@ -2105,26 +2105,26 @@ def hood(c, x, y, w, ramp):
                   'O' + RAMPS[ramp]['D'] * (w - 2) + 'O', 'O' * w])
 
 
-def posts(c, xs, y, g):
+def draw_posts(c, xs, y, g):
     """Slim white posts from row y down to the ground row."""
     for x in xs:
         c.prop(x, y, ['OWcO'] * (g - y + 1))
 
 
-def town_hall_large():
+def draw_large_town_hall():
     b = Building(8, roof_rows=26, top=24, depth=3, wall_rows=STOREYS, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
     b.roof('terracotta', 'tile')
     for x0, x1 in ((1, 32), (W - 33, W - 2)):                 # end pavilions under taller roofs
-        roof_hip(c, x0, x1, b.top - 5, E - 1, 'terracotta', 'tile')
+        draw_hip_roof(c, x0, x1, b.top - 5, E - 1, 'terracotta', 'tile')
     c.hline(b.wx0, b.wx1, E, 'O')
     up, ground = b.storeys('sand')
     c.vline(31, up, g - 3, 's')                               # the pavilions stand forward of the wings
     c.vline(W - 32, up, g - 3, 'C')
     for x in (b.wx0, 30, W - 31, b.wx1):
-        quoins(c, x, up, g - 3, right=x in (30, b.wx1))
-    clock_tower(c, W // 2, 1, E - 1)
+        draw_quoins(c, x, up, g - 3, right=x in (30, b.wx1))
+    draw_clock_tower(c, W // 2, 1, E - 1)
     for x in (6, 18, 37, W - 47, W - 28, W - 16):
         b.window(x, 'C', y=up + 2, sill='C')
         b.window(x, 'C', y=ground + 2, sill='C')
@@ -2134,11 +2134,11 @@ def town_hall_large():
     c.vline(dx + 19, g - DOOR_H, g, 'k')
     c.vline(dx + 18, g - DOOR_H + 1, g, 'k')
     b.doorway()
-    front_steps(c, dx - 3, dx + 20, g, 2)
+    draw_front_steps(c, dx - 3, dx + 20, g, 2)
     return b
 
 
-def courthouse_large():
+def draw_large_courthouse():
     b = Building(7, roof_rows=26, top=4, depth=3, wall_rows=STOREYS, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
@@ -2147,27 +2147,27 @@ def courthouse_large():
     px0, px1 = 20, W - 21
     c.rect(px0 + 2, E + 1, px1 - 2, g - 3, 'c')               # wall in the portico's shade
     c.hline(px0 + 2, px1 - 2, E + 3, 'S')
-    c.stamp(W // 2 - 9, g - 3 - DOOR_H + 1, doorway())        # doorway on the top step
+    c.stamp(W // 2 - 9, g - 3 - DOOR_H + 1, build_doorway())        # doorway on the top step
     for x in (34, W - 39):                                    # narrow windows between the columns
         c.stamp(x, E + 8, NARROW_WINDOW)
         c.stamp(x, ground + 2, NARROW_WINDOW[:9] + ['OOOOO'])
     for x in (6, W - 16):                                     # the wings
         b.window(x, 'C', y=up + 2, sill='C')
         b.window(x, 'C', y=ground + 2, sill='C')
-    portico(c, px0, px1, E, g, (24, 41, W - 47, W - 30), SCALES_LARGE, 17)
+    draw_portico(c, px0, px1, E, g, (24, 41, W - 47, W - 30), SCALES_LARGE, 17)
     return b
 
 
-def library_large():
+def draw_large_library():
     """The library landmark's reading hall, a bay wider each side and a tile deeper, with a
     gallery storey of square windows over its tall arched ones."""
     W, H = 112, 86
     c = Canvas(W, H)
     E, g = 26, H - 2
     base = g - 7                                              # the wall's foot, over the steps
-    roof_hip(c, 1, W - 2, 1, E - 1, 'slate', 'slate')
+    draw_hip_roof(c, 1, W - 2, 1, E - 1, 'slate', 'slate')
     c.hline(3, W - 4, E, 'O')
-    reading_hall(c, 3, W - 4, E, base)
+    draw_reading_hall(c, 3, W - 4, E, base)
     gallery = E + 6
     for px in (4, 16, 28, 40, W - 43, W - 31, W - 19, W - 7):    # cream piers between the bays
         c.vline(px, E + 5, base - 7, 'W' if px < W // 2 else 'C')
@@ -2177,12 +2177,12 @@ def library_large():
     c.swap(3, gallery + 10, W - 4, gallery + 10, SHADE)
     for x in (8, 20, 32, W - 39, W - 27, W - 15):
         c.stamp(x, gallery + 1, SQUARE_WINDOW)
-        c.stamp(x - 1, gallery + 12, arched_window(9, 26))
+        c.stamp(x - 1, gallery + 12, build_arched_window(9, 26))
         c.put(x + 3, gallery + 11, 'W')                       # keystone
         c.hline(x - 1, x + 7, gallery + 38, 'C')
-    entrance_bay(c, W // 2 - 15, W // 2 + 14, 6, base - 6)
+    draw_entrance_bay(c, W // 2 - 15, W // 2 + 14, 6, base - 6)
     c.prop(W // 2 - 9, 11, BOOK)
-    fanlight_arch(c, W // 2, 10, base - 19, base)
+    draw_fanlight_arch(c, W // 2, 10, base - 19, base)
     for i in range(3):                                        # steps, widening toward the street
         y = base + 1 + 2 * i
         x0, x1 = 30 - 3 * i, W - 31 + 3 * i
@@ -2194,7 +2194,7 @@ def library_large():
     return Sprite(c, [7, 3], door=[W // 2, g])
 
 
-def school_large():
+def draw_large_school():
     b = Building(6, roof_rows=26, top=16, depth=3, wall_rows=STOREYS, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
@@ -2202,30 +2202,30 @@ def school_large():
     up, ground = b.storeys('cream', 'clapboard', band=('W', 'C'))
     c.prop(W // 2 - 7, b.top + 4 - len(CUPOLA) + 1, CUPOLA)
     gx0, gx1 = W // 2 - 16, W // 2 + 15                      # the schoolhouse gable over the entrance
-    xm, trim_row = roof_gable(c, gx0, gx1, E + 1, 10, 4, 'terracotta', trim='W')
+    xm, trim_row = draw_gable_roof(c, gx0, gx1, E + 1, 10, 4, 'terracotta', trim='W')
     for x in range(gx0 + 2, gx1 - 1):
         c.vline(x, trim_row(x) + 1, E + 1, 'C' if (trim_row(x) + x) % 3 else 'c')
     c.stamp(xm - 3, E - 6, ROUND_WINDOW)
     for x in (6, W - 25):                                     # classrooms either side
-        c.stamp(x, up + 1, class_window(3))
+        c.stamp(x, up + 1, build_class_window(3))
         c.hline(x, x + 18, up + 15, 'L')
-        c.stamp(x, ground + 2, class_window(3))
+        c.stamp(x, ground + 2, build_class_window(3))
         c.hline(x, x + 18, ground + 15, 'L')
     b.window(W // 2 - 5, 'w', y=up + 2, sill='L')
     dx = b.door_x()
     b.doorway()
-    porch_roof(c, dx - 3, ground - 3)
-    posts(c, (dx - 3, dx + 17), ground + 3, g)
+    draw_porch_roof(c, dx - 3, ground - 3)
+    draw_posts(c, (dx - 3, dx + 17), ground + 3, g)
     return b
 
 
-def clinic_large():
+def draw_large_clinic():
     b = Building(6, roof_rows=26, top=4, depth=3, wall_rows=STOREYS, door=True)
     c = b.c
     W, E, g = b.W, b.E, b.g
     b.roof('green', 'shingle')
     for x0, x1 in ((1, 28), (W - 29, W - 2)):                 # wards either side under taller roofs
-        roof_hip(c, x0, x1, b.top - 3, E - 1, 'green', 'shingle')
+        draw_hip_roof(c, x0, x1, b.top - 3, E - 1, 'green', 'shingle')
     c.hline(b.wx0, b.wx1, E, 'O')
     up, ground = b.storeys('cream')
     c.vline(27, up, g - 3, 'c')
@@ -2238,8 +2238,8 @@ def clinic_large():
     c.prop((W - 13) // 2, E - 14, CROSS)
     dx = b.door_x()
     b.doorway()
-    hood(c, dx - 4, ground - 1, 26, 'green')
-    posts(c, (dx - 3, dx + 17), ground + 4, g)
+    draw_hood(c, dx - 4, ground - 1, 26, 'green')
+    draw_posts(c, (dx - 3, dx + 17), ground + 4, g)
     return b
 
 
@@ -2330,7 +2330,7 @@ CHURN = [               # a steel milk can with a lid and a handle at each shoul
 
 
 class MarketStall:
-    """A 48x48 (3x2 tiles) open stall built like market_stall(): posts, a striped canopy over its valance, a brick counter
+    """A 48x48 (3x2 tiles) open stall built like draw_market_stall(): posts, a striped canopy over its valance, a brick counter
     and a coin sign on a chain. Only the canopy's colour and what lies on the counter change with the good. The canopies
     are green, blue and lilac, never teal (the merchants'), navy (the police's), red or orange (crime's)."""
     W, H = 48, 48
@@ -2350,7 +2350,7 @@ class MarketStall:
 
     def sprite(self):
         c = TradeCanvas(self.W, self.H)
-        ct = stall_frame(c)
+        ct = draw_stall_frame(c)
         c.swap(0, 0, self.W - 1, 13, self.CANOPY[self.good])
         c.vline(self.W // 2, 14, 15, 'x')                      # the coin sign on a short chain
         c.prop(self.W // 2 - 2, 16, COIN_SMALL)
@@ -2406,7 +2406,7 @@ def fold_stack(c, x, y, tone, w=4):
         c.hline(x, x + w - 1, y + dy, ch)
 
 
-def banner(tone):
+def build_banner(tone):
     """A length of cloth hung from a rail: 6 wide with its outline, a lit left edge, a shaded right edge, a notched hem."""
     top, mid, low = FOLD_TONES[tone]
     return ['OOOOOO', *[f'O{top}{mid}{mid}{low}O'] * 14, f'O{low * 4}O', f'O{top}O{mid}O{low}', '.O.O.O']
@@ -2427,17 +2427,17 @@ class ShopFront(ABC):
         """Draw this front on the building b and return the column where people enter."""
 
 
-def draper_shell(b):
+def draw_draper_shell(b):
     """What both Draper looks share under their window or rail: a clay roof over a cream wall and a doorway."""
     b.roof('terracotta', 'tile')
     b.wall('cream')
     b.doorway(b.wx1 - 21)
 
 
-def draper_trim(b):
+def draw_draper_trim(b):
     """The lilac and cream awning, its shadow on the wall and the folded-bolt sign, drawn over the window or rail."""
     c, E = b.c, b.E
-    c.prop(b.wx0 - 2, E, awning(b.wx1 - b.wx0 + 5, 'Z', 'q', 'C', 'c'))
+    c.prop(b.wx0 - 2, E, build_awning(b.wx1 - b.wx0 + 5, 'Z', 'q', 'C', 'c'))
     c.swap(b.wx0, E + 7, b.wx1, E + 7, SHADE)
     c.prop(b.W // 2 - 7, E - 11, sign_board(CLOTH))
 
@@ -2448,13 +2448,13 @@ class DraperBolts(ShopFront):
 
     def draw(self, b):
         c, wx, wy = b.c, b.wx0 + 3, b.E + 8
-        draper_shell(b)
-        c.stamp(wx, wy, window('w', w=22, h=11))
+        draw_draper_shell(b)
+        c.stamp(wx, wy, build_window('w', w=22, h=11))
         for row, tones in ((wy + 2, ('lilac', 'ice', 'rose', 'cream')), (wy + 6, ('rose', 'lilac', 'cream', 'ice'))):
             for i, tone in enumerate(tones):                     # a stack to a pane half
                 fold_stack(c, wx + 2 + i * 4 + (i >= 2), row, tone)
         c.prop(wx + 23, b.E + 9, LANTERN)
-        draper_trim(b)
+        draw_draper_trim(b)
         return b.wx1 - 12
 
 
@@ -2464,13 +2464,13 @@ class DraperRail(ShopFront):
 
     def draw(self, b):
         c, E, x0 = b.c, b.E, b.wx0 + 3
-        draper_shell(b)
+        draw_draper_shell(b)
         for row, ch in enumerate('OLwO'):
             c.hline(x0, x0 + 22, E + 8 + row, ch)
         for i, tone in enumerate(('lilac', 'ice', 'rose', 'plum')):
-            c.prop(x0 + 1 + i * 5, E + 11, banner(tone))
+            c.prop(x0 + 1 + i * 5, E + 11, build_banner(tone))
         c.prop(x0 + 24, E + 9, LANTERN)
-        draper_trim(b)
+        draw_draper_trim(b)
         return b.wx1 - 12
 
 
@@ -2501,7 +2501,7 @@ class FuelStoreStack(ShopFront):
         b.roof('thatch', 'thatch')
         b.wall('wood', 'vboard', plinth=None)
         b.doorway(b.wx1 - 21)
-        c.prop(b.wx0 - 2, E, awning(b.wx1 - b.wx0 + 5, 'L', 'w', 'S', 's'))
+        c.prop(b.wx0 - 2, E, build_awning(b.wx1 - b.wx0 + 5, 'L', 'w', 'S', 's'))
         c.swap(b.wx0, E + 7, b.wx1, E + 7, SHADE)
         c.ground(b.wx0 + 1, log_pile([8, 7, 6]))
         c.prop(b.W // 2 - 7, E - 11, sign_board(LOGS))
@@ -2509,38 +2509,38 @@ class FuelStoreStack(ShopFront):
 
 
 SPRITES = [
-    ('civic_clinic', clinic),
-    ('civic_police-station', police),
-    ('civic_school', school),
-    ('civic_town-hall', town_hall),
-    ('civic_records-office', records_office),
-    ('civic_courthouse', courthouse),
-    ('civic_jail', jail),
-    ('shop_general', shop),
-    ('shop_market-stall', market_stall),
-    ('shop_market-stall_closed', lambda: market_stall(False)),
-    ('shop_warehouse', warehouse),
-    ('work_farm', farm),
-    ('work_pasture', pasture),
-    ('work_dock', dock),
-    ('work_lumber-camp', lumber_camp),
-    ('work_quarry', quarry),
-    ('work_mine', mine),
-    ('work_fuel-works', fuel_works),
-    ('work_workshop', workshop),
-    ('shop_inn', inn),
-    ('shop_bakery', bakery),
-    ('work_smithy', smithy),
-    ('work_stable', stable),
-    ('farm_barn', barn),
-    ('farm_granary', granary),
-    ('farm_shed', shed),
-    ('work_watermill', watermill),
-    ('civic_town-hall_large', town_hall_large),
-    ('civic_courthouse_large', courthouse_large),
-    ('civic_library_large', library_large),
-    ('civic_school_large', school_large),
-    ('civic_clinic_large', clinic_large),
+    ('civic_clinic', draw_clinic),
+    ('civic_police-station', draw_police),
+    ('civic_school', draw_school),
+    ('civic_town-hall', draw_town_hall),
+    ('civic_records-office', draw_records_office),
+    ('civic_courthouse', draw_courthouse),
+    ('civic_jail', draw_jail),
+    ('shop_general', draw_shop),
+    ('shop_market-stall', draw_market_stall),
+    ('shop_market-stall_closed', lambda: draw_market_stall(False)),
+    ('shop_warehouse', draw_warehouse),
+    ('work_farm', draw_farm),
+    ('work_pasture', draw_pasture),
+    ('work_dock', draw_dock),
+    ('work_lumber-camp', draw_lumber_camp),
+    ('work_quarry', draw_quarry),
+    ('work_mine', draw_mine),
+    ('work_fuel-works', draw_fuel_works),
+    ('work_workshop', draw_workshop),
+    ('shop_inn', draw_inn),
+    ('shop_bakery', draw_bakery),
+    ('work_smithy', draw_smithy),
+    ('work_stable', draw_stable),
+    ('farm_barn', draw_barn),
+    ('farm_granary', draw_granary),
+    ('farm_shed', draw_shed),
+    ('work_watermill', draw_watermill),
+    ('civic_town-hall_large', draw_large_town_hall),
+    ('civic_courthouse_large', draw_large_courthouse),
+    ('civic_library_large', draw_large_library),
+    ('civic_school_large', draw_large_school),
+    ('civic_clinic_large', draw_large_clinic),
     *[(f'shop_market-stall_{good}', MarketStall(good).sprite) for good in MarketStall.GOODS],
     *[(front.NAME, front().sprite) for front in (DraperBolts, DraperRail, FuelStoreShed, FuelStoreStack)],
 ]

@@ -24,7 +24,7 @@ Build: python tools/sprites/walls.py
 """
 from abc import ABC, abstractmethod
 
-from buildings import Canvas, add_with_snow, snowing
+from buildings import Canvas, add_with_snow, is_snowing
 from military import get_top_symbols
 from spritekit import TILE, Sheet
 
@@ -80,7 +80,7 @@ def draw_side_parapet(c, x, y0, y1, west):
 
 def draw_deck(c, x0, y0, x1, y1):
     """Flagstones open to the sky, a step paler than the faces; snow when snowing."""
-    if snowing():
+    if is_snowing():
         c.rect(x0, y0, x1, y1, 'W')
     else:
         c.tile(x0, y0, x1, y1, ['KKKKKKKk'] * 3 + ['k' * 8], stagger=4)
@@ -170,7 +170,7 @@ class Tower(WallPiece):
         draw_parapet(c, 1, near - 2, right, compute_rim(RIM), far=False)
         draw_face(c, 1, near + 1, right, c.h - 2)
         c.stamp(c.w // 2 - 2, near + 8, SLIT)
-        if not snowing():
+        if not is_snowing():
             c.stamp(c.w // 2 - 3, 12, HATCH)
 
 
@@ -254,7 +254,7 @@ def log(c, x, top, ground, width=4):
         k = y - top
         inset = max(0, (width - 2 - 2 * k) // 2)
         x0, x1 = x + inset, x + width - 1 - inset
-        if snowing() and k < 2:
+        if is_snowing() and k < 2:
             c.hline(x0, x1, y, 'W')
             c.put(x1, y, 'I' if k else 'W')
             continue
@@ -270,7 +270,7 @@ def draw_logs(c, x0, x1, top, ground):
 
 def draw_beam(c, x0, x1, y):
     """A binding beam across the logs, lit on top, with its shadow on the logs under it."""
-    c.hline(x0, x1, y, 'W' if snowing() else 'L')
+    c.hline(x0, x1, y, 'W' if is_snowing() else 'L')
     c.hline(x0, x1, y + 1, 'w')
     c.hline(x0, x1, y + 2, 'd')
 

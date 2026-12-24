@@ -30,7 +30,7 @@ import numpy as np
 from PIL import Image
 
 import nature
-from buildings import Canvas, add_with_snow, snowing
+from buildings import Canvas, add_with_snow, is_snowing
 from military import get_top_symbols
 from seasons import draw_snow_tile
 from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, map_symbols
@@ -1096,7 +1096,7 @@ def capped(c, x0, x1, y):
     """A parapet's cap, seen from above: two rows of stone, or snow."""
     lit, plain, shade = get_top_symbols()
     c.hline(x0, x1, y, lit)
-    c.hline(x0, x1, y + 1, shade if snowing() else plain)
+    c.hline(x0, x1, y + 1, shade if is_snowing() else plain)
 
 
 def pillar(c, x, top, base):
@@ -1134,7 +1134,7 @@ class BridgePiece(ABC):
         im = c.image()
         for i, (x, y) in enumerate(self.tiles()):
             im.paste(nature.tile(deck_surface(self.road, x // TILE + y // TILE)), (x, y))
-            if snowing():
+            if is_snowing():
                 im.alpha_composite(draw_snow_tile('light', i), (x, y))
         return im
 
