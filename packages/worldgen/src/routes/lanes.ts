@@ -36,7 +36,6 @@ export function findSeaPath(start: number, goal: number, nbrs: Adjacency, biome:
   return [];
 }
 
-// A lake does not make a port.
 function listPorts(biome: Uint8Array, nbrs: Adjacency, settlements: readonly Settlement[]): Settlement[] {
   const ocean = biome.map((cover) => (cover === OCEAN ? 1 : 0));
   return settlements.filter((s) => hasFlaggedNeighbour(ocean, nbrs, s.uid));
