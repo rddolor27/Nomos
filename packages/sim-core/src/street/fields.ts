@@ -1,28 +1,22 @@
 import type { Ground } from '../world/ground.ts';
 
-// Headings are 32 * k: 0 down, then clockwise on screen, as the facings run (movement/walk.ts).
 export const DIRECTIONS = 8;
 export const CELL_DX = new Int8Array([0, -1, -1, -1, 0, 1, 1, 1]);
 export const CELL_DY = new Int8Array([1, 1, 0, -1, -1, -1, 0, 1]);
-// The bit of the reverse of step k.
 const BACK = new Uint8Array([16, 32, 64, 128, 1, 2, 4, 8]);
 
 // A capital's or city's 176 x 112 district is the largest ground (worldgen's place/build.ts and trades.ts).
 export const MAX_FIELD_CELLS = 176 * 112;
 export const MAX_PREMISES = 22;
-// Premises and leisure sites share the fields (M3.2 Ruling 5): at most 29, with room for waypoints.
 export const MAX_SITES = 32;
 export const FIELD_BYTES = MAX_FIELD_CELLS * MAX_SITES;
-// A straight run's length fits runs.ts's byte.
 const MAX_SIDE = 256;
 
-// Bit k of a field byte is set when step k brings a blob closer to the door, so every equally short way is kept. 0 is the
-// door, and UNREACHED a cell that does not reach it.
+// A field byte holds a bit for every step k closing on the door, so every equally short way is kept.
 export const AT_DOOR = 0;
 export const UNREACHED = 255;
 const UNSEEN = 0xffff;
 
-// Scratch for one flood, written before read; sized for the largest ground and outside the arena.
 const queue = new Uint16Array(MAX_FIELD_CELLS);
 const distance = new Uint16Array(MAX_FIELD_CELLS);
 const openSteps = new Uint8Array(MAX_FIELD_CELLS);
@@ -33,9 +27,8 @@ export function computeCellStep(k: number, width: number): number {
   return CELL_DY[k] * width + CELL_DX[k];
 }
 
-// Built at a spawn or a switch, never in a tick. Blobs move 8 ways, a diagonal only past two open cells. A diagonal costs 2,
-// so it ties with its staircases and runs can go straight: at cost 1, 520 of Highcourt's 8,250 home-to-premises ways needed
-// over 16 runs, up to 28.
+// Never in a tick. A diagonal costs 2, tying with its staircases so runs can go straight: at cost 1, 520 of
+// Highcourt's 8,250 home-to-premises ways needed over 16 runs, up to 28.
 export function buildFields(ground: Ground, doors: Int32Array, out: Uint8Array): void {
   const count = doors.length;
   if (count === 0) return;

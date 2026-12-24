@@ -3,13 +3,11 @@ import { MAX_PREMISES, MAX_SITES } from './fields.ts';
 import { RUN_BYTES } from './runs.ts';
 import { NO_SITE } from './shops.ts';
 
-// What a trip is for, kept as the blob's activity; the good fetched tells a food trip from a goods trip.
 export const PURPOSE_WORK = 0;
 export const PURPOSE_FOOD = 1;
 export const PURPOSE_GOODS = 2;
 
-// Why a blob does what it does (M3.2 Ruling 3); the phase says where and how it is. The last five are free time
-// (life/choose.ts). A VISIT indoors is PHASE_ASLEEP, and at an empty house's door PHASE_STAYING.
+// A VISIT indoors is PHASE_ASLEEP, and at an empty house's door PHASE_STAYING.
 export const ACTIVITY_SLEEP = 0;
 export const ACTIVITY_WORK = 1;
 export const ACTIVITY_FETCH = 2;
@@ -37,12 +35,10 @@ export function isIndoorsPhase(phase: number): boolean {
   return phase <= PHASE_WORKING;
 }
 
-// A worker walking home holds none.
 export function findCarriedGood(phase: number, good: number): number {
   return phase === PHASE_COMING || phase === PHASE_EATING ? good : 0;
 }
 
-// The errand row is 73 bytes, with two columns the economy day fills. At the arena's end, so no offset moved (M2.7 Ruling 5).
 export interface Errands {
   readonly capacity: number;
   // The firm row + 1 of the first food and goods firm the blob bought from today, or 0. Trips read them, so money still moves
@@ -50,31 +46,24 @@ export interface Errands {
   readonly dayFood: Int32Array;
   readonly dayGoods: Int32Array;
   readonly phase: Uint8Array;
-  // ACTIVITY_*.
   readonly activity: Uint8Array;
   readonly good: Uint8Array;
-  // Index in the town's sites.
   readonly shop: Uint8Array;
   readonly run: Uint8Array;
   // Absolute tick; while walking, the end of the current run.
   readonly endTick: Int32Array;
-  // RUN_BYTES a blob, heading and length pairs from home.
   readonly runs: Uint8Array;
   // The blob + 1 behind each stall's counter, or 0. A keeper gone home leaves a stale name, which is ignored.
   readonly keeper: Int32Array;
-  // The hash's region, dayFood to keeper, counted only while a town has streets.
   readonly byteOffset: number;
   readonly byteLength: number;
-  // Written when the streets open, outside the hash: premises first, then leisure sites. siteTile is where each site's field
-  // floods from. firmShop is the premises + 1 a firm row trades from, or 0.
+  // From here on, outside the hash. Premises come first, then leisure sites. firmShop is the premises + 1, or 0.
   readonly siteKind: Uint8Array;
   readonly siteX: Int32Array;
   readonly siteY: Int32Array;
   readonly shopStall: Uint8Array;
   readonly firmShop: Uint8Array;
-  // y * width + x of each blob's home door, outside the hash.
   readonly homeCell: Int32Array;
-  // The whole store, to empty at a switch in one fill.
   readonly bytes: Uint8Array;
 }
 

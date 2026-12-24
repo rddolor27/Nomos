@@ -31,10 +31,8 @@ import {
 import { clearRuns, halt, countPathTicks, placeAtCentre, placeAtSpot, countRowRuns, snapToTile, startRun } from './motion.ts';
 import { findPathRuns, RUN_BYTES } from './runs.ts';
 
-// Minutes are ticks into the day (M2.7 Ruling 3). Work from 06:00 to 15:00, then shopping for what was bought. Measured at
-// Highcourt, a way averages 259 ticks and runs to 632. A trip starts only if it is home by 22:00, so streets are empty until
-// 06:00. A blob with time left after its trips is free until 21:30 (M3.2 Ruling 5, life/choose.ts). Every time is a keyed
-// draw on STREET_DRAW, so no rule reads a look, culture or wallet.
+// Minutes are ticks into the day (M2.7 Ruling 3); a way at Highcourt averages 259 ticks and runs to 632 (measured).
+// Every time is a keyed draw on STREET_DRAW, so no rule reads a look, culture or wallet.
 export const OPENING_MINUTE = 360;
 export const NIGHT_MINUTE = 1_320;
 const WAKE_MINUTE = 240;
@@ -84,7 +82,6 @@ export function sleepUntil(world: World, i: number, day: number): void {
   clearRuns(errands.runs, i);
 }
 
-// Ticks one way, or -1 if the home is cut off, the way needs over MAX_RUNS runs, or the premises is at the door.
 function planPathTo(world: World, i: number, shop: number): number {
   const { ground, errands, fields, agents } = world;
   const from = toTile(agents.y[i]) * ground.width + toTile(agents.x[i]);
@@ -157,7 +154,6 @@ function continueAfterWork(world: World, i: number, tick: number): void {
   if (!planShopping(world, i, tick, PURPOSE_FOOD)) parkFree(world, i, tick);
 }
 
-// A rest day has a second trip, for goods.
 function continueAfterFood(world: World, i: number, tick: number): void {
   if (!isRestDay(getDay(tick)) || !planShopping(world, i, tick, PURPOSE_GOODS)) parkFree(world, i, tick);
 }
@@ -234,7 +230,6 @@ export function arrive(world: World, i: number, tick: number): void {
   else startStaying(world, i, tick);
 }
 
-// A visitor's phase running out sends it home.
 export function wake(world: World, i: number, tick: number): void {
   const errands = world.errands;
   const phase = errands.phase[i];

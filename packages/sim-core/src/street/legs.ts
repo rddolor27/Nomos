@@ -49,7 +49,6 @@ export function findNearestHub(
   return best;
 }
 
-// Joins a run onto the last one if same heading; TOO_FAR when out of room.
 function appendRun(out: Uint8Array, at: number, count: number, heading: number, length: number): number {
   if (length === 0) return count;
   const last = at + 2 * (count - 1);
@@ -74,7 +73,6 @@ function appendForward(out: Uint8Array, at: number, count: number, way: Uint8Arr
   return next;
 }
 
-// Walked backward from where the steps end to where the way starts.
 function appendBackward(out: Uint8Array, at: number, count: number, way: Uint8Array, steps: number): number {
   let touched = 0;
   let covered = 0;
@@ -87,7 +85,6 @@ function appendBackward(out: Uint8Array, at: number, count: number, way: Uint8Ar
   return next;
 }
 
-// Stamps the start with 1 and each cell on with one more, or clears.
 function markWay(width: number, start: number, runs: number, mark: boolean): void {
   let cell = start;
   let steps = 1;
@@ -101,7 +98,6 @@ function markWay(width: number, start: number, runs: number, mark: boolean): voi
   }
 }
 
-// Returns packed steps along both ways, or -1; both end at the hub, so one always meets.
 function findFirstMeeting(width: number, from: number, runs: number): number {
   let cell = from;
   if (stamp[cell] !== 0) return stamp[cell] - 1;
@@ -133,7 +129,6 @@ function joinThrough(fromRuns: number, toRuns: number, out: Uint8Array, at: numb
   return count;
 }
 
-// NO_PATH when either cell is cut off from the hub, TOO_FAR when the ways need more than MAX_RUNS runs.
 function planLegThrough(
   fields: Uint8Array,
   first: number,

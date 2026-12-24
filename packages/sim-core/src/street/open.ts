@@ -7,21 +7,19 @@ import { MAX_PREMISES, buildFields, requireFields } from './fields.ts';
 import type { Shops } from './shops.ts';
 import { sleepUntil } from './timetable.ts';
 
-// Cells as y * width + x, premises then leisure sites.
 export function createDoorCells(shops: Shops, width: number): Int32Array {
   const cells = new Int32Array(shops.count);
   for (let p = 0; p < shops.count; p++) cells[p] = shops.doorY[p] * width + shops.doorX[p];
   return cells;
 }
 
-// The store has keeper and stall slots for at most MAX_PREMISES premises.
 function requireSites(shops: Shops): void {
   if (shops.premises > MAX_PREMISES) {
     throw new RangeError(`${shops.premises} premises are past the ${MAX_PREMISES} a layout reserves`);
   }
 }
 
-// Asked before the live town is folded. A town with no premises makes no streets and always fits.
+// Asked before the live town is folded.
 export function canFitStreets(world: World, ground: Ground, shops: Shops): boolean {
   if (shops.premises === 0) return true;
   try {

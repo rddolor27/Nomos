@@ -14,9 +14,8 @@ function endRun(world: World, i: number, tick: number): void {
   else arrive(world, i, tick);
 }
 
-// Movement for a town with streets, in move's place (M2.7). No wall check, since ways lie over open cells. Never touches
-// money, stock or economy rows. Blobs that come free are listed in blob order for the life system (M3.2 Ruling 2). A walker
-// a chat stopped (street/chat.ts) sets off again on the chat's last tick.
+// Never touches money, stock or economy rows (M2.7).
+// Blobs that come free are listed in blob order for the life system (M3.2 Ruling 2).
 export function walkStreets(world: World): void {
   const tick = world.globals[TICK];
   const { agents, errands, life } = world;

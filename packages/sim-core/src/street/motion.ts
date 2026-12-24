@@ -12,7 +12,6 @@ const HALF_TURN = 128;
 const TILE_Q8 = 4_096;
 const TILE_CENTRE_Q8 = TILE_Q8 / 2;
 
-// Ticks per cell in Q8. A tile is 4,096 sub-pixels and a blob covers 1,024 a tick on an axis, 724 per axis on a diagonal.
 // Rounded up, so a run never ends short.
 const CELL_TICKS_Q8 = new Uint16Array(DIRECTIONS);
 for (let k = 0; k < DIRECTIONS; k++) {
@@ -31,7 +30,6 @@ export function countPathTicks(runs: Uint8Array, base: number, count: number): n
   return ticks;
 }
 
-// The list ends at the first run of length 0.
 export function countRowRuns(runs: Uint8Array, base: number): number {
   let count = MAX_RUNS;
   while (count > 0 && runs[base + 2 * count - 1] === 0) count--;
@@ -42,7 +40,6 @@ export function clearRuns(runs: Uint8Array, i: number): void {
   runs.fill(0, i * RUN_BYTES, (i + 1) * RUN_BYTES);
 }
 
-// Walked backward a run turns half a turn.
 function headAlongRun(world: World, i: number, index: number, backward: boolean): number {
   const { agents, errands } = world;
   const forward = errands.runs[i * RUN_BYTES + 2 * index];
@@ -52,7 +49,6 @@ function headAlongRun(world: World, i: number, index: number, backward: boolean)
   return heading;
 }
 
-// When walking backward the caller counts the index down.
 export function startRun(world: World, i: number, tick: number, index: number, backward: boolean): void {
   const errands = world.errands;
   const heading = headAlongRun(world, i, index, backward);
@@ -85,7 +81,6 @@ export function placeAtCentre(world: World, i: number, tileX: number, tileY: num
   world.agents.y[i] = computePointInTileQ8(tileY, TILE_CENTRE_Q8);
 }
 
-// Scattered as populate does, so those who stand there do not stack.
 export function placeAtSpot(world: World, i: number, tileX: number, tileY: number, bits: number): void {
   world.agents.x[i] = computePointInTileQ8(tileX, bits);
   world.agents.y[i] = computePointInTileQ8(tileY, bits >>> 12);

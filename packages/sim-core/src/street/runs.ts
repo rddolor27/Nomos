@@ -3,7 +3,6 @@ import { AT_DOOR, DIRECTIONS, UNREACHED, computeCellStep } from './fields.ts';
 // A path is at most 32 runs of (heading, length in cells), 64 bytes; a 0 length ends the list.
 export const MAX_RUNS = 32;
 export const RUN_BYTES = 2 * MAX_RUNS;
-// No path: the cell is cut off from the door, or the way needs more than MAX_RUNS runs.
 export const NO_PATH = -1;
 export const TOO_FAR = -2;
 const HEADING_SHIFT = 5;
@@ -32,7 +31,6 @@ export function findPathRuns(fields: Uint8Array, first: number, width: number, f
   return runs;
 }
 
-// Going straight keeps the runs few.
 function measureStraightLength(fields: Uint8Array, first: number, cell: number, step: number, k: number): number {
   let length = 0;
   let at = first + cell;

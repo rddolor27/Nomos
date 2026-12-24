@@ -1,4 +1,3 @@
-// Every site has a flow field; 0 marks an empty slot in the errand store.
 export const NO_SITE = 0;
 export const SITE_SHOP = 1;
 export const SITE_PLAZA = 2;
@@ -11,9 +10,7 @@ export interface ShopSite {
   readonly doorY: number;
   // Bit g set when it sells good g, BREAD (1) to FUEL (7).
   readonly goods: number;
-  // A stall's keeper stands at the counter instead of going indoors.
   readonly stall: boolean;
-  // SITE_SHOP when left out.
   readonly kind?: number;
   // Leisure ground in tiles; the door's tile when left out.
   readonly x?: number;
@@ -98,5 +95,4 @@ function setHidden(shops: Shops, p: number, site: ShopSite): void {
   shops.hiddenH[p] = Math.max(0, site.hiddenH ?? 0);
 }
 
-// Such as a hamlet or a stand-in, which keeps wandering.
 export const NO_SHOPS: Shops = createShops([]);
