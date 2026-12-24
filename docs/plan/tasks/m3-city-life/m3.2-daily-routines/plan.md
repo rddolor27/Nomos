@@ -137,7 +137,7 @@ The architect's, 12 October 2026. The owner can overturn any.
 7. **Wander** walks to a spot at a keyed site among the 4 nearest, of any kind.
    - There it chooses between that site's stay and home, and never goes on to a second site.
    - So a walk home is always the way out backward, and the chat's `estimateHomeTick` stays exact.
-8. **A water edge covers the 3 × 3 tiles round its bank** in `leisureOf`, so its sitters stand a tile apart. A browser stands facing a premises' front, on the least-held tile of the 3 × 2 at its door.
+8. **A water edge covers the 3 × 3 tiles round its bank** in `listLeisureSites`, so its sitters stand a tile apart. A browser stands facing a premises' front, on the least-held tile of the 3 × 2 at its door.
 9. **Win counters** count, for each option, the choices where it scored above 0 and the ones it won, outside the hash. A forced choice counts in neither.
 
 ### Data
@@ -168,7 +168,7 @@ The architect's, 12 October 2026. The owner can overturn any.
    - The choice gains Fetch, with Rulings 2, 3 and 6: the deadline, the caps, the forced fetch, the vetoes and the keyed first choice.
    - Arriving home with food sets `portions` and starts the first meal.
    - In `chat.ts`, a waiting blob is not free to chat.
-   - **Cut:** `planShopping`, `startOf`, `NO_START`, the food and goods spreads, `continueAfterFood`'s goods trip, and `trip-start.test.ts`.
+   - **Cut:** `planShopping`, `drawStartTick`, `NO_START`, the food and goods spreads, `continueAfterFood`'s goods trip, and `trip-start.test.ts`.
    - **Test,** `fetch.test.ts` (sim-protocol): a blob not at work walks from home to its goods premises and then its food premises, buying for 10 ticks at each. It walks home and eats. A worker's chain starts at its employer's door when its shift ends.
    - **Edge:** a chain too long for 22:00 drops the goods and keeps the food.
    - **Also:** update `errands.test.ts`, and the cases in `life.test.ts` that waited for the morning food trip. Print the µs a decision takes and the decisions a blob makes a day.
