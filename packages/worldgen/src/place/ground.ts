@@ -70,18 +70,17 @@ const CAPACITY: Readonly<Record<string, number>> = {
   apartment: 24,
 };
 const HANDED = '-handed';
-const STALL_HOURS: readonly [number, number] = [360, 840];
-const SHOP_HOURS: readonly [number, number] = [480, 1200];
-// The premises' hours (M2.7) are placeholders too: a stall keeps the generic stall's, the Bakery opens at 06:00 and closes at
-// 18:00, the Inn at 07:00 and 23:00, and every other shop keeps the general shop's.
+const STALL_HOURS: readonly [number, number] = [6 * 60, 14 * 60];
+const SHOP_HOURS: readonly [number, number] = [8 * 60, 20 * 60];
+// Placeholders too (M2.7).
 const HOURS: Readonly<Record<string, readonly [opens: number, closes: number]>> = {
   shop_general: SHOP_HOURS,
-  shop_inn: [420, 1380],
+  shop_inn: [7 * 60, 23 * 60],
   'shop_market-stall': STALL_HOURS,
   'shop_market-stall_fish': STALL_HOURS,
   'shop_market-stall_milk': STALL_HOURS,
   'shop_market-stall_vegetables': STALL_HOURS,
-  shop_bakery: [360, 1080],
+  shop_bakery: [6 * 60, 18 * 60],
   shop_draper_bolts: SHOP_HOURS,
   shop_draper_rail: SHOP_HOURS,
   'shop_fuel-store_shed': SHOP_HOURS,
