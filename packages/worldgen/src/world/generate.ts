@@ -36,7 +36,6 @@ export interface StageTimer {
 const VARIANT = 0x200;
 const NO_TIMER: StageTimer = { recordLap() {} };
 
-// world.generate, stage by stage, packed as interfaces.md's WorldMap.
 export function generateWorld(seed: number, size: WorldSize, timer: StageTimer = NO_TIMER): WorldMap {
   const uint = seed >>> 0;
   const [width, height] = WORLD_SIZES[size];
