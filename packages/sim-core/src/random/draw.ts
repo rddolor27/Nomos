@@ -1,6 +1,6 @@
 const GOLDEN_RATIO = 0x9e3779b9;
 
-// lowbias32 (Chris Wellons, public domain), ported from tools/worldgen/rng.py. Signed, for drawBelowN; mix is unsigned.
+// lowbias32 (Chris Wellons, public domain), ported from tools/worldgen/rng.py. Signed, so drawBelowN stays in small integers.
 function mixBits(x: number): number {
   x ^= x >>> 16;
   x = Math.imul(x, 0x7feb352d);
@@ -13,6 +13,7 @@ export function mixToUint32(x: number): number {
   return mixBits(x) >>> 0;
 }
 
+// Hashing the seed first gives neighbouring seeds unrelated worlds.
 function hashStream(seed: number, stream: number): number {
   return mixToUint32(mixToUint32(seed ^ GOLDEN_RATIO) ^ stream);
 }
@@ -40,8 +41,7 @@ export function draw4(seed: number, stream: number, a: number, b: number, c: num
   return mixToUint32(draw3(seed, stream, a, b, c) ^ d);
 }
 
-// V8 boxes a draw of 2^31 or more that crosses a call it has not inlined, so per-tick code uses drawBelowN, exactly
-// drawN % n. The mixing passes signed small integers and goes unsigned only in the returning function.
+// V8 boxes a draw of 2^31 or more across a call it has not inlined, so per-tick code uses drawBelowN: drawN % n.
 function hashStreamBits(seed: number, stream: number): number {
   return mixBits(mixBits(seed ^ GOLDEN_RATIO) ^ stream);
 }

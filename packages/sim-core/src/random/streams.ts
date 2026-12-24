@@ -1,5 +1,4 @@
-// Streams 1-255 are tools/worldgen's (rng.py). Agent and ledger streams have separate salts, so a focus change shifts no
-// other layer's draws (R4 §3.7).
+// 1-255 are tools/worldgen's (rng.py). Salted layers, so a focus change shifts no other layer's draws (R4 §3.7).
 export const LOOK = 11;
 export const AGENT_SALT = 0x100;
 export const LEDGER_SALT = 0x200;
@@ -21,6 +20,7 @@ export const STREET_DRAW = AGENT_SALT + 14;
 // Drawn once at birth from the id (M3.2), never from a look, culture or wallet.
 export const TRAIT_DRAW = AGENT_SALT + 15;
 export const LIFE_DRAW = AGENT_SALT + 16;
+// A layer of its own, so live agents' draws never shift the away towns' months (M2.2c Ruling 8).
 export const AWAY_DRAW = LEDGER_SALT + 1;
 
 export function getStreamLayer(stream: number): 'world' | 'agent' | 'ledger' {
