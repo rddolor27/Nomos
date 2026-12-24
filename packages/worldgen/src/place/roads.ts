@@ -1,7 +1,7 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
 import { MinHeap } from '../grid/heap.ts';
-import { xOf, yOf } from '../grid/grid.ts';
+import { getX, getY } from '../grid/grid.ts';
 import { ROUTE } from './keys.ts';
 import { DIRS, OPEN, RANK, type Cell, type CellTest, type Site } from './site.ts';
 import { findEdgeCell } from './terrain.ts';
@@ -28,7 +28,7 @@ function encodeState(site: Site, x: number, y: number, heading: number): number 
 
 function decodeCell(site: Site, state: number): Cell {
   const cell = floorDiv(state, 4);
-  return [xOf(cell, site.w), yOf(cell, site.w)];
+  return [getX(cell, site.w), getY(cell, site.w)];
 }
 
 // Cheapest road from start to a tile where goal holds. It never turns on, into or out of water, so every river

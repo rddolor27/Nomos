@@ -1,5 +1,5 @@
 import { WALK_BLOCKED } from '@nomos/sim-protocol/map';
-import { xOf, yOf } from '../grid/grid.ts';
+import { getX, getY } from '../grid/grid.ts';
 import { pickWalk } from './ground.ts';
 import { pave, findRoute } from './roads.ts';
 import { DIRS, RANK, type Cell, type Site } from './site.ts';
@@ -66,15 +66,15 @@ function spread(site: Site, reach: Reach, from: readonly number[]): number {
 
 // Returns the new tail.
 function takeTile(site: Site, reach: Reach, c: number, tail: number): number {
-  if (reach.reached[c] === 1 || !isWalkable(site, c) || isShut(site, xOf(c, site.w), yOf(c, site.w), c)) return tail;
+  if (reach.reached[c] === 1 || !isWalkable(site, c) || isShut(site, getX(c, site.w), getY(c, site.w), c)) return tail;
   reach.reached[c] = 1;
   reach.queue[tail] = c;
   return tail + 1;
 }
 
 function spreadFrom(site: Site, reach: Reach, c: number, tail: number): number {
-  const x = xOf(c, site.w);
-  const y = yOf(c, site.w);
+  const x = getX(c, site.w);
+  const y = getY(c, site.w);
   let next = tail;
   for (const [dx, dy] of DIRS) {
     if (site.isInside(x + dx, y + dy)) next = takeTile(site, reach, site.toCell(x + dx, y + dy), next);
@@ -83,8 +83,8 @@ function spreadFrom(site: Site, reach: Reach, c: number, tail: number): number {
 }
 
 function findLane(site: Site, reached: Uint8Array, c: number): Cell[] | null {
-  const x = xOf(c, site.w);
-  const y = yOf(c, site.w);
+  const x = getX(c, site.w);
+  const y = getY(c, site.w);
   const isReachedRoad = (gx: number, gy: number): boolean => {
     const g = site.toCell(gx, gy);
     return reached[g] === 1 && site.road[g] === 1 && !site.isWater(gx, gy);

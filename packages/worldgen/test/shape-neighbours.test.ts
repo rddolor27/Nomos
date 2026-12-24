@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { listNeighbours } from '../src/grid/grid.ts';
-import { oceanOf, smooth, tidy } from '../src/terrain/shape.ts';
+import { markOcean, smooth, tidy } from '../src/terrain/shape.ts';
 
 // '#' is land, and '~' an ocean cell in an expected picture. Every expected picture is what tools/worldgen/terrain.py
 // returns for the same input: _smooth, _tidy and the ocean lines of shape.
@@ -87,7 +87,7 @@ describe('the neighbour choices the goldens barely see', () => {
       '............',
     ];
     // The left lake meets the sea through its cut corner (1, 1); the right lake has a whole wall round it.
-    expect(drawCells(oceanOf(parseBitmap(land), 12, 7), 12, '~')).toEqual([
+    expect(drawCells(markOcean(parseBitmap(land), 12, 7), 12, '~')).toEqual([
       '~~~~~~~~~~~~',
       '~~....~....~',
       '~.~~~.~....~',

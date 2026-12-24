@@ -1,7 +1,7 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { BIOME_NAMES } from '@nomos/sim-protocol/world-map';
 import { BEACH, CLIFFS, CONIFER, DECIDUOUS, GRASSLAND, HILLS, LAKE, MARSH, MOUNTAIN, SAND } from '../climate/biomes.ts';
-import { type Adjacency, hasFlaggedNeighbour, listNeighbours, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, listNeighbours, getX, getY } from '../grid/grid.ts';
 
 // Settlement icons rise up to four rows above their cell, so keep them clear of the top edge.
 export const MARGIN = 2;
@@ -56,7 +56,7 @@ export function scoreHabitability(
   const out = new Int32Array(width * height);
   for (let i = 0; i < biome.length; i++) {
     const b = biome[i];
-    if (BASE[b] < 0 || !isInsideMargins(xOf(i, width), yOf(i, width), width, height)) continue;
+    if (BASE[b] < 0 || !isInsideMargins(getX(i, width), getY(i, width), width, height)) continue;
     let h = BASE[b];
     if (river[i] !== 0) h += 30 + 10 * river[i];
     else if (hasFlaggedNeighbour(river, nbrs, i)) h += 20;

@@ -1,5 +1,5 @@
 import { type Adjacency, buildAdjacency, labelParts, uniteFlags } from '../grid/grid.ts';
-import { EROSION_PASSES, RAIN_UNIT, RIVER_CELLS, accumulate, erode, flood } from './flood.ts';
+import { EROSION_PASSES, RAIN_UNIT, RIVER_CELLS, accumulate, erode, fillBasins } from './flood.ts';
 import { formLakes } from './lakes.ts';
 
 export interface Drained {
@@ -10,7 +10,7 @@ export interface Drained {
   river: Uint8Array;
 }
 
-function sizeOf(flow: number): number {
+function pickRiverSize(flow: number): number {
   const unit = RIVER_CELLS * RAIN_UNIT;
   if (flow >= 12 * unit) return 3;
   if (flow >= 4 * unit) return 2;
@@ -18,7 +18,7 @@ function sizeOf(flow: number): number {
 }
 
 // Each river cell and its receiver are linked both ways, when the receiver is a river cell too.
-function linksOf(river: Uint8Array, receiver: Int32Array): Adjacency {
+function buildRiverLinks(river: Uint8Array, receiver: Int32Array): Adjacency {
   const lists: number[][] = [];
   for (let i = 0; i < river.length; i++) lists.push([]);
   for (let i = 0; i < river.length; i++) {
@@ -42,9 +42,9 @@ export function traceRivers(
 ): Uint8Array {
   const river = new Uint8Array(flow.length);
   for (let i = 0; i < river.length; i++) {
-    if (ocean[i] === 0 && lake[i] === 0) river[i] = sizeOf(flow[i]);
+    if (ocean[i] === 0 && lake[i] === 0) river[i] = pickRiverSize(flow[i]);
   }
-  const { label, sizes } = labelParts(linksOf(river, receiver), river);
+  const { label, sizes } = labelParts(buildRiverLinks(river, receiver), river);
   const kept = new Uint8Array(river.length);
   for (let i = 0; i < kept.length; i++) {
     if (river[i] !== 0 && sizes[label[i]] >= 3) kept[i] = river[i];
@@ -62,7 +62,7 @@ function erodeElevation(
 ): Int32Array {
   let eroded = elevation;
   for (let pass = 0; pass < EROSION_PASSES; pass++) {
-    const flooded = flood(seed, width, height, eroded, ocean);
+    const flooded = fillBasins(seed, width, height, eroded, ocean);
     const flow = accumulate(flooded.order, flooded.receiver, rain, ocean);
     eroded = erode(eroded, flooded.filled, flooded.receiver, flow, ocean);
   }
@@ -88,11 +88,11 @@ export function drain(
   rain: Int32Array,
 ): Drained {
   const eroded = erodeElevation(seed, width, height, elevation, ocean, rain);
-  let flooded = flood(seed, width, height, eroded, ocean);
+  let flooded = fillBasins(seed, width, height, eroded, ocean);
   const pools = formLakes(width, height, eroded, flooded.filled, ocean);
   let finalElevation = pools.level;
   if (pools.terminal.includes(1)) {
-    flooded = flood(seed, width, height, pools.level, uniteFlags(ocean, pools.terminal));
+    flooded = fillBasins(seed, width, height, pools.level, uniteFlags(ocean, pools.terminal));
     finalElevation = raiseLakesToFill(pools.level, flooded.filled, pools.lake);
   }
   const flow = accumulate(flooded.order, flooded.receiver, rain, ocean);

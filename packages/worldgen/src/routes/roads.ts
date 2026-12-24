@@ -1,6 +1,6 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { findWetCells } from '../climate/biomes.ts';
-import { type Adjacency, computeSquaredDistance, listNeighbours, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, computeSquaredDistance, listNeighbours, getX, getY } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import type { Settlement } from '../settle/settle.ts';
 import { BRIDGE, COVER, DIAGONAL, STRAIGHT } from './costs.ts';
@@ -37,12 +37,12 @@ export function listRoadMoves(
   const base = new Int32Array(nbrs.cells.length);
   let count = 0;
   for (let c = 0; c < n; c++) {
-    const x = xOf(c, width);
-    const y = yOf(c, width);
+    const x = getX(c, width);
+    const y = getY(c, width);
     for (let k = nbrs.start[c]; k < nbrs.start[c + 1]; k++) {
       const m = nbrs.cells[k];
-      const dx = xOf(m, width) - x;
-      const dy = yOf(m, width) - y;
+      const dx = getX(m, width) - x;
+      const dy = getY(m, width) - y;
       const diagonal = dx !== 0 && dy !== 0;
       if (wet[m] !== 0 || (diagonal && isPinched(c + dx, c + dy * width, wet, river, receiver))) continue;
       cells[count] = m;
@@ -81,9 +81,9 @@ export class Walker {
 
   // The cells of the cheapest way from start to goal, start first. The heap key is (cost plus the way ahead, cost,
   // cell). A push replaces nothing, so a popped key whose cost is above the cell's has been beaten and is skipped.
-  walk(start: number, goal: number): number[] {
-    const gx = xOf(goal, this.width);
-    const gy = yOf(goal, this.width);
+  findCheapestPath(start: number, goal: number): number[] {
+    const gx = getX(goal, this.width);
+    const gy = getY(goal, this.width);
     this.reach(start, 0, -1);
     this.heap.push(0, 0, start);
     while (this.heap.size > 0) {
@@ -93,7 +93,7 @@ export class Walker {
       if (c === goal) break;
       if (g <= this.cost[c]) this.expand(c, g, gx, gy);
     }
-    const path = this.trace(goal);
+    const path = this.listPathTo(goal);
     this.clear();
     return path;
   }
@@ -121,12 +121,12 @@ export class Walker {
 
   // Half the octile distance: the cheapest step is a reused road at half price.
   private estimateCostAhead(m: number, gx: number, gy: number): number {
-    const dx = Math.abs(xOf(m, this.width) - gx);
-    const dy = Math.abs(yOf(m, this.width) - gy);
+    const dx = Math.abs(getX(m, this.width) - gx);
+    const dy = Math.abs(getY(m, this.width) - gy);
     return floorDiv(STRAIGHT * Math.max(dx, dy) + (DIAGONAL - STRAIGHT) * Math.min(dx, dy), 2);
   }
 
-  private trace(goal: number): number[] {
+  private listPathTo(goal: number): number[] {
     const path = [goal];
     for (let c = this.came[goal]; c >= 0; c = this.came[c]) path.push(c);
     return path.reverse();
@@ -165,7 +165,7 @@ function sortByPull(settlements: readonly Settlement[], edges: readonly (readonl
 }
 
 // The river cells a road crosses, in cell order; a settlement's own cell is no bridge.
-function bridgesOf(road: Uint8Array, river: Uint8Array, homes: readonly number[]): number[] {
+function findBridges(road: Uint8Array, river: Uint8Array, homes: readonly number[]): number[] {
   const home = new Uint8Array(road.length);
   for (const c of homes) home[c] = 1;
   const bridges: number[] = [];
@@ -192,9 +192,9 @@ export function buildRoads(
   const walker = new Walker(width, moves, computeRoadEntryCosts(biome, elevation, river), elevation, road);
   const roads: number[][] = [];
   for (const [, a, b] of sortByPull(settlements, edges)) {
-    const path = walker.walk(cells[a], cells[b]);
+    const path = walker.findCheapestPath(cells[a], cells[b]);
     for (const c of path) road[c] = 1;
     roads.push(path);
   }
-  return { roads, bridges: bridgesOf(road, river, cells) };
+  return { roads, bridges: findBridges(road, river, cells) };
 }

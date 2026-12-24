@@ -1,6 +1,6 @@
 import { floorDiv, isqrt, sampleValueNoise } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
-import { xOf, yOf } from '../grid/grid.ts';
+import { getX, getY } from '../grid/grid.ts';
 import { PLACE } from '../random/streams.ts';
 import { GROUND, INLET, POND, RIDGE, RIVER, SEA } from './keys.ts';
 import { CLIFFS, DIRS, traceLine, OPEN, findThreshold, type Cell, type CellTest, type Site } from './site.ts';
@@ -226,8 +226,8 @@ function joinSea(site: Site, flooded: number[]): void {
 }
 
 function isTouchingSea(site: Site, c: number): boolean {
-  const x = xOf(c, site.w);
-  const y = yOf(c, site.w);
+  const x = getX(c, site.w);
+  const y = getY(c, site.w);
   for (const [dx, dy] of DIRS) {
     if (site.isInside(x + dx, y + dy) && site.sea[site.toCell(x + dx, y + dy)]) return true;
   }

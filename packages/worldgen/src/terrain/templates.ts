@@ -304,16 +304,16 @@ export function buildEdgeNoise(seed: number, width: number, height: number, temp
   return out;
 }
 
-export function templateOf(seed: number): number {
+export function drawTemplate(seed: number): number {
   return drawKeyedBelow(TEMPLATE_NAMES.length, seed, SHAPE, PICK);
 }
 
-export function landPermilleOf(seed: number, template: number): number {
+export function drawLandPermille(seed: number, template: number): number {
   const [lo, hi] = LAND_PERMILLE[template];
   return lo + drawKeyedBelow(hi - lo + 1, seed, SHAPE, LAND);
 }
 
-export function falloffOf(
+export function buildFalloff(
   seed: number,
   width: number,
   height: number,

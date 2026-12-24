@@ -1,5 +1,5 @@
 import { drawKeyedBelow, floorDiv } from '@nomos/sim-core/kernels';
-import { isInside, ORTHO, xOf, yOf } from '../grid/grid.ts';
+import { isInside, ORTHO, getX, getY } from '../grid/grid.ts';
 import { MOISTURE } from '../random/streams.ts';
 
 export const WIND = 0x100;
@@ -11,7 +11,7 @@ function sortCellsDownwind(width: number, height: number, ux: number, uy: number
   const projection = new Int32Array(width * height);
   const order = new Int32Array(projection.length);
   for (let i = 0; i < order.length; i++) {
-    projection[i] = xOf(i, width) * ux + yOf(i, width) * uy;
+    projection[i] = getX(i, width) * ux + getY(i, width) * uy;
     order[i] = i;
   }
   return order.sort((a, b) => projection[b] - projection[a] || b - a);
@@ -54,8 +54,8 @@ export function simulateRain(
   const order = sortCellsDownwind(width, height, ux, uy);
   for (let k = 0; k < order.length; k++) {
     const i = order[k];
-    const px = xOf(i, width) + ux;
-    const py = yOf(i, width) + uy;
+    const px = getX(i, width) + ux;
+    const py = getY(i, width) + uy;
     let humid = incoming;
     let rise = 0;
     if (isInside(px, py, width, height)) {

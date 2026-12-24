@@ -1,7 +1,7 @@
 import { drawKeyedBelow, draw2, draw3, floorDiv } from '@nomos/sim-core/kernels';
 import { WONDER_NAMES } from '@nomos/sim-protocol/world-map';
 import { CLIFFS, HILLS, HILLS_AT, LAKE, MOUNTAIN, OCEAN, PEAK, SAND } from '../climate/biomes.ts';
-import { computeSquaredDistance, ORTHO, sum, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, ORTHO, sum, getX, getY } from '../grid/grid.ts';
 import { shuffle } from '../random/keyed.ts';
 import { WONDER } from '../random/streams.ts';
 import type { FeatureWorld, Spot } from '../world/draft.ts';
@@ -38,10 +38,10 @@ export function scoreCanyon(world: FeatureWorld, _land: Land, cell: number): num
   const r = world.receiver[cell];
   const e = world.elevation[cell];
   if (world.river[cell] === 0 || r < 0 || world.moisture[cell] >= 150 || e < 150 || e > 650) return 0;
-  const x = xOf(cell, world.width);
-  const y = yOf(cell, world.width);
-  const px = yOf(r, world.width) - y;
-  const py = x - xOf(r, world.width);
+  const x = getX(cell, world.width);
+  const y = getY(cell, world.width);
+  const px = getY(r, world.width) - y;
+  const py = x - getX(r, world.width);
   const cut = Math.min(measureBankHeight(world, x, y, px, py), measureBankHeight(world, x, y, -px, -py)) - e;
   return cut >= 50 ? cut * 3 + 150 - world.moisture[cell] : 0;
 }
@@ -61,8 +61,8 @@ function isSeaAhead(world: FeatureWorld, x: number, y: number, dx: number, dy: n
 
 export function scoreSeaArch(world: FeatureWorld, _land: Land, cell: number): number {
   if (world.coast[cell] !== CLIFFS) return 0;
-  const x = xOf(cell, world.width);
-  const y = yOf(cell, world.width);
+  const x = getX(cell, world.width);
+  const y = getY(cell, world.width);
   let openSea = 0;
   for (const [dx, dy] of ORTHO) {
     if (isSeaAhead(world, x, y, dx, dy)) openSea++;
@@ -172,7 +172,7 @@ function findBestSite(world: FeatureWorld, land: Land, kind: number, placed: rea
   for (let i = 0; i < world.width * world.height; i++) {
     if (!isEligible(world, land, i)) continue;
     const score = rule(world, land, i);
-    if (score <= 0 || isNearPlacedWonder(xOf(i, world.width), yOf(i, world.width), placed)) continue;
+    if (score <= 0 || isNearPlacedWonder(getX(i, world.width), getY(i, world.width), placed)) continue;
     const tie = draw3(world.seed, WONDER, TIE, kind, i);
     if (isBetterScore(score, tie, bestScore, bestTie)) {
       best = i;
@@ -192,7 +192,7 @@ export function placeWonders(world: FeatureWorld, land: Land): Spot[] {
   for (const kind of shuffle(KINDS, seed, WONDER, ORDER)) {
     if (placed.length === wanted) break;
     const cell = findBestSite(world, land, kind, placed);
-    if (cell >= 0) placed.push({ kind, x: xOf(cell, width), y: yOf(cell, width) });
+    if (cell >= 0) placed.push({ kind, x: getX(cell, width), y: getY(cell, width) });
   }
   return placed;
 }

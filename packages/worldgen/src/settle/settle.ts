@@ -1,6 +1,6 @@
 import { drawKeyedBelow, draw2, floorDiv } from '@nomos/sim-core/kernels';
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
-import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, getX, getY } from '../grid/grid.ts';
 import { SETTLEMENT } from '../random/streams.ts';
 
 type TierName = (typeof TIER_NAMES)[number];
@@ -55,7 +55,7 @@ function rankCells(seed: number, score: Int32Array): number[] {
   return ranked.sort((a, b) => jittered[b] - jittered[a] || a - b);
 }
 
-function clearOf(taken: readonly (readonly [number, number])[], x: number, y: number, need: number): boolean {
+function isClearOfTaken(taken: readonly (readonly [number, number])[], x: number, y: number, need: number): boolean {
   for (let k = 0; k < taken.length; k++) {
     if (computeSquaredDistance(x, y, taken[k][0], taken[k][1]) < need) return false;
   }
@@ -65,10 +65,10 @@ function clearOf(taken: readonly (readonly [number, number])[], x: number, y: nu
 function takeSites(ranked: readonly number[], width: number, spacing: number, target: number): [number, number][] {
   const taken: [number, number][] = [];
   for (let k = 0; k < ranked.length && taken.length < target; k++) {
-    const x = xOf(ranked[k], width);
-    const y = yOf(ranked[k], width);
+    const x = getX(ranked[k], width);
+    const y = getY(ranked[k], width);
     const need = taken.length < LEADERS ? LEADER_SPACING : spacing;
-    if (clearOf(taken, x, y, need)) taken.push([x, y]);
+    if (isClearOfTaken(taken, x, y, need)) taken.push([x, y]);
   }
   return taken;
 }
@@ -92,7 +92,7 @@ export function pickSites(
   }
 }
 
-export function tierOf(id: number, population: number): number {
+export function pickTier(id: number, population: number): number {
   if (id === 0) return CAPITAL;
   if (population >= 50_000) return CITY;
   if (population >= 5_000) return TOWN;
@@ -100,7 +100,7 @@ export function tierOf(id: number, population: number): number {
   return HAMLET;
 }
 
-function rankOf(k: number): number {
+function computeRankWeight(k: number): number {
   const late = Math.max(0, k - HEAD);
   return k + floorDiv(late * late, TAIL);
 }
@@ -119,14 +119,14 @@ export function settle(
   for (let k = 1; k <= spots.length; k++) {
     const [x, y] = spots[k - 1];
     const sizePermille = 750 + drawKeyedBelow(501, seed, SETTLEMENT, SIZE, y * width + x);
-    people.push(floorDiv(floorDiv(top, rankOf(k)) * sizePermille, 1000));
+    people.push(floorDiv(floorDiv(top, computeRankWeight(k)) * sizePermille, 1000));
   }
   const order = spots.map((_, k) => k).sort((a, b) => people[b] - people[a] || a - b);
   const out: Settlement[] = [];
   for (let id = 0; id < order.length; id++) {
     const k = order[id];
     const [x, y] = spots[k];
-    out.push({ id, x, y, tier: tierOf(id, people[k]), population: people[k], uid: y * width + x, landmarks: [] });
+    out.push({ id, x, y, tier: pickTier(id, people[k]), population: people[k], uid: y * width + x, landmarks: [] });
   }
   return out;
 }

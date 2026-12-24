@@ -1,5 +1,5 @@
 import type { PathTable, WorldMap } from '@nomos/sim-protocol/world-map';
-import { xOf, yOf } from '../src/grid/grid.ts';
+import { getX, getY } from '../src/grid/grid.ts';
 import type { FeatureWorld } from '../src/world/draft.ts';
 
 function pathsOf(table: PathTable): number[][] {
@@ -26,8 +26,8 @@ export function featureWorldOf(map: WorldMap): FeatureWorld {
     coast: map.coast,
     settlements: Array.from(settlements.cell, (cell, id) => ({
       id,
-      x: xOf(cell, width),
-      y: yOf(cell, width),
+      x: getX(cell, width),
+      y: getY(cell, width),
       tier: settlements.tier[id],
       population: settlements.population[id],
       uid: cell,

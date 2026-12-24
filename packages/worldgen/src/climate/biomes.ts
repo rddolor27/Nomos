@@ -1,6 +1,6 @@
 import { sampleValueNoise } from '@nomos/sim-core/kernels';
 import { BIOME_NAMES } from '@nomos/sim-protocol/world-map';
-import { type Adjacency, hasFlaggedNeighbour, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, hasFlaggedNeighbour, measureDistances, listNeighbours, listUnionCells, getX, getY } from '../grid/grid.ts';
 import { MOISTURE } from '../random/streams.ts';
 
 export const OCEAN = BIOME_NAMES.indexOf('ocean');
@@ -47,7 +47,7 @@ const SOFT = [GRASSLAND, DECIDUOUS, CONIFER, MARSH, SAND, SNOW];
 
 // Low warm shores take sand in long stretches, not as a ring round every coast.
 function isSandy(seed: number, width: number, i: number, ocean: Uint8Array, nbrs4: Adjacency): boolean {
-  return hasFlaggedNeighbour(ocean, nbrs4, i) && sampleValueNoise(seed, MOISTURE, xOf(i, width), yOf(i, width), 10, BEACHES) >= 30000;
+  return hasFlaggedNeighbour(ocean, nbrs4, i) && sampleValueNoise(seed, MOISTURE, getX(i, width), getY(i, width), 10, BEACHES) >= 30000;
 }
 
 // Higher than its neighbours on average: a summit or ridge line, not a flank or a plateau.

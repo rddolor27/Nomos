@@ -16,7 +16,7 @@ export interface Regions {
 
 // Country k's regions grow from its own seats over its own land and any water, so an island of k with no seat of its
 // own still joins one of k's regions, across the sea.
-function regionsOf(
+function fillRegions(
   width: number,
   height: number,
   biome: Uint8Array,
@@ -56,7 +56,7 @@ export function divideRegions(
     seat: Int32Array.from(seats, (s) => s.id),
     country: Uint8Array.from(seats, (s) => country[s.uid]),
   };
-  regionsOf(width, height, biome, river, receiver, country, seats, zones);
+  fillRegions(width, height, biome, river, receiver, country, seats, zones);
   const markets = grow(width, height, biome, river, receiver, seats.map((s) => s.uid));
   for (let i = 0; i < country.length; i++) zones.market[i] = country[i] === 0 ? 0 : markets[i];
   return zones;

@@ -1,7 +1,7 @@
 import { drawKeyedBelow, draw2 } from '@nomos/sim-core/kernels';
 import { CONIFER, DECIDUOUS, HILLS, MOUNTAIN, findWetCells } from '../climate/biomes.ts';
 import { measureSlopes } from '../climate/climate.ts';
-import { type Adjacency, computeSquaredDistance, measureDistances, listNeighbours, listUnionCells, xOf, yOf } from '../grid/grid.ts';
+import { type Adjacency, computeSquaredDistance, measureDistances, listNeighbours, listUnionCells, getX, getY } from '../grid/grid.ts';
 import { WONDER } from '../random/streams.ts';
 import { CAPITAL, CITY } from '../settle/settle.ts';
 import type { FeatureWorld } from '../world/draft.ts';
@@ -28,7 +28,7 @@ export interface Land {
 
 // The hills or mountain cell with the largest (draw, cell), or -1 when there is none. Cells ascend, so a tied draw goes
 // to the later cell.
-function hotspotOf(world: FeatureWorld): number {
+function findHotspot(world: FeatureWorld): number {
   let best = -1;
   let bestDraw = -1;
   for (let i = 0; i < world.biome.length; i++) {
@@ -62,7 +62,7 @@ export function surveyLand(world: FeatureWorld): Land {
     town: measureDistances(nbrs, homes, null, 12),
     big: measureDistances(nbrs, big, null, 12),
     wet: measureDistances(nbrs, listUnionCells(water, world.river), null, 8),
-    hotspot: hotspotOf(world),
+    hotspot: findHotspot(world),
     hotReach: 6 + drawKeyedBelow(5, world.seed, WONDER, HOT_REACH),
   };
 }
@@ -73,16 +73,16 @@ export function findCell(world: FeatureWorld, x: number, y: number): number {
 
 // Far enough inside the map for an icon that rises into the row above.
 export function isFramed(world: FeatureWorld, cell: number): boolean {
-  const x = xOf(cell, world.width);
-  const y = yOf(cell, world.width);
+  const x = getX(cell, world.width);
+  const y = getY(cell, world.width);
   return x >= 1 && x < world.width - 1 && y >= 2 && y < world.height - 1;
 }
 
 export function isHeated(world: FeatureWorld, land: Land, cell: number): boolean {
   if (land.hotspot < 0) return false;
-  const x = xOf(cell, world.width);
-  const y = yOf(cell, world.width);
-  const near = computeSquaredDistance(x, y, xOf(land.hotspot, world.width), yOf(land.hotspot, world.width));
+  const x = getX(cell, world.width);
+  const y = getY(cell, world.width);
+  const near = computeSquaredDistance(x, y, getX(land.hotspot, world.width), getY(land.hotspot, world.width));
   return near <= land.hotReach * land.hotReach;
 }
 

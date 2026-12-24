@@ -1,6 +1,6 @@
 import { TIER_NAMES } from '@nomos/sim-protocol/world-map';
 import { describe, expect, it } from 'vitest';
-import { pickSites, tierOf } from '../src/settle/settle.ts';
+import { pickSites, pickTier } from '../src/settle/settle.ts';
 
 // Choices the 200 golden worlds barely or never see: flipping any one of them leaves nearly every golden fingerprint
 // unchanged. Every expected list and name is what tools/worldgen/settle.py returns for the same input: _sites and _tier.
@@ -61,7 +61,7 @@ describe('the settlement choices the goldens barely see', () => {
   });
 
   it('moves a place up a tier at exactly 500, 5,000 and 50,000 people, and keeps id 0 the capital at any size', () => {
-    const tierAt = (id: number) => (population: number) => TIER_NAMES[tierOf(id, population)];
+    const tierAt = (id: number) => (population: number) => TIER_NAMES[pickTier(id, population)];
     expect([499, 500, 4999, 5000, 49_999, 50_000].map(tierAt(1))).toEqual([
       'hamlet', 'village', 'village', 'town', 'town', 'city',
     ]);

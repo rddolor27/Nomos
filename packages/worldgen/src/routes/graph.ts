@@ -17,7 +17,7 @@ export function labelLandmasses(width: number, height: number, biome: Uint8Array
 }
 
 // A straight line's length in tenths of a cell, rounded down: the integer root of 100 times the squared distance.
-function tenthsOf(d2: number): number {
+function measureTenths(d2: number): number {
   return isqrt(d2 * 100);
 }
 
@@ -34,7 +34,7 @@ function listPairsOnOneLandmass(settlements: readonly Settlement[], mass: readon
 }
 
 // Path halving: each step points a settlement at its grandparent, as Python's find does.
-function rootOf(root: Int32Array, a: number): number {
+function findRoot(root: Int32Array, a: number): number {
   let at = a;
   while (root[at] !== at) {
     root[at] = root[root[at]];
@@ -63,11 +63,11 @@ function buildSpanningTree(
   const rest: Pair[] = [];
   for (const pair of pairs) {
     const [d2, a, b] = pair;
-    const ra = rootOf(root, a);
-    const rb = rootOf(root, b);
+    const ra = findRoot(root, a);
+    const rb = findRoot(root, b);
     if (ra !== rb) {
       root[ra] = rb;
-      join(edges, links, a, b, tenthsOf(d2));
+      join(edges, links, a, b, measureTenths(d2));
     } else if (d2 <= span2) {
       rest.push(pair);
     }
@@ -108,7 +108,7 @@ export function findWayRoundCost(
 // before it.
 function addSpanners(rest: readonly Pair[], edges: [number, number][], links: Link[][]): void {
   for (const [d2, a, b] of rest) {
-    const direct = tenthsOf(d2);
+    const direct = measureTenths(d2);
     if (findWayRoundCost(links, a, b, floorDiv(direct * 3, 2)) * 2 > direct * 3) join(edges, links, a, b, direct);
   }
 }

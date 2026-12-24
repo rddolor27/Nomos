@@ -13,9 +13,9 @@ import {
   RELIEF,
   SCALE,
   TOP,
-  falloffOf,
-  landPermilleOf,
-  templateOf,
+  buildFalloff,
+  drawLandPermille,
+  drawTemplate,
 } from './templates.ts';
 
 export interface Shape {
@@ -24,7 +24,7 @@ export interface Shape {
   ocean: Uint8Array;
 }
 
-export function reliefOf(seed: number, width: number, height: number): Int32Array {
+export function buildRelief(seed: number, width: number, height: number): Int32Array {
   const out = new Int32Array(width * height);
   let i = 0;
   for (let y = 0; y < height; y++) {
@@ -43,7 +43,7 @@ export function findCutLevel(values: ArrayLike<number>, landPermille: number): n
 }
 
 // The sea-level cut of falloff + relief, and each cell's falloff above it.
-export function riseOf(
+export function buildRise(
   falloff: Int32Array,
   relief: Int32Array,
   landPermille: number,
@@ -65,7 +65,7 @@ function computeCoastRamp(u: number): number {
 
 // The ramp with relief and chains on top, then a keyed grain per cell, so steepest descent never runs dead straight down
 // a smooth slope.
-export function rawOf(seed: number, rise: Int32Array, relief: Int32Array, ridges: Int32Array): Int32Array {
+export function buildRawHeights(seed: number, rise: Int32Array, relief: Int32Array, ridges: Int32Array): Int32Array {
   const out = new Int32Array(rise.length);
   for (let i = 0; i < out.length; i++) {
     const grain = (draw2(seed, ELEVATION, GRAIN, i) >>> 0) % (2 * GRAIN_RAW + 1) - GRAIN_RAW;
@@ -96,7 +96,7 @@ export function listBorderCells(width: number, height: number): number[] {
   return cells;
 }
 
-function waterOf(land: Uint8Array): Uint8Array {
+function markWater(land: Uint8Array): Uint8Array {
   const water = new Uint8Array(land.length);
   for (let i = 0; i < water.length; i++) water[i] = 1 - land[i];
   return water;
@@ -123,7 +123,7 @@ function sinkIslands(land: Uint8Array, width: number, height: number): Uint8Arra
 
 // Water parts of fewer than MIN_POND cells that reach no map edge fill in. Parts join by all eight neighbours.
 function fillPonds(land: Uint8Array, width: number, height: number): Uint8Array {
-  const water = waterOf(land);
+  const water = markWater(land);
   const { label, sizes } = labelParts(listNeighbours(width, height), water);
   const edge = flagEdgeParts(water, label, sizes.length, width, height);
   const filled = new Uint8Array(land.length);
@@ -140,14 +140,14 @@ export function tidy(land: Uint8Array, width: number, height: number): Uint8Arra
   return fillPonds(sinkIslands(smoothed, width, height), width, height);
 }
 
-export function landOf(raw: Int32Array, sea: number, width: number, height: number): Uint8Array {
+export function markLand(raw: Int32Array, sea: number, width: number, height: number): Uint8Array {
   const above = new Uint8Array(raw.length);
   for (let i = 0; i < above.length; i++) above[i] = raw[i] > sea ? 1 : 0;
   return tidy(above, width, height);
 }
 
 // Land runs 1..TOP above sea level; water runs 0 down to -TOP.
-export function elevationOf(raw: Int32Array, sea: number, land: Uint8Array): Int32Array {
+export function buildElevation(raw: Int32Array, sea: number, land: Uint8Array): Int32Array {
   const out = new Int32Array(raw.length);
   for (let i = 0; i < out.length; i++) {
     const aboveSea = floorDiv((raw[i] - sea) * SCALE, ONE);
@@ -157,8 +157,8 @@ export function elevationOf(raw: Int32Array, sea: number, land: Uint8Array): Int
 }
 
 // Water joined to the map's edge: the sea, as against lakes and ponds inland.
-export function oceanOf(land: Uint8Array, width: number, height: number): Uint8Array {
-  const water = waterOf(land);
+export function markOcean(land: Uint8Array, width: number, height: number): Uint8Array {
+  const water = markWater(land);
   const { label, sizes } = labelParts(listNeighbours(width, height), water);
   const edge = flagEdgeParts(water, label, sizes.length, width, height);
   const ocean = new Uint8Array(land.length);
@@ -169,13 +169,13 @@ export function oceanOf(land: Uint8Array, width: number, height: number): Uint8A
 }
 
 export function shapeLand(seed: number, width: number, height: number): Shape {
-  const template = templateOf(seed);
-  const landPermille = landPermilleOf(seed, template);
-  const falloff = falloffOf(seed, width, height, template, landPermille);
-  const relief = reliefOf(seed, width, height);
-  const { rise } = riseOf(falloff, relief, landPermille);
-  const raw = rawOf(seed, rise, relief, raiseMountainChains(seed, width, height, rise));
+  const template = drawTemplate(seed);
+  const landPermille = drawLandPermille(seed, template);
+  const falloff = buildFalloff(seed, width, height, template, landPermille);
+  const relief = buildRelief(seed, width, height);
+  const { rise } = buildRise(falloff, relief, landPermille);
+  const raw = buildRawHeights(seed, rise, relief, raiseMountainChains(seed, width, height, rise));
   const sea = findCutLevel(raw, landPermille);
-  const land = landOf(raw, sea, width, height);
-  return { template, elevation: elevationOf(raw, sea, land), ocean: oceanOf(land, width, height) };
+  const land = markLand(raw, sea, width, height);
+  return { template, elevation: buildElevation(raw, sea, land), ocean: markOcean(land, width, height) };
 }

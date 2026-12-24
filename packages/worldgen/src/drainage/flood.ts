@@ -1,5 +1,5 @@
 import { draw2, floorDiv, isqrt } from '@nomos/sim-core/kernels';
-import { listNeighbours, xOf, yOf } from '../grid/grid.ts';
+import { listNeighbours, getX, getY } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import { ELEVATION } from '../random/streams.ts';
 
@@ -18,14 +18,14 @@ export interface Flood {
 }
 
 function isOnBorder(cell: number, width: number, height: number): boolean {
-  const x = xOf(cell, width);
-  const y = yOf(cell, width);
+  const x = getX(cell, width);
+  const y = getY(cell, width);
   return x === 0 || x === width - 1 || y === 0 || y === height - 1;
 }
 
 // Priority-flood from the sinks (ocean, terminal lakes) and the map edges. Equal heights leave in a keyed order, so water
 // wanders across a flat to its outlet instead of running in straight rays. Every cell is pushed once, so order ends full.
-export function flood(seed: number, width: number, height: number, elevation: Int32Array, sinks: Uint8Array): Flood {
+export function fillBasins(seed: number, width: number, height: number, elevation: Int32Array, sinks: Uint8Array): Flood {
   const nbrs = listNeighbours(width, height);
   const n = elevation.length;
   const filled = elevation.slice();

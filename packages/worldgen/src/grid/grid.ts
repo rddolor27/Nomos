@@ -22,11 +22,11 @@ export const DIAG: readonly (readonly [number, number])[] = [
 
 const built = new Map<string, Adjacency>();
 
-export function xOf(cell: number, width: number): number {
+export function getX(cell: number, width: number): number {
   return floorMod(cell, width);
 }
 
-export function yOf(cell: number, width: number): number {
+export function getY(cell: number, width: number): number {
   return floorDiv(cell, width);
 }
 

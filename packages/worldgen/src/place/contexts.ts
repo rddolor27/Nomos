@@ -8,7 +8,7 @@ import {
   WONDER_NAMES,
   type WorldMap,
 } from '@nomos/sim-protocol/world-map';
-import { isInside, listNeighbours, pickSide, formatSides, xOf, yOf } from '../grid/grid.ts';
+import { isInside, listNeighbours, pickSide, formatSides, getX, getY } from '../grid/grid.ts';
 import { PLACE } from '../random/streams.ts';
 import type { PlaceContext } from './context.ts';
 import type { Cell } from './site.ts';
@@ -58,8 +58,8 @@ function listLandmarks(map: WorldMap, id: number): string[] {
 
 // world.py's _context, with model.py's field order, so the record reads as Python's does.
 function buildContext(map: WorldMap, cell: number, seed: number, name: string, extra: Extra): PlaceContext {
-  const x = xOf(cell, map.width);
-  const y = yOf(cell, map.width);
+  const x = getX(cell, map.width);
+  const y = getY(cell, map.width);
   const sea = listFacingSides(map, x, y, OCEAN);
   return {
     seed,
@@ -117,5 +117,5 @@ function listCellRoadSides(map: WorldMap, cell: number, sea: string): string {
 }
 
 function stepSide(map: WorldMap, from: number, to: number, taken: string): string {
-  return pickSide(xOf(to, map.width) - xOf(from, map.width), yOf(to, map.width) - yOf(from, map.width), taken);
+  return pickSide(getX(to, map.width) - getX(from, map.width), getY(to, map.width) - getY(from, map.width), taken);
 }

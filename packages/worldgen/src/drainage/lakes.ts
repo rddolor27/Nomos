@@ -8,7 +8,7 @@ export interface Pools {
   level: Int32Array;
 }
 
-function pitsOf(elevation: Int32Array, filled: Int32Array, ocean: Uint8Array): Uint8Array {
+function markPits(elevation: Int32Array, filled: Int32Array, ocean: Uint8Array): Uint8Array {
   const pit = new Uint8Array(elevation.length);
   for (let i = 0; i < pit.length; i++) {
     if (ocean[i] === 0 && filled[i] > elevation[i]) pit[i] = 1;
@@ -30,7 +30,7 @@ function linkSameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
 }
 
 // The cells of each pit part, in index order.
-function membersOf(pit: Uint8Array, label: Int32Array, count: number): number[][] {
+function groupMembers(pit: Uint8Array, label: Int32Array, count: number): number[][] {
   const members: number[][] = [];
   for (let id = 0; id < count; id++) members.push([]);
   for (let i = 0; i < pit.length; i++) {
@@ -39,7 +39,7 @@ function membersOf(pit: Uint8Array, label: Int32Array, count: number): number[][
   return members;
 }
 
-function depthOf(cells: readonly number[], elevation: Int32Array, filled: Int32Array): number {
+function measureDepth(cells: readonly number[], elevation: Int32Array, filled: Int32Array): number {
   let depth = filled[cells[0]] - elevation[cells[0]];
   for (const i of cells) depth = Math.max(depth, filled[i] - elevation[i]);
   return depth;
@@ -85,7 +85,7 @@ function fillBasin(
   nbrs: Adjacency,
   pools: Pools,
 ): void {
-  if (cells.length < 2 || depthOf(cells, elevation, filled) < LAKE_DEPTH) {
+  if (cells.length < 2 || measureDepth(cells, elevation, filled) < LAKE_DEPTH) {
     for (const i of cells) pools.level[i] = filled[i];
   } else if (cells.length <= MAX_LAKE) {
     for (const i of cells) pools.lake[i] = 1;
@@ -139,14 +139,14 @@ export function formLakes(
   ocean: Uint8Array,
 ): Pools {
   const nbrs = listNeighbours(width, height);
-  const pit = pitsOf(elevation, filled, ocean);
+  const pit = markPits(elevation, filled, ocean);
   const { label, sizes } = labelParts(linkSameHeight(nbrs, filled), pit);
   const pools: Pools = {
     lake: new Uint8Array(elevation.length),
     terminal: new Uint8Array(elevation.length),
     level: elevation.slice(),
   };
-  for (const cells of membersOf(pit, label, sizes.length)) fillBasin(cells, elevation, filled, nbrs, pools);
+  for (const cells of groupMembers(pit, label, sizes.length)) fillBasin(cells, elevation, filled, nbrs, pools);
   smoothShores(nbrs, filled, ocean, pools);
   return pools;
 }

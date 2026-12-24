@@ -1,6 +1,6 @@
 import { floorDiv } from '@nomos/sim-core/kernels';
 import { findWetCells } from '../climate/biomes.ts';
-import { listNeighbours, xOf, yOf } from '../grid/grid.ts';
+import { listNeighbours, getX, getY } from '../grid/grid.ts';
 import { MinHeap } from '../grid/heap.ts';
 import { COVER, DIAGONAL, STRAIGHT } from '../routes/costs.ts';
 
@@ -73,13 +73,13 @@ export function grow(
     const d = heap.a;
     const c = heap.b;
     if (d > cost[c]) continue;
-    const cx = xOf(c, width);
-    const cy = yOf(c, width);
+    const cx = getX(c, width);
+    const cy = getY(c, width);
     for (let k = nbrs.start[c]; k < nbrs.start[c + 1]; k++) {
       const m = nbrs.cells[k];
       if (isClosed(open, m)) continue;
-      const dx = xOf(m, width) - cx;
-      const dy = yOf(m, width) - cy;
+      const dx = getX(m, width) - cx;
+      const dy = getY(m, width) - cy;
       const diagonal = dx !== 0 && dy !== 0;
       if (diagonal && canSlip(c, c + dx, c + dy * width, m, wet, river, receiver)) continue;
       const step = computeStepCost(diagonal, enter[m], river[m]);

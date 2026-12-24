@@ -1,7 +1,7 @@
 import { drawKeyedBelow, draw2, draw3 } from '@nomos/sim-core/kernels';
 import { LANDMARK_NAMES } from '@nomos/sim-protocol/world-map';
 import { FARMLAND, GRASSLAND, HILLS, HILLS_AT, MOUNTAIN, OCEAN, PEAK } from '../climate/biomes.ts';
-import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, getX, getY } from '../grid/grid.ts';
 import { rollChance, shuffle } from '../random/keyed.ts';
 import { LANDMARK } from '../random/streams.ts';
 import { CAPITAL, CITY, type Settlement, TOWN } from '../settle/settle.ts';
@@ -151,8 +151,8 @@ function findViaducts(world: FeatureWorld, used: Uint8Array): Spot[] {
   ranked.sort((p, q) => q[0] - p[0] || q[1] - p[1] || q[2] - p[2]);
   const out: Spot[] = [];
   for (const [, , c] of ranked) {
-    const x = xOf(c, world.width);
-    const y = yOf(c, world.width);
+    const x = getX(c, world.width);
+    const y = getY(c, world.width);
     if (out.length < MAX_VIADUCTS && !isNearPlacedWonder(x, y, out)) {
       used[c] = 1;
       out.push({ kind: VIADUCT, x, y });
@@ -186,7 +186,7 @@ function rankLookoutSites(world: FeatureWorld, land: Land, used: Uint8Array): Lo
   const towns = world.settlements.filter((s) => s.tier === CAPITAL || s.tier === CITY || s.tier === TOWN);
   const sites: Lookout[] = [];
   for (let i = 0; i < elevation.length; i++) {
-    if (isHighGround(world, land, i, used) && isNearTown(xOf(i, width), yOf(i, width), towns)) {
+    if (isHighGround(world, land, i, used) && isNearTown(getX(i, width), getY(i, width), towns)) {
       sites.push([elevation[i] + ((draw2(seed, LANDMARK, LOOKOUTS, i) >>> 0) % 50), i]);
     }
   }
@@ -199,8 +199,8 @@ function findObservatories(world: FeatureWorld, land: Land, used: Uint8Array): S
   const wanted = 1 + drawKeyedBelow(2, world.seed, LANDMARK, LOOKOUTS);
   const out: Spot[] = [];
   for (const [, i] of sites) {
-    const x = xOf(i, world.width);
-    const y = yOf(i, world.width);
+    const x = getX(i, world.width);
+    const y = getY(i, world.width);
     if (out.length < wanted && !isNearPlacedWonder(x, y, out)) {
       used[i] = 1;
       out.push({ kind: OBSERVATORY, x, y });
@@ -222,7 +222,7 @@ export function placeWorldLandmarks(world: FeatureWorld, land: Land, wonderSpots
     s.landmarks = chooseLandmarkKinds(world, land, s, light);
     if (s.landmarks.includes(LIGHTHOUSE)) {
       used[light] = 1;
-      out.push({ kind: LIGHTHOUSE, x: xOf(light, width), y: yOf(light, width) });
+      out.push({ kind: LIGHTHOUSE, x: getX(light, width), y: getY(light, width) });
     }
   }
   out.push(...findViaducts(world, used));

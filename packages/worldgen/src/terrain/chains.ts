@@ -1,5 +1,5 @@
 import { drawKeyedBelow, sampleFbm, floorDiv, floorMod, isqrt } from '@nomos/sim-core/kernels';
-import { computeSquaredDistance, xOf, yOf } from '../grid/grid.ts';
+import { computeSquaredDistance, getX, getY } from '../grid/grid.ts';
 import { RIDGES } from '../random/streams.ts';
 import { BEARING, BEARINGS, CENTRE_AT, CHAINS, JOINTS, LENGTH, LIFT, ONE, TURN, WIDTH } from './templates.ts';
 
@@ -79,7 +79,7 @@ export function findNearestOnChain(points: Int32Array, px: number, py: number): 
 function measureRoom(centres: readonly number[], x: number, y: number, width: number): number {
   let room = 24;
   for (let c = 0; c < centres.length; c++) {
-    const d = isqrt(computeSquaredDistance(x, y, xOf(centres[c], width), yOf(centres[c], width)));
+    const d = isqrt(computeSquaredDistance(x, y, getX(centres[c], width), getY(centres[c], width)));
     if (c === 0 || d < room) room = d;
   }
   return room;
@@ -92,8 +92,8 @@ function scoreCentre(
   i: number,
   centres: readonly number[],
 ): number {
-  const x = xOf(i, width);
-  const y = yOf(i, width);
+  const x = getX(i, width);
+  const y = getY(i, width);
   const room = measureRoom(centres, x, y, width);
   const inset = Math.min(x, y, width - 1 - x, height - 1 - y, 12);
   return Math.min(rise[i], ONE) + floorDiv(Math.min(room, 24) * ONE, 24) + floorDiv(inset * ONE, 12);
@@ -130,7 +130,7 @@ function buildChainRanges(seed: number, width: number, height: number, rise: Int
     centres.push(centre);
     const reach = (3 + drawKeyedBelow(4, seed, RIDGES, WIDTH, j)) * 16;
     const lift = floorDiv((85 + drawKeyedBelow(51, seed, RIDGES, LIFT, j)) * ONE, 100);
-    ranges.push({ points: traceChainPoints(seed, j, xOf(centre, width), yOf(centre, width)), reach, lift });
+    ranges.push({ points: traceChainPoints(seed, j, getX(centre, width), getY(centre, width)), reach, lift });
   }
   return ranges;
 }

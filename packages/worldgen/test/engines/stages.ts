@@ -3,11 +3,11 @@
 // appends its block before the return.
 import { WORLD_SIZES, type WorldSize } from '@nomos/sim-protocol/world-map';
 import { fold, flattenPaths, flattenRows, type Part } from './fold.ts';
-import { falloffOf, landPermilleOf, templateOf } from '../../src/terrain/templates.ts';
+import { buildFalloff, drawLandPermille, drawTemplate } from '../../src/terrain/templates.ts';
 import { raiseMountainChains } from '../../src/terrain/chains.ts';
-import { landOf, findCutLevel, rawOf, reliefOf, riseOf, shapeLand } from '../../src/terrain/shape.ts';
+import { markLand, findCutLevel, buildRawHeights, buildRelief, buildRise, shapeLand } from '../../src/terrain/shape.ts';
 import { simulateRain } from '../../src/climate/rain.ts';
-import { EROSION_PASSES, accumulate, erode, flood } from '../../src/drainage/flood.ts';
+import { EROSION_PASSES, accumulate, erode, fillBasins } from '../../src/drainage/flood.ts';
 import { formLakes } from '../../src/drainage/lakes.ts';
 import { drain } from '../../src/drainage/drain.ts';
 import { sum, uniteFlags } from '../../src/grid/grid.ts';
@@ -33,21 +33,21 @@ export function printStages(seed: number, size: WorldSize): Map<string, number> 
   const [width, height] = WORLD_SIZES[size];
   const prints = new Map<string, number>();
 
-  const template = templateOf(seed);
-  const landPermille = landPermilleOf(seed, template);
-  const falloff = falloffOf(seed, width, height, template, landPermille);
+  const template = drawTemplate(seed);
+  const landPermille = drawLandPermille(seed, template);
+  const falloff = buildFalloff(seed, width, height, template, landPermille);
   prints.set('falloff', fold(template, landPermille, falloff));
 
-  const relief = reliefOf(seed, width, height);
+  const relief = buildRelief(seed, width, height);
   prints.set('relief', fold(relief));
-  const { coastCut, rise } = riseOf(falloff, relief, landPermille);
+  const { coastCut, rise } = buildRise(falloff, relief, landPermille);
   const ridges = raiseMountainChains(seed, width, height, rise);
   prints.set('chains', fold(coastCut, ridges));
 
-  const raw = rawOf(seed, rise, relief, ridges);
+  const raw = buildRawHeights(seed, rise, relief, ridges);
   const sea = findCutLevel(raw, landPermille);
   prints.set('raw', fold(sea, raw));
-  prints.set('land', fold(landOf(raw, sea, width, height)));
+  prints.set('land', fold(markLand(raw, sea, width, height)));
   const shaped = shapeLand(seed, width, height);
   prints.set('shape', fold(shaped.template, shaped.elevation, shaped.ocean));
 
@@ -57,14 +57,14 @@ export function printStages(seed: number, size: WorldSize): Map<string, number> 
   let eroded = shaped.elevation;
   const passes: Part[] = [];
   for (let pass = 0; pass < EROSION_PASSES; pass++) {
-    const flooded = flood(seed, width, height, eroded, shaped.ocean);
+    const flooded = fillBasins(seed, width, height, eroded, shaped.ocean);
     const flow = accumulate(flooded.order, flooded.receiver, rained.rain, shaped.ocean);
     eroded = erode(eroded, flooded.filled, flooded.receiver, flow, shaped.ocean);
     passes.push(flooded.filled, flooded.receiver, flooded.order, flow, eroded);
   }
   prints.set('erode', fold(...passes));
 
-  const settled = flood(seed, width, height, eroded, shaped.ocean);
+  const settled = fillBasins(seed, width, height, eroded, shaped.ocean);
   const pools = formLakes(width, height, eroded, settled.filled, shaped.ocean);
   prints.set('lakes', fold(settled.filled, settled.receiver, settled.order, pools.lake, pools.terminal, pools.level));
   const drained = drain(seed, width, height, shaped.elevation, shaped.ocean, rained.rain);

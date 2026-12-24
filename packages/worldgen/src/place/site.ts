@@ -1,6 +1,6 @@
 import { drawKeyedBelow as keyedBelow, draw, sampleFbm, floorDiv } from '@nomos/sim-core/kernels';
 import { PLACE_TILE_PX as TILE } from '@nomos/sim-protocol/place';
-import { xOf, yOf } from '../grid/grid.ts';
+import { getX, getY } from '../grid/grid.ts';
 import { rollChance as keyedChance } from '../random/keyed.ts';
 import { PLACE } from '../random/streams.ts';
 import type { PlaceContext } from './context.ts';
@@ -522,8 +522,8 @@ export class Site {
 
   // One breadth-first step of spur from cell c: the path back to the start once a dry road is next to it.
   private extendSpur(c: number, parent: Map<number, number>, avoid: ReadonlySet<number>, next: number[]): Cell[] | null {
-    const cx = xOf(c, this.w);
-    const cy = yOf(c, this.w);
+    const cx = getX(c, this.w);
+    const cy = getY(c, this.w);
     for (const [dx, dy] of SPUR_STEPS) {
       const nx = cx + dx;
       const ny = cy + dy;
@@ -539,7 +539,7 @@ export class Site {
 
   private tracePathBack(c: number, parent: ReadonlyMap<number, number>): Cell[] {
     const path: Cell[] = [];
-    for (let at = c; at >= 0; at = parent.get(at) ?? -1) path.push([xOf(at, this.w), yOf(at, this.w)]);
+    for (let at = c; at >= 0; at = parent.get(at) ?? -1) path.push([getX(at, this.w), getY(at, this.w)]);
     return path;
   }
 

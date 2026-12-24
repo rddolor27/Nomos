@@ -9,7 +9,7 @@ const UNSEEN = 0x7fffffff;
 // Two ports on different landmasses, by cell with a below b: their squared distance, then a, then b.
 type Pair = readonly [d2: number, a: number, b: number];
 
-function trace(came: Int32Array, goal: number): number[] {
+function listPathTo(came: Int32Array, goal: number): number[] {
   const path = [goal];
   for (let c = came[goal]; c >= 0; c = came[c]) path.push(c);
   return path.reverse();
@@ -17,7 +17,7 @@ function trace(came: Int32Array, goal: number): number[] {
 
 // The fewest open-sea cells from one port to another, or none when no sea joins them. The search marks every neighbour
 // it meets, sea or not, so a stretch of land is met once and never crossed; only a sea cell goes on to be searched.
-export function sail(start: number, goal: number, nbrs: Adjacency, biome: Uint8Array): number[] {
+export function findSeaPath(start: number, goal: number, nbrs: Adjacency, biome: Uint8Array): number[] {
   const came = new Int32Array(biome.length).fill(UNSEEN);
   const queue = new Int32Array(biome.length);
   came[start] = -1;
@@ -30,7 +30,7 @@ export function sail(start: number, goal: number, nbrs: Adjacency, biome: Uint8A
       const m = nbrs.cells[k];
       if (came[m] !== UNSEEN) continue;
       came[m] = c;
-      if (m === goal) return trace(came, goal);
+      if (m === goal) return listPathTo(came, goal);
       if (biome[m] === OCEAN) queue[tail++] = m;
     }
   }
@@ -38,7 +38,7 @@ export function sail(start: number, goal: number, nbrs: Adjacency, biome: Uint8A
 }
 
 // A port is a settlement with open sea beside it, diagonals included. A lake does not count.
-function portsOf(biome: Uint8Array, nbrs: Adjacency, settlements: readonly Settlement[]): Settlement[] {
+function listPorts(biome: Uint8Array, nbrs: Adjacency, settlements: readonly Settlement[]): Settlement[] {
   const ocean = biome.map((cover) => (cover === OCEAN ? 1 : 0));
   return settlements.filter((s) => hasFlaggedNeighbour(ocean, nbrs, s.uid));
 }
@@ -55,7 +55,7 @@ function listPortPairs(ports: readonly Settlement[], label: Int32Array): Pair[] 
 }
 
 // Python's root dict, without path compression: a landmass not yet joined into another is its own root.
-function rootOf(joined: ReadonlyMap<number, number>, landmass: number): number {
+function findRoot(joined: ReadonlyMap<number, number>, landmass: number): number {
   let at = landmass;
   for (let into = joined.get(at); into !== undefined; into = joined.get(at)) at = into;
   return at;
@@ -74,11 +74,11 @@ export function sailSeaLanes(
   const nbrs = listNeighbours(width, height);
   const joined = new Map<number, number>();
   const out: number[][] = [];
-  for (const [, a, b] of listPortPairs(portsOf(biome, nbrs, settlements), label)) {
-    const ra = rootOf(joined, label[a]);
-    const rb = rootOf(joined, label[b]);
+  for (const [, a, b] of listPortPairs(listPorts(biome, nbrs, settlements), label)) {
+    const ra = findRoot(joined, label[a]);
+    const rb = findRoot(joined, label[b]);
     if (ra === rb) continue;
-    const path = sail(a, b, nbrs, biome);
+    const path = findSeaPath(a, b, nbrs, biome);
     if (path.length > 0) {
       joined.set(ra, rb);
       out.push(path);

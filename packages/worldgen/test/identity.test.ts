@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { INLAND } from '../src/climate/biomes.ts';
 import { placeWorldLandmarks } from '../src/features/landmarks.ts';
 import { surveyLand } from '../src/features/survey.ts';
-import { xOf, yOf } from '../src/grid/grid.ts';
+import { getX, getY } from '../src/grid/grid.ts';
 import { generateWorld } from '../src/index.ts';
 import type { FeatureWorld, Spot } from '../src/world/draft.ts';
 import { featureWorldOf } from './feature-world.ts';
@@ -12,7 +12,7 @@ const SEED = 0x5eed0001;
 
 function readWonderSpots(map: WorldMap): Spot[] {
   const { kind, cell } = map.wonders;
-  return Array.from(cell, (c, w) => ({ kind: kind[w], x: xOf(c, map.width), y: yOf(c, map.width) }));
+  return Array.from(cell, (c, w) => ({ kind: kind[w], x: getX(c, map.width), y: getY(c, map.width) }));
 }
 
 function readRecordedLandmarks(map: WorldMap, id: number): number[] {

@@ -13,7 +13,7 @@ const UNSEEN = 0x7fffffff;
 type Link = readonly [to: number, steps: number, road: number];
 
 // Each road joins the settlements on its first and last cells, both ways, in road order.
-function linksOf(cells: number, settlements: readonly Settlement[], roads: readonly (readonly number[])[]): Link[][] {
+function buildLinks(cells: number, settlements: readonly Settlement[], roads: readonly (readonly number[])[]): Link[][] {
   const at = new Int32Array(cells).fill(-1);
   for (let s = 0; s < settlements.length; s++) at[settlements[s].uid] = s;
   const links: Link[][] = settlements.map(() => []);
@@ -74,7 +74,7 @@ export function classifyRoads(
     hubs.map((s) => label[settlements[s].uid]),
     0,
   );
-  const links = linksOf(width * height, settlements, roads);
+  const links = buildLinks(width * height, settlements, roads);
   const out = new Uint8Array(roads.length);
   for (const [a, b] of tree) {
     for (const road of findRoadsBetween(links, hubs[a], hubs[b])) out[road] = MAJOR;
