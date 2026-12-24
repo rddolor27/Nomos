@@ -90,7 +90,6 @@ function createStatNames(): string[] {
 export const STAT_NAMES: readonly string[] = createStatNames();
 
 const FIRST_FLOW = STAT_SALES_UNITS;
-// spellMonths is a byte, and a spell that long is long whatever its exact length.
 const MAX_SPELL_MONTHS = 255;
 // 27 weeks is 6.2 months (R2 KQ2), and six whole months stands in for it.
 const LONG_SPELL_MONTHS = 6;
