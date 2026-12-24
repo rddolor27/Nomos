@@ -49,7 +49,6 @@ function buildExp2Table(): number[] {
   return table;
 }
 
-// Runs from day 0 to the first day that rounds to 0.
 function buildFadeTable(halfLifeYears: number): number[] {
   const halfLifeDays = halfLifeYears * DAYS_PER_YEAR;
   const table: number[] = [];
@@ -112,8 +111,7 @@ function buildWalkSineTable(): number[] {
   return table;
 }
 
-// Entry i is K * exp(sigma * z_i), where z_i is the normal quantile at (i + 0.5) / 256 and K sets the last entry to
-// 4,095, the largest 12-bit weight.
+// The last entry is 4,095, the largest 12-bit weight.
 function buildLognormalWeights(sigma: number): number[] {
   const spread: number[] = [];
   for (let i = 0; i < WEIGHT_ENTRIES; i++) spread.push(exp(sigma * quantile((i + 0.5) / WEIGHT_ENTRIES, 0, 1)));

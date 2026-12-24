@@ -1,6 +1,5 @@
-// Writes src/spawn/away-rates.ts, the level, shares and noise of M2.2c Ruling 8's summary month, fitted to a live town. It
-// takes about 2.5 s: run it in any commit that changes CITY, CITY_RECORD or the economy day, and commit the result. --check
-// compares instead, as test:headless does.
+// Run and commit the result in any commit that changes CITY, CITY_RECORD or the economy day (about 2.5 s).
+// --check compares instead, as test:headless does.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { CITY } from '../src/economy/city.ts';
 import { CITY_RECORD } from '../src/economy/city-record.ts';
@@ -41,8 +40,7 @@ interface Fit {
   readonly noisePpm: number;
 }
 
-// A live town's AWAY_FIELDS at the start of months FIRST_MONTH to LAST_MONTH, one series each. A month's start is after
-// the last day of the month before, the point at which CITY_RECORD was folded.
+// A month's start is after the last day of the month before, the point at which CITY_RECORD was folded.
 function collectMonthStartLevels(seed: number): Float64Array[] {
   const world = layoutWorld(seed, 'phone', LAYOUT_AGENTS, LAYOUT_BYTES);
   spawnTown(world, createStandInTownHomes(world.ground, PEOPLE));
@@ -60,14 +58,8 @@ function collectMonthStartLevels(seed: number): Float64Array[] {
   return levels;
 }
 
-// An AR(1) about the runs' mean: the share is 1 - phi, phi being the lag-1 autocorrelation (pairs within a run), and the
-// noise is s sqrt(1 - phi^2), s being the standard deviation. The record is one snapshot of seed 42 and sits off these
-// runs' means, by up to 4 deviations, which put the price's and the wage's lag-1 about it above 1, where no share closes a
-// gap. So an away town drifts to the mean, the record times the level: one that drifted to the record would come back
-// cheaper and worse paid than a live town. The lag-1 of a short series runs low near 1: two runs of 240 months fit a true
-// 0.992 as 0.979, so away prices and wages would revert too fast. phi adds Marriott and Pope's correction, (1 + 3 lag1) / T
-// for runs of T months, which lands within 0.003 of the true value from 0.9 to 0.992 (both simulated here, 4,000 pairs of
-// AR(1) runs each).
+// AR(1) about the runs' mean, not the record, which sits up to 4 deviations off it. Short series read lag-1 low (0.992 as
+// 0.979), so phi adds Marriott and Pope's (1 + 3 lag1) / T: within 0.003 from 0.9 to 0.992 (simulated).
 function fitField(runs: readonly Float64Array[], record: number): Fit {
   let count = 0;
   let total = 0;
