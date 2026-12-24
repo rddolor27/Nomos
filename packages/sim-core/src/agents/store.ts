@@ -34,7 +34,6 @@ export interface AgentStore {
   readonly nameKey: Uint32Array;
   readonly employer: Int32Array;
   readonly reservationWage: Float64Array;
-  // SUPPLIERS firm rows to an agent, at i * SUPPLIERS + k, or -1 where empty.
   readonly suppliers: Int32Array;
   // Bit k is set when supplier k ran short this month.
   readonly stockedOut: Uint8Array;
