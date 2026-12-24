@@ -51,7 +51,7 @@ export function buildFrameRecords(names: readonly string[], frames: Frames): Int
 
 // place.py's stem: walk_<facing>_<step> for a walker, else <pose>_<facing>. A stander's or sitter's step is 0; any
 // other step draws the same frame.
-export function stemOf(pose: number, facing: number, step: number): number {
+export function computeStemIndex(pose: number, facing: number, step: number): number {
   return (pose * FACINGS + facing) * 2 + step;
 }
 

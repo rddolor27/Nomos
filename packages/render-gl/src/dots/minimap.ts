@@ -1,12 +1,12 @@
 import type { MapV1 } from '@nomos/sim-protocol';
-import { edgeFor } from './colour.ts';
+import { pickEdge } from './colour.ts';
 
 const OUTLINE_ALPHA = 0;
 const RIM_ALPHA = 255;
 
 // One RGBA texel per tile; alpha only flags the edge a dot there takes.
 export function buildMinimapPixels(map: MapV1): Uint8Array {
-  const alphas = map.kinds.map((kind) => (edgeFor(kind.rgb) === 'outline' ? OUTLINE_ALPHA : RIM_ALPHA));
+  const alphas = map.kinds.map((kind) => (pickEdge(kind.rgb) === 'outline' ? OUTLINE_ALPHA : RIM_ALPHA));
   const pixels = new Uint8Array(map.terrain.length * 4);
   for (let i = 0; i < map.terrain.length; i++) {
     const kind = map.terrain[i];

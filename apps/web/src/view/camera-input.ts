@@ -1,4 +1,4 @@
-import { panBy, worldAt, zoomAt } from '@nomos/render-gl';
+import { panBy, toWorldPoint, zoomAt } from '@nomos/render-gl';
 import { requireElement, type App } from '../app/app.ts';
 import type { Inspector } from '../panels/inspector.ts';
 import { speedForKey } from '../panels/speed-bar.ts';
@@ -66,7 +66,7 @@ function inspectAt(app: App, deviceX: number, deviceY: number): void {
   inspectorReady ??= import('../panels/inspector.ts').then(({ mountInspector }) =>
     mountInspector(requireElement(document, '#hud'), requireElement(document, '#view'), app),
   );
-  const [x, y] = worldAt(app.camera, deviceX, deviceY);
+  const [x, y] = toWorldPoint(app.camera, deviceX, deviceY);
   inspectorReady.then((inspector) => inspector.inspectPoint(x, y)).catch((error: unknown) => console.error(error));
 }
 

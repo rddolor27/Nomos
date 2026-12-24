@@ -1,4 +1,4 @@
-import { contrastRatio } from '@nomos/render-gl';
+import { computeContrastRatio } from '@nomos/render-gl';
 import { expect, test } from 'vitest';
 import { addSample, buildChartData, computeLevelRange, buildSeriesOptions, buildTableCells, type Plot } from '../src/panels/charts.ts';
 
@@ -80,6 +80,6 @@ test('keeps a level half a percent from its edges, and pads a larger move by a t
 
 test('keeps every series colour 3:1 from the page', () => {
   for (const stroke of strokesOf(4)) {
-    expect(contrastRatio(Number.parseInt(stroke.slice(1), 16), PAGE), stroke).toBeGreaterThanOrEqual(3);
+    expect(computeContrastRatio(Number.parseInt(stroke.slice(1), 16), PAGE), stroke).toBeGreaterThanOrEqual(3);
   }
 });

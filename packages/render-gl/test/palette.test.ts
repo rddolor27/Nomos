@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { parseMap } from '@nomos/sim-protocol';
 import { expect, test } from 'vitest';
-import { BACKGROUND, OUTLINE, RIM, contrastRatio, edgeFor } from '../src/dots/colour.ts';
+import { BACKGROUND, OUTLINE, RIM, computeContrastRatio, pickEdge } from '../src/dots/colour.ts';
 
 const TOWN = new URL('../../../assets/maps/town.nmap', import.meta.url);
 
 function computeEdgeContrast(ground: number): number {
-  return contrastRatio(ground, edgeFor(ground) === 'outline' ? OUTLINE : RIM);
+  return computeContrastRatio(ground, pickEdge(ground) === 'outline' ? OUTLINE : RIM);
 }
 
 function toHexColour(rgb: number): string {

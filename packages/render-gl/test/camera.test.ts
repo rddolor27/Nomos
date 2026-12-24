@@ -7,7 +7,7 @@ import {
   MIN_ZOOM,
   panBy,
   snapCamera,
-  worldAt,
+  toWorldPoint,
   zoomAt,
 } from '../src/camera/camera.ts';
 
@@ -33,8 +33,8 @@ test('zooms about the pointer and back', () => {
   const camera = { x: 37.5, y: -12, zoom: 3 };
   for (let zoom = MIN_ZOOM; zoom <= MAX_ZOOM; zoom++) {
     const next = zoomAt(camera, zoom, 211, 97);
-    const [x, y] = worldAt(next, 211, 97);
-    const [wantX, wantY] = worldAt(camera, 211, 97);
+    const [x, y] = toWorldPoint(next, 211, 97);
+    const [wantX, wantY] = toWorldPoint(camera, 211, 97);
     expect(next.zoom).toBe(zoom);
     expect(x).toBeCloseTo(wantX, 9);
     expect(y).toBeCloseTo(wantY, 9);
@@ -42,10 +42,10 @@ test('zooms about the pointer and back', () => {
 });
 
 test('finds the world pixel under a device pixel', () => {
-  expect(worldAt({ x: 10, y: 20, zoom: 4 }, 8, 12)).toEqual([12, 23]);
+  expect(toWorldPoint({ x: 10, y: 20, zoom: 4 }, 8, 12)).toEqual([12, 23]);
 
   const camera = { x: 3, y: 5, zoom: 2 };
-  expect(worldAt(zoomAt(camera, 4, 100, 60), 100, 60)).toEqual(worldAt(camera, 100, 60));
+  expect(toWorldPoint(zoomAt(camera, 4, 100, 60), 100, 60)).toEqual(toWorldPoint(camera, 100, 60));
 });
 
 test('clamps zoom', () => {

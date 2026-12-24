@@ -2,7 +2,7 @@ import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
 import { LINE_COLOURS } from './colours.ts';
 import { buildFlatFills } from './fills.ts';
-import { getSettlementFrame, tilePxOf, type AtlasPage } from './frames.ts';
+import { getSettlementFrame, getTilePx, type AtlasPage } from './frames.ts';
 
 export interface Canvas2dPainter {
   setWorld(map: WorldMap): void;
@@ -29,7 +29,7 @@ function buildRowOrder(map: WorldMap): number[] {
 }
 
 function drawTowns(context: CanvasRenderingContext2D, map: WorldMap, page: AtlasPage, towns: number[], camera: MapCamera, view: MapView): void {
-  const tilePx = tilePxOf(view);
+  const tilePx = getTilePx(view);
   const scale = camera.cellPx / tilePx;
   const camX = Math.round(camera.x * camera.cellPx);
   const camY = Math.round(camera.y * camera.cellPx);

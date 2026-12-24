@@ -9,7 +9,7 @@ export interface SkinRenderer {
 const CHOICES = ['auto', ...SKINS] as const;
 type Choice = (typeof CHOICES)[number];
 
-function labelOf(choice: Choice): string {
+function formatLabel(choice: Choice): string {
   return choice.charAt(0).toUpperCase() + choice.slice(1);
 }
 
@@ -21,7 +21,7 @@ function choose(renderer: SkinRenderer, choice: Choice, output: HTMLOutputElemen
   }
   renderer.setLod('fixed');
   const drawn = renderer.setSkin(choice);
-  output.value = drawn === choice ? '' : `${labelOf(choice)} is not built yet: showing ${drawn}`;
+  output.value = drawn === choice ? '' : `${formatLabel(choice)} is not built yet: showing ${drawn}`;
 }
 
 // Radios share the name "skin", so the arrow keys move between them; mount one toggle per page.
@@ -43,7 +43,7 @@ export function mountSkinToggle(parent: HTMLElement, renderer: SkinRenderer, ini
       choose(renderer, choice, output);
     });
     const label = doc.createElement('label');
-    label.append(input, labelOf(choice));
+    label.append(input, formatLabel(choice));
     fieldset.append(label);
   }
   fieldset.append(output);

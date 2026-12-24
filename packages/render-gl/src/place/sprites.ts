@@ -12,7 +12,7 @@ import {
   RECORD_SHORTS,
   STEMS,
   buildFrameRecords,
-  stemOf,
+  computeStemIndex,
   type Frames,
   type PersonFrames,
 } from './people.ts';
@@ -77,7 +77,7 @@ function requireRecord(table: Int16Array, slot: number, what = 'a person in this
 }
 
 // A street column's value for person j, or 0 where the people have no such column.
-function streetOf(column: Uint8Array | undefined, j: number): number {
+function readStreetColumn(column: Uint8Array | undefined, j: number): number {
   return column === undefined ? 0 : column[j];
 }
 
@@ -112,7 +112,7 @@ function putFace(
 ): number {
   const facing = people.facing[j];
   if (facing === UP) return at;
-  const eat = streetOf(people.eat, j);
+  const eat = readStreetColumn(people.eat, j);
   const face =
     eat === 0
       ? requireRecord(frames.face, (people.expression[j] * EYES + eyes) * FACINGS + facing)
@@ -132,10 +132,10 @@ function putItem(
   x: number,
   y: number,
 ): number {
-  const good = streetOf(people.item, j);
+  const good = readStreetColumn(people.item, j);
   if (good === 0 || people.facing[j] === UP) return at;
   const { records } = frames;
-  const eat = streetOf(people.eat, j);
+  const eat = readStreetColumn(people.eat, j);
   const b = RECORD_SHORTS * body;
   const from = b + (eat === 0 ? HOLD_AT : EAT_AT + 2 * EAT_POINT[eat - 1]);
   if (records[from] === NO_POINT) return at;
@@ -169,11 +169,11 @@ function putOverlays(
 // looks.py's layers, then placedraw.py's person_layers, with the carried item after the job item. A look is hue
 // look % 6, eyes floor(look / 6) % 4 and pattern floor(look / 24).
 export function putPerson(data: Int16Array, at: number, frames: PersonFrames, people: PlacePeople, j: number): number {
-  if (streetOf(people.indoors, j) === 1) return at;
+  if (readStreetColumn(people.indoors, j) === 1) return at;
   const look = people.look[j];
   const hue = look % HUES;
   const pattern = Math.floor(look / (HUES * EYES));
-  const stem = stemOf(people.pose[j], people.facing[j], people.step[j]);
+  const stem = computeStemIndex(people.pose[j], people.facing[j], people.step[j]);
   const x = people.x[j];
   const y = people.y[j] - people.lift[j];
   const body = requireRecord(frames.body, hue * STEMS + stem);
@@ -273,6 +273,6 @@ export class PlaceSprites {
 
   private findRingedPerson(): number {
     const person = this.marked;
-    return person >= 0 && person < this.people.y.length && streetOf(this.people.indoors, person) === 0 ? person : NO_MARK;
+    return person >= 0 && person < this.people.y.length && readStreetColumn(this.people.indoors, person) === 0 ? person : NO_MARK;
   }
 }

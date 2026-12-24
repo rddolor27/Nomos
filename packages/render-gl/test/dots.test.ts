@@ -9,7 +9,7 @@ import {
   computeDotCentre,
   getDotFill,
   buildDotMask,
-  roleOfJob,
+  pickRole,
   type Shape,
 } from '../src/dots/dots.ts';
 
@@ -59,7 +59,7 @@ test('rings each shape with an edge', () => {
 });
 
 test('maps jobs to roles', () => {
-  const roles = Object.fromEntries(JOB_ITEMS.map((item) => [item, roleOfJob(findJobId(item))]));
+  const roles = Object.fromEntries(JOB_ITEMS.map((item) => [item, pickRole(findJobId(item))]));
 
   expect(roles).toEqual({
     builder: 'citizen',
@@ -69,7 +69,7 @@ test('maps jobs to roles', () => {
     police: 'police',
     soldier: 'citizen',
   });
-  expect([roleOfJob(0), roleOfJob(255)]).toEqual(['citizen', 'citizen']);
+  expect([pickRole(0), pickRole(255)]).toEqual(['citizen', 'citizen']);
   expect(ROLE_SHAPE).toEqual({ citizen: 'circle', merchant: 'square', police: 'diamond' });
 });
 

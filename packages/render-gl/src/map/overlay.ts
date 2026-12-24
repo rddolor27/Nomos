@@ -51,7 +51,7 @@ function getCellCentre(pen: Pen, cell: number): [number, number] {
 }
 
 // mapdraw.py's _dots: squares where k % period < dash, so 1 of 1 draws every step.
-function stroke(pen: Pen, a: number, b: number, size: number, dash: number, period: number, value: number): void {
+function strokeLine(pen: Pen, a: number, b: number, size: number, dash: number, period: number, value: number): void {
   const [ax, ay] = getCellCentre(pen, a);
   const [bx, by] = getCellCentre(pen, b);
   const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
@@ -69,13 +69,13 @@ function drawRivers(pen: Pen): void {
   for (let cell = 0; cell < receiver.length; cell++) {
     const to = receiver[cell];
     if (to < 0 || !(river[cell] || (biome[cell] === LAKE && river[to]))) continue;
-    stroke(pen, cell, to, pen.marks.river + Number(river[cell] === 3), 1, 1, RIVER);
+    strokeLine(pen, cell, to, pen.marks.river + Number(river[cell] === 3), 1, 1, RIVER);
   }
 }
 
 function drawPath(pen: Pen, table: PathTable, p: number, dash: number, period: number, value: number): void {
   for (let k = table.offsets[p]; k + 1 < table.offsets[p + 1]; k++) {
-    stroke(pen, table.cells[k], table.cells[k + 1], pen.marks.thick, dash, period, value);
+    strokeLine(pen, table.cells[k], table.cells[k + 1], pen.marks.thick, dash, period, value);
   }
 }
 
@@ -156,12 +156,12 @@ function findBorderEdges(map: WorldMap): [number, number, boolean][] {
 function drawBorders(pen: Pen): void {
   const { line, band } = pen.marks;
   const { country, countries } = pen.map;
-  const bandOf = (cell: number): number => BAND + countries.colour[country[cell] - 1];
+  const getBand = (cell: number): number => BAND + countries.colour[country[cell] - 1];
   const edges = findBorderEdges(pen.map);
   const near = -((line + 1) >> 1);
   for (const [cell, other, vertical] of edges) {
-    drawStrip(pen, cell, vertical, near - band, band, bandOf(cell));
-    drawStrip(pen, cell, vertical, line >> 1, band, bandOf(other));
+    drawStrip(pen, cell, vertical, near - band, band, getBand(cell));
+    drawStrip(pen, cell, vertical, line >> 1, band, getBand(other));
   }
   for (const [cell, , vertical] of edges) drawStrip(pen, cell, vertical, near, line, BORDER);
 }

@@ -20,14 +20,14 @@ export interface AtlasPage {
   frames: Readonly<Record<string, AtlasFrame>>;
 }
 
-export function tilePxOf(view: MapView): number {
+export function getTilePx(view: MapView): number {
   return view === 'region' ? 16 : 8;
 }
 
 // Mirrors mapdraw.py's _tile.
 export function getTileFrame(biome: number, variant: number, view: MapView): string {
   const name = BIOME_NAMES[biome];
-  const px = tilePxOf(view);
+  const px = getTilePx(view);
   if (name === 'ocean' || name === 'lake') return `map/map${px}_water_0`;
   if (name === 'peak') return `map/map${px}_mountain`;
   if (name === 'grassland' || name === 'farmland') return `map/map${px}_${name}_${variant & 1}`;
@@ -37,24 +37,24 @@ export function getTileFrame(biome: number, variant: number, view: MapView): str
 // Mirrors mapdraw.py's _overlays.
 export function getPeakFrame(biome: number, variant: number, view: MapView): string | null {
   const name = BIOME_NAMES[biome];
-  if (name === 'peak') return `map/map${tilePxOf(view)}_peak`;
+  if (name === 'peak') return `map/map${getTilePx(view)}_peak`;
   return name === 'mountain' && view === 'region' && (variant & 2) !== 0 ? 'map/map16_peak-low' : null;
 }
 
 // mapdraw.py's _settlement_frame (M3.1's Part 3, Ruling 12).
 export function getSettlementFrame(tier: number, view: MapView): string {
   const name = TIER_NAMES[tier];
-  if (name === 'capital' || name === 'city') return `map/map${tilePxOf(view)}_settlement_${name}-walled`;
-  if (name === 'town') return `map/map${tilePxOf(view)}_settlement_town-palisade`;
+  if (name === 'capital' || name === 'city') return `map/map${getTilePx(view)}_settlement_${name}-walled`;
+  if (name === 'town') return `map/map${getTilePx(view)}_settlement_town-palisade`;
   return `map/settlement_${name}`;
 }
 
 export function getWonderFrame(kind: number, view: MapView): string {
-  return `wonders/map${tilePxOf(view)}_wonder_${WONDER_NAMES[kind]}`;
+  return `wonders/map${getTilePx(view)}_wonder_${WONDER_NAMES[kind]}`;
 }
 
 export function getLandmarkFrame(kind: number, view: MapView): string {
-  return `landmarks/map${tilePxOf(view)}_landmark_${LANDMARK_NAMES[kind]}`;
+  return `landmarks/map${getTilePx(view)}_landmark_${LANDMARK_NAMES[kind]}`;
 }
 
 async function fetchOk(url: string): Promise<Response> {

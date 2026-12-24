@@ -77,7 +77,7 @@ function buildWordEmotes(): Uint8Array {
 
 const EMOTE_OF_WORD = buildWordEmotes();
 
-function peopleFor(count: number): Required<PlacePeople> {
+function createPeople(count: number): Required<PlacePeople> {
   return {
     look: new Uint8Array(count),
     pose: new Uint8Array(count),
@@ -101,14 +101,14 @@ function isStoppedByLife(action: number): boolean {
   return action === ACTION_SIT || action === ACTION_TALK;
 }
 
-function facingFor(dx: number, dy: number, jump: boolean, action: number, word: number): number {
+function pickFacing(dx: number, dy: number, jump: boolean, action: number, word: number): number {
   if (jump || isStoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[readFacing(word)];
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? RIGHT : LEFT;
   return dy > 0 ? DOWN : UP;
 }
 
 // A sitter needs no lift: its feet stand where a stander's do, even seen from behind (sit_up). A chatter stands.
-function poseFor(action: number): number {
+function pickPose(action: number): number {
   if (action === ACTION_WALK) return WALK;
   return action === ACTION_SIT ? SIT : STAND;
 }
@@ -150,11 +150,11 @@ function writePerson(
   const x = Math.round(easePosition(prev[at], cur[at], alpha, jump));
   const y = Math.round(easePosition(prev[at + 1], cur[at + 1], alpha, jump));
   const action = readAction(word);
-  const facing = facingFor(dx, dy, jump, action, word);
+  const facing = pickFacing(dx, dy, jump, action, word);
   people.x[i] = x;
   people.y[i] = y;
   people.look[i] = readLook(word);
-  people.pose[i] = poseFor(action);
+  people.pose[i] = pickPose(action);
   people.facing[i] = facing;
   people.step[i] = 0;
   if (action === ACTION_WALK) writeWalk(people, i, facing === LEFT || facing === RIGHT);
@@ -168,13 +168,13 @@ export class TownPeople {
   columns: Required<PlacePeople>;
 
   constructor() {
-    this.columns = peopleFor(0);
+    this.columns = createPeople(0);
   }
 
   // True when the columns were made again, so the place must take them.
   resizeTo(count: number): boolean {
     if (this.columns.x.length === count) return false;
-    this.columns = peopleFor(count);
+    this.columns = createPeople(count);
     return true;
   }
 

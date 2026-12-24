@@ -17,14 +17,14 @@ export function fitCamera(mapWidth: number, mapHeight: number, deviceWidth: numb
   return { x: (mapPxWidth - deviceWidth / zoom) / 2, y: (mapPxHeight - deviceHeight / zoom) / 2, zoom };
 }
 
-export function worldAt(camera: Camera, deviceX: number, deviceY: number): [number, number] {
+export function toWorldPoint(camera: Camera, deviceX: number, deviceY: number): [number, number] {
   return [camera.x + deviceX / camera.zoom, camera.y + deviceY / camera.zoom];
 }
 
 // The texel under the device pixel stays put.
 export function zoomAt(camera: Camera, zoom: number, deviceX: number, deviceY: number): Camera {
   const next = clampZoom(zoom);
-  const [pointX, pointY] = worldAt(camera, deviceX, deviceY);
+  const [pointX, pointY] = toWorldPoint(camera, deviceX, deviceY);
   return { x: pointX - deviceX / next, y: pointY - deviceY / next, zoom: next };
 }
 

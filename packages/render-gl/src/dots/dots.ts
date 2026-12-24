@@ -18,7 +18,7 @@ export const JUMP_PX = 16;
 const MERCHANT_JOB = findJobId('merchant');
 const POLICE_JOB = findJobId('police');
 
-export function roleOfJob(job: number): Role {
+export function pickRole(job: number): Role {
   if (job === MERCHANT_JOB) return 'merchant';
   if (job === POLICE_JOB) return 'police';
   return 'citizen';

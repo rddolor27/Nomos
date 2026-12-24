@@ -78,7 +78,7 @@ function createGlPainter(canvas: HTMLCanvasElement): PlacePainter | null {
   };
 }
 
-function spritesOf(state: PlaceState): PlaceSprites | null {
+function createSprites(state: PlaceState): PlaceSprites | null {
   const { page, people, layout } = state;
   if (!page || !people || !layout) return null;
   const sprites = new PlaceSprites(layout, page.frames, people);
@@ -136,12 +136,12 @@ export function createPlaceRenderer(canvas: HTMLCanvasElement, options: PlaceRen
     setAtlas(page) {
       state.page = page;
       state.people = buildPersonFrames(page.frames);
-      state.sprites = spritesOf(state);
+      state.sprites = createSprites(state);
       life.painter?.setAtlas(page);
     },
     setPlace(layout) {
       state.layout = layout;
-      state.sprites = spritesOf(state);
+      state.sprites = createSprites(state);
     },
     setMarked(person) {
       state.marked = person;

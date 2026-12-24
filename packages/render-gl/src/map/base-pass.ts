@@ -2,7 +2,7 @@ import type { WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
 import { COUNTRY_COLOURS, LINE_COLOURS } from './colours.ts';
 import { buildFlatFills } from './fills.ts';
-import { getTileFrame, tilePxOf, type AtlasPage } from './frames.ts';
+import { getTileFrame, getTilePx, type AtlasPage } from './frames.ts';
 import { link, createNearestTexture } from './gl.ts';
 import { BAND, BORDER, DECK, HIGHWAY, LANE, RAIL, RIVER, ROAD, buildOverlay } from './overlay.ts';
 
@@ -170,7 +170,7 @@ function dropOverlays(state: PassState): void {
   }
 }
 
-function overlayFor(state: PassState, world: WorldMap, view: MapView): WebGLTexture {
+function getOverlay(state: PassState, world: WorldMap, view: MapView): WebGLTexture {
   const made = state.overlays[view];
   if (made) return made;
   const overlay = buildOverlay(world, view);
@@ -197,8 +197,8 @@ function bindTextures(state: PassState, overlay: WebGLTexture): void {
 
 function drawPass(state: PassState, world: WorldMap, camera: MapCamera, view: MapView, flat: boolean): void {
   const { gl, uniforms } = state;
-  const overlay = overlayFor(state, world, view);
-  const tilePx = tilePxOf(view);
+  const overlay = getOverlay(state, world, view);
+  const tilePx = getTilePx(view);
   gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.useProgram(state.program);
   gl.bindVertexArray(state.noAttributes);

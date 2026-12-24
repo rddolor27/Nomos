@@ -1,6 +1,6 @@
 import { BIOME_NAMES, LANDMARK_NAMES, LANDMARK_SLOTS, NO_LANDMARK, type WorldMap } from '@nomos/sim-protocol/world-map';
 import type { MapCamera, MapView } from './camera.ts';
-import { getLandmarkFrame, getPeakFrame, getSettlementFrame, tilePxOf, getWonderFrame, type AtlasPage } from './frames.ts';
+import { getLandmarkFrame, getPeakFrame, getSettlementFrame, getTilePx, getWonderFrame, type AtlasPage } from './frames.ts';
 import { link, createNearestTexture } from './gl.ts';
 
 // mapdraw.py's order on one row.
@@ -44,7 +44,7 @@ function listOverlayIcons(map: WorldMap, view: MapView): Placed[] {
   return out;
 }
 
-function landmarksOf(map: WorldMap, id: number): number[] {
+function listLandmarkKinds(map: WorldMap, id: number): number[] {
   const kinds: number[] = [];
   for (let slot = 0; slot < LANDMARK_SLOTS; slot++) {
     const kind = map.settlements.landmarks[id * LANDMARK_SLOTS + slot];
@@ -64,7 +64,7 @@ function listBesideIcons(map: WorldMap, page: AtlasPage, placed: readonly Placed
   const taken = new Set(placed.filter((p) => p.layer !== PEAKS).map((p) => p.gy * map.width + p.gx));
   const out: Placed[] = [];
   map.settlements.cell.forEach((cell, id) => {
-    const kinds = landmarksOf(map, id);
+    const kinds = listLandmarkKinds(map, id);
     if (kinds.length === 0) return;
     const x = cell % map.width;
     const y = Math.floor(cell / map.width);
@@ -96,7 +96,7 @@ export function buildIconSprites(map: WorldMap, page: AtlasPage, view: MapView):
   const placed = listOverlayIcons(map, view);
   if (view === 'region') placed.push(...listBesideIcons(map, page, placed));
   placed.sort((a, b) => a.gy - b.gy || a.layer - b.layer || a.gx - b.gx || compareByCodePoint(a.name, b.name));
-  const tilePx = tilePxOf(view);
+  const tilePx = getTilePx(view);
   const out = new Int16Array(SPRITE_SHORTS * placed.length);
   placed.forEach((p, i) => {
     const frame = page.frames[p.name];
@@ -217,7 +217,7 @@ function createSpriteVao(gl: WebGL2RenderingContext, data: Int16Array): Sprites 
   return { buffer, vao, count: data.length / SPRITE_SHORTS };
 }
 
-function spritesFor(state: IconsState, world: WorldMap, page: AtlasPage, view: MapView): Sprites {
+function getSprites(state: IconsState, world: WorldMap, page: AtlasPage, view: MapView): Sprites {
   const made = state.sprites[view];
   if (made) return made;
   const sprites = createSpriteVao(state.gl, buildIconSprites(world, page, view));
@@ -232,7 +232,7 @@ function drawSprites(state: IconsState, sprites: Sprites, camera: MapCamera, vie
   gl.activeTexture(gl.TEXTURE0 + ATLAS_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, state.atlas);
   gl.uniform2i(locations.camDev, Math.round(camera.x * camera.cellPx), Math.round(camera.y * camera.cellPx));
-  gl.uniform1i(locations.scale, camera.cellPx / tilePxOf(view));
+  gl.uniform1i(locations.scale, camera.cellPx / getTilePx(view));
   gl.uniform2i(locations.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
   gl.uniform1i(locations.rows, gl.drawingBufferHeight);
   gl.uniform1i(locations.hidePeaks, flat ? 1 : 0);
@@ -277,7 +277,7 @@ export function createIconsPass(gl: WebGL2RenderingContext): IconsPass {
     draw(camera, view, flat) {
       const { world, page } = state;
       if (!world || !page) return;
-      drawSprites(state, spritesFor(state, world, page, view), camera, view, flat);
+      drawSprites(state, getSprites(state, world, page, view), camera, view, flat);
     },
     dispose() {
       dropSprites(state);
