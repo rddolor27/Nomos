@@ -13,7 +13,6 @@ export function mixToUint32(x: number): number {
   return mixBits(x) >>> 0;
 }
 
-// Hashing the seed first gives neighbouring seeds unrelated worlds.
 function hashStream(seed: number, stream: number): number {
   return mixToUint32(mixToUint32(seed ^ GOLDEN_RATIO) ^ stream);
 }

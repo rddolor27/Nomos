@@ -12,12 +12,10 @@ function lerp(a: number, b: number, tQ15: number): number {
   return a + mulQ15(b - a, tQ15);
 }
 
-// Smoothstep for t in 0..ONE.
 export function computeSmoothstep(t: number): number {
   return mulQ15(mulQ15(t, t), 3 * ONE - 2 * t);
 }
 
-// The top 16 bits, 0..65535.
 function drawLatticeValue(seed: number, stream: number, octave: number, ix: number, iy: number): number {
   return draw3(seed, stream, octave, ix, iy) >>> 16;
 }
@@ -34,7 +32,6 @@ export function sampleValueNoise(seed: number, stream: number, x: number, y: num
   return lerp(lerp(a, b, tx), lerp(c, d, tx), ty);
 }
 
-// Each octave halves cell (at least 1) and weight, on its own lattice.
 export function sampleFbm(seed: number, stream: number, x: number, y: number, cell: number, octaves = 5): number {
   let total = 0;
   let weight = 0;

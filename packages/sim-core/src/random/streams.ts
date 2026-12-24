@@ -16,15 +16,11 @@ export const LABOUR_DRAW = AGENT_SALT + 9;
 export const SHOP_DRAW = AGENT_SALT + 10;
 export const WEALTH_DRAW = AGENT_SALT + 11;
 export const START_DRAW = AGENT_SALT + 12;
-// Keyed (settlement, day), so a place on a day is one city (M2.2); apart from populate's SPAWN.
 export const SPAWN_DRAW = AGENT_SALT + 13;
-// M2.7: keyed (blob, day, purpose), apart from economy and spawn.
 export const STREET_DRAW = AGENT_SALT + 14;
 // Drawn once at birth from the id (M3.2), never from a look, culture or wallet.
 export const TRAIT_DRAW = AGENT_SALT + 15;
-// Keyed (blob, tick, purpose) (M3.2).
 export const LIFE_DRAW = AGENT_SALT + 16;
-// Away towns' summary months, keyed (town, month, field), so live agents' draws never shift them (M2.2c Ruling 8).
 export const AWAY_DRAW = LEDGER_SALT + 1;
 
 export function getStreamLayer(stream: number): 'world' | 'agent' | 'ledger' {
