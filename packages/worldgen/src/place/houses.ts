@@ -88,7 +88,6 @@ function isHanded(site: Site, i: number, unit: number): boolean {
   return site.drawBelow(2, FORM, i, unit, 2) === 1;
 }
 
-// A corner house has no handed version.
 function buildTerrace(site: Site, kind: string, i: number, units: number): string[] {
   const [left, middle, right] = TERRACES[kind];
   const forms = [left, ...new Array<string>(units - 2).fill(middle), right];

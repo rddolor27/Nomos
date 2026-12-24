@@ -27,7 +27,6 @@ export interface Plan {
 }
 
 export const STYLES: readonly Style[] = ['rings', 'winding', 'grid'];
-// Draws out of four, in STYLES order.
 export const WEIGHTS: Readonly<Record<string, readonly number[]>> = {
   capital: [2, 1, 1],
   city: [2, 1, 1],
@@ -97,7 +96,6 @@ function drawGridCuts(site: Site): number {
   return site.drawBelow(2, PLAN, CUT_ON) === 0 ? 0 : 4 + site.drawBelow(5, PLAN, CUT);
 }
 
-// Corners are cut no deeper than leaves the straight edges room for the main roads' gates.
 export function buildRing(site: Site, plan: Plan): Wall {
   const { hx, hy, offsetX, offsetY, cuts } = plan.line;
   const cx = site.cx + offsetX;

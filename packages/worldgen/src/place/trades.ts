@@ -9,14 +9,12 @@ const MARKET: readonly number[] = [VEGETABLES, FISH, MILK];
 // run to about 6 a stall and 3 to 18 a shop.
 const STALLS = 2;
 const SHOPS: Readonly<Record<string, number>> = { capital: 4, city: 4, town: 3 };
-// Trade t starts at sector 3t, so the seven start apart, and its n shops then fall 8 / n sectors apart.
 export const SECTORS: readonly Cell[] = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
 const SECTOR_STEP = 3;
 const SHOP_SPUR = 1;
 const CENTRE_SPUR = 3;
 
-// M2.7 Part 1, Ruling 1: every trade gets its r-th building before any gets another, so a crowded place still has one of
-// each.
+// M2.7 Part 1, Ruling 1: every trade gets its r-th building before any gets another, so crowding costs no trade.
 export function placeTrades(site: Site): void {
   if (site.plaza === null) return;
   const doors = flagDoorTiles(site);
@@ -45,7 +43,6 @@ const INNS_AND_STABLES: Readonly<Record<string, readonly string[]>> = {
   city: ['shop_inn', 'shop_inn', 'work_stable'],
   town: ['shop_inn', 'work_stable'],
 };
-// Clear of the premises' and houses' lot salts.
 const INN_SALT = 300;
 
 export function placeInnsAndStables(site: Site): void {
