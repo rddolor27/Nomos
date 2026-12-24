@@ -48,7 +48,6 @@ export function isProfane(word: string, entries: readonly string[]): boolean {
   return entries.some((entry) => (entry.length < SUBSTRING_MIN_LETTERS ? word === entry : word.includes(entry)));
 }
 
-// The first rule a candidate name word breaks, or null when it passes them all.
 export function rejectName(word: string): Rule | null {
   const folded = foldName(word);
   const { realWorld, places, species, profanity, denied } = loadLists();

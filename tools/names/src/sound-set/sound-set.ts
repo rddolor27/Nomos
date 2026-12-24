@@ -18,7 +18,6 @@ export const NAME_BASES = new URL('../../fixtures/name-bases.json', import.meta.
 const LEAD_BASE = 'Greek';
 const LEAD_WEIGHT = 2;
 const OTHER_WEIGHT = 1;
-// One stream: each table differs by its seed.
 const WORDS = 1;
 const START = '^^';
 const END = '$';
@@ -50,14 +49,12 @@ export function loadSoundSet(): SoundSet {
   };
 }
 
-// Two different bases out of count, the second skipping past the first.
 export function pickOthers(count: number, seed: number, n: number): [number, number] {
   const first = draw2(seed, WORDS, n, 0) % count;
   const second = draw2(seed, WORDS, n, 1) % (count - 1);
   return [first, second >= first ? second + 1 : second];
 }
 
-// Candidate n of the table built on seed. Each letter follows the last two, weighted over the word's three bases.
 // A context always continues in the base that gave its last letter, so the weighted total is never 0.
 export function drawWord(sounds: SoundSet, seed: number, n: number): string {
   const [first, second] = pickOthers(sounds.others.length, seed, n);
