@@ -23,7 +23,6 @@ describe('the registry', () => {
     const reg = createRegistry(arena, 300, GROUPS);
     for (let account = NATIONAL_ACCOUNTS; account < cash.accounts; account++) issue(cash, account, 1_000_000 + account);
 
-    // Group 0 holds homes and group 1 titles, one unit each; group 2 holds blocks of shares.
     for (let holding = 0; holding < 300; holding++) {
       const group = holding % GROUPS;
       const units = group === 2 ? 1 + (draw3(5, 1, holding, 0, 0) % 1_000) : 1;

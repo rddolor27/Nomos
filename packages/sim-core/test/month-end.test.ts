@@ -14,7 +14,6 @@ const MAX_HOUSEHOLDS = 40;
 const MAX_FIRMS = 8;
 const ARENA_BYTES = 1_048_576;
 
-// Purposes of the case draws, keyed (case, entity, purpose).
 const HOUSEHOLDS = 0;
 const FIRMS = 1;
 const FIAT = 2;
@@ -39,13 +38,11 @@ function setBalance(cash: Ledger, account: number, cents: number): void {
   transfer(cash, MINT, account, cents - cash.balance[account]);
 }
 
-// Half the cases issue fiat money; the buffer runs from none to a whole wage bill.
 function buildParams(c: number): EconomyParams {
   const fiatIssuePpm = c % 2 === 0 ? 0 : pick(c, 0, FIAT, 10_001);
   return { ...LENGNICK, fiatIssuePpm, bufferPpm: pick(c, 0, BUFFER, 1_000_001) };
 }
 
-// Firms may be short of their wage bill, idle, on notice or about to exit.
 function fillRandomFirms(world: World, c: number, count: number): void {
   const { firms, cash } = world;
   firms.count[0] = count;
@@ -59,7 +56,6 @@ function fillRandomFirms(world: World, c: number, count: number): void {
   }
 }
 
-// About one household in nine is out of work, and some hold no cash at all.
 function fillRandomHouseholds(world: World, c: number, count: number, firmCount: number): void {
   const { agents, firms, cash } = world;
   for (let h = 0; h < count; h++) {

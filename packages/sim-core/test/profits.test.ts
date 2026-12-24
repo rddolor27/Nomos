@@ -26,7 +26,6 @@ interface Firm {
   cash?: number;
 }
 
-// Each firm is funded from MINT, so the books stay balanced.
 function buildWorldWith(firms: readonly Firm[]): World {
   const world = createWorld(42, 'phone', undefined, HOUSEHOLDS);
   world.firms.count[0] = firms.length;
@@ -38,7 +37,6 @@ function buildWorldWith(firms: readonly Firm[]): World {
   return world;
 }
 
-// Household 0 holds nothing, household 1 holds twice the rest, and a firm holds the pool to share.
 function buildUnevenWorld(pool: number): World {
   const world = buildWorldWith([{ cash: pool }]);
   transfer(world.cash, getWalletAccount(world.cash, 0), getWalletAccount(world.cash, 1), OPENING_CENTS);
@@ -53,8 +51,6 @@ function computeGains(before: readonly number[], world: World): number[] {
   return listWalletCents(world, HOUSEHOLDS).map((cents, i) => cents - before[i]);
 }
 
-// The spec's weights: cash over the smallest power of two that brings the largest under the limit, rounded down, or 1 each
-// when nobody holds cash. The limit is 2^20, or 2^53 over the pool when that is less.
 function computeWeights(cash: readonly number[], limit: number): bigint[] {
   const largest = Math.max(...cash);
   if (largest === 0) return cash.map(() => 1n);
@@ -63,7 +59,6 @@ function computeWeights(cash: readonly number[], limit: number): bigint[] {
   return cash.map((cents) => BigInt(Math.floor(cents / divisor)));
 }
 
-// Each share is the floor of pool x weight / total weight, plus at most one cent, and only a household with weight gets it.
 function expectApportioned(shares: readonly number[], pool: number, cash: readonly number[], limit = TWO_20): void {
   const weights = computeWeights(cash, limit);
   const total = weights.reduce((all, weight) => all + weight, 0n);
@@ -159,7 +154,6 @@ describe('profits', () => {
     expect(checkCash(world.cash)).toBe(OK);
   });
 
-  // Weights stay under 2^53 over the pool, so pool x weight stays exact: the limit is that quotient, rounded down.
   it.each([
     { pool: TWO_33, limit: TWO_20 },
     { pool: CLI_POOL, limit: 1_047_170 },

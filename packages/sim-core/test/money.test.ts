@@ -20,7 +20,6 @@ function computeReferenceMulPpmUp(cents: number, ppm: number): number {
   return Number(product % BigInt(PPM) > 0n ? quotient + 1n : quotient);
 }
 
-// Magnitudes of 1 to 53 bits, so small balances and balances near 2^53 both appear.
 function drawCents(i: number): number {
   const bits = 1 + (draw2(7, 1, i, 0) % 53);
   const wide = (draw2(7, 1, i, 1) >>> 11) * 4_294_967_296 + draw2(7, 1, i, 2);

@@ -29,8 +29,6 @@ function expectWithin(actual: number, expected: number, margin: number): void {
   expect(Math.abs(actual - expected), `${actual} against ${expected}`).toBeLessThanOrEqual(margin);
 }
 
-// Each keeps savingPpm of its cash and a takes sharePpm of the pooled rest. The one transfer from a to b is negative
-// when b pays a.
 function exchangeCash(cash: Ledger, a: number, b: number, sharePpm: number, savingPpm: number): void {
   const keptA = mulPpm(cash.balance[a], savingPpm);
   const keptB = mulPpm(cash.balance[b], savingPpm);
@@ -38,7 +36,6 @@ function exchangeCash(cash: Ledger, a: number, b: number, sharePpm: number, savi
   transfer(cash, a, b, cash.balance[a] - (keptA + mulPpm(pool, sharePpm)));
 }
 
-// Each round, every wallet starts one exchange with a keyed partner other than itself.
 function computeGiniAfterExchanges(savingPpm: number): number {
   const arena = reserveArena(131_072);
   const cash = createLedger(arena, 0, WALLETS);

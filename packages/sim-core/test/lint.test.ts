@@ -151,8 +151,6 @@ const HOT_PLANTS = [
   'g(a[0].toString())',
   'g(a[0].toFixed(2))',
 ];
-// Shapes a statement in tick cannot show: a signature, a name that only starts with a cold word, and functions not
-// declared with function.
 const HOT_FILE_PLANTS = [
   'export function tick(...a: number[]): void {}\n',
   'export function createdToday(a: Int32Array): void {\n  g([1]);\n}\n',

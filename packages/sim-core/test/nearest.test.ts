@@ -31,7 +31,6 @@ describe('the nearest blob', () => {
     const store = createAgentStore(reserveArena(65_536), 4);
     for (let id = 0; id < 4; id++) addAgent(store, 1, id, 1, 0);
     store.x.set([0, 100, -100, 5_000]);
-    // Blob 0 is asleep and 2 at work, both indoors, while 1 walks out for food and 3 keeps a stall's counter in the open.
     const phase = Uint8Array.of(PHASE_ASLEEP, PHASE_GOING, PHASE_WORKING, PHASE_KEEPING);
 
     expect(findNearestAgent(store, 0, 0, RADIUS_Q8)).toBe(0);

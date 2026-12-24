@@ -6,12 +6,10 @@ const LENGTH = 2_000;
 const RAMP_DAYS = 500;
 const TWO_POW_32 = 4_294_967_296;
 
-// Uniform noise of +-5 around 100, keyed by day.
 function drawNoise(day: number): number {
   return 10 * (draw2(5, 0x50, day, 0) / TWO_POW_32 - 0.5);
 }
 
-// Climbs from 0 to 100 over the first 500 days, then holds at 100.
 function buildRampThenNoise(length: number): Float64Array {
   const series = new Float64Array(length);
   for (let day = 0; day < length; day++) {

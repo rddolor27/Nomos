@@ -27,7 +27,6 @@ function buildLedger(settlements: number) {
   return createLedger(reserveArena(65_536), settlements, 0);
 }
 
-// A keyed amount in 0..10^12 - 1 cents, built from two 32-bit draws.
 function drawCents(tick: number, op: number): number {
   return (draw3(42, 1, tick, op, 3) % 1_000) * 1_000_000_000 + (draw3(42, 1, tick, op, 4) % 1_000_000_000);
 }
