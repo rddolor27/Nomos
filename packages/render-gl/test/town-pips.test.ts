@@ -46,7 +46,7 @@ function listStandingFrom(layout: PlaceLayout, from: number): [string, number, n
   return found;
 }
 
-function frameAt(layout: PlaceLayout, x: number, y: number): string[] {
+function listFramesAt(layout: PlaceLayout, x: number, y: number): string[] {
   return listStandingFrom(layout, 0)
     .filter(([, sx, sy]) => sx === x && sy === y)
     .map(([name]) => name);
@@ -69,17 +69,17 @@ describe('stock pips', () => {
     ]);
     expect(ALIASED[`icons/pip_stock_3@${getAnchorY(STALL)}`].anchor).toEqual([4, getAnchorY(STALL) + 1 + 8]);
     expect(getPipCorner(SITES[0])).toEqual([1220, 887]);
-    expect(frameAt(pips.layout, 1560, 943)).toContain(CLOSED);
-    expect(frameAt(pips.layout, 1224, 943)).toContain(STALL);
-    expect(frameAt(pips.layout, 1408, 1103)).toContain(SHOP);
+    expect(listFramesAt(pips.layout, 1560, 943)).toContain(CLOSED);
+    expect(listFramesAt(pips.layout, 1224, 943)).toContain(STALL);
+    expect(listFramesAt(pips.layout, 1408, 1103)).toContain(SHOP);
     // The town's own sprites are all still there.
     expect(pips.layout.frames.slice(0, layout.frames.length)).toEqual(layout.frames);
 
     pips.setLevels([1, 2, 0]);
-    expect(frameAt(pips.layout, 1560, 943)).toContain(STALL);
-    expect(frameAt(pips.layout, 1560, 943)).not.toContain(CLOSED);
+    expect(listFramesAt(pips.layout, 1560, 943)).toContain(STALL);
+    expect(listFramesAt(pips.layout, 1560, 943)).not.toContain(CLOSED);
     // A shop at 0 shows the empty beads and nothing closes: only a stall has a closed look.
-    expect(frameAt(pips.layout, 1408, 1103)).toContain(SHOP);
+    expect(listFramesAt(pips.layout, 1408, 1103)).toContain(SHOP);
     expect(listStandingFrom(pips.layout, own)[2][0]).toBe(`icons/pip_stock_0@${getAnchorY(SHOP)}`);
   });
 

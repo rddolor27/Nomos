@@ -17,7 +17,7 @@ const FACINGS = [FACING_DOWN, FACING_LEFT, FACING_UP, FACING_RIGHT];
 type Row = [x: number, y: number, word: number];
 
 // The renderer's two latest snapshots, both the same so none has moved, holding these agents at this tick.
-function retainedOf(rows: Row[], tick: number): Retained {
+function buildRetained(rows: Row[], tick: number): Retained {
   const bytes = new Uint8Array(rows.length * SNAPSHOT_BYTES);
   const data = new DataView(bytes.buffer);
   rows.forEach(([x, y, word], i) => {
@@ -34,7 +34,7 @@ function retainedOf(rows: Row[], tick: number): Retained {
 export function buildTownAgents(layout: PlaceLayout): Retained {
   const { x, y } = layout.people;
   const rows = Array.from(x, (px, i): Row => [px, y[i], packVisual(i % 96, i % 2 ? ACTION_WALK : ACTION_IDLE, 0, 0, FACINGS[i % 4], 0)]);
-  return retainedOf(rows, 0);
+  return buildRetained(rows, 0);
 }
 
 // An agent of the street, as plain data a browser spec can send the harness: where it stands and what its word shows.
@@ -57,5 +57,5 @@ export function buildStreetAgents(agents: readonly StreetAgent[], tick: number):
     const action = a.walking ? ACTION_WALK : ACTION_IDLE;
     return [a.x, a.y, packVisual(a.look, action, 0, 0, FACING_OF[a.facing], 0, a.indoors ? 1 : 0, a.item ?? 0, a.eating ? 1 : 0)];
   });
-  return retainedOf(rows, tick);
+  return buildRetained(rows, tick);
 }

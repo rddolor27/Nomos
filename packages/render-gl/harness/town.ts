@@ -67,7 +67,7 @@ function requireBooted(): Booted {
   return booted;
 }
 
-function backendOf(canvas: HTMLCanvasElement): PlaceBackend {
+function detectBackend(canvas: HTMLCanvasElement): PlaceBackend {
   return canvas.getContext('webgl2') ? 'webgl2' : 'canvas2d';
 }
 
@@ -81,7 +81,7 @@ function drawFrame(
   skin.setSelected(selected);
   const drawn = skin.draw(CAMERA, 1, { drawnSkin: 'town', retained: agents, canvas: dots, dpr: 1 });
   const { canvas } = skin;
-  return { backend: backendOf(canvas), drawn, bytes: readFrame(canvas), width: canvas.width };
+  return { backend: detectBackend(canvas), drawn, bytes: readFrame(canvas), width: canvas.width };
 }
 
 function drawAndHash(agents: Retained, selected = NO_ROW): Promise<ShownTown> {
@@ -113,7 +113,7 @@ window.townHarness = {
     atlas ??= loadAtlasPage('/atlas/atlas.json', '/atlas/atlas.webp');
     const skin = new TownSkin(canvas, layout, await atlas, options);
     booted = { skin, agents: buildTownAgents(layout) };
-    return backendOf(skin.canvas);
+    return detectBackend(skin.canvas);
   },
   swap(name) {
     const layout = placeLayout(name);

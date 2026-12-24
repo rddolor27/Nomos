@@ -54,7 +54,7 @@ test('skips a zero-size canvas', async ({ openAtScale }) => {
       if (!renderer) throw new Error('boot made no renderer');
       harness.push(0);
       const before = harness.draw().counts;
-      const collapsed = await harness.layout([0, 0]);
+      const collapsed = await harness.resizeCanvas([0, 0]);
       let threw = false;
       try {
         renderer.draw({ x: 0, y: 0, zoom: 1 }, 1);
@@ -62,7 +62,7 @@ test('skips a zero-size canvas', async ({ openAtScale }) => {
         threw = true;
       }
       const canvas = [renderer.canvas.width, renderer.canvas.height];
-      await harness.layout([320, 180]);
+      await harness.resizeCanvas([320, 180]);
       out.push({ backend: renderer.backend, collapsed, canvas, threw, before, after: harness.draw().counts });
     }
     return out;

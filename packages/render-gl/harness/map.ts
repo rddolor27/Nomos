@@ -60,13 +60,13 @@ export interface RenderedFrame {
 export interface MapHarness {
   // False when the browser offers no WebGL2.
   boot(width: number, height: number): boolean;
-  world(spec: WorldSpec): void;
+  showWorld(spec: WorldSpec): void;
   // A test page of every map-scale frame at its real size: frame i's texel (u, v) is rgb(i + 1, 8 u, 8 v). Tiles are
   // solid; every other frame is clear wherever (u + 2 v) % 5 is 0, to prove the icons pass discards clear texels.
-  atlas(): Promise<void>;
+  loadAtlas(): Promise<void>;
   // Draws, reads the frame back, and lists up to 10 device pixels that differ from the CPU reference.
   check(camera: MapCamera, view: MapView, flat: boolean): string[];
-  pixel(x: number, y: number): string;
+  readPixel(x: number, y: number): string;
   readonly colours: { countries: string[]; border: string; water: string };
   // A MapRenderer instead of the bare passes; world and atlas then feed it.
   bootRenderer(width: number, height: number, options?: MapRendererOptions): MapBackend;
@@ -74,7 +74,7 @@ export interface MapHarness {
   render(camera: MapCamera, flat: boolean): RenderedFrame;
   // Checks the frame the renderer shows, as render does, without drawing. The map's WebGL2 context doesn't preserve its
   // drawing buffer, so a WebGL2 frame reads back only in the task that drew it.
-  shown(camera: MapCamera, flat: boolean): RenderedFrame;
+  drawShown(camera: MapCamera, flat: boolean): RenderedFrame;
   // False when the browser has no WEBGL_lose_context to lose with.
   loseContext(): Promise<boolean>;
   restoreContext(): Promise<void>;
@@ -118,7 +118,7 @@ function buildPaths(list: number[][] = []): WorldMap['roads'] {
   return { offsets: Int32Array.from(offsets), cells: Int32Array.from(list.flat()) };
 }
 
-function settlementsOf(list: NonNullable<WorldSpec['settlements']> = []): WorldMap['settlements'] {
+function buildSettlements(list: NonNullable<WorldSpec['settlements']> = []): WorldMap['settlements'] {
   const landmarks = new Uint8Array(LANDMARK_SLOTS * list.length).fill(NO_LANDMARK);
   list.forEach((s, id) => landmarks.set(s.landmarks ?? [], LANDMARK_SLOTS * id));
   return {
@@ -139,7 +139,7 @@ function fillValues(values: number[] | undefined, cells: number, value: number):
   return values ?? Array<number>(cells).fill(value);
 }
 
-function worldOf(spec: WorldSpec): WorldMap {
+function buildWorld(spec: WorldSpec): WorldMap {
   const cells = spec.width * spec.height;
   const colour = spec.colour ?? [0];
   return createTinyWorld(spec.width, spec.height, {
@@ -153,7 +153,7 @@ function worldOf(spec: WorldSpec): WorldMap {
     roadClass: Uint8Array.from(fillValues(spec.roadClass, spec.roads?.length ?? 0, 0)),
     lanes: buildPaths(spec.lanes),
     bridges: Int32Array.from(spec.bridges ?? []),
-    settlements: settlementsOf(spec.settlements),
+    settlements: buildSettlements(spec.settlements),
     wonders: buildSpots(spec.wonders),
     landmarks: buildSpots(spec.sites),
   });
@@ -361,13 +361,13 @@ window.mapHarness = {
     page = null;
     return gl !== null;
   },
-  world(spec) {
-    world = worldOf(spec);
+  showWorld(spec) {
+    world = buildWorld(spec);
     base?.setWorld(world);
     icons?.setWorld(world);
     renderer?.setWorld(world);
   },
-  async atlas() {
+  async loadAtlas() {
     solid = listTileNames();
     const frames = buildTestFrames();
     names = Object.keys(frames);
@@ -412,10 +412,10 @@ window.mapHarness = {
     drawn.draw(camera);
     return readShownFrame(camera, flat);
   },
-  shown: readShownFrame,
+  drawShown: readShownFrame,
   loseContext: () => contextLoss.lose(renderer?.canvas),
   restoreContext: () => contextLoss.restore(renderer?.canvas),
-  pixel(x, y) {
+  readPixel(x, y) {
     const at = 4 * (y * frameWidth + x);
     return toHexColour((frame[at] << 16) | (frame[at + 1] << 8) | frame[at + 2]);
   },

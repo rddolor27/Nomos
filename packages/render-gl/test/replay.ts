@@ -14,7 +14,7 @@ const POLICE_JOB = findJobId('police');
 const MERCHANT_JOB = findJobId('merchant');
 
 // lowbias32, so every engine fills the same frame.
-function hash(x: number): number {
+function hashToUint32(x: number): number {
   x ^= x >>> 16;
   x = Math.imul(x, 0x7feb352d);
   x ^= x >>> 15;
@@ -23,7 +23,7 @@ function hash(x: number): number {
 }
 
 // 2% police and 5% merchants.
-function jobFor(roll: number): number {
+function pickJob(roll: number): number {
   if (roll < 2) return POLICE_JOB;
   return roll < 7 ? MERCHANT_JOB : 0;
 }
@@ -35,13 +35,13 @@ export function fillReplayFrame(map: MapV1, frame: number, count: number, out: A
   if (count > 0 && open.length === 0) throw new RangeError('the map has no walkable cell');
   const view = new DataView(out);
   for (let i = 0; i < count; i++) {
-    const h = hash(i);
+    const h = hashToUint32(i);
     const cell = open[h % open.length];
     const step = ((frame + (h >>> 8)) & 15) - 8;
     const alongX = (h >>> 12) & 1;
     const x = (cell % map.width) * TILE_PX + TILE_PX / 2 + alongX * step;
     const y = Math.floor(cell / map.width) * TILE_PX + TILE_PX / 2 + (1 - alongX) * step;
-    const word = packVisual(h % LOOKS, ACTION_WALK, 0, jobFor(hash(h) % 100), alongX ? FACING_RIGHT : FACING_DOWN, 0);
+    const word = packVisual(h % LOOKS, ACTION_WALK, 0, pickJob(hashToUint32(h) % 100), alongX ? FACING_RIGHT : FACING_DOWN, 0);
     view.setFloat32(i * SNAPSHOT_BYTES, x, true);
     view.setFloat32(i * SNAPSHOT_BYTES + 4, y, true);
     view.setUint32(i * SNAPSHOT_BYTES + 8, word, true);

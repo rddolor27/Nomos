@@ -138,7 +138,7 @@ function listSolidBoxes(agents: Agent[], marked: number, colour: number): number
 }
 
 // The left, top, right and bottom, right and bottom exclusive, that boxes of left, top, width and height cover.
-function boundsOf(boxes: number[][]): number[] {
+function computeBounds(boxes: number[][]): number[] {
   return [
     Math.min(...boxes.map(([x]) => x)),
     Math.min(...boxes.map(([, y]) => y)),
@@ -156,7 +156,7 @@ const BACK = listRingNames(RING_BACK);
 const FRONT = listRingNames(RING_FRONT);
 
 // A half's quads, each as its left, top, width, height and colour, from the ring's own table.
-function quadsOf(half: Int8Array): number[][] {
+function listQuads(half: Int8Array): number[][] {
   return Array.from({ length: half.length / QUAD_VALUES }, (_, q) => Array.from(half.subarray(QUAD_VALUES * q, QUAD_VALUES * (q + 1))));
 }
 
@@ -172,7 +172,7 @@ function buildWholeRing(): number[][] {
 }
 
 // What painting these quads in order leaves: each pixel and its colour, sorted.
-function pictureOf(quads: number[][]): string[] {
+function paintPicture(quads: number[][]): string[] {
   const pixels = new Map<string, number>();
   for (const [x, y, w, h, colour] of quads) {
     for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) pixels.set(`${px},${py}`, colour);
@@ -386,7 +386,7 @@ describe('the Town skin\'s people', () => {
     const partner = ['characters/blob_lilac_stand_down', 'characters/face_neutral_down', 'icons/emote_speech'];
     const reached: Agent[] = [[100, 80, buildIdler(0)], [100, 111, buildChatter(1, FACING_DOWN)]];
     const clear: Agent[] = [[100, 80, buildIdler(0)], [100, 112, buildChatter(1, FACING_DOWN)]];
-    const ringBottom = boundsOf(listSolidBoxes(reached, 0, SOLID_DARK))[3];
+    const ringBottom = computeBounds(listSolidBoxes(reached, 0, SOLID_DARK))[3];
 
     expect(listDrawnNames(reached, 0)).toEqual([...BACK, ...own, ...partner, ...FRONT]);
     expect(listDrawnNames(clear, 0)).toEqual([...BACK, ...own, ...FRONT, ...partner]);
@@ -395,14 +395,14 @@ describe('the Town skin\'s people', () => {
   });
 
   it('split the ring into a back half above the anchor row and a front half from it down, which together paint the whole ring', () => {
-    const back = quadsOf(RING_BACK);
-    const front = quadsOf(RING_FRONT);
+    const back = listQuads(RING_BACK);
+    const front = listQuads(RING_FRONT);
 
     expect(Math.max(...back.map(([, y, , h]) => y + h))).toBeLessThanOrEqual(0);
     expect(Math.min(...front.map(([, y]) => y))).toBeGreaterThanOrEqual(0);
     // Each half is cut from the same runs, so neither order of the two changes a pixel.
-    expect(pictureOf([...back, ...front])).toEqual(pictureOf(buildWholeRing()));
-    expect(pictureOf([...front, ...back])).toEqual(pictureOf(buildWholeRing()));
+    expect(paintPicture([...back, ...front])).toEqual(paintPicture(buildWholeRing()));
+    expect(paintPicture([...front, ...back])).toEqual(paintPicture(buildWholeRing()));
   });
 
   it("draw the ring 22 px wide and 9 tall round the marked blob's anchor, with a pixel of edge, where its lane puts it", () => {
@@ -412,8 +412,8 @@ describe('the Town skin\'s people', () => {
     const row = x.findIndex((px) => px !== 100);
 
     expect(row).toBeGreaterThanOrEqual(0);
-    expect(boundsOf(listSolidBoxes(agents, row, SOLID_LIGHT))).toEqual([x[row] - 11, y[row] - 4, x[row] + 11, y[row] + 5]);
-    expect(boundsOf(listSolidBoxes(agents, row, SOLID_DARK))).toEqual([x[row] - 12, y[row] - 5, x[row] + 12, y[row] + 6]);
+    expect(computeBounds(listSolidBoxes(agents, row, SOLID_LIGHT))).toEqual([x[row] - 11, y[row] - 4, x[row] + 11, y[row] + 5]);
+    expect(computeBounds(listSolidBoxes(agents, row, SOLID_DARK))).toEqual([x[row] - 12, y[row] - 5, x[row] + 12, y[row] + 6]);
   });
 
   it('draw no ring round a marked blob that is indoors, and nothing else of it', () => {

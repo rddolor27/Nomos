@@ -132,13 +132,13 @@ test('matches WebGL2 pixel for pixel', async ({ page }) => {
       const width = 320 * devicePixelRatio;
       const height = 180 * devicePixelRatio;
       // The map's centre, snapped to whole device pixels.
-      harness.view({
+      harness.setView({
         x: Math.round((384 - width / (2 * zoom)) * zoom) / zoom,
         y: Math.round((224 - height / (2 * zoom)) * zoom) / zoom,
         zoom,
       });
       const stats = harness.draw();
-      return { backend: stats.backend, drawn: harness.renderer?.drawnAgents ?? 0, rgba: harness.rgba() };
+      return { backend: stats.backend, drawn: harness.renderer?.drawnAgents ?? 0, rgba: harness.readRgba() };
     };
     const out = [];
     for (let zoom = 1; zoom <= 4; zoom++) {
@@ -170,7 +170,7 @@ test('caps Canvas2D at 5,000 agents', async ({ page }) => {
     const css: [number, number] = [map.width * tilePx, map.height * tilePx];
     const backend = await harness.boot({ css, agents: 10_000, backend: 'canvas2d' });
     harness.push(0);
-    harness.view({ x: 0, y: 0, zoom: 1 });
+    harness.setView({ x: 0, y: 0, zoom: 1 });
     harness.draw();
     return { backend, drawn: harness.renderer?.drawnAgents };
   }, TILE_PX);

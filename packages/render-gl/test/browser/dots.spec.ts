@@ -19,13 +19,13 @@ interface Track {
 
 // After the pushes, the centre of agent 0's fill at each alpha, drawn by the engine's own backend, then by Canvas2D.
 // Agent 0 is the only citizen in view: any others stand far off the canvas.
-function track(page: Page, pushes: Push[], alphas: number[]): Promise<Track[]> {
+function recordTracks(page: Page, pushes: Push[], alphas: number[]): Promise<Track[]> {
   return page.evaluate(
     async ({ pushes, alphas, row, citizen }) => {
       const harness = window.harness;
-      const centreAt = (alpha: number): number[] => {
+      const measureCentre = (alpha: number): number[] => {
         const { width } = harness.draw(alpha);
-        const rgba = harness.rgba();
+        const rgba = harness.readRgba();
         const xs: number[] = [];
         const ys: number[] = [];
         for (let i = 0; i < rgba.length; i += 4) {
@@ -39,11 +39,11 @@ function track(page: Page, pushes: Push[], alphas: number[]): Promise<Track[]> {
       const tracks = [];
       for (const choice of ['auto', 'canvas2d'] as const) {
         const backend = await harness.boot({ backend: choice });
-        harness.view({ x: 0, y: 0, zoom: 1 });
+        harness.setView({ x: 0, y: 0, zoom: 1 });
         for (const { x, y = row, agents = 1 } of pushes) {
-          harness.place([{ x, y, job: 0 }, ...Array.from({ length: agents - 1 }, () => far)]);
+          harness.placeAgents([{ x, y, job: 0 }, ...Array.from({ length: agents - 1 }, () => far)]);
         }
-        tracks.push({ backend, centres: alphas.map(centreAt) });
+        tracks.push({ backend, centres: alphas.map(measureCentre) });
       }
       return tracks;
     },
@@ -91,10 +91,10 @@ test('codes roles by shape and colour', async ({ page }) => {
           if (isRingedByGrass(tx, ty)) tiles.push([tx, ty]);
         }
       }
-      harness.place(tiles.map(([tx, ty], i) => ({ x: tx * 16 + 8, y: ty * 16 + 8, job: jobs[i] })));
-      harness.view({ x: 0, y: 0, zoom: 1 });
+      harness.placeAgents(tiles.map(([tx, ty], i) => ({ x: tx * 16 + 8, y: ty * 16 + 8, job: jobs[i] })));
+      harness.setView({ x: 0, y: 0, zoom: 1 });
       harness.draw();
-      return tiles.map(([tx, ty]) => offsets.map(([dx, dy]) => harness.pixel(tx * 16 + 8 + dx, ty * 16 + 8 + dy)));
+      return tiles.map(([tx, ty]) => offsets.map(([dx, dy]) => harness.readPixel(tx * 16 + 8 + dx, ty * 16 + 8 + dy)));
     },
     { jobs: [0, MERCHANT_JOB, POLICE_JOB], offsets: [[0, 0], [2, 1], [2, 2], [3, 3]] },
   );
@@ -111,10 +111,10 @@ test('rims dots on dark ground', async ({ page }) => {
   const [centre, edge] = await page.evaluate(async () => {
     const harness = window.harness;
     await harness.boot();
-    harness.view({ x: -64, y: -64, zoom: 1 });
-    harness.place([{ x: -30, y: -30, job: 0 }]);
+    harness.setView({ x: -64, y: -64, zoom: 1 });
+    harness.placeAgents([{ x: -30, y: -30, job: 0 }]);
     harness.draw();
-    return [harness.pixel(34, 34), harness.pixel(36, 36)];
+    return [harness.readPixel(34, 34), harness.readPixel(36, 36)];
   });
   expect(centre).toBe(CITIZEN);
   expect(edge).toBe('#f6f0de');
@@ -163,7 +163,7 @@ test('ignores agents off the canvas', async ({ page }) => {
       await harness.boot();
       const mapAlone = harness.draw().counts;
       const far = 1_000_000;
-      harness.place([
+      harness.placeAgents([
         { x: far, y: far, job: jobs[0] },
         { x: -far, y: -far, job: jobs[1] },
         { x: far, y: -far, job: jobs[2] },
@@ -182,11 +182,11 @@ test('draws no dot for a blob that is indoors, through each backend', async ({ p
     const out: { backend: string; alone: Record<string, number>; both: Record<string, number>; home: Record<string, number> }[] = [];
     for (const choice of ['auto', 'canvas2d'] as const) {
       const backend = await harness.boot({ backend: choice });
-      harness.view({ x: 0, y: 0, zoom: 1 });
+      harness.setView({ x: 0, y: 0, zoom: 1 });
       const citizen = { x: 100, y: 100, job: 0 };
       const neighbour = { x: 140, y: 100, job: 0 };
       const countSeen = (agents: { x: number; y: number; job: number; indoors?: boolean }[]): Record<string, number> => {
-        harness.place(agents);
+        harness.placeAgents(agents);
         return harness.draw().counts;
       };
       out.push({
@@ -219,30 +219,30 @@ test('draws no true-only cue', async ({ page }) => {
 });
 
 test('interpolates between snapshots', async ({ page }) => {
-  const tracks = await track(page, [{ x: 100 }, { x: 104 }], [0, 0.5, 1]);
+  const tracks = await recordTracks(page, [{ x: 100 }, { x: 104 }], [0, 0.5, 1]);
   expectCentres(tracks, [[100, ROW], [102, ROW], [104, ROW]]);
 });
 
 // Walkers take any of 256 headings and stop between pixels, so a step runs diagonally between fractional points.
 test('interpolates a diagonal step between pixels', async ({ page }) => {
-  const tracks = await track(page, [{ x: 100.75, y: 100.25 }, { x: 104.75, y: 108.25 }], [0, 0.5, 1]);
+  const tracks = await recordTracks(page, [{ x: 100.75, y: 100.25 }, { x: 104.75, y: 108.25 }], [0, 0.5, 1]);
   expectCentres(tracks, [[100, 100], [102, 104], [104, 108]]);
 });
 
 test('shows a jump of over 16 px at its new spot', async ({ page }) => {
-  const tracks = await track(page, [{ x: 100 }, { x: 120 }], [0, 0.5]);
+  const tracks = await recordTracks(page, [{ x: 100 }, { x: 120 }], [0, 0.5]);
   expectCentres(tracks, [[120, ROW], [120, ROW]]);
 });
 
 test('keeps the previous snapshot when the buffers grow', async ({ page }) => {
-  const slide = await track(page, [{ x: 100, agents: 1_000 }, { x: 104, agents: 20_000 }], [0.5]);
-  const jump = await track(page, [{ x: 100, agents: 1_000 }, { x: 120, agents: 20_000 }], [0.5]);
+  const slide = await recordTracks(page, [{ x: 100, agents: 1_000 }, { x: 104, agents: 20_000 }], [0.5]);
+  const jump = await recordTracks(page, [{ x: 100, agents: 1_000 }, { x: 120, agents: 20_000 }], [0.5]);
   expectCentres(slide, [[102, ROW]]);
   expectCentres(jump, [[120, ROW]]);
 });
 
 // Within 16 px of (0, 0), where an empty previous snapshot would slide the dot in from the corner instead.
 test('draws the first snapshot where its agents stand', async ({ page }) => {
-  const tracks = await track(page, [{ x: 12, y: 12 }], [0, 0.5]);
+  const tracks = await recordTracks(page, [{ x: 12, y: 12 }], [0, 0.5]);
   expectCentres(tracks, [[12, 12], [12, 12]]);
 });

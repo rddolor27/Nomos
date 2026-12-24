@@ -133,7 +133,7 @@ test('draws the place again when a lost context comes back, unasked', async ({ p
       const before = await harness.render(camera);
       if (!(await harness.loseContext())) return null;
       await harness.restoreContext();
-      return { before, after: await harness.shown() };
+      return { before, after: await harness.readShown() };
     },
     { camera: ONE_TO_ONE },
   );
@@ -150,7 +150,7 @@ test('falls back to Canvas2D and draws the same place when the context stays los
       await harness.render(camera);
       if (!(await harness.loseContext())) return null;
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return harness.shown();
+      return harness.readShown();
     },
     { camera: ONE_TO_ONE },
   );

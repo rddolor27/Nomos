@@ -51,8 +51,8 @@ test('draws through WebGL2 and picks the view by CSS px a cell, with hysteresis'
       const harness = window.mapHarness;
       const backend = harness.bootRenderer(160, 120);
       if (backend !== 'webgl2') return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       return ladder.map((camera) => harness.render(camera, false));
     },
     { world: WORLD, ladder: LADDER },
@@ -67,9 +67,9 @@ test('falls back to Canvas2D when asked: flat fills and settlement icons', async
     async ({ world, ladder }) => {
       const harness = window.mapHarness;
       const backend = harness.bootRenderer(160, 120, { backend: 'canvas2d' });
-      harness.world(world);
+      harness.showWorld(world);
       const before = harness.render(ladder[0], false);
-      await harness.atlas();
+      await harness.loadAtlas();
       return { backend, before, after: ladder.map((camera) => harness.render(camera, false)) };
     },
     { world: WORLD, ladder: LADDER },
@@ -84,8 +84,8 @@ test('recovers a lost context', async ({ page }) => {
     async ({ world, camera }) => {
       const harness = window.mapHarness;
       if (harness.bootRenderer(160, 120) !== 'webgl2') return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       const before = harness.render(camera, false);
       if (!(await harness.loseContext())) return null;
       let threw = false;
@@ -111,12 +111,12 @@ test('draws the last frame again when a lost context comes back, unasked', async
     async ({ world, camera }) => {
       const harness = window.mapHarness;
       if (harness.bootRenderer(160, 120) !== 'webgl2') return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       const before = harness.render(camera, false);
       if (!(await harness.loseContext())) return null;
       await harness.restoreContext();
-      return { before, after: harness.shown(camera, false) };
+      return { before, after: harness.drawShown(camera, false) };
     },
     { world: WORLD, camera: LADDER[2] },
   );
@@ -130,8 +130,8 @@ test('falls back to Canvas2D when the context stays lost', async ({ page }) => {
     async ({ world, camera }) => {
       const harness = window.mapHarness;
       if (harness.bootRenderer(160, 120, { restoreTimeoutMs: 100 }) !== 'webgl2') return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       if (!(await harness.loseContext())) return null;
       await new Promise((resolve) => setTimeout(resolve, 300));
       return harness.render(camera, false);
@@ -147,12 +147,12 @@ test('draws the last frame on the Canvas2D canvas when the context stays lost, u
     async ({ world, camera }) => {
       const harness = window.mapHarness;
       if (harness.bootRenderer(160, 120, { restoreTimeoutMs: 100 }) !== 'webgl2') return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       const before = harness.render(camera, false);
       if (!(await harness.loseContext())) return null;
       await new Promise((resolve) => setTimeout(resolve, 300));
-      return { before, after: harness.shown(camera, false) };
+      return { before, after: harness.drawShown(camera, false) };
     },
     { world: WORLD, camera: LADDER[1] },
   );

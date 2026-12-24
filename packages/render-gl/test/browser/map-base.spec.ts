@@ -57,8 +57,8 @@ test('draws every tile texel for texel, in both views and at any camera', async 
     async ({ world, cameras }) => {
       const harness = window.mapHarness;
       if (!harness.boot(100, 70)) return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       return cameras.map(([view, camera]) => harness.check(camera, view, false));
     },
     { world: TILES, cameras: CAMERAS },
@@ -72,8 +72,8 @@ test('draws rivers, routes, bridges, bands and borders over the tiles', async ({
     async ({ world, cameras }) => {
       const harness = window.mapHarness;
       if (!harness.boot(100, 70)) return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       return cameras.map(([view, camera]) => harness.check(camera, view, false));
     },
     { world: LINES, cameras: CAMERAS },
@@ -87,12 +87,12 @@ test('fills countries flat, hiding water and routes but keeping borders', async 
     async ({ world, cameras }) => {
       const harness = window.mapHarness;
       if (!harness.boot(100, 70)) return null;
-      harness.world(world);
-      await harness.atlas();
+      harness.showWorld(world);
+      await harness.loadAtlas();
       const wrong = cameras.map(([view, camera]) => harness.check(camera, view, true));
       harness.check({ x: 0, y: 0, cellPx: 8 }, 'country', true);
       // In the Country view at 8 px a cell, art pixel (4, 4) is on the river and column 23 on the border.
-      return { wrong, river: harness.pixel(4, 4), border: harness.pixel(23, 4), colours: harness.colours };
+      return { wrong, river: harness.readPixel(4, 4), border: harness.readPixel(23, 4), colours: harness.colours };
     },
     { world: LINES, cameras: CAMERAS },
   );
@@ -107,7 +107,7 @@ test('draws flat until the atlas page arrives', async ({ page }) => {
     ({ world, cameras }) => {
       const harness = window.mapHarness;
       if (!harness.boot(100, 70)) return null;
-      harness.world(world);
+      harness.showWorld(world);
       return cameras.map(([view, camera]) => harness.check(camera, view, false));
     },
     { world: LINES, cameras: CAMERAS },

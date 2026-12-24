@@ -25,12 +25,12 @@ test('draws each tile in its zone colour', async ({ page }) => {
     const [across, down] = [48, 28];
     const wrong: string[] = [];
     const checkFrame = (left: number, top: number): void => {
-      harness.view({ x: left * 16, y: top * 16, zoom: 2 });
+      harness.setView({ x: left * 16, y: top * 16, zoom: 2 });
       harness.draw();
       for (let ty = top; ty < Math.min(top + down, map.height); ty++) {
         for (let tx = left; tx < Math.min(left + across, map.width); tx++) {
           const want = `#${map.kinds[map.terrain[ty * map.width + tx]].rgb.toString(16).padStart(6, '0')}`;
-          const got = harness.pixel(((tx - left) * 16 + 8) * 2, ((ty - top) * 16 + 8) * 2);
+          const got = harness.readPixel(((tx - left) * 16 + 8) * 2, ((ty - top) * 16 + 8) * 2);
           if (got !== want) wrong.push(`tile ${tx},${ty} is ${got}, not ${want}`);
         }
       }
@@ -48,9 +48,9 @@ test('fills outside the map with the background', async ({ page }) => {
   const colour = await page.evaluate(async () => {
     const harness = window.harness;
     await harness.boot();
-    harness.view({ x: -64, y: -64, zoom: 1 });
+    harness.setView({ x: -64, y: -64, zoom: 1 });
     harness.draw();
-    return harness.pixel(10, 10);
+    return harness.readPixel(10, 10);
   });
   expect(colour).toBe('#464c5e');
 });

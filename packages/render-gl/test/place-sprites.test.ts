@@ -37,7 +37,7 @@ const EAT_ITEM = [0, 1, 2, 1];
 const EAT_MOUTH = [0, 1, 0, 1];
 
 // A street column's value for person j, 0 where the layout has no such column.
-function streetOf(layout: PlaceLayout, column: 'item' | 'eat' | 'indoors', j: number): number {
+function readStreetColumn(layout: PlaceLayout, column: 'item' | 'eat' | 'indoors', j: number): number {
   return layout.people[column]?.[j] ?? 0;
 }
 
@@ -61,8 +61,8 @@ function buildItemLayer(good: number, body: string, facing: string, eat: number,
 // indoors has none, an eater chews instead of resting, and the good carried follows the job item.
 function buildPersonLayers(layout: PlaceLayout, j: number): Drawn[] {
   const p = layout.people;
-  if (streetOf(layout, 'indoors', j)) return [];
-  const eat = streetOf(layout, 'eat', j);
+  if (readStreetColumn(layout, 'indoors', j)) return [];
+  const eat = readStreetColumn(layout, 'eat', j);
   const look = p.look[j];
   const hue = LOOK_HUES[look % 6];
   const eyes = LOOK_EYES[Math.floor(look / 6) % 4];
@@ -78,7 +78,7 @@ function buildPersonLayers(layout: PlaceLayout, j: number): Drawn[] {
   if (pattern !== 'plain') out.push(toDrawn(`characters/pattern_${pattern}_${hue}_${stem}`, x, y));
   if (facing !== 'up') out.push(toDrawn(getFaceFrame(PLACE_EXPRESSIONS[p.expression[j]], eyes, facing, eat), x + fdx, y + fdy));
   if (p.job[j] !== NO_CODE) out.push(toDrawn(`characters/job_${PLACE_JOBS[p.job[j]]}_${stem}`, x, y));
-  out.push(...buildItemLayer(streetOf(layout, 'item', j), body, facing, eat, x, y));
+  out.push(...buildItemLayer(readStreetColumn(layout, 'item', j), body, facing, eat, x, y));
   if (p.emote[j] !== NO_CODE) out.push(toDrawn(`icons/emote_${PLACE_EMOTES[p.emote[j]]}`, x + 7, y + fdy - 15));
   return out;
 }
@@ -244,7 +244,7 @@ function buildStreeter(pose: number, facing: number, item: number, eat = 0, indo
 }
 
 // The person layers a crowd draws, without the ground.
-function layersOf(rows: number[][]): Drawn[] {
+function listDrawnLayers(rows: number[][]): Drawn[] {
   return readDrawn(packSprites(buildCrowd(rows))).filter(([name]) => name.startsWith('characters/') || name.startsWith('icons/'));
 }
 
@@ -263,21 +263,21 @@ describe('the street on the place sprite list', () => {
   });
 
   it("draws the good carried over the body at the frame's hold point, unmirrored, and none facing up", () => {
-    const findCarried = (facing: number): Drawn | undefined => layersOf([buildStreeter(STAND, facing, 1)]).at(-1);
+    const findCarried = (facing: number): Drawn | undefined => listDrawnLayers([buildStreeter(STAND, facing, 1)]).at(-1);
 
     expect(findCarried(DOWN)).toEqual(['icons/carry_bread', 31, 25]);
     expect(findCarried(LEFT)).toEqual(['icons/carry_bread', 31, 25]);
     // The hold is mirrored about the 18 px canvas, and the 8 px item itself is not.
     expect(findCarried(RIGHT)).toEqual(['icons/carry_bread', 41, 25]);
-    expect(layersOf([buildStreeter(STAND, UP, 1)]).filter(([name]) => name.startsWith('icons/'))).toEqual([]);
+    expect(listDrawnLayers([buildStreeter(STAND, UP, 1)]).filter(([name]) => name.startsWith('icons/'))).toEqual([]);
   });
 
   it('chews with the mouths 0, 1, 0, 1 and lifts the item through its steps 0, 1, 2, 1 while a person eats', () => {
     for (const facing of [DOWN, LEFT, RIGHT]) {
-      const loop = [1, 2, 3, 4].map((eat) => layersOf([buildStreeter(STAND, facing, 1, eat)]));
+      const loop = [1, 2, 3, 4].map((eat) => listDrawnLayers([buildStreeter(STAND, facing, 1, eat)]));
       const mouths = loop.map((layers) => layers.find(([name]) => name.includes('/face_'))?.[0]);
       const corners = loop.map((layers) => layers.at(-1)?.slice(1));
-      const held = layersOf([buildStreeter(STAND, facing, 1)]).at(-1)?.slice(1);
+      const held = listDrawnLayers([buildStreeter(STAND, facing, 1)]).at(-1)?.slice(1);
 
       expect(mouths).toEqual([0, 1, 0, 1].map((mouth) => `characters/face_chew_${mouth}_${PLACE_FACINGS[facing]}`));
       expect(corners[0]).toEqual(held);
@@ -287,22 +287,22 @@ describe('the street on the place sprite list', () => {
   });
 
   it('keeps the good in hand for an eater who walks, shows none for an eater with none, and draws no mouth facing up', () => {
-    const walking = layersOf([buildStreeter(WALK, DOWN, 3, 3)]);
-    const held = layersOf([buildStreeter(WALK, DOWN, 3)]);
-    const bare = layersOf([buildStreeter(STAND, DOWN, 0, 2)]);
+    const walking = listDrawnLayers([buildStreeter(WALK, DOWN, 3, 3)]);
+    const held = listDrawnLayers([buildStreeter(WALK, DOWN, 3)]);
+    const bare = listDrawnLayers([buildStreeter(STAND, DOWN, 0, 2)]);
 
     expect(walking.at(-1)).toEqual(held.at(-1));
     expect(walking.at(-1)?.[0]).toBe('icons/carry_fish');
     expect(bare.some(([name]) => name.startsWith('icons/'))).toBe(false);
     expect(bare.some(([name]) => name.includes('face_chew_'))).toBe(true);
-    expect(layersOf([buildStreeter(STAND, UP, 1, 2)]).some(([name]) => name.includes('/face_'))).toBe(false);
+    expect(listDrawnLayers([buildStreeter(STAND, UP, 1, 2)]).some(([name]) => name.includes('/face_'))).toBe(false);
   });
 
   it("draws a buyer's coin bubble last, over its body and face, where the emote layer puts it", () => {
     const buyer = [0, STAND, UP, 0, 0, NO_CODE, PLACE_EMOTES.indexOf('coin'), 40, 30, 0, 0, 0];
     const layout = buildCrowd([buyer]);
 
-    expect(layersOf([buyer]).at(-1)?.[0]).toBe('icons/emote_coin');
+    expect(listDrawnLayers([buyer]).at(-1)?.[0]).toBe('icons/emote_coin');
     expect(readDrawn(packSprites(layout))).toEqual(buildReference(layout));
   });
 

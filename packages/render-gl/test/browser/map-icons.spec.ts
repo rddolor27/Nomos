@@ -54,8 +54,8 @@ for (const flat of [false, true]) {
       async ({ world, cameras, flatView }) => {
         const harness = window.mapHarness;
         if (!harness.boot(160, 120)) return null;
-        harness.world(world);
-        await harness.atlas();
+        harness.showWorld(world);
+        await harness.loadAtlas();
         return cameras.map(([view, camera]) => harness.check(camera, view, flatView));
       },
       { world: ICONS, cameras: CAMERAS, flatView: flat },
@@ -70,7 +70,7 @@ test('draws no icon before the atlas page arrives', async ({ page }) => {
     ({ world, cameras }) => {
       const harness = window.mapHarness;
       if (!harness.boot(160, 120)) return null;
-      harness.world(world);
+      harness.showWorld(world);
       return cameras.map(([view, camera]) => harness.check(camera, view, false));
     },
     { world: ICONS, cameras: CAMERAS },

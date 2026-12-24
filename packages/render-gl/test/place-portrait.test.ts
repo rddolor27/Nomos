@@ -41,7 +41,7 @@ function createFakeCanvas(nameAt: Map<number, string>) {
   return { canvas, context, layers };
 }
 
-function portraitOf() {
+function buildPortrait() {
   const { page, nameAt } = buildAtlasPage();
   const { canvas, context, layers } = createFakeCanvas(nameAt);
   return { portrait: new BlobPortrait(canvas as unknown as HTMLCanvasElement, page), canvas, context, layers };
@@ -49,7 +49,7 @@ function portraitOf() {
 
 describe("a blob's portrait", () => {
   it('stacks its body, pattern and face at a whole scale, and sizes its canvas to match', () => {
-    const { portrait, canvas, context, layers } = portraitOf();
+    const { portrait, canvas, context, layers } = buildPortrait();
     // Look 68: hue 68 % 6 = 2 (rose), eyes floor(68 / 6) % 4 = 3 (wide), pattern floor(68 / 24) = 2 (spots).
     portrait.draw(68, 5, 1);
     expect(layers).toEqual([
@@ -62,13 +62,13 @@ describe("a blob's portrait", () => {
   });
 
   it('draws no pattern layer for a plain look, and the round face with no eye name', () => {
-    const { portrait, layers } = portraitOf();
+    const { portrait, layers } = buildPortrait();
     portrait.draw(0, 5, 1);
     expect(layers.map(({ name }) => name)).toEqual(['characters/blob_sun_stand_down', 'characters/face_neutral_down']);
   });
 
   it('takes the whole device scale nearest the CSS scale, and sets the CSS size from the ratio', () => {
-    const { portrait, canvas } = portraitOf();
+    const { portrait, canvas } = buildPortrait();
     portrait.draw(0, 5, 2);
     expect([canvas.width, canvas.height, canvas.style.width, canvas.style.height]).toEqual([180, 220, '90px', '110px']);
     portrait.draw(0, 5, 1.5);

@@ -29,7 +29,7 @@ interface Frame {
   stats: FrameStats;
 }
 
-function keyOf(zoom: number, dpr: number): string {
+function buildKey(zoom: number, dpr: number): string {
   return `z${zoom}-d${dpr}`;
 }
 
@@ -77,7 +77,7 @@ async function drawFrames(page: Page, width: number, height: number): Promise<Fr
         for (const choice of ['auto', 'canvas2d'] as const) {
           await harness.boot({ agents, backend: choice });
           harness.push(0);
-          harness.view(camera);
+          harness.setView(camera);
           const stats = harness.draw();
           frames.push({ zoom: camera.zoom, choice, stats });
         }
@@ -120,11 +120,11 @@ for (const dpr of DPRS) {
     test.info().annotations.push({ type: 'backend', description: own[0].stats.backend });
     if (browserName === 'chromium') expect(own.map((frame) => frame.stats.backend)).toEqual(ZOOMS.map(() => 'webgl2'));
     if (UPDATE) {
-      writeGoldens(Object.fromEntries(own.map((frame) => [keyOf(frame.zoom, dpr), toSortedCounts(frame.stats)])));
+      writeGoldens(Object.fromEntries(own.map((frame) => [buildKey(frame.zoom, dpr), toSortedCounts(frame.stats)])));
     }
     const goldens = readGoldens();
     for (const frame of frames) {
-      const key = keyOf(frame.zoom, dpr);
+      const key = buildKey(frame.zoom, dpr);
       expect([frame.stats.width, frame.stats.height], key).toEqual([width, height]);
       checkFrame(frame, key, goldens[key]);
     }

@@ -55,17 +55,17 @@ export interface Harness {
   // Resolves once the canvas has its first device size.
   boot(options?: BootOptions): Promise<Backend>;
   // Lays the canvas's stage out at a new CSS size and resolves with the device size it reports.
-  layout(css: [number, number]): Promise<DeviceSize>;
-  view(camera: Camera): void;
+  resizeCanvas(css: [number, number]): Promise<DeviceSize>;
+  setView(camera: Camera): void;
   // Pushes replay frame `frame` of the booted agent count, or of options.agents of them.
   push(frame: number, options?: { agents?: number; trueOnly?: boolean }): ArrayBuffer;
   // A new buffer holding replay frame `frame` of the booted agents, for a caller to push itself.
   replayFrame(frame: number): ArrayBuffer;
-  place(agents: PlacedAgent[]): ArrayBuffer;
+  placeAgents(agents: PlacedAgent[]): ArrayBuffer;
   draw(alpha?: number): FrameStats;
-  pixel(x: number, y: number): string;
+  readPixel(x: number, y: number): string;
   // The last frame drawn, as RGBA rows from the top.
-  rgba(): Uint8Array;
+  readRgba(): Uint8Array;
 }
 
 declare global {
@@ -216,11 +216,11 @@ window.harness = {
     await sized;
     return backend;
   },
-  layout(css) {
+  resizeCanvas(css) {
     if (!stage) throw new Error('boot the harness first');
     return layOut(stage, css);
   },
-  view(next) {
+  setView(next) {
     camera = next;
   },
   push(replayFrame, { agents: count = agents, trueOnly = false } = {}) {
@@ -236,7 +236,7 @@ window.harness = {
     fillReplayFrame(requireBooted().map, replayFrame, agents, buffer);
     return buffer;
   },
-  place(placed) {
+  placeAgents(placed) {
     const buffer = new ArrayBuffer(placed.length * SNAPSHOT_BYTES);
     const view = new DataView(buffer);
     placed.forEach(({ x, y, job, indoors = false }, i) => {
@@ -254,11 +254,11 @@ window.harness = {
     return { backend: run.renderer.backend, width: frame.width, height: frame.height, counts: countColours() };
   },
   // Reads the frame the last draw read back, counting rows from the top as the camera does.
-  pixel(x, y) {
+  readPixel(x, y) {
     const at = (y * frame.width + x) * 4;
     return toHexColour(frame.rgba[at], frame.rgba[at + 1], frame.rgba[at + 2]);
   },
-  rgba() {
+  readRgba() {
     return frame.rgba;
   },
 };

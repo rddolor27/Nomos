@@ -31,7 +31,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-function percentile(sorted: number[], share: number): number {
+function computePercentile(sorted: number[], share: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
 }
 
@@ -79,8 +79,8 @@ test('draws 10,000 dots within the frame budget', async ({ page, browser }) => {
   );
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const sorted = [...times].sort((a, b) => a - b);
-  const median = percentile(sorted, 0.5);
-  const p95 = percentile(sorted, 0.95);
+  const median = computePercentile(sorted, 0.5);
+  const p95 = computePercentile(sorted, 0.95);
   const notes = [
     { type: 'push and draw', description: `median ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms at ${CPU_SLOWDOWN}x CPU` },
     { type: 'browser', description: `Chromium ${browser.version()}` },
