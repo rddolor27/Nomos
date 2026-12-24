@@ -188,7 +188,7 @@ POTS = {8: ".Rr..Rr.", 6: "..Rr.."}       # chimney pots, standing on the cap's 
 SHIFTED = ('timber', 'stone', 'board')     # styles whose chimneys stand at a shape's other place
 
 
-def painted(art, paint):
+def paint_art(art, paint):
     lit, body, edge = PAINTS[paint]
     return [row.translate(str.maketrans({'h': lit, 'm': body, 'e': edge})) for row in art]
 
@@ -202,14 +202,14 @@ class Trim:
     def __init__(self, style, roof):
         i, j = STYLES.index(style), list(ROOF_COLOURS).index(roof)
         self.paint = DOOR_PAINTS[style][j]
-        self.door = painted(list(DOORS.values())[(i + j) % len(DOORS)], self.paint)
+        self.door = paint_art(list(DOORS.values())[(i + j) % len(DOORS)], self.paint)
         self.flowers = FLOWERS[(2 * i + j) % len(FLOWERS)]
         self.curtains = (2 * i + j) % 3 == 0
         self.pots = (i + j) % 2 == 0
 
     def box(self, width):
         rows = [self.flowers[:width], 'h' * width, 'e' + 'm' * (width - 2) + 'e', '.' + '~' * (width - 2) + '.']
-        return painted(rows, self.paint)
+        return paint_art(rows, self.paint)
 
     def window(self, art):
         """Curtains drawn back each side of the upper panes, behind the glass."""
@@ -290,7 +290,7 @@ CHIMNEY = {
 ROOF_SHADE = {'1': '2', '2': '3', '3': '4', '4': '4'}
 
 
-def chimney_art(style, small=False, pots=False):
+def get_chimney_art(style, small=False, pots=False):
     """A style's chimney; the small one (for the hut) drops two middle columns and three rows. Pots
     replace the cap's top course and leave its outline over the roof as it was, so one snow overlay
     still fits every roof."""
@@ -378,7 +378,7 @@ TONES = {   # per roof facet: front, lit left hip, shaded right hip
 THATCH = 'cottage'
 
 
-def hip_roof(g, x0, y0, x1, y1, style, ends=(True, True), plain=False):
+def draw_hip_roof(g, x0, y0, x1, y1, style, ends=(True, True), plain=False):
     """A hipped roof over columns x0..x1, rows y0..y1, lit from the top left.
 
     `ends` says which ends get a hip; a row-house middle piece has none, so its roof runs
@@ -457,7 +457,7 @@ class HipRoof:
         return y0
 
     def draw(self, g, style, plain=False):
-        hip_roof(g, self.x0, self.y0, self.x1, self.y1, style, self.ends, plain)
+        draw_hip_roof(g, self.x0, self.y0, self.x1, self.y1, style, self.ends, plain)
 
 
 class GableRoof:
@@ -584,7 +584,7 @@ LINTEL = {    # one row above every opening, in each style's own material
 }
 
 
-def wall(g, style, x0, y0, x1, y1, openings, top):
+def draw_wall(g, style, x0, y0, x1, y1, openings, top):
     """Front wall over x0..x1 down to row y1, from row top(x), which a gable lifts above y0.
     `openings` are (x, y, w, h) boxes for doors and windows."""
     tex = WALL_TEX[style]
@@ -593,8 +593,8 @@ def wall(g, style, x0, y0, x1, y1, openings, top):
             g[y][x] = at(tex, x, y)
     if style == 'timber':
         below = [o for o in openings if o[1] > y0]
-        timber_frame(g, x0, y0, x1, y1, below)
-        timber_gable(g, y0, [o for o in openings if o not in below])
+        draw_timber_frame(g, x0, y0, x1, y1, below)
+        draw_timber_gable(g, y0, [o for o in openings if o not in below])
     plinth = PLINTH.get(style, PLINTH['default'])
     for i, y in enumerate((y1 - 1, y1)):
         for x in range(x0, x1 + 1):
@@ -609,7 +609,7 @@ def wall(g, style, x0, y0, x1, y1, openings, top):
         g[y][x] = SHADE.get(g[y][x], g[y][x])
 
 
-def timber_gable(g, y0, openings):
+def draw_timber_gable(g, y0, openings):
     """A post each side of a gable window, from its head beam down to the tie beam on row y0."""
     for (ox, oy, ow, oh) in openings:
         for x in range(ox - 1, ox + ow + 1):
@@ -619,7 +619,7 @@ def timber_gable(g, y0, openings):
                 g[y][x] = 'W'
 
 
-def timber_frame(g, x0, y0, x1, y1, openings):
+def draw_timber_frame(g, x0, y0, x1, y1, openings):
     """One-pixel oak frame on cream infill: plate, sill beam, posts, heads and braces."""
     for x in range(x0, x1 + 1):
         g[y0][x] = 'W'                             # top plate, darkened by the eave shadow
@@ -649,7 +649,7 @@ def timber_frame(g, x0, y0, x1, y1, openings):
 
 
 # ------------------------------------------------------------------ assembling a house
-def ring(im, mask):
+def outline_mask(im, mask):
     """Outline `mask` against the rest of the sprite (its edges over the roof)."""
     a = np.array(im)
     m = np.array(mask, dtype=bool)
@@ -696,7 +696,7 @@ class Plan:
     def stacks(self, style, pots):
         """(x, y, art) of each chimney as this style builds it."""
         moved = style in SHIFTED
-        return [(x + shift * moved, y, chimney_art(style, small, pots)) for (x, y, small, shift) in self.chimneys]
+        return [(x + shift * moved, y, get_chimney_art(style, small, pots)) for (x, y, small, shift) in self.chimneys]
 
     def openings(self):
         y1 = self.walls[3]
@@ -711,7 +711,7 @@ def draw_house(plan, style, roof, snow=False):
     x0, y0, x1, y1 = plan.walls
     trim = Trim(style, roof)
     g = make_blank_grid(w, h)
-    wall(g, style, x0, y0, x1, y1, plan.openings(), lambda x: plan.roof.wall_top(x, y0))
+    draw_wall(g, style, x0, y0, x1, y1, plan.openings(), lambda x: plan.roof.wall_top(x, y0))
     for x in plan.doors:
         stamp(g, trim.door, x, y1 - len(DOOR) + 1)
     for (x, y, extra, art) in plan.windows:
@@ -737,7 +737,7 @@ def draw_house(plan, style, roof, snow=False):
         stamp(c, art, cx, cy)
     cim = render(c)
     im.alpha_composite(cim)
-    im = ring(im, np.array(cim)[:, :, 3] > 0)
+    im = outline_mask(im, np.array(cim)[:, :, 3] > 0)
     return add_outline(im)
 
 
@@ -752,7 +752,7 @@ def draw_night(plan):
 
 
 # ------------------------------------------------------------------ shapes
-def plans():
+def build_plans():
     """Every shape's layout. Hipped roofs start on row 4 so chimneys can rise above the roofline."""
     p = {}
     # Detached, farmhouse and apartment fronts are mirror-symmetric about a centred door.
@@ -783,8 +783,8 @@ def plans():
         a.window(x, 31, 'sill' if x in (8, 47) else 'box')
     a.door(24).window(8, 47, 'sill').window(47, 47, 'sill').chimney(10, 1, shift=8).chimney(46, 1, shift=-8)
     p['apartment'] = a
-    p.update(townhouses())
-    p.update(corners())
+    p.update(build_townhouse_plans())
+    p.update(build_corner_plans())
     # A small one-storey cottage for suburbs and outskirts, its gable to the road over a centred door.
     # It is named cabin, since cottage already names a style.
     p['cabin'] = (Plan(32, 48, GableRoof((1, 30), 28, 12), walls=(2, 29, 29, 46))
@@ -793,7 +793,7 @@ def plans():
     return p
 
 
-def corners():
+def build_corner_plans():
     """A corner house ends a dense terrace where a side street passes. Its main block fronts the street
     below and joins the terrace; a wing runs back along the side street, so it fronts both streets. The
     left version has its corner on the left; each is drawn, not mirrored, to keep the light."""
@@ -808,7 +808,7 @@ def corners():
     return {'corner-left': left, 'corner-right': right}
 
 
-def townhouses():
+def build_townhouse_plans():
     """Tall, narrow terrace pieces for a dense core, each with its own gable to the street, so a
     terrace reads as separate homes. Every piece shares one gable and one rhythm of door and windows,
     and comes handed too."""
@@ -826,13 +826,13 @@ def townhouses():
     return p
 
 
-def footprint(plan):
+def compute_footprint(plan):
     return [plan.w // TILE, plan.h // TILE]
 
 
 def build():
     sheet = Sheet('houses')
-    for shape, plan in plans().items():
+    for shape, plan in build_plans().items():
         night = f'house_{shape}_night'
         joins = {'joins': plan.joins} if plan.joins else {}
         for style in STYLES:
@@ -840,14 +840,14 @@ def build():
             for roof in ROOF_COLOURS:
                 im = draw_house(plan, style, roof)
                 doors = [[x + len(DOOR[0]) // 2, plan.walls[3]] for x in plan.doors]
-                sheet.add(f'house_{style}_{shape}_roof-{roof}', im, footprint=footprint(plan),
+                sheet.add(f'house_{style}_{shape}_roof-{roof}', im, footprint=compute_footprint(plan),
                           door=doors[0], night=night, snow=snow, **joins)
             if plan.roof_of:
                 continue
             bare = draw_house(plan, style, 'terracotta')
             sheet.add(snow, extract_overlay(bare, draw_house(plan, style, 'terracotta', snow=True)),
-                      footprint=footprint(plan), layer='snow')
-        sheet.add(night, draw_night(plan), footprint=footprint(plan), layer='night')
+                      footprint=compute_footprint(plan), layer='snow')
+        sheet.add(night, draw_night(plan), footprint=compute_footprint(plan), layer='night')
     return sheet
 
 
