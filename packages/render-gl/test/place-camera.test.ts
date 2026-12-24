@@ -7,15 +7,14 @@ import {
   panPlaceBy,
   zoomPlaceAt,
 } from '../src/place/camera.ts';
+import { PLACE_TILE_PX } from '@nomos/sim-protocol/place';
 
-// The capital's 48 x 28 tiles, in art px.
-const CAPITAL: [number, number] = [768, 448];
+const CAPITAL: [number, number] = [48 * PLACE_TILE_PX, 28 * PLACE_TILE_PX];
 
 describe('the place camera', () => {
   it('fits the whole place at the largest scale that shows it, centred', () => {
     expect(fitPlaceCamera(...CAPITAL, 1600, 1000)).toEqual({ x: (768 - 800) / 2, y: (448 - 500) / 2, scale: 2 });
     expect(fitPlaceCamera(...CAPITAL, 2400, 1400)).toMatchObject({ scale: 3 });
-    // A phone shows no scale whole, so it takes the smallest.
     expect(fitPlaceCamera(...CAPITAL, 390, 844)).toMatchObject({ scale: 1 });
   });
 
@@ -27,7 +26,6 @@ describe('the place camera', () => {
     expect(openPlaceCamera(...CAPITAL, 1600, 900, 1.25)).toMatchObject({ scale: 3 });
     // A village would fit a large view whole at 4; it opens at 6, covering the view rather than sitting small inside it.
     expect(openPlaceCamera(512, 320, 2560, 1440, 1)).toMatchObject({ scale: 6 });
-    // A place too small to cover the view at any step opens at the largest.
     expect(openPlaceCamera(16, 16, 2560, 1440, 1)).toMatchObject({ scale: 16 });
   });
 

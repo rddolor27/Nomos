@@ -5,8 +5,7 @@ import { fitCamera } from '../../src/camera/camera.ts';
 const AGENTS = 10_000;
 const CSS: [number, number] = [1280, 720];
 const FRAMES = 300;
-// 10 ticks a second at 60 animation frames a second.
-const FRAMES_PER_TICK = 6;
+const FRAMES_PER_TICK = 60 / 10;
 const REPLAY_FRAMES = 10;
 // The Performance budget's phone proxy.
 const CPU_SLOWDOWN = 4;
