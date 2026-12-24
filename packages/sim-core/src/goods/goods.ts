@@ -69,7 +69,6 @@ function countJobsInFoods(units: Int32Array | Float64Array): number {
   return total;
 }
 
-// Each good's share is of the range's shares; exact below 2^53.
 function splitOver(total: number, least: number, first: number, last: number, out: Int32Array | Float64Array): void {
   const goods = last - first + 1;
   if (total < least * goods) throw new RangeError(`${total} cannot give each of ${goods} goods ${least}`);

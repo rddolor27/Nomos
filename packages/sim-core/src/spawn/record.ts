@@ -92,7 +92,6 @@ export function fillTownRecord(beds: number, largestHome: number, out: Float64Ar
   out[LEDGER_HOUSEHOLDS] = beds - seated;
 }
 
-// Keeps a whole tier crowd's firms within the firm rows (checkRecord).
 export function canTierHoldFirms(record: Float64Array, tier: Tier): boolean {
   return record[LEDGER_FIRMS] * TIER_AGENTS[tier] <= TIER_FIRMS[tier] * countPopulation(record);
 }

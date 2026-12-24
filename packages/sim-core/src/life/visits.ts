@@ -63,7 +63,6 @@ export function pickVisitee(world: World, blob: number, tick: number): number {
   return NO_FRIEND;
 }
 
-// The runs stay for the walk home.
 export function startVisit(world: World, blob: number, tick: number, friend: number, sites: number): boolean {
   const { agents, errands, fields, ground, life } = world;
   const base = blob * RUN_BYTES;

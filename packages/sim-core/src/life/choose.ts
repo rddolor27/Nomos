@@ -104,7 +104,6 @@ function getLeastStay(option: number): number {
   return option === OPTION_VISIT ? MIN_VISIT_TICKS : MIN_STAY_TICKS;
 }
 
-// The least way is the Chebyshev distance in ticks.
 function computeWayLeft(option: number, row: number, left: number): number {
   const site = siteByOption[option];
   if (site === NO_OPTION_SITE) return option >= OPTION_PLAZA ? 0 : MAX_Q16;
@@ -142,7 +141,6 @@ function findSites(world: World, sites: number, fromX: number, fromY: number): v
   }
 }
 
-// startVisit checks that a leg exists.
 function findFriend(world: World, blob: number, tick: number, fromX: number, fromY: number): void {
   siteByOption[OPTION_VISIT] = NO_OPTION_SITE;
   const friend = pickVisitee(world, blob, tick);

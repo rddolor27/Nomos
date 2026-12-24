@@ -141,8 +141,6 @@ function listUnitLimits(side: SideView): number[] {
   return all;
 }
 
-// Expanded to one entry per unit, the best bid pairs with the best ask until a bid falls below its ask: the last pair
-// is the marginal one, whatever order the orders came in.
 function computeMarginalClearing(auction: CallAuction): { volume: number; price: number } {
   const [bidSide, askSide] = listSides(auction);
   const bids = listUnitLimits(bidSide).sort((x, y) => y - x);
@@ -168,7 +166,6 @@ function isAhead(side: SideView, key: number, x: number, y: number): boolean {
   return draw3(SEED, RANK_STREAM, key, side.side, x) < draw3(SEED, RANK_STREAM, key, side.side, y);
 }
 
-// Fills run down the queue, so nothing may be partly filled while an order behind it has a fill.
 function listQueueProblems(side: SideView, key: number): string[] {
   const found: string[] = [];
   for (let x = 0; x < side.count; x++) {

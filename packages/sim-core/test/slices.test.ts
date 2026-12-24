@@ -17,7 +17,6 @@ import { run } from './run.ts';
 
 const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
 const RULES: readonly SpoilageRule[] = ['accept-lateness', 'households-first', 'skip-expired', 'one-pass-at-10k'];
-// Agents and households in R6's 10k, 25k and 100k cases.
 const COUNTS: readonly (readonly [number, number])[] = [
   [10_000, 4_079],
   [25_000, 10_184],

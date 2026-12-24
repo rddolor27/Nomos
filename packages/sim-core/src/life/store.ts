@@ -27,7 +27,6 @@ const TALLIES = 3;
 export const CELL_HIDDEN = 255;
 
 // M3.2 Ruling 5: columns at the arena's end, so no offset moved; the first group is hashed only while a town has streets.
-// No rule reads a look, culture or wallet to make a trait.
 export interface Life {
   readonly capacity: number;
   readonly needs: Uint16Array;

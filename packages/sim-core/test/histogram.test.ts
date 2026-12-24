@@ -47,7 +47,6 @@ function buildOneHolder(n: number): number[] {
   return values;
 }
 
-// The bin read straight from the binary digits: the leading one's place, then the four digits below it.
 function findBinByDigits(v: number): number {
   if (v === 0) return 0;
   const digits = BigInt(v).toString(2);

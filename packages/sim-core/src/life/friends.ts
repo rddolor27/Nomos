@@ -44,7 +44,6 @@ function remember(life: Life, blob: number, other: number, amount: number): void
   life.friendStrength[at] = Math.min(STRENGTH_MAX, life.friendStrength[at] + amount);
 }
 
-// One may have no room for the other while the other has.
 export function meet(life: Life, a: number, b: number, amount: number): void {
   remember(life, a, b, amount);
   remember(life, b, a, amount);

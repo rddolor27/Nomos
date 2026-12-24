@@ -8,7 +8,6 @@ import { createWorld, layoutWorld } from '../src/world/world.ts';
 
 const NONE = new Array<number>(RUN_BYTES).fill(0);
 
-// '#' is a wall and any other character is open.
 function buildGround(rows: string[]): Ground {
   const width = rows[0].length;
   const walk = new Uint8Array(width * rows.length);

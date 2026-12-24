@@ -25,7 +25,6 @@ import { createWorld, type World } from '../src/world/world.ts';
 
 const GOODS_CITY: EconomyParams = { ...CITY, goods: 1 };
 const SEVEN: EconomyParams = { ...GOODS_CITY, households: 7, firms: 7 };
-// Row 2 of the town of seven is the fish shop.
 const FISH_SHOP = 2;
 
 function buildStartedShop(params: EconomyParams): World {

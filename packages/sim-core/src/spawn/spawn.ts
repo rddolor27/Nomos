@@ -266,7 +266,6 @@ function postPricesByGood(world: World, record: Float64Array, key: number): void
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
-// The record's stock is the goods firms' alone.
 function giveStockByGood(world: World, record: Float64Array, params: EconomyParams, key: number, day: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
