@@ -35,17 +35,17 @@ COVERS = ('light', 'full', 'patchy')
 VARIANTS = 2
 
 
-def _hash(x, y, seed):
+def _hash_point(x, y, seed):
     return ((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)) & 0xFFFF
 
 
 # ------------------------------------------------------------------ snow on the ground
-def drifts(seed):
+def draw_drifts(seed):
     """Edge-to-edge snow with soft ripples and a few ice specks, all inside the tile."""
     g = [['W'] * TILE for _ in range(TILE)]
     for y in range(1, TILE - 1):
         for x in range(1, TILE - 4):
-            v = _hash(x, y, seed)
+            v = _hash_point(x, y, seed)
             if v % 19 == 0:
                 for dx in range(3):
                     g[y][x + dx] = 'I'
@@ -54,10 +54,10 @@ def drifts(seed):
     return g
 
 
-def melt(g, seed, holes, size):
+def melt_holes(g, seed, holes, size):
     """Melt holes inside the tile; the snow wall on each hole's far side is shaded."""
     for n in range(holes):
-        v = _hash(n, holes, seed)
+        v = _hash_point(n, holes, seed)
         cx, cy = 3 + v % (TILE - 6), 3 + (v >> 5) % (TILE - 6)
         rx, ry = size + (v >> 9) % 2, max(1, size - 1)
         for y in range(cy - ry, cy + ry + 1):
@@ -71,11 +71,11 @@ def melt(g, seed, holes, size):
     return g
 
 
-def clumps(seed, count=7):
+def draw_clumps(seed, count=7):
     """Scattered clumps of fresh snow on transparency, each with a shaded underside."""
     g = [['.'] * TILE for _ in range(TILE)]
     for n in range(count):
-        v = _hash(n, count, seed)
+        v = _hash_point(n, count, seed)
         x, y, w = 1 + v % (TILE - 5), 1 + (v >> 4) % (TILE - 3), 2 + (v >> 8) % 2
         for dx in range(w):
             g[y][x + dx] = 'W'
@@ -84,18 +84,18 @@ def clumps(seed, count=7):
     return g
 
 
-def snow_tile(cover, seed):
+def draw_snow_tile(cover, seed):
     if cover == 'full':
-        g = drifts(seed)
+        g = draw_drifts(seed)
     elif cover == 'patchy':
-        g = melt(drifts(seed), seed, holes=3, size=2)
+        g = melt_holes(draw_drifts(seed), seed, holes=3, size=2)
     else:
-        g = clumps(seed)
+        g = draw_clumps(seed)
     return render_ascii([''.join(r) for r in g], SYM)
 
 
 # ------------------------------------------------------------------ trees
-def limbs(w, h, parts):
+def draw_limbs(w, h, parts):
     """Draw wooden limbs lit from the left. Each part is (x0, y0, x1, y1, width at start, at tip)."""
     filled = [[False] * w for _ in range(h)]
     for x0, y0, x1, y1, w0, w1 in parts:
@@ -149,12 +149,12 @@ BARE_ORCHARD = (16, 18, [                                    # pruned open in th
 ])
 
 
-def bare(spec):
+def draw_bare_tree(spec):
     w, h, parts = spec
-    return add_outline(pad_image(render_ascii(limbs(w, h, parts), SYM)))
+    return add_outline(pad_image(render_ascii(draw_limbs(w, h, parts), SYM)))
 
 
-def snowy_conifer():
+def draw_snowy_conifer():
     """The conifer with a two-row cap of snow on every needle open to the sky, and lit slopes."""
     rows = nature.TREE_CONIFER
     out = []
@@ -240,7 +240,7 @@ ICON8 = {
 }
 
 
-def icon(rows, size, name):
+def draw_icon(rows, size, name):
     if len(rows) != size - 2 or any(len(r) != size - 2 for r in rows):
         raise ValueError(f'season_{name}_{size}: rows must be {size - 2}x{size - 2}')
     return add_outline(pad_image(render_ascii(rows, SYM)))
@@ -277,7 +277,7 @@ SWAPS = {     # worldgen plants blossom and autumn trees as species; they show t
 }
 
 
-def season_map():
+def build_season_map():
     return {
         'seasons': list(SEASONS),
         'days': 28,
@@ -305,7 +305,7 @@ class SeasonSheet(Sheet):
 
     def save(self, out_dir=ASSETS):
         result = super().save(out_dir)
-        text = json.dumps(season_map(), indent=2) + '\n'
+        text = json.dumps(build_season_map(), indent=2) + '\n'
         (Path(out_dir) / 'season_map.json').write_text(text, encoding='utf-8')
         return result
 
@@ -314,15 +314,15 @@ def build():
     sheet = SeasonSheet('seasons')
     for cover in COVERS:
         for v in range(VARIANTS):
-            sheet.add(f'snow_{cover}_{v}', snow_tile(cover, 11 * v + COVERS.index(cover)), layer='ground')
-    sheet.add('tree_deciduous_mature_bare', bare(BARE_MATURE))
-    sheet.add('tree_deciduous_young_bare', bare(BARE_YOUNG))
-    sheet.add('tree_fruit_bare', bare(BARE_FRUIT))
-    sheet.add('tree_orchard_bare', bare(BARE_ORCHARD))
-    sheet.add('tree_conifer_snow', snowy_conifer())
+            sheet.add(f'snow_{cover}_{v}', draw_snow_tile(cover, 11 * v + COVERS.index(cover)), layer='ground')
+    sheet.add('tree_deciduous_mature_bare', draw_bare_tree(BARE_MATURE))
+    sheet.add('tree_deciduous_young_bare', draw_bare_tree(BARE_YOUNG))
+    sheet.add('tree_fruit_bare', draw_bare_tree(BARE_FRUIT))
+    sheet.add('tree_orchard_bare', draw_bare_tree(BARE_ORCHARD))
+    sheet.add('tree_conifer_snow', draw_snowy_conifer())
     for size, icons in ((16, ICON16), (8, ICON8)):
         for name in SEASONS:
-            sheet.add(f'season_{name}_{size}', icon(icons[name], size, name))
+            sheet.add(f'season_{name}_{size}', draw_icon(icons[name], size, name))
     return sheet
 
 

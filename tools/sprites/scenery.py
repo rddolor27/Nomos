@@ -32,7 +32,7 @@ from PIL import Image
 import nature
 from buildings import Canvas, add_with_snow, snowing
 from military import get_top_symbols
-from seasons import snow_tile
+from seasons import draw_snow_tile
 from spritekit import PALETTE, TILE, GridKey, Sheet, add_outline, map_symbols
 from walls import COURSE
 
@@ -1135,7 +1135,7 @@ class BridgePiece(ABC):
         for i, (x, y) in enumerate(self.tiles()):
             im.paste(nature.tile(deck_surface(self.road, x // TILE + y // TILE)), (x, y))
             if snowing():
-                im.alpha_composite(snow_tile('light', i), (x, y))
+                im.alpha_composite(draw_snow_tile('light', i), (x, y))
         return im
 
     def add_to(self, sheet):

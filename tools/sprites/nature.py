@@ -22,14 +22,14 @@ outlined = KEYED.draw_outlined
 tile = KEYED.draw_tile
 
 
-def over(base, rows):
+def lay_over(base, rows):
     """Lay a sparse grid ('.' = see-through) over a copy of base."""
     out = base.copy()
     out.alpha_composite(grid(rows, base.size))
     return out
 
 
-def transposed(rows):
+def transpose_rows(rows):
     """The grid mirrored on its diagonal, so a run across the tile runs down it."""
     return [''.join(row[x] for row in rows) for x in range(len(rows[0]))]
 
@@ -1409,7 +1409,7 @@ def fence_piece(left=False, right=False, up=False):
     return out
 
 
-def pile(part, places, size):
+def draw_pile(part, places, size):
     """Outlined copies of one part, stacked back to front, each keeping its own outline."""
     out = grid(['.' * size[0]] * size[1])
     piece = add_outline(pad_image(grid(part)))
@@ -1418,7 +1418,7 @@ def pile(part, places, size):
     return out
 
 
-def cart(load):
+def draw_cart(load):
     body = grid(CART_BODY)
     if CART_LOADS[load]:
         # cargo rows stop above the near board, so the board still hides the cargo's base
@@ -1427,7 +1427,7 @@ def cart(load):
     return add_outline(pad_image(body))
 
 
-def fruit_tree(rows, places):
+def draw_fruit_tree(rows, places):
     im = grid(rows)
     apple = grid(['PV', 'Vr'])
     for x, y in places:
@@ -1456,24 +1456,24 @@ def build():
         for corner in CORNERS:
             sheet.add(f'{stem}_{corner}-outer', RoundedCorner(corner).image(tile(rows)))
     sheet.add('terrain_farm-track_horizontal', tile(FARM_TRACK))
-    sheet.add('terrain_farm-track_vertical', tile(transposed(FARM_TRACK)))
+    sheet.add('terrain_farm-track_vertical', tile(transpose_rows(FARM_TRACK)))
     sheet.add('terrain_flower-bed', tile(FLOWER_BED))
 
-    sheet.add('crop_grain_seedling', over(soil, GRAIN_SEEDLING))
-    sheet.add('crop_grain_growing', over(soil, GRAIN_GROWING))
-    sheet.add('crop_grain_ripe', over(soil, GRAIN_RIPE))
-    sheet.add('crop_grain_stubble', over(soil, GRAIN_STUBBLE))
-    sheet.add('crop_veg_seedling', over(soil, VEG_SEEDLING))
-    sheet.add('crop_veg_growing', over(soil, VEG_GROWING))
-    sheet.add('crop_veg_ripe', over(soil, VEG_RIPE))
+    sheet.add('crop_grain_seedling', lay_over(soil, GRAIN_SEEDLING))
+    sheet.add('crop_grain_growing', lay_over(soil, GRAIN_GROWING))
+    sheet.add('crop_grain_ripe', lay_over(soil, GRAIN_RIPE))
+    sheet.add('crop_grain_stubble', lay_over(soil, GRAIN_STUBBLE))
+    sheet.add('crop_veg_seedling', lay_over(soil, VEG_SEEDLING))
+    sheet.add('crop_veg_growing', lay_over(soil, VEG_GROWING))
+    sheet.add('crop_veg_ripe', lay_over(soil, VEG_RIPE))
     sheet.add('crop_pasture', tile(PASTURE))
     paddy, dust = tile(PADDY), tile(DIRT)
     for stage, rows in (('seedling', RICE_SEEDLING), ('growing', RICE_GROWING), ('ripe', RICE_RIPE)):
-        sheet.add(f'crop_rice_{stage}', over(paddy, rows))
-    sheet.add('crop_rice_stubble', over(tile(PADDY_DRAINED), RICE_STUBBLE))
+        sheet.add(f'crop_rice_{stage}', lay_over(paddy, rows))
+    sheet.add('crop_rice_stubble', lay_over(tile(PADDY_DRAINED), RICE_STUBBLE))
     for stage, rows in (('seedling', VINE_SEEDLING), ('growing', VINE_GROWING), ('ripe', VINE_RIPE),
                         ('stubble', VINE_STUBBLE)):
-        sheet.add(f'crop_vine_{stage}', over(dust, rows))
+        sheet.add(f'crop_vine_{stage}', lay_over(dust, rows))
 
     # trees anchor at the bottom centre, which is the base of every trunk
     sheet.add('tree_deciduous_sapling', outlined(TREE_SAPLING))
@@ -1481,8 +1481,8 @@ def build():
     sheet.add('tree_deciduous_mature', outlined(TREE_MATURE))
     sheet.add('tree_deciduous_stump', outlined(TREE_STUMP))
     sheet.add('tree_conifer', outlined(TREE_CONIFER))
-    sheet.add('tree_fruit', fruit_tree(TREE_FRUIT, FRUIT))
-    sheet.add('tree_orchard', fruit_tree(TREE_ORCHARD, ORCHARD_FRUIT))
+    sheet.add('tree_fruit', draw_fruit_tree(TREE_FRUIT, FRUIT))
+    sheet.add('tree_orchard', draw_fruit_tree(TREE_ORCHARD, ORCHARD_FRUIT))
     sheet.add('tree_orchard_blossom', outlined(TREE_ORCHARD_BLOSSOM))
     sheet.add('tree_log', outlined(TREE_LOG))
 
@@ -1505,8 +1505,8 @@ def build():
     sheet.add('prop_planter', outlined(PLANTER))
     sheet.add('prop_trough', outlined(TROUGH))
     sheet.add('prop_pump', outlined(PUMP))
-    sheet.add('prop_sacks', pile(SACK, SACK_PILE, (14, 13)))
-    sheet.add('prop_woodpile', pile(WOOD_END, WOOD_PILE, (16, 14)))
+    sheet.add('prop_sacks', draw_pile(SACK, SACK_PILE, (14, 13)))
+    sheet.add('prop_woodpile', draw_pile(WOOD_END, WOOD_PILE, (16, 14)))
 
     # joins lists the sides a piece's rails reach; downward joins are drawn by the piece below
     sheet.add('prop_fence_post', fence_piece(), joins='')
@@ -1520,7 +1520,7 @@ def build():
     # carts face the horse; anchor on the wheel's ground point, hitch at the shaft tip
     wx = WHEEL_AT[0] + 1 + len(WHEEL[0]) // 2
     for load in CART_LOADS:
-        im = cart(load)
+        im = draw_cart(load)
         w, h = im.size
         hx, hy = HITCH[0] + 1, HITCH[1] + 1
         sheet.add(f'prop_cart_{load}_left', im, anchor=(wx, h - 1), hitch=[hx, hy])
