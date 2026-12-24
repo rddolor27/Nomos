@@ -14,7 +14,5 @@ export {
   replaceCustom,
 } from './agents/store.ts';
 export { CULTURE, FESTIVAL } from './random/streams.ts';
-// sim-protocol's premises table names a trade by these (M2.7).
 export { BREAD, CLOTH, FISH, FUEL, MILK, TOOLS, VEGETABLES } from './goods/goods.ts';
-// sim-protocol's leisure table names a site by these (M3.2).
 export { SITE_GREEN, SITE_PLAZA, SITE_SHOP, SITE_WATER } from './street/shops.ts';
