@@ -149,7 +149,7 @@ function createFakePage({ init = true, town = false, streets = false } = {}) {
     yields: () => yields,
     world: readStartedWorld,
     tick: () => readCurrentTick(readStartedWorld()),
-    ofType: <T extends WorkerMessage['type']>(type: T) => posted.filter((msg): msg is Posted<T> => msg.type === type),
+    listByType: <T extends WorkerMessage['type']>(type: T) => posted.filter((msg): msg is Posted<T> => msg.type === type),
   };
 }
 
@@ -182,7 +182,7 @@ describe('the sim loop', () => {
     const page = createFakePage({ init: false });
     page.handle({ type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: true, agents: 300 });
     expect(page.posted[0]).toEqual({ type: 'ready', agents: 300 });
-    expect(page.ofType('snapshot')[0].count).toBe(300);
+    expect(page.listByType('snapshot')[0].count).toBe(300);
 
     const greedy = createFakePage({ init: false });
     const tooMany: AppMessage = { type: 'init', seed: 42, tier: 'phone', map: new ArrayBuffer(0), checks: true, agents: 10_001 };
@@ -202,7 +202,7 @@ describe('the sim loop', () => {
     expect(page.posted).toHaveLength(2);
     page.handle({ type: 'resume' });
     page.advance(100);
-    expect(page.ofType('snapshot').map(({ tick }) => tick)).toEqual([0, 1]);
+    expect(page.listByType('snapshot').map(({ tick }) => tick)).toEqual([0, 1]);
   });
 
   it('posts ready and the spawn before it warms up', () => {
@@ -255,13 +255,13 @@ describe('the sim loop', () => {
 
     const playing = initWhileSending((page) => [
       { type: 'resume' },
-      { type: 'return', buffer: page.ofType('snapshot')[0].buffer },
+      { type: 'return', buffer: page.listByType('snapshot')[0].buffer },
       { type: 'checkpoint' },
     ]);
-    expect(playing.ofType('checkpoint').map(({ tick }) => tick)).toEqual([0]);
+    expect(playing.listByType('checkpoint').map(({ tick }) => tick)).toEqual([0]);
     playing.advance(1_000);
     expect(playing.tick()).toBe(10);
-    expect(playing.ofType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 3]);
+    expect(playing.listByType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 3]);
 
     const paused = initWhileSending(() => [{ type: 'resume' }, { type: 'pause' }]);
     paused.advance(1_000);
@@ -326,7 +326,7 @@ describe('the sim loop', () => {
     page.advance(62 * TICK_MS);
     expect(page.tick()).toBe(62 * 16);
     // The first day ends inside a turn of 16 ticks, and its feed still comes once.
-    expect(page.ofType('economy').map(({ day }) => day)).toEqual([0]);
+    expect(page.listByType('economy').map(({ day }) => day)).toEqual([0]);
 
     // 1,000 is no whole number of turns at 16×, so the last 8 ticks run at 1×.
     page.handle({ type: 'speed', speed: 1 });
@@ -420,7 +420,7 @@ describe('the sim loop', () => {
     page.handle({ type: 'resume' });
     page.advance(1_000);
     win.dispatchEvent(new Event('pagehide'));
-    const saved = page.ofType('checkpoint');
+    const saved = page.listByType('checkpoint');
     expect(saved.map(({ tick }) => tick)).toEqual([10]);
     expect(saved[0].state.byteLength).toBe(page.world().arena.top);
     const restored = restoreWorld(42, 'phone', saved[0].state);
@@ -433,7 +433,7 @@ describe('the sim loop', () => {
     const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
-    const sent = page.ofType('snapshot');
+    const sent = page.listByType('snapshot');
     expect(page.tick()).toBe(10);
     expect(sent.map(({ tick }) => tick)).toEqual([0, 1, 2]);
     expect(sent.map(({ count, buffer }) => [count, buffer.byteLength])).toEqual(Array(3).fill([10_000, 120_000]));
@@ -441,18 +441,18 @@ describe('the sim loop', () => {
     page.handle({ type: 'return', buffer: sent[0].buffer });
     page.advance(1_000);
     expect(page.tick()).toBe(20);
-    expect(page.ofType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 11]);
+    expect(page.listByType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 11]);
     page.handle({ type: 'return', buffer: sent[1].buffer });
     page.handle({ type: 'return', buffer: sent[2].buffer });
     page.advance(1_000);
-    expect(page.ofType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 11, 21, 22]);
+    expect(page.listByType('snapshot').map(({ tick }) => tick)).toEqual([0, 1, 2, 11, 21, 22]);
   });
 
   it('reports per-system milliseconds', () => {
     const page = createFakePage();
     page.handle({ type: 'resume' });
     page.advance(1_000);
-    const stats = page.ofType('stats');
+    const stats = page.listByType('stats');
     expect(stats.length).toBeGreaterThan(0);
     expect(stats.length).toBeLessThanOrEqual(1_000 / STATS_MS);
     for (const { systemMs } of stats) {
@@ -465,17 +465,17 @@ describe('the sim loop', () => {
     const page = createFakePage({ town: true });
     page.handle({ type: 'resume' });
     page.advance((ECONOMY_TICKS - 1) * TICK_MS);
-    expect([page.tick(), page.ofType('economy')]).toEqual([ECONOMY_TICKS - 1, []]);
+    expect([page.tick(), page.listByType('economy')]).toEqual([ECONOMY_TICKS - 1, []]);
 
     page.advance(TICK_MS);
     expect(page.tick()).toBe(ECONOMY_TICKS);
-    const [first, ...others] = page.ofType('economy');
+    const [first, ...others] = page.listByType('economy');
     expect(others).toEqual([]);
     expect([first.day, first.days, first.trades]).toEqual([0, 1, PURCHASE_RING]);
     expect(first.meanWageCents[0]).toBe(page.world().economyScratch.stats[STAT_WAGE_MEAN]);
 
     page.advance(TICKS_PER_DAY * TICK_MS);
-    const posted = page.ofType('economy');
+    const posted = page.listByType('economy');
     expect(posted.map(({ day, days }) => [day, days])).toEqual([[0, 1], [1, 2]]);
     expect(posted[1].meanWageCents[0]).toBe(first.meanWageCents[0]);
   });
@@ -485,7 +485,7 @@ describe('the sim loop', () => {
     page.handle({ type: 'resume' });
     page.advance((ECONOMY_TICKS + 2) * TICK_MS);
     expect(page.tick()).toBe(ECONOMY_TICKS + 2);
-    expect(page.ofType('economy')).toEqual([]);
+    expect(page.listByType('economy')).toEqual([]);
   });
 
   it('runs the rest of the day on open, then posts opened with the new town, its blobs and a fresh economy', () => {
@@ -493,9 +493,9 @@ describe('the sim loop', () => {
     page.handle({ type: 'resume' });
     page.advance(700 * TICK_MS);
     expect(page.tick()).toBe(700);
-    expect(page.ofType('economy').map(({ day, days }) => [day, days])).toEqual([[0, 1]]);
+    expect(page.listByType('economy').map(({ day, days }) => [day, days])).toEqual([[0, 1]]);
     // The app has drawn the three snapshots so far and sent their buffers back.
-    for (const { buffer } of page.ofType('snapshot')) page.handle({ type: 'return', buffer });
+    for (const { buffer } of page.listByType('snapshot')) page.handle({ type: 'return', buffer });
     const before = page.posted.length;
     const twin = createStandInTown(42, 'phone', standInGround(), TOWN_PEOPLE);
     while (readCurrentTick(twin) < 700) step(twin);
@@ -515,7 +515,7 @@ describe('the sim loop', () => {
 
     // The panel starts over with the new town, so its first day comes alone, where the old feed would hold two.
     page.advance((ECONOMY_TICKS - 1) * TICK_MS);
-    expect(page.ofType('economy').map(({ day, days }) => [day, days])).toEqual([
+    expect(page.listByType('economy').map(({ day, days }) => [day, days])).toEqual([
       [0, 1],
       [1, 1],
     ]);
@@ -528,11 +528,11 @@ describe('the sim loop', () => {
 
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     const landedAt = TICKS_PER_DAY + 1;
-    expect(page.ofType('opened')).toEqual([
+    expect(page.listByType('opened')).toEqual([
       { type: 'opened', place: 1, agents: OPENED_PEOPLE, width: 64, height: 64, tick: landedAt },
     ]);
     // A paused page still gets the new town to draw, as init gives it the spawn.
-    expect(page.ofType('snapshot').map(({ tick, count }) => [tick, count])).toEqual([
+    expect(page.listByType('snapshot').map(({ tick, count }) => [tick, count])).toEqual([
       [0, TOWN_PEOPLE],
       [landedAt, OPENED_PEOPLE],
     ]);
@@ -552,7 +552,7 @@ describe('the sim loop', () => {
 
     page.handle({ type: 'open', place: 0, map: new ArrayBuffer(OPENED_PEOPLE) });
     page.handle({ type: 'open', place: MAX_TOWNS, map: new ArrayBuffer(OPENED_PEOPLE) });
-    expect(page.ofType('opened')).toEqual([live, live]);
+    expect(page.listByType('opened')).toEqual([live, live]);
     // Nothing was logged either, so no request waits for a day boundary.
     expect([page.tick(), world.inputs.cursor[0]]).toEqual([700, 0]);
   });
@@ -564,7 +564,7 @@ describe('the sim loop', () => {
     expect(page.posted.map(({ type }) => type)).toEqual(['ready', 'snapshot']);
     expect(page.posted[1]).toMatchObject({ type: 'snapshot', tick: OPENING_TICK, count: TOWN_PEOPLE });
     // By 07:00 most blobs are out on their trips, where at 06:00 every one was still indoors.
-    const words = new Uint32Array(page.ofType('snapshot')[0].buffer);
+    const words = new Uint32Array(page.listByType('snapshot')[0].buffer);
     const outdoors = Array.from({ length: TOWN_PEOPLE }, (_, blob) => readIndoors(words[3 * blob + 2])).filter((indoors) => indoors === 0);
     expect(outdoors.length).toBeGreaterThan(TOWN_PEOPLE / 2);
     const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
@@ -574,9 +574,9 @@ describe('the sim loop', () => {
     // Day 0's economy ended in the night, so its row waits for the first turn, and no turn after posts it again.
     page.handle({ type: 'resume' });
     page.advance(TICK_MS);
-    expect(page.ofType('economy')).toMatchObject([{ type: 'economy', day: 0, days: 1 }]);
+    expect(page.listByType('economy')).toMatchObject([{ type: 'economy', day: 0, days: 1 }]);
     page.advance(5 * TICK_MS);
-    expect(page.ofType('economy')).toHaveLength(1);
+    expect(page.listByType('economy')).toHaveLength(1);
   });
 
   it('runs a switched town with streets up to its 07:00, but a request for the live town stays where it is', () => {
@@ -588,14 +588,14 @@ describe('the sim loop', () => {
     for (const each of [world, twin]) while (readCurrentTick(each) < restingAt) step(each);
 
     page.handle({ type: 'open', place: 0, map: new ArrayBuffer(OPENED_PEOPLE) });
-    expect(page.ofType('opened')).toEqual([{ type: 'opened', place: 0, agents: TOWN_PEOPLE, width: 64, height: 64, tick: restingAt }]);
+    expect(page.listByType('opened')).toEqual([{ type: 'opened', place: 0, agents: TOWN_PEOPLE, width: 64, height: 64, tick: restingAt }]);
 
     // The switch lands at day 2's boundary, and the new town's night runs on from the step after it to 07:00.
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     const landedAt = 2 * TICKS_PER_DAY + OPENING_TICK;
-    const opened = page.ofType('opened')[1];
+    const opened = page.listByType('opened')[1];
     expect(opened).toEqual({ type: 'opened', place: 1, agents: OPENED_PEOPLE, width: 64, height: 64, tick: landedAt });
-    const [live, switched] = page.ofType('snapshot').slice(1);
+    const [live, switched] = page.listByType('snapshot').slice(1);
     expect([live.tick, switched.tick, switched.count]).toEqual([restingAt, landedAt, OPENED_PEOPLE]);
 
     requestTown(twin, 1, SMALL_GROUND, buildStreetSite(new ArrayBuffer(OPENED_PEOPLE)).homes, STREET_SHOPS);
@@ -603,10 +603,10 @@ describe('the sim loop', () => {
     expect(hashState(world)).toBe(hashState(twin));
 
     // The first row the panel gets is the new town's, the one that ended in its night, and the old town's waiting one is gone.
-    expect(page.ofType('economy')).toEqual([]);
+    expect(page.listByType('economy')).toEqual([]);
     page.handle({ type: 'resume' });
     page.advance(TICK_MS);
-    expect(page.ofType('economy').map(({ day, days }) => [day, days])).toEqual([[2, 1]]);
+    expect(page.listByType('economy').map(({ day, days }) => [day, days])).toEqual([[2, 1]]);
   });
 
   it('finds a blob out to 24 px from a click and none past it, and the nearer of two in reach wins', () => {
@@ -620,7 +620,7 @@ describe('the sim loop', () => {
     };
     const countFound = (): number => {
       page.handle({ type: 'inspect', ...click });
-      const replies = page.ofType('inspected');
+      const replies = page.listByType('inspected');
       return replies[replies.length - 1].agent;
     };
     const [outside, edge, nearer] = [3, 5, 8];
@@ -644,7 +644,7 @@ describe('the sim loop', () => {
     expect(findNearestAgent(agents, agents.x[agent], agents.y[agent], 4_096)).toBe(agent);
     page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
     // No economy has run here, so the blob has no employer and no wage, and a world that is no town has no households.
-    expect(page.ofType('inspected')).toEqual([
+    expect(page.listByType('inspected')).toEqual([
       {
         type: 'inspected',
         tick: 0,
@@ -673,11 +673,11 @@ describe('the sim loop', () => {
     // Everyone indoors, so a click right on a blob finds no one.
     errands.phase.fill(PHASE_ASLEEP);
     page.handle({ type: 'inspect', ...at });
-    expect(page.ofType('inspected').map((reply) => reply.agent)).toEqual([-1]);
+    expect(page.listByType('inspected').map((reply) => reply.agent)).toEqual([-1]);
 
     errands.phase[agent] = PHASE_GOING;
     page.handle({ type: 'inspect', ...at });
-    expect(page.ofType('inspected').map((reply) => reply.agent)).toEqual([-1, agent]);
+    expect(page.listByType('inspected').map((reply) => reply.agent)).toEqual([-1, agent]);
   });
 
   it("answers a household's home and the name keys of its others, in order, and none for someone who lives alone", () => {
@@ -690,7 +690,7 @@ describe('the sim loop', () => {
     // The agent the answer names, its home and the name keys of its others.
     const inspectAt = (agent: number) => {
       page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
-      const answers = page.ofType('inspected');
+      const answers = page.listByType('inspected');
       const { agent: named, home, members } = answers[answers.length - 1];
       return [named, home, members];
     };
@@ -714,7 +714,7 @@ describe('the sim loop', () => {
     goods.good[3] = 3;
     goods.good[4] = 6;
     page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
-    expect(page.ofType('inspected')).toMatchObject([
+    expect(page.listByType('inspected')).toMatchObject([
       {
         type: 'inspected',
         tick: 0,
@@ -739,7 +739,7 @@ describe('the sim loop', () => {
     errands.dayGoods[buyer] = 9 + 1;
     const inspectPurchases = (agent: number) => {
       page.handle({ type: 'inspectAgent', agent });
-      const replies = page.ofType('inspected');
+      const replies = page.listByType('inspected');
       return replies[replies.length - 1].bought;
     };
 
@@ -768,7 +768,7 @@ describe('the sim loop', () => {
     life.restless[agent] = 128;
 
     page.handle({ type: 'inspectAgent', agent });
-    expect(page.ofType('inspected')[0]).toMatchObject({
+    expect(page.listByType('inspected')[0]).toMatchObject({
       agent,
       activity: ACTIVITY_PLAZA,
       phase: PHASE_STAYING,
@@ -786,14 +786,14 @@ describe('the sim loop', () => {
     const agent = 7;
     const slots = agent * FRIENDS;
     page.handle({ type: 'inspectAgent', agent });
-    expect(page.ofType('inspected')[0].friends).toEqual([]);
+    expect(page.listByType('inspected')[0].friends).toEqual([]);
 
     // Rows 12, 3, 20 and 25 are friends at 200, 90, 60 and 255, row 30 only an acquaintance at 40, and a slot is free. The ids are
     // the rows + 1.
     life.friendId.set([13, 4, 21, 26, 31, 0], slots);
     life.friendStrength.set([200, 90, 60, 255, 40, 0], slots);
     page.handle({ type: 'inspectAgent', agent });
-    expect(page.ofType('inspected')[1].friends).toEqual([
+    expect(page.listByType('inspected')[1].friends).toEqual([
       { row: 25, nameKey: agents.nameKey[25], strength: 255 },
       { row: 12, nameKey: agents.nameKey[12], strength: 200 },
       { row: 3, nameKey: agents.nameKey[3], strength: 90 },
@@ -806,7 +806,7 @@ describe('the sim loop', () => {
     const [agent, host] = [7, 12];
     const inspectHost = (): number[] => {
       page.handle({ type: 'inspectAgent', agent });
-      const replies = page.ofType('inspected');
+      const replies = page.listByType('inspected');
       return [replies[replies.length - 1].host, replies[replies.length - 1].hostKey];
     };
 
@@ -830,7 +830,7 @@ describe('the sim loop', () => {
     const now = page.tick();
     const inspectPartner = (): number[] => {
       page.handle({ type: 'inspectAgent', agent });
-      const replies = page.ofType('inspected');
+      const replies = page.listByType('inspected');
       return [replies[replies.length - 1].partner, replies[replies.length - 1].partnerKey];
     };
 
@@ -848,13 +848,13 @@ describe('the sim loop', () => {
   it('has no street life to report for a blob in a town that wanders', () => {
     const page = createFakePage({ town: true });
     page.handle({ type: 'inspectAgent', agent: 3 });
-    expect(page.ofType('inspected')[0]).toMatchObject({ agent: 3, ...NO_LIFE });
+    expect(page.listByType('inspected')[0]).toMatchObject({ agent: 3, ...NO_LIFE });
   });
 
   it('answers -1 off the map, with every other field empty', () => {
     const page = createFakePage();
     page.handle({ type: 'inspect', x: -1_000, y: -1_000 });
-    expect(page.ofType('inspected')).toEqual([
+    expect(page.listByType('inspected')).toEqual([
       {
         type: 'inspected',
         tick: 0,
@@ -886,7 +886,7 @@ describe('the sim loop', () => {
     page.advance(500);
     const { agents } = page.world();
     page.handle({ type: 'inspect', x: agents.x[0] / 256, y: agents.y[0] / 256 });
-    const [answer] = page.ofType('inspected');
+    const [answer] = page.listByType('inspected');
     expect(page.tick()).toBe(5);
     expect(answer.tick).toBe(page.tick());
     page.advance(500);
@@ -906,7 +906,7 @@ describe('the sim loop', () => {
 
     page.handle({ type: 'inspect', x: agents.x[agent] / 256, y: agents.y[agent] / 256 });
     page.handle({ type: 'inspectAgent', agent });
-    const [byPoint, byRow] = page.ofType('inspected');
+    const [byPoint, byRow] = page.listByType('inspected');
     expect(byRow).toEqual(byPoint);
     expect(byRow).toMatchObject({ tick: 5, agent, nameKey: agents.nameKey[agent], cents: cash.balance[wallet] });
     // A read-only query: the run goes on as it was.
@@ -919,12 +919,12 @@ describe('the sim loop', () => {
     const world = page.world();
     const oldRow = TOWN_PEOPLE - 1;
     page.handle({ type: 'inspectAgent', agent: oldRow });
-    expect(page.ofType('inspected')[0].agent).toBe(oldRow);
+    expect(page.listByType('inspected')[0].agent).toBe(oldRow);
 
     while (readCurrentTick(world) < 700) step(world);
     page.handle({ type: 'open', place: 1, map: new ArrayBuffer(OPENED_PEOPLE) });
     for (const agent of [oldRow, OPENED_PEOPLE, OPENED_PEOPLE - 1]) page.handle({ type: 'inspectAgent', agent });
-    const [, pastCount, atCount, lastRow] = page.ofType('inspected');
+    const [, pastCount, atCount, lastRow] = page.listByType('inspected');
     const nobody = {
       type: 'inspected',
       tick: TICKS_PER_DAY + 1,
@@ -955,7 +955,7 @@ describe('the sim loop', () => {
     page.advance(1_000);
     setVisibility(doc, 'hidden');
     win.dispatchEvent(new Event('pagehide'));
-    expect(page.ofType('checkpoint').map(({ tick }) => tick)).toEqual([10]);
+    expect(page.listByType('checkpoint').map(({ tick }) => tick)).toEqual([10]);
     page.advance(5_000);
     expect(page.tick()).toBe(10);
 

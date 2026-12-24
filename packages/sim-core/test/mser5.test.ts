@@ -20,7 +20,7 @@ function buildRampThenNoise(length: number): Float64Array {
   return series;
 }
 
-describe('mser5', () => {
+describe('findMser5Cut', () => {
   it('truncates a ramp within 10% of where it ends', () => {
     const truncation = findMser5Cut(buildRampThenNoise(LENGTH), LENGTH);
     expect(truncation % 5).toBe(0);

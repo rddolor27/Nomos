@@ -40,7 +40,7 @@ function drawByArity({ seed, stream, keys }: DrawCase): number {
 
 describe('the keyed draw', () => {
   it('matches the Python vectors for mix, draw and below', () => {
-    for (const [x, out] of vectors.mix) expect(mixToUint32(x), `mix(${x})`).toBe(out);
+    for (const [x, out] of vectors.mix) expect(mixToUint32(x), `mixToUint32(${x})`).toBe(out);
     for (const c of vectors.draw) expect(draw(c.seed, c.stream, ...c.keys), JSON.stringify(c)).toBe(c.out);
     for (const c of vectors.below) expect(drawKeyedBelow(c.n, c.seed, c.stream, ...c.keys), JSON.stringify(c)).toBe(c.out);
   });

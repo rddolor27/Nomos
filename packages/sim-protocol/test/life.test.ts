@@ -69,9 +69,9 @@ function listBlobs(world: World): number[] {
   return Array.from({ length: world.agents.count[0] }, (_, blob) => blob);
 }
 
-function groupBy(blobs: number[], keyOf: (blob: number) => number): Map<number, number[]> {
+function groupBy(blobs: number[], getKey: (blob: number) => number): Map<number, number[]> {
   const groups = new Map<number, number[]>();
-  for (const blob of blobs) groups.set(keyOf(blob), [...(groups.get(keyOf(blob)) ?? []), blob]);
+  for (const blob of blobs) groups.set(getKey(blob), [...(groups.get(getKey(blob)) ?? []), blob]);
   return groups;
 }
 

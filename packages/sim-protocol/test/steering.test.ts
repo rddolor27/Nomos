@@ -11,7 +11,7 @@ const SHARED = [
   'draw2',
   'findFirstRedraw',
   'reflectOffWall',
-  'wanderTo',
+  'pickWanderHeading',
 ] as const;
 
 describe('the shared wander rule', () => {

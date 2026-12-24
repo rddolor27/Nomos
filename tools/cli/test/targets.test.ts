@@ -283,7 +283,7 @@ describe('summarize', () => {
   });
 });
 
-describe('tQuantile95 and judge', () => {
+describe('computeTQuantile95 and judge', () => {
   it('matches the exact t quantile at 19 and 49 degrees of freedom', () => {
     expect(Math.abs(computeTQuantile95(19) - 1.7291)).toBeLessThan(0.0005);
     expect(Math.abs(computeTQuantile95(49) - 1.6766)).toBeLessThan(0.0005);

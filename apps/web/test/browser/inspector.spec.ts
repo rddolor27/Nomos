@@ -138,7 +138,7 @@ function buildExpectedCard(agent: number): Card {
   };
 }
 
-// The row the worker finds for a device pixel: the page's worldAt, rounded to Q8 as the worker rounds it. -1 is no blob.
+// The row the worker finds for a device pixel: the page's toWorldPoint, rounded to Q8 as the worker rounds it. -1 is no blob.
 function findAgentAt(view: View, deviceX: number, deviceY: number): number {
   const x = view.camera.x + deviceX / view.camera.zoom;
   const y = view.camera.y + deviceY / view.camera.zoom;

@@ -24,7 +24,7 @@ const PLANTED_READS = [
   's[`customs`]',
   "const { ['homeRegion']: h } = s",
   "Reflect.get(s, 'nameKey')",
-  'customOf(x, 0)',
+  'getCustom(x, 0)',
   'CUSTOM_FOOD',
   'draw2(seed, CULTURE, i, 0)',
 ];

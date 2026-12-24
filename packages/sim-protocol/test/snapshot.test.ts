@@ -117,9 +117,9 @@ describe('the street in the snapshot', () => {
       [PHASE_BUYING, BREAD],
       [PHASE_COMING, FUEL],
     ];
-    errands.forEach(([phaseOf, goodOf], blob) => {
-      phase[blob] = phaseOf;
-      good[blob] = goodOf;
+    errands.forEach(([blobPhase, blobGood], blob) => {
+      phase[blob] = blobPhase;
+      good[blob] = blobGood;
     });
 
     const words = takeSnapshotWords(world);

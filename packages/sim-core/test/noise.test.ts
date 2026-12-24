@@ -29,7 +29,7 @@ const vectors: Vectors = JSON.parse(readFileSync(new URL('./fixtures/kernels.jso
 
 describe('integer value noise', () => {
   it('matches the Python vectors for fade, value and fbm', () => {
-    for (const [t, out] of vectors.fade) expect(computeSmoothstep(t), `fade(${t})`).toBe(out);
+    for (const [t, out] of vectors.fade) expect(computeSmoothstep(t), `computeSmoothstep(${t})`).toBe(out);
     for (const c of vectors.value) {
       expect(sampleValueNoise(c.seed, c.stream, c.x, c.y, c.cell, c.octave), JSON.stringify(c)).toBe(c.out);
     }
