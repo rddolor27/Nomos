@@ -7,14 +7,14 @@ const SEGMENT_SIZE = 1 << SEGMENT_BITS;
 const SEGMENT_MASK = SEGMENT_SIZE - 1;
 const Q30_BITS = 30;
 
-// 65,536 x log2(x) for x in 1..0xFFFFFFFF, from the 8 bits after the leading one.
+// For x in 1..0xFFFFFFFF.
 export function log2Q16(x: number): number {
   const exponent = 31 - Math.clz32(x);
   const shifted = exponent >= MANTISSA_BITS ? x >>> (exponent - MANTISSA_BITS) : x << (MANTISSA_BITS - exponent);
   return (exponent << 16) + LOG2_Q16[shifted & 0xff];
 }
 
-// The same for x in 1..2^53 - 1: halves x into log2Q16's range, adding 65,536 per halving.
+// For x in 1..2^53 - 1.
 export function log2Q16Wide(x: number): number {
   if (x < TWO_POW_32) return log2Q16(x);
   const halvings = 32 - Math.clz32(Math.floor(x / TWO_POW_32));

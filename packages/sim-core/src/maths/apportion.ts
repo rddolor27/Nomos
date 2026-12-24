@@ -54,7 +54,6 @@ export function apportionByStride(
   }
 }
 
-// Returns the units left over.
 function writeFloors(
   total: number,
   weights: ArrayLike<number>,
@@ -128,7 +127,6 @@ function siftDown(heap: Int32Array, rem: Float64Array, size: number, root: numbe
   }
 }
 
-// Coprime with n, so no entry gets two leftover cents.
 function findCoprimeStride(start: number, n: number): number {
   let stride = start;
   while (gcd(stride, n) !== 1) stride++;
