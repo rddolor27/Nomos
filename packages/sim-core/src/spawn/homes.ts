@@ -47,7 +47,6 @@ export function createHomes(sites: readonly HomeSite[]): Homes {
   return homes;
 }
 
-// For CLI, tests and bench: count homes of 6 beds spread over open cells.
 export function createStandInHomes(ground: Ground, count: number): Homes {
   const homes = createHomeColumns(count);
   const cells = openCells(ground);
@@ -60,7 +59,6 @@ export function createStandInHomes(ground: Ground, count: number): Homes {
   return homes;
 }
 
-// One bed a person: homes of 6, the last taking the rest.
 export function createStandInTownHomes(ground: Ground, people: number): Homes {
   const homes = createStandInHomes(ground, floorDiv(people + STAND_IN_BEDS - 1, STAND_IN_BEDS));
   homes.capacity[homes.count - 1] -= homes.count * STAND_IN_BEDS - people;
@@ -119,7 +117,6 @@ export function seatHouseholds(
   for (let s = MAX_HOUSEHOLD; s >= 1; s--) seatHouseholdsOfSize(s, size, count, home, homes);
 }
 
-// Returns how many of `wanted` found room.
 function takeRoom(s: number, wanted: number, homes: Homes): number {
   const { order, room } = homes;
   let cursor = 0;

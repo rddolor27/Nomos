@@ -52,13 +52,10 @@ const CASH = 11;
 const CASH_SPLIT = 12;
 // After town.ts's 13; keyed (key, good, purpose).
 const GOOD_SIZE_SPLIT = 14;
-// Weight tables hold 256 entries.
 const TABLE_INDEX = 255;
 const TWO_TO_MINUS_32 = 1 / 4_294_967_296;
 
-// Builds the record's city in an empty, laid-out world, MINT issuing every cent (M2.2 Rulings 5, 7). Ready to run from a
-// month's day 0. A throw leaves the world half-written; drop it. With goods on (M2.4) price and stock go to goods firms,
-// and food firms start with a day of output.
+// M2.2 Rulings 5, 7: runs from a month's day 0. A throw leaves the world half-written, so drop it.
 export function spawnFromLedger(
   world: World,
   record: Float64Array,
@@ -96,7 +93,6 @@ function requireEmpty(world: World): void {
   }
 }
 
-// Smallest first, in a keyed order.
 function listHouseholds(world: World, record: Float64Array, key: number): void {
   const { count, size } = world.households;
   const order = world.economyScratch.order;
@@ -176,7 +172,6 @@ function postPrices(world: World, record: Float64Array, key: number): void {
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
-// Stock and cash follow workers + 1; last demand is a month of output.
 function giveFirmsStock(world: World, record: Float64Array, params: EconomyParams, key: number): void {
   const { firms, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -198,7 +193,6 @@ function fundFirms(world: World, record: Float64Array, key: number): void {
   for (let f = 0; f < firmCount; f++) issue(cash, getFirmAccount(cash, f), shares[f]);
 }
 
-// Seven distinct firms per blob with odds (workers + 1) / (employed + F); a repeat steps to the next firm.
 function linkSuppliers(world: World, record: Float64Array, key: number): void {
   const { agents, seed } = world;
   const suppliers = agents.suppliers;
@@ -228,8 +222,7 @@ function stepPastRepeats(suppliers: Int32Array, first: number, k: number, firmCo
   suppliers[first + k] = firm;
 }
 
-// M2.4: rows run good by good, foods first. Foods get at least the workers their portions need (a town of 30 made 72 of
-// 90). Hired places run firm by firm, so a good's places are contiguous.
+// Hired places run firm by firm, so each good's places are contiguous.
 function hireByGood(world: World, record: Float64Array, params: EconomyParams, key: number): void {
   const { agents, firms, goods, seed } = world;
   const firmCount = record[LEDGER_FIRMS];
@@ -241,7 +234,6 @@ function hireByGood(world: World, record: Float64Array, params: EconomyParams, k
   for (let good = BREAD; good <= FUEL; good++) hired = hireGood(world, key, good, hired);
 }
 
-// Returns the next unhired place.
 function hireGood(world: World, key: number, good: number, hired: number): number {
   const { agents, firms, goods, seed } = world;
   const { order, weights, shares } = world.economyScratch;
@@ -260,7 +252,7 @@ function hireGood(world: World, key: number, good: number, hired: number): numbe
   return next;
 }
 
-// Goods prices sum to count x mean; a food firm opens at a sixth, floored.
+// Goods prices sum to exactly count x mean, so fold returns it.
 function postPricesByGood(world: World, record: Float64Array, key: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -274,7 +266,7 @@ function postPricesByGood(world: World, record: Float64Array, key: number): void
   for (let f = 0; f < firmCount; f++) firms.wage[f] = record[LEDGER_WAGE];
 }
 
-// The record's stock is the goods firms'; food starts with a day of output in the ring.
+// The record's stock is the goods firms' alone.
 function giveStockByGood(world: World, record: Float64Array, params: EconomyParams, key: number, day: number): void {
   const { firms, goods, seed } = world;
   const { weights, shares } = world.economyScratch;
@@ -297,7 +289,6 @@ function openOutput(world: World, params: EconomyParams, day: number, f: number)
   goods.ring[findRingSlot(f, day - 1)] = dayOutput;
 }
 
-// Odds (workers + 1) / (jobs + rows) within good k + 1; a household's goods differ, so no link repeats.
 function linkByGood(world: World, key: number): void {
   const { agents, goods, seed } = world;
   const suppliers = agents.suppliers;

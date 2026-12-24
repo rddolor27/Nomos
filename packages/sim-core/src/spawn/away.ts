@@ -17,10 +17,8 @@ import {
   scaleRecord,
 } from './record.ts';
 
-// M2.2c Ruling 8: a town off screen steps its ledger row monthly, never its economy. Employed, price and wage drift by
-// fitted shares toward a live town's mean (the first record times a fitted level) with zero-mean keyed noise, since the
-// record itself sits off that mean. Stock and the cash split return to the first record. No person or money moves
-// between towns.
+// M2.2c Ruling 8: levels drift toward a live town's mean, since the first record sits off that mean.
+// No person or money moves between towns.
 
 // In the order away-rates.ts lists shares and noise.
 export const AWAY_FIELDS = /* @__PURE__ */ Uint8Array.of(LEDGER_EMPLOYED, LEDGER_PRICE, LEDGER_WAGE);
@@ -31,7 +29,6 @@ const MIN_POSTED_CENTS = 100;
 const MILLI = 1_000;
 const HALF_MILLI = 500;
 
-// anchor is caller's scratch; a row with no people is unvisited.
 export function stepAwayTown(rows: Float64Array, town: number, seed: number, month: number, anchor: Float64Array): void {
   const first = town * LEDGER_FIELDS;
   const people = countPopulationAt(rows, first);
@@ -46,7 +43,6 @@ export function stepAwayTown(rows: Float64Array, town: number, seed: number, mon
   resetCashSplit(rows, first, anchor);
 }
 
-// Skips the live town, whose economy runs; live is -1 for none.
 export function stepAwayTowns(rows: Float64Array, live: number, seed: number, month: number, anchor: Float64Array): void {
   const towns = floorDiv(rows.length, LEDGER_FIELDS);
   for (let town = 0; town < towns; town++) {
@@ -54,7 +50,7 @@ export function stepAwayTowns(rows: Float64Array, live: number, seed: number, mo
   }
 }
 
-// AR(1) about the live mean, rounded. The mean's ppm can pass PPM, where mulPpm stays exact on levels this small.
+// The mean's ppm can pass PPM, where mulPpm stays exact on levels this small.
 function driftLevel(
   current: number,
   record: number,
@@ -83,7 +79,6 @@ function computeNoiseWidth(level: number, drift: number, people: number): number
   return Math.round(Math.sqrt(1 + (6 * AWAY_FIT_PEOPLE * sigmaMilli * sigmaMilli) / people));
 }
 
-// Noise can pass either end of employed or sink price or wage below the floor.
 function keepWithinRecord(rows: Float64Array, first: number, people: number): void {
   const employed = Math.min(people, Math.max(0, rows[first + LEDGER_EMPLOYED]));
   rows[first + LEDGER_EMPLOYED] = employed;

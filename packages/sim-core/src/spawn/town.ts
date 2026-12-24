@@ -17,14 +17,13 @@ const DAY = 0;
 // SPAWN_DRAW purpose after spawn.ts's 1-12.
 const WALK_START = 13;
 
-// The layout holds the tier's whole count, so no offset moves. With shops a town has streets; without, it wanders.
+// The layout holds the tier's whole count, so no offset moves.
 export function createTown(seed: number, tier: Tier, ground: Ground, homes: Homes, shops: Shops = NO_SHOPS): World {
   const world = layoutWorld(seed, tier, TIER_AGENTS[tier], TIER_MEMORY_BYTES[tier], ground);
   spawnTown(world, homes, shops);
   return world;
 }
 
-// For ?tier=, bench and tests, where no map draws houses.
 export function createStandInTown(seed: number, tier: Tier, ground: Ground, people: number): World {
   return createTown(seed, tier, ground, createStandInTownHomes(ground, people));
 }
@@ -44,8 +43,6 @@ export function fillFirstRecord(world: World, homes: Homes, out: Float64Array): 
   fillTownRecord(Math.min(countBeds(homes), world.agents.capacity), findLargestHome(homes), out);
 }
 
-// Spawns a record at `place` on `day`, trimmed to the households that fit under this key, then opens the streets, or
-// starts three in four blobs walking if there are none.
 export function seatTown(
   world: World,
   record: Float64Array,

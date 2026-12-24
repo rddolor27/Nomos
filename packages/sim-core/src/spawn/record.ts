@@ -36,22 +36,19 @@ const FIELD_NAMES = [
 ];
 // A floor on the mean keeps every spread price above 0.
 const MIN_POSTED_CENTS = 100;
-// Stock is an Int32Array.
 const MAX_STOCK = 2_147_483_647;
 
 export function countPopulation(record: Float64Array): number {
   return countPopulationAt(record, 0);
 }
 
-// 0 marks an unvisited town.
 export function countPopulationAt(rows: Float64Array, first: number): number {
   let people = 0;
   for (let size = 1; size <= MAX_HOUSEHOLD; size++) people += size * rows[first + LEDGER_HOUSEHOLDS + size - 1];
   return people;
 }
 
-// Counts and totals scale by people / population, rounded down; price and wage are means and stay. Dropped people join as
-// one-person households out of work, and a town keeps at least SUPPLIERS firms.
+// Price and wage are means, so they stay. A town keeps at least SUPPLIERS firms.
 export function scaleRecord(record: Float64Array, people: number, out: Float64Array): void {
   const base = countPopulation(record);
   for (let field = 0; field < LEDGER_FIELDS; field++) {
@@ -69,7 +66,6 @@ function scaleDown(value: number, people: number, base: number): number {
   return whole * people + Math.floor((rest * people) / base);
 }
 
-// The firm cash at a month's start.
 export function computeFirstFirmCash(people: number): number {
   return scaleDown(CITY_RECORD[LEDGER_FIRM_CASH], people, countPopulation(CITY_RECORD));
 }
@@ -84,8 +80,7 @@ function countPeopleInMix(): number {
   return people;
 }
 
-// CITY's record scaled to the beds, in HOUSEHOLD_MIX proportions: size s gets floor(beds x mix(s) / 2,760) up to the
-// largest home, and singles take the rest. Reads no look or culture.
+// Reads no look or culture.
 export function fillTownRecord(beds: number, largestHome: number, out: Float64Array): void {
   scaleRecord(CITY_RECORD, beds, out);
   let seated = 0;
@@ -102,7 +97,6 @@ export function canTierHoldFirms(record: Float64Array, tier: Tier): boolean {
   return record[LEDGER_FIRMS] * TIER_AGENTS[tier] <= TIER_FIRMS[tier] * countPopulation(record);
 }
 
-// What spawn needs to build a city that folds back into the record.
 export function checkRecord(record: Float64Array, world: World): void {
   for (let field = 0; field < LEDGER_FIELDS; field++) requireWhole(record, field);
   const people = countPopulation(record);

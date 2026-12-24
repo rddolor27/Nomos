@@ -30,9 +30,7 @@ export function canSeatTown(world: World, place: number, homes: Homes): boolean 
   return countBeds(homes) >= Math.max(SUPPLIERS, countPopulationAt(world.townRecords, place * LEDGER_FIELDS));
 }
 
-// M2.2c Ruling 2: at the day boundary, folds the live town into its row, returns its money to MINT and spawns `place`,
-// keyed (place, day). Checks come before the fold, so a throw changes nothing. A restored world with no ground attached
-// throws.
+// M2.2c Ruling 2, at the day boundary. Checks come before the fold, so a throw changes nothing.
 export function switchTown(world: World, place: number): void {
   const request = world.request;
   const attachedFor = request.place;
@@ -66,9 +64,7 @@ function leaveTown(world: World): void {
   clearTown(world);
 }
 
-// Returns the layout to a fresh state; MINT takes back all cash. Agent columns are zeroed, culture and look included
-// (nothing in spawn/ reads them, and addAgent rewrites each row), then firms, scratch, households, goods and errands.
-// cultureUid stays.
+// Culture and look are zeroed too: nothing in spawn/ reads them, and addAgent rewrites each row. cultureUid stays.
 function clearTown(world: World): void {
   retireCash(world);
   world.agentBytes.fill(0);
@@ -89,7 +85,6 @@ function retireCash(world: World): void {
   }
 }
 
-// A town entering mid-month gets the month's plans and demand so far.
 function enterTown(world: World, place: number, homes: Homes, shops: Shops, day: number): void {
   const row = world.recordRow;
   if (countPopulationAt(world.townRecords, place * LEDGER_FIELDS) === 0) openTown(world, place, homes, day);
@@ -101,8 +96,7 @@ function enterTown(world: World, place: number, homes: Homes, shops: Shops, day:
   world.focus[0] = place;
 }
 
-// Month-end payroll waits on sales that a mid-month town missed, so its firms hold at least the month-start cash plus k/21
-// of the wage bill, moved from households. A row that already holds more keeps it.
+// Month-end payroll waits on sales a mid-month town missed, so firms need month-start cash plus k/21 of the wage bill.
 function fundPayroll(row: Float64Array, dayInMonth: number): void {
   const total = row[LEDGER_HOUSEHOLD_CASH] + row[LEDGER_FIRM_CASH];
   const monthSoFar = floorDiv(row[LEDGER_EMPLOYED] * row[LEDGER_WAGE] * dayInMonth, DAYS_PER_MONTH);
