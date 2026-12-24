@@ -46,7 +46,6 @@ function capitalise(word: string): string {
   return `${word[0].toUpperCase()}${word.slice(1)}`;
 }
 
-// Display text, outside the map and its fingerprint.
 export function listPlaceNames(map: WorldMap): string[] {
   const indexes = pickPlaceWordIndexes(map);
   const names: string[] = [];
