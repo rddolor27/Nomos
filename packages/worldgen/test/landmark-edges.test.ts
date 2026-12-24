@@ -8,7 +8,6 @@ import type { FeatureWorld } from '../src/world/draft.ts';
 
 // Cases the golden worlds never see. Expected values are tools/worldgen/features.py's.
 
-// On this seed each scene's rule decides its output; on many seeds it would not.
 const SEED = 14;
 
 // A glyph for each biome code: sea, lake, grassland, farmland, broadleaf forest, conifer forest, marsh, sand, hills,
@@ -54,7 +53,6 @@ function buildWorld(scene: Scene, seed: number): FeatureWorld {
     height: scene.rows.length,
     elevation,
     biome: Uint8Array.from(glyphs, (glyph) => ON_BEACH[glyph] ?? GLYPHS.indexOf(glyph)),
-    // Cold everywhere, so no glasshouse fits.
     temperature: new Uint8Array(glyphs.length),
     moisture: new Uint8Array(glyphs.length),
     river: new Uint8Array(glyphs.length),
@@ -102,7 +100,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('puts a lookout exactly 2 cells from its town', () => {
-    // The only high ground is at the near edge of the lookout window, 2 cells east of the town.
     const scene: Scene = { rows: drawGrass(13, 9), heights: { '8,4': 400 }, places: [[6, 4, TOWN]] };
     expect(placeSceneLandmarks(scene).spots).toEqual([['observatory', 8, 4]]);
   });
@@ -114,13 +111,11 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('keeps a lookout out of the top row, where its icon would leave the map', () => {
-    // The higher cell in row 1 has no room above it.
     const scene: Scene = { rows: drawGrass(13, 9), heights: { '4,1': 450, '4,2': 400 }, places: [[6, 3, TOWN]] };
     expect(placeSceneLandmarks(scene).spots).toEqual([['observatory', 4, 2]]);
   });
 
   it('keeps a lookout out of a lake, however high', () => {
-    // The lake at (8, 4) is the highest cell in the window, but a lookout needs dry land.
     const scene: Scene = {
       rows: replaceRow(drawGrass(13, 9), 4, '........L....'),
       heights: { '8,4': 450, '4,4': 390 },
@@ -143,7 +138,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it("keeps a lookout off a viaduct's cell", () => {
-    // The lookout would stand on the viaduct's cell if the viaduct left it free.
     const scene: Scene = {
       rows: replaceRow(drawGrass(13, 9), 4, '..PP.PP......'),
       heights: { '2,4': 700, '3,4': 700, '4,4': 400, '5,4': 700, '6,4': 700 },
@@ -171,7 +165,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('keeps a second lighthouse off the cell the first took', () => {
-    // Both towns share the shore cell (7, 4), so the second town's lighthouse goes to (9, 4).
     const scene: Scene = {
       rows: [SEA_13, SEA_13, SEA_13, SEA_13, '.bbbbbbbbbbb.', ...drawGrass(13, 2)],
       places: [
@@ -189,7 +182,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('gives a settlement no lighthouse when the only land beside it is inland', () => {
-    // The three cells below the town's spit are land but not coast.
     const scene: Scene = {
       rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~b~~~~~', ...drawGrass(11, 3)],
       places: [[5, 4, TOWN]],
@@ -198,7 +190,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('gives a settlement no lighthouse when the only coast beside it is in the top row', () => {
-    // Row 1 is coast, but a lighthouse there would leave the map, and the cells with room above are inland.
     const scene: Scene = {
       rows: [SEA_11, 'b'.repeat(11), '.....b.....', ...drawGrass(11, 3)],
       places: [[5, 2, TOWN]],
@@ -207,7 +198,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('gives a settlement no lighthouse when its only shore cell is a lake that touches the sea', () => {
-    // The lake at (6, 4) counts as coast, but a lighthouse stands only on land.
     const scene: Scene = {
       rows: [SEA_11, SEA_11, SEA_11, SEA_11, '~~~~~bl~~~~', ...drawGrass(11, 3)],
       places: [[5, 4, TOWN]],
@@ -241,7 +231,6 @@ describe('the landmark choices the goldens barely see', () => {
   });
 
   it('fits a windmill to a village standing on farmland', () => {
-    // Fields skip every settlement's cell, so only a hand-made map puts one on farmland.
     const scene: Scene = { rows: replaceRow(drawGrass(7, 5), 2, '...f...'), places: [[3, 2, VILLAGE]] };
     expect(placeSceneLandmarks(scene).kinds).toEqual([['windmill']]);
   });

@@ -59,8 +59,7 @@ function findCoverOnShore(seed: number, x: number, y: number, shore: 'B' | 'C'):
   return drawBiomes(rows.map((row) => row.join('')), seed)[y][x];
 }
 
-// A mild, damp, flat cell on a size-3 river scores its BASE, plus 30 + 10 * 3 for the river, less a twelfth of its height,
-// rounded down.
+// A cell scores its BASE, plus 30 + 10 * 3 for a size-3 river, less a twelfth of its height, rounded down.
 function scoreRiverCells(cells: ReadonlyArray<readonly [cover: number, elevation: number]>): number[] {
   const width = 13;
   const height = 11;
@@ -101,12 +100,10 @@ describe('the biome and habitability choices the goldens barely see', () => {
   });
 
   it('scores a mountain on a river from a base of 5', () => {
-    // The base 5, plus 60 for the river, less 41 for the height.
     expect(scoreRiverCells([[MOUNTAIN, 500]])).toEqual([24]);
   });
 
   it('scores a peak and farmland 0 on a river, since neither has a base', () => {
-    // Any base would lift both above 0 on this river.
     expect(scoreRiverCells([[PEAK, 700], [FARMLAND, 100]])).toEqual([0, 0]);
   });
 });

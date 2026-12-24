@@ -4,7 +4,6 @@ import { TOWN, type Settlement } from '../src/settle/settle.ts';
 
 // Cases the golden worlds barely see. Expected lanes are tools/worldgen/roads.py's.
 
-// A glyph for each biome code up to grassland: sea, lake and land.
 const GLYPHS = '~L.';
 
 function buildLanes(rows: readonly string[], spots: readonly (readonly [number, number])[]): number[][] {
@@ -24,8 +23,7 @@ function buildLanes(rows: readonly string[], spots: readonly (readonly [number, 
 
 describe('the sea-lane choices the goldens barely see', () => {
   it('sails straight between two landmasses that touch at a corner', () => {
-    // Two landmasses corner to corner: the sail meets its goal on its first step, which a search that looks only from sea
-    // cells would miss.
+    // Corner to corner: the sail meets its goal on its first step, which a search looking only from sea cells would miss.
     const rows = ['...~', '..~.', '.~..', '~...'];
     expect(buildLanes(rows, [[1, 1], [2, 2]])).toEqual([[5, 10]]);
   });
@@ -37,8 +35,7 @@ describe('the sea-lane choices the goldens barely see', () => {
   });
 
   it('passes over a pair with no sea between and joins the landmasses by a farther one', () => {
-    // The nearest pair's port at (2, 2) is shut in a pocket of sea. Joining the landmasses on that failed pair would skip
-    // the farther one and leave no lane.
+    // The nearest pair's port is shut in a pocket of sea, so joining on that failed pair would leave no lane.
     const rows = [
       '......~~~.....',
       '......~~~.....',
@@ -54,8 +51,7 @@ describe('the sea-lane choices the goldens barely see', () => {
   });
 
   it('sails pairs of equal distance by their lower cell first, then their higher', () => {
-    // Of two pairs equally apart, the one with the lower cell sails first. Ordering by the higher cell or by list order
-    // would swap them.
+    // Equally distant pairs sail in order of their lower cell, not their higher cell or list order.
     const rows = [
       '~~~~~~~~~~~~~~~~~~',
       '~~.~~~~~~~~~~~~~~~',

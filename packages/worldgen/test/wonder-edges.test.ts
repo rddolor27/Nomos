@@ -23,8 +23,6 @@ const SEED = 7;
 // The seed whose count draw is 0, so the land alone sets how many wonders a map wants.
 const COUNTED_SEED = 8;
 
-// A glyph for each biome code: sea, lake, grassland, farmland, broadleaf forest, conifer forest, marsh, sand, hills,
-// mountain, peak and snow.
 const GLYPHS = '~L.fdcmshMPn';
 const CLIFFS = 2;
 
@@ -100,7 +98,6 @@ const HOT: Patch = { hotspot: MIDDLE, reach: 2, wet: 0, slope: 0 };
 function padMiddleRow(row: string): string[] {
   return ['.....', '.....', row, '.....', '.....'];
 }
-// A river at (3, 2) running south between banks along its row, at x = 1, 2, 4 and 5.
 function scoreCanyonCase(river: Cell, banks: readonly number[]): number {
   const cells: Record<string, Cell> = {
     '1,2': { elevation: banks[0] },
@@ -161,7 +158,6 @@ describe('the wonder site rules at their limits', () => {
   });
 
   it('scores a canyon from a cut of exactly 50, by three a step', () => {
-    // The lower of the two banks is 250 against the river's 200; the higher one does not count.
     expect(scoreCanyonCase({ elevation: 200, moisture: 100 }, [240, 250, 260, 255])).toBe(200);
   });
 
@@ -213,7 +209,6 @@ describe('the wonder site rules at their limits', () => {
   });
 
   it('puts hot springs on hills or beside them, never on a peak or in water', () => {
-    // Wet 1 costs 30, and a quarter of the slope adds.
     expect(computeScore(scoreHotSprings, buildScene(padMiddleRow('..h..')), MIDDLE, { ...HOT, slope: 8 })).toBe(102);
     const beside = buildScene(padMiddleRow('...h.'));
     expect(computeScore(scoreHotSprings, beside, MIDDLE, { ...HOT, wet: 1, slope: 20 })).toBe(75);
@@ -262,7 +257,6 @@ describe('how many wonders a map gets', () => {
 
 describe('the survey helpers at their limits', () => {
   it('counts a hotspot at cell 0 and a cell exactly the reach away, and no cell beyond it', () => {
-    // -1 means no hotspot, so cell 0 is a hotspot like any other.
     const world = buildScene(['...', '...', '...']);
     const patch = { hotspot: [0, 0], reach: 2 } as const;
     const isNearHotspot = (spot: Xy) => isHeated(world, surveyLandAt(world, spot, patch), spot[1] * 3 + spot[0]);

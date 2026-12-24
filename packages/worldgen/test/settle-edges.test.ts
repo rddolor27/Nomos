@@ -5,7 +5,6 @@ import { pickSites, pickTier } from '../src/settle/settle.ts';
 // Cases the golden worlds barely see. Expected values are tools/worldgen/settle.py's _sites and _tier.
 const WIDTH = 40;
 const HEIGHT = 24;
-// Seed 4 draws 54 cells of land per place.
 const SEED = 4;
 
 type Cell = readonly [x: number, y: number, score: number];
@@ -27,16 +26,14 @@ function findSites(cells: readonly Cell[], landCells: number): [number, number][
 
 describe('the settlement choices the goldens barely see', () => {
   it('runs its last pass at a spacing of 3, so a cell 2 from a taken one joins and a diagonal neighbour does not', () => {
-    // The spacing shrinks 35, 26, 19, 14, 10, 7, 5, 3 and gives up there: (2, 12) only joins at 3, and (34, 14) would only
-    // at 2.
+    // The spacing shrinks 35, 26, 19, 14, 10, 7, 5, 3: (2, 12) only joins at 3, and (34, 14) would only at 2.
     expect(findSites([...LEADERS, [2, 12, 60], [4, 12, 60], [34, 14, 60], [35, 15, 60]], 500)).toEqual([
       [18, 4], [26, 18], [2, 4], [10, 18], [34, 4], [4, 12], [35, 15], [2, 12],
     ]);
   });
 
   it('shrinks the spacing to three quarters of itself, rounded down', () => {
-    // Rounded down, the second spacing is 25, and (5, 8), exactly 25 from a leader, takes the sixth place. Rounded any
-    // other way it is 26, and (6, 6) takes it later.
+    // Rounded down, the second spacing is 25, and (5, 8) takes the sixth place; rounded any other way, (6, 6) does.
     expect(findSites([...LEADERS, [5, 8, 50], [6, 6, 100]], 324)).toEqual([
       [18, 4], [26, 18], [2, 4], [10, 18], [34, 4], [5, 8],
     ]);

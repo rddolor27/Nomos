@@ -5,10 +5,8 @@ import { CAPITAL, TOWN, type Settlement } from '../src/settle/settle.ts';
 // Cases the golden worlds barely see. Expected pictures are tools/worldgen/settle.py's farm.
 const SEED = 4;
 
-// A glyph for each biome code up to broadleaf forest: sea, lake, grassland, farmland and forest.
 const GLYPHS = '~L.fd';
 
-// The capital's window is exactly 9 rows, so nothing here is clipped above or below.
 const GRASS = Array.from({ length: 9 }, () => '.'.repeat(12));
 
 function parseBiome(rows: readonly string[]): Uint8Array {
@@ -66,8 +64,7 @@ describe('the farmland choices the goldens barely see', () => {
   });
 
   it('returns a new array and leaves the biome it was given as it was', () => {
-    // Only the input afterwards shows a farm that wrote into it. The forest at (2, 1) stays: its squared distance is 5,
-    // and the radius allows 4 plus a draw of 0.
+    // Only the input afterwards shows a farm that wrote into it.
     const rows = ['.........', '..d......', '....d....', '......~..', '.........'];
     const biome = parseBiome(rows);
     const before = biome.slice();
