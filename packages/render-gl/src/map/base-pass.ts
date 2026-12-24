@@ -34,7 +34,6 @@ uniform vec3 u_palette[${PALETTE_SIZE}];
 uniform vec3 u_water;
 out vec4 colour;
 
-// GLSL integer division never rounds a negative quotient down, so only non-negative numbers are divided.
 int floorDiv(int a, int b) {
   return a >= 0 ? a / b : -((b - 1 - a) / b);
 }

@@ -50,8 +50,8 @@ const CONTEXT: WebGLContextAttributes = {
   stencil: false,
   preserveDrawingBuffer: false,
 };
-// A large world's Region overlay is 192 cells of 16 px across (Ruling 3).
-const MIN_TEXTURE_PX = 3072;
+// A large world's Region overlay (Ruling 3).
+const MIN_TEXTURE_PX = 192 * 16;
 
 function createGlPainter(canvas: HTMLCanvasElement): MapPainter | null {
   const gl = canvas.getContext('webgl2', CONTEXT);

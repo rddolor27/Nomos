@@ -34,10 +34,8 @@ const DOWN = PLACE_FACINGS.indexOf('down');
 const UP = PLACE_FACINGS.indexOf('up');
 const LEFT = PLACE_FACINGS.indexOf('left');
 const RIGHT = PLACE_FACINGS.indexOf('right');
-// log2 of the art px walked per walk frame.
-const STRIDE_SHIFT = 3;
-// Ticks per step of the eating loop.
-const EAT_TICKS = 3;
+const STRIDE_PX_LOG2 = 3;
+const EAT_STEP_TICKS = 3;
 const EAT_STEP_MASK = 3;
 // A walker keeps to one of three lanes (owner request, 12 October 2026): the sim walks a run down its tiles' centre
 // line, so a stream would stack. 8 px off it, the outer lanes stand on the edges of the road's 16 px tile.
@@ -125,10 +123,10 @@ function writeStreet(people: Required<PlacePeople>, i: number, word: number, eat
 function writeWalk(people: Required<PlacePeople>, i: number, horizontal: boolean): void {
   const lane = LANES[((Math.imul(i, LANE_HASH) >>> 16) * LANE_COUNT) >>> 16];
   if (horizontal) {
-    people.step[i] = (people.x[i] >> STRIDE_SHIFT) & 1;
+    people.step[i] = (people.x[i] >> STRIDE_PX_LOG2) & 1;
     people.y[i] += lane;
   } else {
-    people.step[i] = (people.y[i] >> STRIDE_SHIFT) & 1;
+    people.step[i] = (people.y[i] >> STRIDE_PX_LOG2) & 1;
     people.x[i] += lane;
   }
 }
@@ -180,7 +178,7 @@ export class TownPeople {
     const cur = retained.floats[slot];
     const prev = retained.floats[slot ^ 1];
     const words = retained.words[slot];
-    const eatStep = Math.floor(retained.tick / EAT_TICKS) & EAT_STEP_MASK;
+    const eatStep = Math.floor(retained.tick / EAT_STEP_TICKS) & EAT_STEP_MASK;
     for (let i = 0; i < count; i++) writePerson(this.columns, i, cur, prev, words[i * FLOATS_PER_AGENT + 2], alpha, eatStep);
   }
 }
