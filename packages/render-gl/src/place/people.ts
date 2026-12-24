@@ -117,9 +117,9 @@ export interface PersonFrames {
 
 export function buildPersonFrames(frames: Frames): PersonFrames {
   const names: string[] = [];
-  function buildFrameTable(size: number, nameOf: (slot: number) => string | null): Int16Array {
+  function buildFrameTable(size: number, getName: (slot: number) => string | null): Int16Array {
     return Int16Array.from({ length: size }, (_, slot) => {
-      const name = nameOf(slot);
+      const name = getName(slot);
       if (name === null || !frames[name]) return NO_FRAME;
       names.push(name);
       return names.length - 1;

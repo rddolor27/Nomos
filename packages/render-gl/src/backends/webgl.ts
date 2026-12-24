@@ -75,13 +75,13 @@ flat out int v_role;
 flat out vec3 v_fill;
 flat out vec3 v_edge;
 
-int roleOf(uint word) {
+int readRole(uint word) {
   int job = int((word >> 16u) & 255u);
   if (job == u_merchantJob) return 1;
   return job == u_policeJob ? 2 : 0;
 }
 
-vec3 edgeAt(ivec2 texel) {
+vec3 readEdgeAt(ivec2 texel) {
   ivec2 tile = texel >> ${TILE_SHIFT};
   if (any(lessThan(texel, ivec2(0))) || any(greaterThanEqual(tile, textureSize(u_minimap, 0)))) return u_rim;
   return texelFetch(u_minimap, tile, 0).a < 0.5 ? u_outline : u_rim;
@@ -91,9 +91,9 @@ void main() {
   vec2 at = any(greaterThan(abs(a_cur - a_prev), vec2(${JUMP_PX}.0))) ? a_cur : mix(a_prev, a_cur, u_alpha);
   ivec2 texel = ivec2(floor(at));
   v_centre = texel * u_zoom + (u_zoom >> 1) - u_camDev;
-  v_role = roleOf(a_word);
+  v_role = readRole(a_word);
   v_fill = u_fills[v_role];
-  v_edge = edgeAt(texel);
+  v_edge = readEdgeAt(texel);
   ivec2 corner = v_centre - (u_half + 1) + ivec2(gl_VertexID & 1, gl_VertexID >> 1) * (2 * u_half + 3);
   vec2 clip = vec2(corner) / vec2(u_viewport) * vec2(2.0, -2.0) + vec2(-1.0, 1.0);
   gl_Position = ((a_word >> 7u) & 1u) == 1u ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
@@ -142,7 +142,7 @@ interface DotsPass {
   readonly snapshots: readonly WebGLBuffer[];
   readonly vaos: readonly WebGLVertexArrayObject[];
   readonly masks: WebGLTexture;
-  readonly maskRowOf: Int32Array;
+  readonly maskRowByFill: Int32Array;
   capacityBytes: number;
 }
 
@@ -210,16 +210,16 @@ function listMaskFills(): number[] {
 
 // Rows hold a side-wide mask per role in ROLES order, fill after fill. The masks take their own texture unit: an
 // integer texture left on the minimap's unit would fail every draw.
-function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRowOf: Int32Array } {
+function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRowByFill: Int32Array } {
   const fills = listMaskFills();
   const width = Math.max(...fills) + 2;
   const height = fills.reduce((rows, fill) => rows + ROLES.length * (fill + 2), 0);
   const cells = new Uint8Array(width * height);
-  const maskRowOf = new Int32Array(width).fill(-1);
+  const maskRowByFill = new Int32Array(width).fill(-1);
   let row = 0;
   for (const fill of fills) {
     const side = fill + 2;
-    maskRowOf[fill] = row;
+    maskRowByFill[fill] = row;
     for (const role of ROLES) {
       const mask = buildDotMask(ROLE_SHAPE[role], fill);
       for (let y = 0; y < side; y++) cells.set(mask.subarray(y * side, (y + 1) * side), (row + y) * width);
@@ -231,7 +231,7 @@ function uploadMasks(gl: WebGL2RenderingContext): { masks: WebGLTexture; maskRow
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, width, height, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, cells);
   gl.activeTexture(gl.TEXTURE0 + MINIMAP_UNIT);
-  return { masks, maskRowOf };
+  return { masks, maskRowByFill };
 }
 
 function createSnapshotVao(gl: WebGL2RenderingContext, current: WebGLBuffer, previous: WebGLBuffer): WebGLVertexArrayObject {
@@ -271,7 +271,7 @@ function openDotsPass(gl: WebGL2RenderingContext): DotsPass {
   const program = link(gl, DOTS_VERTEX, DOTS_FRAGMENT);
   setConstants(gl, program);
   const snapshots = [gl.createBuffer(), gl.createBuffer()];
-  const { masks, maskRowOf } = uploadMasks(gl);
+  const { masks, maskRowByFill } = uploadMasks(gl);
   return {
     program,
     alpha: gl.getUniformLocation(program, 'u_alpha'),
@@ -283,7 +283,7 @@ function openDotsPass(gl: WebGL2RenderingContext): DotsPass {
     snapshots,
     vaos: [createSnapshotVao(gl, snapshots[0], snapshots[1]), createSnapshotVao(gl, snapshots[1], snapshots[0])],
     masks,
-    maskRowOf,
+    maskRowByFill,
     capacityBytes: 0,
   };
 }
@@ -346,7 +346,7 @@ function drawDots(g: Gl, camX: number, camY: number, zoom: number, alpha: number
   gl.uniform1i(dots.zoom, zoom);
   gl.uniform1i(dots.half, (fill - 1) >> 1);
   gl.uniform2i(dots.viewport, gl.drawingBufferWidth, gl.drawingBufferHeight);
-  gl.uniform1i(dots.maskRow, dots.maskRowOf[fill]);
+  gl.uniform1i(dots.maskRow, dots.maskRowByFill[fill]);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 }
 
