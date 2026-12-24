@@ -19,9 +19,8 @@ export default defineConfig({
       output: {
         assetFileNames: ({ names }) =>
           names.some((name) => MAP_FILE.test(name)) ? 'assets/maps/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]',
-        // Its own chunk, so size-limit can gate the renderer apart from the HUD. [\\/] matches Windows paths too. The map
-        // and place scenes and the Town skin stay out, so they join their views' lazy chunks and the renderer chunk keeps
-        // its bytes (M8.3, M3.1, the Town skin).
+        // A chunk of its own for size-limit. The map and place scenes and the Town skin stay out, keeping its bytes down and
+        // joining their views' lazy chunks (M8.3, M3.1). [\\/] matches Windows paths too.
         codeSplitting: {
           groups: [{ name: 'render-gl', test: /[\\/]packages[\\/]render-gl[\\/](?!src[\\/](?:map|place|town))/ }],
         },

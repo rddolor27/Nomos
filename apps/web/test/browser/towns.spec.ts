@@ -68,12 +68,10 @@ async function openHighcourt(page: Page): Promise<void> {
   await expect(locateGoodsCaption(page)).toHaveText('Goods on day 0', { timeout: 60_000 });
 }
 
-// The goods table's, the panel's one table beside the charts' data tables.
 function locateGoodsCaption(page: Page): Locator {
   return page.locator('#economy > table > caption');
 }
 
-// Picks the settlement from the list, which centres the map on it and puts it in focus, and presses its Enter.
 async function enterFromMap(page: Page, place: number, name: string): Promise<void> {
   await findGoToList(page).selectOption({ value: String(place) });
   await page.getByRole('button', { name: `Enter ${name}` }).click();
@@ -83,7 +81,6 @@ function readDrawn(page: Page): Promise<{ skin: string | undefined; agents: numb
   return page.evaluate(() => ({ skin: window.__app?.renderer.drawnSkin, agents: window.__app?.renderer.drawnAgents }));
 }
 
-// What the page posts to the sim worker, in order, once this has run.
 async function recordPosts(page: Page): Promise<void> {
   await page.evaluate(() => {
     const worker = window.__app?.worker;

@@ -7,22 +7,17 @@ import { WEB } from './web.ts';
 
 test.use({ baseURL: WEB });
 
-// Highcourt, the town with streets: a start with no ?tier= seats one blob to a bed of its map's homes. It opens at 07:00 of day 0, and
-// a tick is a minute of the day.
 const HIGHCOURT = '/?seed=42';
 // 15:00, not 14:00: M3.2 Task 8's fetch chains keep blobs home until their purchases are in, so plaza chats come later.
 const THREE_PM = 15 * 60;
 const PHONE = { width: 390, height: 844 };
-// On a desktop the card is 300 px wide and 60% of the view's height at most.
 const MAX_CARD_WIDTH = 300;
 const MAX_CARD_SHARE = 0.6;
 // A chat lasts 20 ticks at the least, and a snapshot comes every 4 ticks at 4x, so a pause sent on the first snapshot of a chat lands
 // with at least 12 ticks of it left even a turn or two late. At 16x a snapshot comes every 16 ticks, and the pause could miss the chat.
 const SPEED = '4×';
-// The sim pairs blobs within a tile and a half.
 const REACH_PX = 1.5 * TILE_PX;
 const APART_PX = 2;
-// Day 0 to 15:00 is 480 ticks, 12 s at 4x.
 const PLAY_MS = 60_000;
 
 interface Speaker {
@@ -32,18 +27,12 @@ interface Speaker {
 }
 
 interface Watch {
-  // The plaza's ground in world pixels.
   plaza: { left: number; top: number; right: number; bottom: number };
-  // The emote bits of a snapshot's visual word, and what they hold over a blob in a chat.
   emoteMask: number;
   speech: number;
-  // The bit a blob indoors has in its visual word, which no click can find.
   indoors: number;
-  // How far a blob must stand from every other out of doors for a click on it to find it.
   apart: number;
-  // How far a pair may stand apart.
   reach: number;
-  // The tick by which a pair must have chatted.
   deadline: number;
 }
 
@@ -58,11 +47,8 @@ declare global {
   }
 }
 
-// Runs in the page before its own scripts, so it is the first listener on the sim worker: the app hands each snapshot's buffer
-// straight back to the worker, which leaves a later listener an empty one. It looks in every snapshot for a pair in speech, one of
-// them on the plaza, and when it finds one, or the deadline comes, it presses Pause on that same message, so the world stands at the
-// tick of the snapshot with the chat still on. Blobs on a shared lane stand on one spot, and a click on it finds the lowest of them,
-// so it takes a pair that each have the spot to themselves, among the blobs out of doors.
+// Must be the first listener on the sim worker: the app hands each snapshot's buffer straight back, emptying it for later ones.
+// A click finds the lowest of blobs stacked on one spot, so it takes a pair that each have their spot to themselves.
 function watchForPlazaChat(watch: Watch): void {
   const state: NonNullable<Window['__chat']> = { found: null, over: false };
   window.__chat = state;
@@ -132,7 +118,6 @@ function buildWatch(): Watch {
   };
 }
 
-// Plays Highcourt from its 07:00 until a pair chats on the plaza, and leaves the world paused on that snapshot.
 async function playToPlazaChat(page: Page): Promise<Chat> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(watchForPlazaChat, buildWatch());
@@ -146,7 +131,6 @@ async function playToPlazaChat(page: Page): Promise<Chat> {
   return chat;
 }
 
-// The client pixel a blob is drawn at, from the camera the page holds.
 function toClientPoint(page: Page, { x, y }: Speaker): Promise<[number, number]> {
   return page.evaluate(
     ([worldX, worldY]): [number, number] => {
@@ -160,12 +144,10 @@ function toClientPoint(page: Page, { x, y }: Speaker): Promise<[number, number]>
   );
 }
 
-// A card's value for a label, found by the label.
 function locateRowValue(card: Locator, label: string): Locator {
   return card.locator('dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
 }
 
-// The four needs read as a name and a percent each, and each bar is as full as its percent says.
 async function expectNeedBars(card: Locator): Promise<void> {
   const needs = await card.locator('.need').evaluateAll((nodes) =>
     nodes.map((node) => ({ text: node.textContent ?? '', width: node.querySelector<HTMLElement>('.need-level')?.style.width ?? '' })),
@@ -190,7 +172,6 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   const chat = await playToPlazaChat(page);
   expect(chat.tick, 'the first pair to chat on the plaza came after 15:00').toBeLessThan(THREE_PM);
 
-  // Each of the pair names the other: the card of the first says who it chats with, and the card of that blob says the first.
   const [first, second] = chat.pair;
   const card = await openCardOn(page, first);
   await expect(locateRowValue(card, 'Doing')).toHaveText(/^Chatting with .+$/);
@@ -205,7 +186,6 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   await openCardOn(page, second);
   await expect(card.locator('h2')).toHaveText(partner);
   await expect(locateRowValue(card, 'Doing')).toHaveText(`Chatting with ${firstName}`);
-  // On a desktop the card is 300 px wide and 60% of the view's height at most.
   const desktop = await card.boundingBox();
   const view = await page.locator('#view').boundingBox();
   if (!desktop || !view) throw new Error('the card or the view has no box');
@@ -213,8 +193,6 @@ test('opens a card on a chatter on the plaza by 15:00 that names its partner, an
   expect(desktop.height).toBeLessThanOrEqual(view.height * MAX_CARD_SHARE + 1);
   expect(await findBlockingViolations(page)).toEqual([]);
 
-  // On a phone the card is a bottom sheet as wide as the screen and 60% of its height at most. The picture, the name, what the blob
-  // is doing and how it feels show with no scroll, and More opens the rest into view.
   await page.setViewportSize(PHONE);
   await expect.poll(async () => (await card.boundingBox())?.width).toBe(PHONE.width);
   const box = await card.boundingBox();

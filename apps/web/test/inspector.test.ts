@@ -33,11 +33,8 @@ type Inspected = Extract<WorkerMessage, { type: 'inspected' }>;
 const NAME_KEY = 7;
 const NAME = buildPersonName(NAME_KEY);
 const HOUSEMATES = [21, 22];
-// A town that wanders has no street life to report.
 const NO_LIFE = { activity: -1, phase: 0, reason: 0, partner: -1, partnerKey: 0, needs: [], traits: [], friends: [], host: -1, hostKey: 0 };
-// Firm row 11, a bakery, pays 1,428.00 a month and the blob holds 3,100.00. It walks, lives in home row 6 with two
-// others, and wears look 77: hue 77 % 6 = 5, eyes floor(77 / 6) % 4 = 0 and pattern floor(77 / 24) = 3. Today it bought
-// bread (good 1) from firm row 3 and cloth (good 5) from firm row 40.
+// Look 77 is hue 77 % 6 = 5, eyes floor(77 / 6) % 4 = 0 and pattern floor(77 / 24) = 3; good 1 is bread and 5 is cloth.
 const IN_WORK: Inspected = {
   type: 'inspected',
   tick: 0,
@@ -141,7 +138,6 @@ describe('the blob card in a town with streets', () => {
       { name: 'Fun', percent: 69 },
       { name: 'Company', percent: 92 },
     ]);
-    // A town that wanders has none of the three.
     const wandering = buildBlobCard(IN_WORK);
     expect([listLabels(wandering.now), wandering.needs, wandering.personality]).toEqual([['Doing'], [], '']);
   });
@@ -205,7 +201,6 @@ describe('the blob card in a town with streets', () => {
     expect(readFriends(friends)).toBe(`${buildPersonName(12)}, ${buildPersonName(3)}, ${buildPersonName(20)}`);
     expect(readFriends(friends.slice(0, 1))).toBe(buildPersonName(12));
     expect(readFriends([])).toBe('No friends yet');
-    // A town that wanders has no friendships, so its card has no such row.
     expect(readCardRows(IN_WORK).Friends).toBeUndefined();
   });
 

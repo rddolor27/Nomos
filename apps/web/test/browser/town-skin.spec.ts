@@ -1,8 +1,7 @@
 import { expect, test, type Page } from 'playwright/test';
 import { WEB } from './web.ts';
 
-// The Town skin on the first screen (interfaces.md, The Town skin). At DPR 1 a texel is a device pixel, and ?tier=phone
-// spawns the phone tier's whole 10,000 on any device.
+// ?tier=phone spawns the phone tier's whole 10,000 on any device.
 test.use({ baseURL: WEB, viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 
 const TOWN = '/?seed=42&tier=phone';
@@ -38,7 +37,6 @@ async function zoomBy(page: Page, steps: number): Promise<void> {
   for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? '+' : '-');
 }
 
-// The view as the eye sees it, with the HUD and charts out of the way.
 async function captureView(page: Page): Promise<Buffer> {
   await page.addStyleTag({ content: '#hud, #charts, .lil-gui { visibility: hidden; }' });
   return page.locator('#view').screenshot();
@@ -59,11 +57,8 @@ test('draws Highcourt and every blob with the Town skin, over the hidden dots', 
 });
 
 test.describe('on a 2560 x 1440 screen', () => {
-  // The phone tier's 10,000 never pass pickAutoSkin's town cap, 10,350 once the town shows, so ?tier=phone-plus spawns its
-  // whole 25,000: at zoom 1 this view holds some 18,300, over the cap, and at zoom 2 some 4,600, under the 9,000 that
-  // enter the town. The 1280 x 720 view holds some 1,800 of the 10,000 at zoom 1, so it opens as the town. Paused at tick
-  // 0, the view redraws only when the camera moves or the town arrives: SwiftShader draws a running crowd this size too
-  // slowly for parallel workers.
+  // Of phone-plus's 25,000 this view holds some 18,300 at zoom 1, over pickAutoSkin's cap of 10,350, and some 4,600 at
+  // zoom 2, under the 9,000 that enter the town. Paused, as SwiftShader draws a running crowd this size too slowly.
   test.use({ viewport: { width: 2560, height: 1440 }, reducedMotion: 'reduce' });
 
   test('shows the town under Auto from town zoom inward, and the dots zoomed out', async ({ page }) => {

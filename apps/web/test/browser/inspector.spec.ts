@@ -25,7 +25,6 @@ const TOWN = '/?seed=42&tier=phone';
 const INSPECT_RADIUS_Q8 = 24 * SUBPIXELS;
 const NO_BLOB = 'No blob here';
 const PHONE = { width: 390, height: 844 };
-// Keeps a click off the view's edges and the HUD laid over its top.
 const MARGIN_CSS_PX = 8;
 // Time enough for a wrongly sent inspect to load the panel and show its answer.
 const QUIET_MS = 500;
@@ -36,7 +35,6 @@ const CHORDS: [string, Button, Button][] = [
   ['left released first', 'left', 'right'],
 ];
 
-// The world the page builds for this URL: a town of the phone tier's whole crowd, held at tick 0 by reduced motion.
 const town = new Uint8Array(readFileSync(new URL('../../../../assets/maps/town.nmap', import.meta.url)));
 const world = createStandInTown(42, 'phone', parseMap(town.buffer), TIER_AGENTS.phone);
 
@@ -56,14 +54,12 @@ interface View {
   canvas: [number, number];
 }
 
-// What the card shows of a blob: its name and its rows, in the order the page lays them out, and the look its picture is drawn from.
 interface Card {
   name: string;
   look: number;
   rows: [string, string][];
 }
 
-// The labels the card shows while More is closed, in order. Bought today and Look lie behind More.
 const SHOWN_LABELS = ['Doing', 'Job', 'Pay', 'Wallet', 'Home', 'Lives with'];
 const MORE_LABELS = ['Bought today', 'Look'];
 const LOOK_NOTE = 'Looks are random at birth and change nothing in the sim.';
@@ -103,7 +99,6 @@ function describeLook(look: number): string {
   return `${hue[0].toUpperCase()}${hue.slice(1)} body, ${eyes} eyes, ${PATTERNS[Math.floor(look / 24)]} pattern`;
 }
 
-// The names of the others in the blob's household, in household order.
 function listHousemates(agent: number): string[] {
   const { agents, households } = world;
   const household = findHousehold(households, agent);
@@ -115,7 +110,6 @@ function listHousemates(agent: number): string[] {
   return others;
 }
 
-// The card the page shows for a blob, read from the twin.
 function buildExpectedCard(agent: number): Card {
   const { agents, blob, firms, goods, households } = world;
   blob.at(agent);
@@ -145,7 +139,6 @@ function findAgentAt(view: View, deviceX: number, deviceY: number): number {
   return findNearestAgent(world.agents, Math.round(x * SUBPIXELS), Math.round(y * SUBPIXELS), INSPECT_RADIUS_Q8);
 }
 
-// What the worker answers for a device pixel. null is no blob.
 function findAnswerAt(view: View, deviceX: number, deviceY: number): Card | null {
   const agent = findAgentAt(view, deviceX, deviceY);
   return agent < 0 ? null : buildExpectedCard(agent);
@@ -167,8 +160,6 @@ function findEmptyPoint(view: View): [number, number] {
   throw new Error('a blob lies within the click radius of every spot in view');
 }
 
-// The whole client pixel nearest the first blob drawn clear of the HUD and the view's edges, and past the first `skip` such
-// blobs. With the card open, `corner` keeps to the view's top-left quarter, which the card never covers.
 function findBlobPoint(view: View, skip = 0, corner = false): [number, number] {
   const { x, y, count } = world.agents;
   let seen = 0;
@@ -181,7 +172,6 @@ function findBlobPoint(view: View, skip = 0, corner = false): [number, number] {
   throw new Error('no blob is drawn clear of the HUD');
 }
 
-// Two blobs in the view's top-left quarter, which show different cards, with the client pixels that find them.
 function findTwoBlobs(view: View): [[number, number, Card], [number, number, Card]] {
   const found: [number, number, Card][] = [];
   for (let skip = 0; found.length < 2; skip++) {
@@ -192,12 +182,10 @@ function findTwoBlobs(view: View): [[number, number, Card], [number, number, Car
   return [found[0], found[1]];
 }
 
-// The card's dialog, found by the blob's name, which labels it.
 function findDialog(page: Page, name: string): Locator {
   return page.getByRole('dialog', { name, exact: true });
 }
 
-// A card's value for a label, found by the label.
 function locateRowValue(dialog: Locator, label: string): Locator {
   return dialog.locator('dt', { hasText: new RegExp(`^${label}$`) }).locator('xpath=following-sibling::dd[1]');
 }
@@ -212,7 +200,6 @@ async function expectCard(page: Page, card: Card): Promise<Locator> {
   return dialog;
 }
 
-// The atlas frames of a standing blob of this look, as looks.py names them: body, pattern unless plain, and face.
 function listLayerNames(look: number): string[] {
   const hue = HUES[look % 6];
   const eyes = EYES[Math.floor(look / 6) % 4];
@@ -227,7 +214,6 @@ function listLayerNames(look: number): string[] {
 interface PortraitReading {
   // Whether every pixel equals the atlas's own layers, drawn by name at the portrait's scale, and the canvas is not blank.
   same: boolean;
-  // Device pixels to an art pixel, and the canvas's CSS width.
   scale: number;
   cssWidth: number;
   pixelated: string;
@@ -271,7 +257,6 @@ async function readPortrait(page: Page, look: number): Promise<PortraitReading> 
   }, listLayerNames(look));
 }
 
-// A blob found opens its card, and no blob says so in the short line.
 async function expectAnswer(page: Page, answer: Card | null): Promise<void> {
   if (answer) {
     await expectCard(page, answer);
@@ -291,7 +276,6 @@ async function pressOver(page: Page, clientX: number, clientY: number): Promise<
   await page.mouse.down();
 }
 
-// Opens the card of the first blob in view, and returns what it shows.
 async function openCard(page: Page): Promise<Card> {
   const view = await readView(page);
   const [clientX, clientY] = findBlobPoint(view);
@@ -306,20 +290,16 @@ test('opens a card with the name, work, wallet, home, doing and look of the blob
   await openPaused(page, TOWN);
   const card = await openCard(page);
   const dialog = findDialog(page, card.name);
-  // The page stays live behind it, so it is not marked modal.
   await expect(dialog).not.toHaveAttribute('aria-modal');
   await expect(dialog.locator('h2')).toHaveText(card.name);
-  // The focus moves into the card, on its one control.
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
   await expect(page.locator('#inspector')).toHaveText('');
-  // Its picture is the blob's own sprite, 3 device pixels to an art pixel, and is for the eye alone.
   expect(await readPortrait(page, card.look)).toEqual({ same: true, scale: 3, cssWidth: 54, pixelated: 'pixelated' });
   // Read against another look's layers, the same picture differs, so the comparison can tell.
   expect((await readPortrait(page, (card.look + 1) % 96)).same).toBe(false);
   await expect(dialog.locator('canvas')).toHaveAttribute('aria-hidden', 'true');
 });
 
-// The first blob in the view's top-left quarter whose look the test accepts, with the client pixel that finds it.
 function findBlobLooking(view: View, accepts: (look: number) => boolean): [number, number, Card] {
   for (let skip = 0; ; skip++) {
     const [clientX, clientY] = findBlobPoint(view, skip, true);
@@ -379,7 +359,6 @@ test('keeps Bought today, Look and the looks note behind More, within 300 px and
     await expect(locateRowValue(dialog, label)).toHaveText(value);
   }
   await expectCompact();
-  // The open card asks for its blob again about every second, and fills itself again without closing More.
   await page.waitForTimeout(REFRESH_WAIT_MS);
   await expect(note).toBeVisible();
 
@@ -406,7 +385,6 @@ test('closes on Escape from the view too, and while a HUD button has the focus',
   await openPaused(page, TOWN);
   const card = await openCard(page);
 
-  // A click on the town takes the focus to the view, and Escape there closes the card as well.
   const [emptyX, emptyY] = findEmptyPoint(await readView(page));
   await page.mouse.click(emptyX, emptyY);
   await expect(page.locator('#view')).toBeFocused();
@@ -515,7 +493,6 @@ function countActionChanges(): Int32Array {
   return changes;
 }
 
-// The first blob in the view's top-left quarter that changes what it is doing often, with the point that finds it.
 function findBusyBlob(view: View, changes: Int32Array): [number, number, Card] {
   for (let skip = 0; ; skip++) {
     const [clientX, clientY] = findBlobPoint(view, skip, true);
@@ -538,7 +515,6 @@ test('refreshes the open card about once a second, so what the blob is doing cha
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: '16×', exact: true }).click();
   await page.locator('#play').click();
   await expect(doing).not.toHaveText(card.rows[DOING_ROW][1], { timeout: 20_000 });
-  // The same card of the same blob, filled again in the one dialog.
   await expect(findDialog(page, card.name)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(1);
 });
@@ -587,7 +563,6 @@ test('closes the card when another town opens under it', async ({ page }) => {
   await page.getByRole('button', { name: 'Map', exact: true }).click();
   const list = page.getByRole('combobox', { name: 'Go to a settlement' });
   await expect(list).toBeEnabled({ timeout: 60_000 });
-  // The first country's next settlement, the capital being Highcourt, the town the sim runs.
   const next = (await list.locator('optgroup').first().locator('option').nth(1).textContent()) ?? '';
   await list.selectOption({ label: next });
   await page.getByRole('button', { name: `Enter ${next}` }).click();
@@ -652,9 +627,7 @@ test.describe('on a phone', () => {
     if (!box) throw new Error('the card has no box');
     expect([box.x, box.width]).toEqual([0, PHONE.width]);
     expect(box.y + box.height).toBeCloseTo(PHONE.height, 0);
-    // The sheet takes the screen's lower half at most, so the town stays in view above it.
     expect(box.y).toBeGreaterThanOrEqual(PHONE.height / 2);
-    // The picture, the name and what the blob is doing show without a scroll.
     const dialog = findDialog(page, card.name);
     await expect(dialog.locator('canvas')).toBeInViewport({ ratio: 1 });
     await expect(dialog.locator('h2')).toBeInViewport({ ratio: 1 });

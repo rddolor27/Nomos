@@ -6,9 +6,8 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import { MAP_CONTENT_TYPE } from '@nomos/sim-protocol';
 import { collectHeaders, parseHeaders } from '../vite/headers.ts';
 
-// Chrome DevTools' Fast 4G: 165 ms latency and 1,012,500 bytes a second down, with 3 round trips of DNS, TCP and TLS
-// before each navigation's first byte. CDP's CPU throttling skips workers, so workerSlowdown tells the sim worker to
-// wait as a CPU that many times slower would (R5 load notes §2).
+// Chrome DevTools' Fast 4G, plus 3 round trips of DNS, TCP and TLS before a navigation. CDP's CPU throttling skips
+// workers, so workerSlowdown tells the sim worker to wait as a slower CPU would (R5 load notes §2).
 export interface ServeOptions {
   root: string;
   latencyMs?: number;

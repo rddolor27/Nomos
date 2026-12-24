@@ -20,7 +20,6 @@ interface Loads {
   cameraInput: number[];
 }
 
-// The first frame's mark, and when each lazy chunk started loading.
 async function loadStarts(page: Page): Promise<Loads> {
   return page.evaluate(() => {
     const listStartTimes = (chunk: RegExp): number[] =>
@@ -66,7 +65,6 @@ test('gives every chart a data table', async ({ page }) => {
   await page.waitForTimeout(2000);
   // uPlot's legend is a table too, so the data table is the one inside details.
   for (const figure of await figures.all()) {
-    // The legend lists Tick, then every series.
     const labels = await figure.locator('.u-legend .u-label').allTextContents();
     await expect(figure.locator('details thead th')).toHaveText(labels);
     const rows = await figure.locator('details tbody tr').count();

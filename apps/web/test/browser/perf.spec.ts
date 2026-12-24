@@ -8,11 +8,9 @@ test.use({ baseURL: WEB, viewport: { width: 1280, height: 720 }, deviceScaleFact
 
 // The owner accepted 2 ms on 9 October 2026 (M8.3 task.md).
 const MAP_FRAME_MS = 2;
-// Each view's half of the 240 timed frames.
 const FRAMES = 120;
-// The map's world comes from the seed alone, and the town pauses under the map and then draws nothing, so the town's
-// tier changes no timed frame. The phone tier keeps the town's play before the click from holding SwiftShader's main
-// thread; reduced motion would pause it too.
+// The town pauses under the map, so its tier changes no timed frame. The phone tier keeps its play before the click from
+// holding SwiftShader's main thread.
 const TOWN = '/?seed=42&tier=phone';
 const ATLAS_PAGE = /\/atlas\/map\.webp$/;
 // A press holds the map still for its first 5 CSS px, a tap's slop (map-input.ts), so the timed moves start past it.
@@ -30,12 +28,10 @@ interface Drawn {
   height: number;
 }
 
-// The map, or the town view over it.
 type Timed = 'map' | 'place';
 
-// Chromium's mouse is pointer 1, which timePan's press holds, so these moves drag the view right. Each move asks for the
-// view's frame before asking for its reading, so the reading runs after the view's draw; a frame the view never drew
-// reads NaN.
+// Chromium's mouse is pointer 1, which timePan's press holds. Each move asks for the view's frame before its reading, so
+// the reading runs after the view's draw; a frame the view never drew reads NaN.
 function pan({ x, y, frames, view }: { x: number; y: number; frames: number; view: Timed }): Promise<number[]> {
   const hook = view === 'map' ? window.__map : window.__place;
   const section = document.getElementById(view);
@@ -69,8 +65,6 @@ async function timePan(page: Page, view: Timed = 'map'): Promise<number[]> {
   return times;
 }
 
-// The first wonder, the one kind of place that still opens over the map (a settlement opens live in the town's own view):
-// a tap on its cell in the fitted map jumps to it, and its Enter button opens it.
 async function enterWonder(page: Page, query: string): Promise<void> {
   await page.goto(query);
   await page.getByRole('button', { name: 'Map', exact: true }).click();
@@ -92,9 +86,8 @@ async function enterWonder(page: Page, query: string): Promise<void> {
   await expect.poll(() => page.evaluate(() => window.__place?.ready), { timeout: 30_000 }).toBe(true);
 }
 
-// Labels come in priority order, so the first settlement labelled in the Country view is a capital, its label hung
-// below its cell. Two wheel steps over that cell reach 32 px a cell, a Region step, among its people and labels, which
-// the rightward drag keeps in view.
+// The first label in the Country view is a capital's. Two wheel steps over its cell reach 32 px a cell, a Region step,
+// whose people and labels the rightward drag keeps in view.
 async function zoomOnCapital(page: Page): Promise<void> {
   const label = page.locator('#map .map-label:not(.map-country)').filter({ visible: true }).first();
   const box = await label.boundingBox();
@@ -129,7 +122,6 @@ function formatSummaryMs({ median, p95, largest }: Summary): string {
 }
 
 test('pans the Country and Region views within 2 ms a frame', async ({ page, browser }) => {
-  // SwiftShader draws every frame in software, after the map worker makes a large world.
   test.setTimeout(180_000);
   const atlasPage = page.waitForResponse(ATLAS_PAGE, { timeout: 60_000 });
   await page.goto(TOWN);
@@ -138,7 +130,6 @@ test('pans the Country and Region views within 2 ms a frame', async ({ page, bro
   const atlasType = (await atlasPage).headers()['content-type'];
   expect(atlasType, 'the atlas page, which the web server builds after the app').toBe('image/webp');
   await expect(page.locator('#map .map-legend li')).not.toHaveCount(0, { timeout: 60_000 });
-  // The ready line once the world is here, with no flat-colours note unless the atlas page failed to load or decode.
   await expect(page.locator('#map [role="status"]')).toHaveText(/^\d countries; the legend lists them\.$/);
   expect(await page.evaluate(() => window.__app?.paused), 'the town, paused under the map').toBe(true);
   expect(await page.evaluate(() => window.__map?.view)).toBe('country');
@@ -160,14 +151,11 @@ test('pans the Country and Region views within 2 ms a frame', async ({ page, bro
     },
   ];
   test.info().annotations.push(...notes);
-  // CI's dot reporter shows no annotations, so the numbers go to the log as well.
   console.log(notes.map(({ type, description }) => `${type}: ${description}`).join('; '));
   expect.soft(country.median, "the Country view's median frame, in ms").toBeLessThanOrEqual(MAP_FRAME_MS);
   expect.soft(region.median, "the Region view's median frame, in ms").toBeLessThanOrEqual(MAP_FRAME_MS);
 });
 
-// The town view lives in the map's panel, so the map's 2 ms bar holds for it too (M3.1 Task 7). Since M2.2c only a wonder's
-// vista opens there. ?canvas draws the town, the map and the town view in Canvas2D.
 test("pans a wonder's town view within 2 ms a frame, in WebGL2 and in Canvas2D", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await enterWonder(page, TOWN);

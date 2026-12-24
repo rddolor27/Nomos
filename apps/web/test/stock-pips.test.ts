@@ -14,7 +14,6 @@ function createBuilding(kind: MapEntity['kind'], frame: number, x: number, y: nu
   return { kind, x, y, w, h, doorX: x + (w >> 1), doorY: y + h, frame, capacity: 0, opens: 0, closes: 0 };
 }
 
-// Only the frames and entities matter to a town's premises.
 function buildMap(frames: string[], entities: MapEntity[]): MapV1 {
   const none = new Uint8Array(0);
   return { version: 1, width: 40, height: 30, kinds: [], frames, terrain: none, walk: none, tiles: new Uint16Array(0), entities };

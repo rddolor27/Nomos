@@ -71,9 +71,8 @@ describe('the map worker', { timeout: 60_000 }, () => {
     }
   });
 
-  // WebKit runs a module worker's script again when a module it imports dynamically imports it back, as the place
-  // builder's chunk does for the code they share (a probe in Playwright's WebKit 27.2). The second run must leave the
-  // first run's handler, and its world, in place.
+  // WebKit reruns a module worker's script when a dynamic import imports it back, as the place builder's chunk does (a
+  // probe in Playwright's WebKit 27.2). The second run must keep the first's handler and world.
   it('answers place for the last world after its module runs a second time', async () => {
     const { scope, posted } = createWorkerScope();
     vi.stubGlobal('self', scope);
@@ -166,7 +165,6 @@ function requireBuiltPlace(reply: PlaceReply | PlaceError): PlaceReply {
   return reply;
 }
 
-// A stand-in for the worker's global scope, which records what the worker posts.
 function createWorkerScope(): {
   scope: { onmessage: ((event: { data: unknown }) => void) | null; postMessage: (message: never) => void };
   posted: { type: string; place?: number }[];

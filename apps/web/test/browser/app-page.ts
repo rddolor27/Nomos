@@ -1,6 +1,5 @@
 import type { Page } from 'playwright/test';
 
-// Paused from the start, as under reduced motion, and ready once the page is interactive.
 export async function openPaused(page: Page, path: string): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(path);

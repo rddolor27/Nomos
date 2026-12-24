@@ -88,7 +88,6 @@ test.describe('the HUD and charts', () => {
   });
 });
 
-// Each engine paints outlines and stacks layers its own way, so this one runs in all three.
 test('shows the focus ring on every edge of the view', async ({ page }) => {
   await page.goto(TOWN);
   await expect(page.locator('#play')).toBeEnabled();

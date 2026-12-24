@@ -41,7 +41,6 @@ async function openTown(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__app?.renderer.drawnSkin === 'town', null, { timeout: 60_000 });
 }
 
-// The first country's capital, picked from the list, which centres the view on it and puts it in focus.
 async function goToCapital(page: Page): Promise<string> {
   const capital = (await findGoToList(page).locator('optgroup').first().locator('option').first().textContent()) ?? '';
   await findGoToList(page).selectOption({ label: capital });
@@ -49,8 +48,6 @@ async function goToCapital(page: Page): Promise<string> {
   return capital;
 }
 
-// The first wonder, which the list lacks: jumped to by the Fit view and a tap on its cell, which centres it and puts it in
-// focus.
 async function goToWonder(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Fit' }).click();
   await page.waitForTimeout(300);
@@ -98,7 +95,6 @@ async function countColoursIn(page: Page, png: Buffer): Promise<number> {
   }, png.toString('base64'));
 }
 
-// Each engine draws the place through its own WebGL2, so this one runs in all three.
 test("enters a wonder's vista from the map, draws it, and returns to the map as it was", async ({ page }) => {
   const loaded: string[] = [];
   page.on('request', (request) => {
@@ -197,7 +193,6 @@ test.describe('in one engine', () => {
     await page.waitForTimeout(1000);
     await expect(page.locator('#place')).toHaveCount(0);
     await expect(page.locator('#hud')).toHaveJSProperty('inert', false);
-    // The map opens again, draws, and enters on request.
     await page.getByRole('button', { name: 'Map', exact: true }).click();
     await page.getByRole('button', { name: `Enter ${name}` }).click();
     await expect(page.locator('#place')).toBeVisible();

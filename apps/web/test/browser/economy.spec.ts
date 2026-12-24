@@ -37,7 +37,6 @@ function formatWhole(value: number): string {
 const GOODS = ['Bread', 'Vegetables', 'Fish', 'Milk', 'Cloth', 'Tools', 'Fuel'];
 const SHOPS = ['Bakery', 'Greengrocer', 'Fishmonger', 'Dairy', 'Draper', 'Smithy', 'Fuel Store'];
 
-// A chart of one series shows its latest value beside its title, and a chart of several shows none.
 const CHARTS = [
   {
     title: 'Food a day',
@@ -72,7 +71,6 @@ const GOODS_ROWS = GOODS.map((name, g) => [
   formatFigure(day0.paidCents[g][0] / 100),
 ]);
 
-// The feed holds the trades oldest first and the list shows the newest first. Shops count from 1.
 const TRADES = Array.from({ length: day0.trades }, (_, row) => {
   const trade = day0.trades - 1 - row;
   const good = day0.tradeGood[trade] - 1;

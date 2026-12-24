@@ -9,7 +9,6 @@ const TOWN = '/?tier=phone';
 // The HUD refreshes 4 times a second, so a value read this long after a change is settled.
 const SETTLE_MS = 400;
 const TOUCH_TARGET_CSS_PX = 44;
-// The buttons between the HUD's 8 px of padding.
 const ONE_ROW_CSS_PX = TOUCH_TARGET_CSS_PX + 2 * 8;
 const HUD_BUTTONS = '#hud > button, #speed button';
 
@@ -22,7 +21,6 @@ async function readTick(page: Page): Promise<number> {
   return Number((await page.locator('#hud-tick').textContent())?.replaceAll(',', ''));
 }
 
-// The tick after the HUD settles, and again a second later.
 async function tickOverOneSecond(page: Page): Promise<[number, number]> {
   await page.waitForTimeout(SETTLE_MS);
   const before = await readTick(page);
@@ -85,7 +83,6 @@ test('keeps the HUD to one row of 44 px buttons, and scrolls it only on a phone'
     [{ width: 390, height: 844 }, true],
   ] as const) {
     await page.setViewportSize(size);
-    // Play, the three speeds and Map.
     const buttons = await page.locator(HUD_BUTTONS).all();
     expect(buttons).toHaveLength(5);
     for (const button of buttons) {
@@ -142,7 +139,6 @@ test.describe('on a phone whose storage throws', () => {
     });
     expect(read).toBe('threw');
     await expect(page.locator('#hud-tier')).toHaveText('Phone tier');
-    // Highcourt's drawn homes, one blob to a bed, as on every tier.
     await expect(page.locator('#hud-agents')).toContainText('1,720 agents');
   });
 });

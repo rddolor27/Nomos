@@ -9,7 +9,6 @@ const PAGES = ['atlas.json', 'atlas.png', 'atlas.webp', 'map.json', 'map.png', '
 
 let root = '';
 
-// A page with no script, so the build is little more than its atlas step, into the default outDir, dist.
 function buildPage(): Promise<unknown> {
   root = mkdtempSync(join(tmpdir(), 'nomos-atlas-'));
   writeFileSync(join(root, 'index.html'), '<!doctype html><title>atlas</title>');

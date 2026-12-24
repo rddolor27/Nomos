@@ -11,8 +11,6 @@ function createValuesFor(measure: Measure): Float64Array[] {
   return measure.labels.map(() => new Float64Array(SLOTS));
 }
 
-// Days 19 to 21 of a town whose first month has just ended: the wage steps up and unemployment falls. Bread and fish sell,
-// and the other goods sell nothing.
 function buildThreeDayFeed() {
   const feed = createEconomyFeed();
   feed.day = 21;

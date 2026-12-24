@@ -3,12 +3,10 @@ import { findGoToList } from './map-page.ts';
 import { WEB } from './web.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'the map view is plain DOM over the renderer, so one engine proves it');
-// Paused from the start, as under reduced motion, so the page draws only when the camera moves. A running
-// town redraws every frame, which SwiftShader's software GL makes slow enough under parallel workers to hold a check's
-// reads past its 5 s.
+// Paused from the start: a running town redraws every frame, which under SwiftShader and parallel workers can hold a
+// check's reads past its 5 s.
 test.use({ baseURL: WEB, reducedMotion: 'reduce' });
 
-// The map's world comes from the seed alone, and the phone tier keeps the town light, so it never slows the map.
 const TOWN = '/?seed=42&tier=phone';
 // At DPR 1 a settlement opens at 64 CSS px a cell, and its label hangs from its cell's bottom edge, half a cell below
 // the cell's centre.
@@ -25,7 +23,6 @@ function readView(page: Page): Promise<string | undefined> {
   return page.evaluate(() => window.__map?.view);
 }
 
-// Where a settlement's label sits, in CSS px from the view's centre.
 async function measureOffCentre(page: Page, name: string): Promise<{ x: number; y: number }> {
   const map = await page.locator('#map').boundingBox();
   const label = await page.locator('#map .map-label').filter({ hasText: new RegExp(`^${name}$`) }).boundingBox();
@@ -33,7 +30,6 @@ async function measureOffCentre(page: Page, name: string): Promise<{ x: number; 
   return { x: label.x + label.width / 2 - (map.x + map.width / 2), y: label.y - (map.y + map.height / 2) };
 }
 
-// A jump within the Region view lands on the next frame, so the label's place is polled.
 async function expectCentred(page: Page, name: string): Promise<void> {
   await expect.poll(() => readView(page)).toBe('region');
   await expect
@@ -61,7 +57,6 @@ async function findSettlementOnOpenMap(page: Page, besides: string): Promise<{ n
   );
 }
 
-// After every jump the list shows its placeholder, so it never names a place the view has left.
 async function expectPlaceholder(page: Page): Promise<void> {
   await expect(findGoToList(page)).toHaveValue('');
   await expect(findGoToList(page).locator('option:checked')).toHaveText('Go to…');
@@ -80,7 +75,6 @@ test('lists each country with its capital first, and jumps to the settlement cho
   await expectCentred(page, capital);
   await expectPlaceholder(page);
 
-  // A later click on another settlement jumps on, and the list still names no place.
   const other = await findSettlementOnOpenMap(page, capital);
   await page.mouse.click(other.x, other.y);
   await expectCentred(page, other.name);
@@ -98,8 +92,6 @@ test("jumps from the list's keys too", async ({ page }) => {
 
 test('jumps to the settlement clicked on the map', async ({ page }) => {
   await openMap(page);
-  // Labels come in priority order, so the first settlement labelled in the Country view is a capital. Its label hangs
-  // below its cell, 8 CSS px tall here.
   const label = page.locator('#map .map-label:not(.map-country)').filter({ visible: true }).first();
   const name = (await label.textContent()) ?? '';
   const box = await label.boundingBox();

@@ -39,7 +39,6 @@ test('fits the town from the Fit button and the Home key, and zooms in whole ste
   await fit.click();
   expect(await readCamera(page)).toEqual(fitted);
 
-  // Home fits from the view, and from a button in it, as the arrow keys and the plus and minus keys reach the view too.
   await view.press('+');
   await view.press('ArrowDown');
   await view.press('Home');
@@ -89,7 +88,6 @@ test.describe('with a touch screen', () => {
     await dispatchTouch('touchStart', [x - 100, y], [x + 100, y]);
     await dispatchTouch('touchMove', [x - 130, y], [x + 130, y]);
     await expect.poll(async () => (await readCamera(page)).zoom).toBe(start + 1);
-    // Back to 200 apart is a fifth less than 260.
     await dispatchTouch('touchMove', [x - 100, y], [x + 100, y]);
     await expect.poll(async () => (await readCamera(page)).zoom).toBe(start);
     await dispatchTouch('touchEnd');

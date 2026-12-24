@@ -13,20 +13,17 @@ test.use({ baseURL: WEB });
 const GOLDEN = new URL('../golden/map-countries.json', import.meta.url);
 const UPDATE = process.env.UPDATE_GOLDEN === '1';
 const SEED = 42;
-// The map's one colour table, read as data: Node imports no JSON module without an import attribute.
 const TABLE = JSON.parse(
   readFileSync(new URL('../../../../packages/render-gl/src/map/map-colours.json', import.meta.url), 'utf8'),
 ) as { countries: string[]; border: string };
 const COUNTRY_COLOURS = TABLE.countries.map(toColourValue);
 // The map covers the page's first column, beside the charts' 22rem of 15 px, so the canvas is 1,280 × 800 CSS px.
 const VIEWPORT = { width: 1280 + 22 * 15, height: 800 };
-// At 2x, Fit centres the whole large world at 8 device px a cell, where each pixel of the Country view's 8-px art takes
-// one device px, so every border is in the frame.
+// At 2x, Fit gives the large world 8 device px a cell, one per art pixel, with every border in the frame.
 const DPR = 2;
 const DEVICE = [1280 * DPR, 800 * DPR];
 const CELL_PX = 8;
-// A border's line is the last pixel column or row of its west or north cell, with a band of each side's colour beside
-// it (overlay.ts, drawBorders).
+// A border's line is its west or north cell's last pixel column or row, a band of each side's colour beside it.
 const LINE = Array<number>(CELL_PX).fill(toColourValue(TABLE.border));
 
 interface Golden {
@@ -39,7 +36,6 @@ interface Frame extends Golden {
   colours: number[];
 }
 
-// A land edge between two countries: other lies east of cell, or south of it.
 interface Edge {
   cell: number;
   other: number;
@@ -77,7 +73,6 @@ function findBorderEdges(map: WorldMap): Edge[] {
   return edges;
 }
 
-// An edge's ten pixels, x then y on the world: its line's eight, then the band pixel halfway along on each side.
 function listEdgePixels(map: WorldMap, edge: Edge): [number, number][] {
   const x = (edge.cell % map.width) * CELL_PX;
   const y = Math.floor(edge.cell / map.width) * CELL_PX;
@@ -87,7 +82,6 @@ function listEdgePixels(map: WorldMap, edge: Edge): [number, number][] {
   return [...Array.from({ length: CELL_PX }, (_, k) => toPointAlongEdge(k)), toPointAcrossEdge(CELL_PX - 2), toPointAcrossEdge(CELL_PX)];
 }
 
-// Each edge's pixels on the canvas, with the world centred in it.
 function listDevicePoints(map: WorldMap, edges: readonly Edge[]): number[] {
   const left = (DEVICE[0] - map.width * CELL_PX) / 2;
   const top = (DEVICE[1] - map.height * CELL_PX) / 2;
@@ -107,10 +101,8 @@ function findBrokenBorders(map: WorldMap, edges: readonly Edge[], colours: reado
   return broken;
 }
 
-// openAtScale opens the town at /, whose chunks load after its first frame. The page marks app:interactive once they
-// have mounted, so waiting for it keeps the next navigation from cutting an import short, which Firefox and WebKit log
-// as an error. The atlas page's files are answered with HTML, as vite preview answers a missing file, so the page fails
-// to load and the view stays flat whether or not the build made it.
+// Waiting for app:interactive keeps the next navigation from cutting an import short, which Firefox and WebKit log as an
+// error. Atlas files are answered with HTML, so the view stays flat whether or not the build made them.
 async function openFlatMap(page: Page): Promise<void> {
   const mapControl = page.getByRole('button', { name: 'Map', exact: true });
   await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
@@ -126,7 +118,6 @@ async function openFlatMap(page: Page): Promise<void> {
 async function expectLegend(page: Page, map: WorldMap): Promise<void> {
   const names = listPlaceNames(map);
   const count = map.countries.capital.length;
-  // Settlement 0 is every world's capital, Highcourt, which map/generate.ts names so (M2.2c Ruling 1).
   names[count] = 'Highcourt';
   const items = page.locator('#map .map-legend li');
   await expect(items).toHaveCount(count);
