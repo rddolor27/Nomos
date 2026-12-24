@@ -85,7 +85,7 @@ The owner can overturn any of these.
   - **The coordinator's calls,** which the owner can overturn: event handlers (`onSelect`), accessors named for their column and maths primitives such as `floorDiv` keep their names, and a variable may be a noun, but not a vague one.
 - **Reuse,** the coordinator's reading: an identical function is shared at its second copy, not its third.
 - **Comments:** none by default; only the reason the code can't show, in two lines at most. A file gets 3 lines, plus 1 for every 20 of code.
-- **Enforced** by a pre-edit hook, which refuses an edit that adds a noun name or a slop comment.
+- **Enforced** by two hooks. One refuses an edit that adds a noun name or a slop comment. The other checks the files each shell command changed, and reports what it added so that it gets fixed at once (owner, 24 December 2026).
 
 **The designers' calls, 10 October 2026:**
 - houses: the corner houses' L-shaped wing, cream doors, and handed pieces drawn at random rather than in pairs;
