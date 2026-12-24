@@ -163,7 +163,6 @@ void main() {
 export interface IconsPass {
   setWorld(map: WorldMap): void;
   setAtlas(page: AtlasPage): void;
-  // Draws nothing until both a world and a page are in.
   draw(camera: MapCamera, view: MapView, flat: boolean): void;
   dispose(): void;
 }

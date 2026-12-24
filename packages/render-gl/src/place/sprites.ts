@@ -193,7 +193,6 @@ function sortByRow(order: Int32Array, keys: Int32Array): void {
 export class PlaceSprites {
   readonly width: number;
   readonly height: number;
-  // Room for every person wearing all six layers and for one ring.
   readonly data: Int16Array;
   readonly fixed: number;
   private drawn: number;

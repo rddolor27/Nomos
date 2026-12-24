@@ -63,7 +63,6 @@ void main() {
 
 export interface BasePass {
   setWorld(map: WorldMap): void;
-  // Until a page arrives, every draw is flat.
   setAtlas(page: AtlasPage): void;
   draw(camera: MapCamera, view: MapView, flat: boolean): void;
   dispose(): void;

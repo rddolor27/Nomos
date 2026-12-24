@@ -12,14 +12,11 @@ export type MapRendererOptions = LifecycleOptions;
 
 export interface MapRenderer {
   readonly backend: MapBackend;
-  // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
   readonly view: MapView;
   init(): MapBackend;
-  // Callers observe the canvas's container, never the canvas: this fixes its CSS size.
   resize(deviceWidth: number, deviceHeight: number, dpr: number): void;
   setWorld(map: WorldMap): void;
-  // Until a page arrives, WebGL2 draws the flat view.
   setAtlas(page: AtlasPage): void;
   setFlat(flat: boolean): void;
   draw(camera: MapCamera): void;

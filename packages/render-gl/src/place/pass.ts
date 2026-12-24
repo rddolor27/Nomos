@@ -8,7 +8,6 @@ const DST = 0;
 const SRC = 1;
 const ATLAS_UNIT = 0;
 
-// Drawn in instance order, so later sprites cover earlier.
 const VERTEX = `#version 300 es
 precision highp float;
 precision highp int;
@@ -98,7 +97,6 @@ export function createPlacePass(gl: WebGL2RenderingContext): PlacePass {
   // frame in Chromium's sampling heap profiler.
   gl.clearColor(BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], 1);
   let paged = false;
-  // After a whole list is in the buffer, a draw sends only the part that moves.
   let uploaded: PlaceSprites | null = null;
 
   function upload(sprites: PlaceSprites): void {

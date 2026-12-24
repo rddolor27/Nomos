@@ -233,7 +233,6 @@ function pickGroundColour(map: WorldMap, overlay: Overlay, view: MapView, flat: 
   return encodeTexel(names.indexOf(getTileFrame(map.biome[cell], map.variant[cell], view)), ax % tilePx, ay % tilePx);
 }
 
-// The icons pass's rule: the last sprite over the art pixel whose texel is not clear, peaks aside in the flat view.
 function applySpritesOver(sprites: Int16Array, flat: boolean, ax: number, ay: number, colour: number): number {
   let shown = colour;
   for (let at = 0; at < sprites.length; at += SPRITE_SHORTS) {

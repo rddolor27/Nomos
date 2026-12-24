@@ -14,12 +14,9 @@ export type PlaceRendererOptions = LifecycleOptions;
 
 export interface PlaceRenderer {
   readonly backend: PlaceBackend;
-  // The canvas drawn on, which the Canvas2D fallback replaces.
   readonly canvas: HTMLCanvasElement;
   init(): PlaceBackend;
-  // Callers observe the canvas's container, never the canvas: this fixes its CSS size.
   resize(deviceWidth: number, deviceHeight: number, dpr: number): void;
-  // Until both a page and a place are in, a draw shows only the background.
   setAtlas(page: AtlasPage): void;
   // Every draw reads the people's columns again, so the caller moves people by rewriting them in place.
   setPlace(layout: PlaceLayout): void;
@@ -30,7 +27,6 @@ export interface PlaceRenderer {
   dispose(): void;
 }
 
-// left and top are in whole device px.
 interface PlacePainter {
   setAtlas(page: AtlasPage): void;
   draw(sprites: PlaceSprites | null, scale: number, left: number, top: number): void;

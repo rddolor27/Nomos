@@ -247,7 +247,6 @@ window.harness = {
     readFrame(run.renderer);
     return { backend: run.renderer.backend, width: frame.width, height: frame.height, counts: countColours() };
   },
-  // Reads the frame the last draw read back, counting rows from the top as the camera does.
   readPixel(x, y) {
     const at = (y * frame.width + x) * 4;
     return toHexColour(frame.rgba[at], frame.rgba[at + 1], frame.rgba[at + 2]);

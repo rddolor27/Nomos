@@ -25,7 +25,6 @@ export interface Differing {
 export interface TownHarness {
   boot(name: string, options?: PlaceRendererOptions): Promise<PlaceBackend>;
   swap(name: string): void;
-  // WebGL2 keeps no drawing buffer, so the frame is read back in the same task.
   render(): Promise<ShownTown>;
   // selected -1, or a row the agents lack, rings none.
   renderAgents(agents: StreetAgent[], tick: number, selected?: number): Promise<ShownTown>;
@@ -64,7 +63,6 @@ function detectBackend(canvas: HTMLCanvasElement): PlaceBackend {
 }
 
 
-// Drawn and read back before anything awaits.
 function drawFrame(
   agents: Retained,
   selected: number,

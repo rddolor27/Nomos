@@ -26,7 +26,6 @@ interface RendererState {
   town: TownPainter | null;
 }
 
-// Doubling, so births regrow the buffers only now and then.
 function grow(retained: Retained, agents: number): void {
   const bytes = Math.max(agents, (retained.copies[0].length / SNAPSHOT_BYTES) * 2) * SNAPSHOT_BYTES;
   retained.copies = retained.copies.map((old) => {
@@ -59,7 +58,6 @@ function openCanvas2d(canvas: HTMLCanvasElement, retained: Retained): Painter {
   return painter;
 }
 
-// An estimate that needs no pass over the agents.
 function countAgentsInView(state: RendererState, camera: Camera): number {
   const { map, count } = state.retained;
   if (!map) return count;

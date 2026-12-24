@@ -3,7 +3,6 @@ import type { AtlasPage } from '../map/frames.ts';
 import { buildPersonFrames, type PersonFrames } from './people.ts';
 import { INSTANCE_SHORTS, putPerson } from './sprites.ts';
 
-// Body, pattern and face: no job item, no emote.
 const LAYERS = 3;
 const STAND = PLACE_POSES.indexOf('stand');
 const DOWN = PLACE_FACINGS.indexOf('down');

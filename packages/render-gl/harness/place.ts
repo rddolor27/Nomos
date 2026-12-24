@@ -22,7 +22,6 @@ export interface ShownPlace {
 }
 
 export interface PlaceHarness {
-  // A fresh renderer on a canvas of the fixture place's size times scale, given the town atlas and the place.
   boot(name: string, scale: number, options?: PlaceRendererOptions): Promise<PlaceBackend>;
   // Draws, then reads the frame back in the same task, since WebGL2 keeps no drawing buffer, and hashes it: scaled up
   // first by whole nearest-neighbour steps when upscale is more than 1, so a zoomed frame can be held to a 1x one.
@@ -84,7 +83,6 @@ function pace(): void {
 }
 
 
-// Each pixel repeated k times across and down, as PIL's Image.NEAREST resize does by a whole factor.
 function upscaleNearest(bytes: Uint8Array<ArrayBuffer>, width: number, height: number, k: number): Uint8Array<ArrayBuffer> {
   const from = new Uint32Array(bytes.buffer, bytes.byteOffset, width * height);
   const to = new Uint32Array(width * k * height * k);
