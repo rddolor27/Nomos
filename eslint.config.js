@@ -30,7 +30,6 @@ const TRANSCENDENTAL_MATH = [
   'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'pow', 'hypot', 'cbrt',
 ];
 
-// no-restricted-syntax groups for sim source; LOOK_READS applies to sim-core and sim-culture.
 const MATH_SYNTAX = [
   { selector: "BinaryExpression[operator='**']", message: EXACT_MATHS },
   { selector: "AssignmentExpression[operator='**=']", message: EXACT_MATHS },
@@ -45,8 +44,6 @@ const LOOK_READS = [
   { selector: "MemberExpression[property.value='look']", message: UNREAD_LOOK },
   { selector: "ObjectPattern > Property[key.name='look']", message: UNREAD_LOOK },
 ];
-// A rate is named rate or ppm, or ends in Rate or Ppm, as a direct operand of * or *=, or the array indexed there,
-// whether read off a struct or copied into a local first.
 const RATE = '/^(rate|ppm)$|(Rate|Ppm)$/';
 const PRODUCT = ":matches(BinaryExpression[operator='*'], AssignmentExpression[operator='*='])";
 const RATE_PRODUCTS = [
@@ -66,9 +63,7 @@ function syntaxBansWithout(exempt) {
   return ['error', ...SYNTAX_GROUPS.filter((group) => group !== exempt).flat()];
 }
 
-// Every sim-core concern folder is per-tick code by default, so a new one is linted from its first file, and cold code
-// says so with a COLD name. random/ (the variadic draw and drawKeyedBelow serve non-tick code), memory/ (take makes the views at
-// creation), apportion.ts (BigInt, R4) and warm.ts (a throwaway world) never run per tick. sim-protocol's snapshot writer and
+// Every sim-core folder counts as per-tick code, so a new one is linted from its first file. The snapshot writer and the
 // economy feed run in the worker's turn, so they are hot too.
 const HOT_FOLDERS = [
   'packages/sim-core/src/*/**/*.ts',
@@ -80,11 +75,9 @@ const NOT_HOT = [
   'packages/sim-core/src/maths/apportion.ts',
   'packages/sim-core/src/step/warm.ts',
 ];
-// Functions in hot files that run only at creation, restore or failure, or between ticks, so they may allocate. A name
-// matches whole, so one that only starts with a cold word, such as createdToday or failures, stays hot.
+// These run at creation, restore or failure, or between ticks, so they may allocate.
 const COLD =
   '/^((create|layout|restore|fail)[A-Z][A-Za-z0-9]*|populate|takeCheckpoint|giveBack|hashState|hashStateExcept|openCells|standInGround)$/';
-// A constructor runs once per world, so it may allocate; every other method, getter and setter is checked.
 const IN_HOT = `:matches(FunctionDeclaration:not([id.name=${COLD}]), MethodDefinition:not([kind='constructor']):not([key.name=${COLD}]) > FunctionExpression)`;
 const ARRAY_METHODS =
   '/^(map|filter|reduce|forEach|flatMap|some|every|find|slice|subarray|concat|splice|push|pop|shift|unshift|from|of|entries|keys|values|join|split)$/';
@@ -133,7 +126,6 @@ const HOT_SYNTAX = [
     message: 'sim-core rules, Hot paths: per-tick functions read no clock; time is the tick counter.',
   },
   {
-    // Anywhere in a hot file, so that no per-tick function escapes the checks above.
     selector:
       ':matches(VariableDeclarator, Property, PropertyDefinition, ExportDefaultDeclaration, AssignmentExpression) > :matches(ArrowFunctionExpression, FunctionExpression)',
     message:
@@ -141,8 +133,6 @@ const HOT_SYNTAX = [
   },
 ];
 
-// The generator code: the keyed draw, value noise, the map parser and the world generator, M8.1's port of
-// tools/worldgen, built before M1 (owner, 9 October 2026).
 const WORLDGEN = 'packages/worldgen/src/**/*.ts';
 const GENERATOR_FILES = ['packages/sim-core/src/random/{draw,noise}.ts', 'packages/sim-protocol/src/map/map.ts', WORLDGEN];
 // % is allowed on an unsigned left operand, where JS and Python agree.
@@ -153,13 +143,13 @@ const GEN_SYNTAX = [
   { selector: "AssignmentExpression[operator='%=']", message: FLOOR_MOD },
 ];
 
-// M0.2's culture columns and R8's names for what later code adds. M7's sim-country is guarded too.
+// Renaming one of these in the code means renaming it here too, or its ban silently stops working.
 const CULTURE_NAMES = [
   'culture', 'birthCulture', 'customs', 'homeRegion', 'culture2', 'cultureMix', 'isFestivalToday', 'nameKey', 'cultureUid',
 ];
 const CULTURE_NAME = `/^(${CULTURE_NAMES.join('|')})$/`;
 const GUARDED = 'packages/sim-*/src/{crime,police,labour,wages,wealth,money,ability,housing,migration,spawn,street,life}/**/*.ts';
-// Property reads, including destructuring, are the no-restricted-properties copy's; these are the spellings it cannot see.
+// The spellings of a property read that no-restricted-properties cannot see.
 const CULTURE_SYNTAX = [
   { selector: `Literal[value=${CULTURE_NAME}]`, message: NO_CULTURE_READ },
   {
@@ -175,11 +165,9 @@ const CULTURE_SYNTAX = [
   { selector: 'TSImportType[source.value=/sim-culture/]', message: NO_CULTURE_IMPORT },
 ];
 
-// Each is banned bare and by subpath, such as react-dom/client; @pixi/* covers PixiJS v7's scoped packages.
 const FRAMEWORKS = ['react', 'react-dom', 'pixi.js', 'phaser'];
 
 const LAYOUT = 'interfaces.md, Layout: only entry files sit directly in src/, so put this file in a concern folder.';
-// Each package's exports, and what package scripts, CI and tests run or bundle by path (interfaces.md, Layout).
 const ENTRY_FILES = [
   'packages/*/src/index.ts',
   'packages/sim-core/src/kernels.ts',
@@ -194,8 +182,7 @@ const ENTRY_FILES = [
 ];
 
 export default defineConfig(
-  // Round 7's prototypes under docs/ carry their own node_modules; .claude/ and .githooks/ hold CommonJS scripts outside
-  // the workspace; .superpowers/ holds agents' scratch copies, which ESLint 10 would read as configs if named like one.
+  // .superpowers/ holds agents' scratch copies, which ESLint 10 would read as configs if named like one.
   globalIgnores([
     'docs/**', 'graphify-out/**', '.claude/**', '.githooks/**', '.superpowers/**', '**/dist/**', 'coverage/**', 'assets/**',
   ]),
@@ -241,14 +228,13 @@ export default defineConfig(
     rules: { 'no-restricted-syntax': syntaxBansWithout(BIGINT_SYNTAX) },
   },
   {
-    // Its own copy of the core rule, so these bans stack on the sim profile's instead of replacing them.
+    // A plugin's own copy of a core rule stacks on the other profiles' bans instead of replacing them, here and below.
     files: HOT_FOLDERS,
     ignores: NOT_HOT,
     plugins: { hot: { rules: { 'no-restricted-syntax': builtinRules.get('no-restricted-syntax') } } },
     rules: { 'hot/no-restricted-syntax': ['error', ...HOT_SYNTAX] },
   },
   {
-    // The generator is no sim package, so it takes the sim maths bans by name, plus the port's own (M8.1).
     files: [WORLDGEN],
     rules: {
       'no-restricted-properties': [
@@ -266,13 +252,11 @@ export default defineConfig(
     },
   },
   {
-    // Its own copy of the core rule too, so these bans stack on the sim profile's.
     files: GENERATOR_FILES,
     plugins: { gen: { rules: { 'no-restricted-syntax': builtinRules.get('no-restricted-syntax') } } },
     rules: { 'gen/no-restricted-syntax': ['error', ...GEN_SYNTAX] },
   },
   {
-    // Its own copies of three core rules, so these bans stack on the sim profile's. consumption/ is not guarded.
     files: [GUARDED],
     plugins: {
       culture: {
@@ -305,7 +289,6 @@ export default defineConfig(
     },
   },
   {
-    // Its own copy of the core rule, so this ban stacks on the other profiles' instead of replacing them.
     files: ['{packages,apps,tools}/*/src/*.ts'],
     ignores: ENTRY_FILES,
     plugins: { layout: { rules: { 'no-restricted-syntax': builtinRules.get('no-restricted-syntax') } } },
