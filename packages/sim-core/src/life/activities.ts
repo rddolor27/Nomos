@@ -20,7 +20,7 @@ import { NO_CELL, holdCell, findLeastHeldCell, releaseCell } from './seats.ts';
 import { REASON_NONE, type Life } from './store.ts';
 
 // M3.2 Ruling 3: half an hour before the 22:00 every trip is home by, which leaves room for chats.
-export const LIFE_END_MINUTE = 1_290;
+export const LIFE_END_MINUTE = 21 * 60 + 30;
 export const MIN_STAY_TICKS = 30;
 export const MAX_STAY_TICKS = 120;
 const STAY_SPAN = MAX_STAY_TICKS - MIN_STAY_TICKS + 1;

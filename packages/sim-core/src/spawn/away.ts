@@ -19,7 +19,7 @@ import {
 
 // M2.2c Ruling 8: drift is toward a live town's mean, not the first record. No person or money moves between towns.
 
-// In the order away-rates.ts lists shares and noise.
+// scripts/away-rates.ts fits levels, shares and noise in this order.
 export const AWAY_FIELDS = /* @__PURE__ */ Uint8Array.of(LEDGER_EMPLOYED, LEDGER_PRICE, LEDGER_WAGE);
 
 const MIN_POSTED_CENTS = 100;

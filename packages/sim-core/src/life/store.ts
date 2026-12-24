@@ -122,11 +122,10 @@ export function createLife(arena: Arena, agents: number): Life {
   };
 }
 
-// A town opens mid-mood: fun and company start keyed between 1/8 and 5/8, hunger and rest at 0.
 const START_FUN = 4;
 const START_COMPANY = 5;
-const START_FLOOR = 8_192;
-const START_SPAN = 32_768;
+const START_FLOOR = 65_536 / 8;
+const START_SPAN = 65_536 / 2;
 
 function hideSiteGround(life: Life, shops: Shops, ground: Ground, site: number): void {
   const left = Math.max(0, shops.hiddenX[site]);

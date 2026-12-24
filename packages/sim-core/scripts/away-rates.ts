@@ -119,11 +119,7 @@ function renderModuleSource(fits: readonly Fit[]): string {
   const noises = fits.map((fit) => fit.noisePpm).join(', ');
   return [
     HEADER,
-    `// Fitted to a live CITY town of ${PEOPLE} people spawned from CITY_RECORD, at the starts of months ${FIRST_MONTH} to ${LAST_MONTH} on seeds ${SEEDS.join(' and ')}.`,
-    `// One entry each for ${FIELD_NAMES.join(', ')}, in that order. A level is the live town's mean as a share of the first`,
-    '// record, which a field drifts to; a share is the part of its gap to that mean that the field closes in a month, from a',
-    "// lag-1 autocorrelation corrected for its small-sample bias; and a noise is the deviation of a month's step, as a share of",
-    "// the record's level at that size.",
+    `// Fitted to a live CITY town of ${PEOPLE}, months ${FIRST_MONTH} to ${LAST_MONTH}, seeds ${SEEDS.join(' and ')}; see fitField there.`,
     `export const AWAY_FIT_PEOPLE = ${PEOPLE};`,
     `export const AWAY_LEVEL_PPM = /* @__PURE__ */ new Int32Array([${levels}]);`,
     `export const AWAY_SHARE_PPM = /* @__PURE__ */ new Int32Array([${shares}]);`,

@@ -33,12 +33,12 @@ import { findPathRuns, RUN_BYTES } from './runs.ts';
 
 // Minutes are ticks into the day (M2.7 Ruling 3); a way at Highcourt averages 259 ticks and runs to 632 (measured).
 // Every time is a keyed draw on STREET_DRAW, so no rule reads a look, culture or wallet.
-export const OPENING_MINUTE = 360;
-export const NIGHT_MINUTE = 1_320;
-const WAKE_MINUTE = 240;
+export const OPENING_MINUTE = 6 * 60;
+export const NIGHT_MINUTE = 22 * 60;
+const WAKE_MINUTE = 4 * 60;
 const WAKE_SPREAD = 120;
 const WORK_OUT_SPREAD = 60;
-const WORK_IN_MINUTE = 900;
+const WORK_IN_MINUTE = 15 * 60;
 const WORK_IN_SPREAD = 60;
 const FOOD_SPREAD = 240;
 const GOODS_SPREAD = 240;
