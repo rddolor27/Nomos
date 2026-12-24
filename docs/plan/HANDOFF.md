@@ -79,10 +79,13 @@ The owner can overturn any of these.
 - **Testing on other devices:** the app needs https or localhost. Its workers share memory through COOP/COEP, which a browser allows only in a secure context, so a plain-http address on the LAN shows a blank page. Use the Cloudflare tunnel (`dist/cloudflared/cloudflared.exe tunnel --url http://localhost:<port> --http-host-header localhost:<port>`), since Vite 8's preview refuses other host names.
 - **M2.2c's go** (09:31): build it right after M2.4 Part 1. Highcourt is each world's capital. Away towns keep living in summary form, not frozen, so an Opus pass settles how before Task 3.
 
-**Owner, 24 December 2026, clean code:** apply Lauren Tan's pstack, so no redundant comments, no function or variable named with a bare noun, and functions reused rather than copied. The coordinator's reading, which the owner can overturn:
-- **Names:** a function starts with a verb (`buildTown`, not `town`), and a true/false function reads as a question (`isNear`). A variable may be a noun, but not a vague one. Keyed lookups (`tileOf(x)`), event handlers (`onSelect`), standard maths terms (`median`) and accessors named for their column keep their names.
-- **Reuse:** an identical function is shared at its second copy, not its third.
-- **Comments:** none by default; only the reason the code can't show.
+**Owner, 24 December 2026, clean code:** apply Lauren Tan's pstack, so no redundant comments, no function or variable named with a bare noun, and functions reused rather than copied.
+- **Names:** a function starts with a verb (`buildTown`, not `town`), and a true/false function reads as a question (`isNear`).
+  - **Lookups and maths too** (owner, 24 December 2026, overturning the coordinator's exception): `getDay(tick)`, not `dayOf(tick)`, and `computeMedian`, not `median`.
+  - **The coordinator's calls,** which the owner can overturn: event handlers (`onSelect`), accessors named for their column and maths primitives such as `floorDiv` keep their names, and a variable may be a noun, but not a vague one.
+- **Reuse,** the coordinator's reading: an identical function is shared at its second copy, not its third.
+- **Comments:** none by default; only the reason the code can't show, in two lines at most. A file gets 3 lines, plus 1 for every 20 of code.
+- **Enforced** by a pre-edit hook, which refuses an edit that adds a noun name or a slop comment.
 
 **The designers' calls, 10 October 2026:**
 - houses: the corner houses' L-shaped wing, cream doors, and handed pieces drawn at random rather than in pairs;
@@ -153,13 +156,13 @@ Beyond the checkpoint's Open list:
 
 ## Log
 
-- 24 Dec: **the clean-code sweep** (owner; ef211ea..25af167), after Lauren Tan's pstack. It changes no behaviour, and no golden or pinned hash moved.
-  - **Names:** 1,452 functions renamed, with every caller, `interfaces.md` and M3.2's plan. Older plans and this log keep the old names. The last 68, such as `stateHash`, now `hashState`, came after checkpoint 0052.
+- 24 Dec: **the clean-code sweep** (owner; from ef211ea), after Lauren Tan's pstack. It changes no behaviour, and no golden or pinned hash moved.
+  - **Names:** 1,844 functions renamed, with every caller, `interfaces.md` and M3.2's plan. Older plans and this log keep the old names. The last 460 came after checkpoint 0052: 68 such as `stateHash`, now `hashState`, and 392 lookups and maths terms such as `dayOf`, now `getDay`.
   - **Lint:** two rules in `eslint.config.js` list functions by name, `COLD` and `CULTURE_NAMES`, and both were updated.
   - **Copies:** about 55 sets of identical functions are down to 13. Those left cross a package or a chunk, or check product code on purpose. Three copies of the sprites' `Canvas` are now one, in `spritekit.py`.
-  - **Comments:** 3,028 lines in `src/` are down to about 2,150.
-  - **Bytes:** "Initial JS, M0 stand-in" is 38.88 of 39.86 kB.
-  - **Not done:** test comments, and comments in the Python tools.
+  - **Comments:** a second pass took all the TypeScript, tests and scripts included, from 3,832 lines to 2,093. Four files stay over the allowance, since their comments hold rulings and measurements: `city.ts`, `params.ts` and `stats.ts` in `sim-core/src/economy`, and `budgets.ts` in `tools/bench`. So does the generated `kind-colours.ts`.
+  - **Bytes:** "Initial JS, M0 stand-in" is 38.93 of 39.86 kB.
+  - **Python:** the pre-edit hook checks it too (owner). The old noun names outside the frozen `tools/worldgen` are next (owner). Its comments are untouched.
 - 13 Oct: **M3.2 Task 8, Step 0 measured** (a scratch script in `dist/qa/step0/`, not committed). Highcourt, seeds 42 and 7, days 0–6, today's code. The model matched the live sim trip for trip.
   - **What fits by 22:00:**
     - workers' food 56.5% / 55.2%, and their goods 8.5% / 9.0%;
