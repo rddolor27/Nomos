@@ -162,7 +162,7 @@ Beyond the checkpoint's Open list:
   - **Copies:** about 55 sets of identical functions are down to 13. Those left cross a package or a chunk, or check product code on purpose. Three copies of the sprites' `Canvas` are now one, in `spritekit.py`.
   - **Comments:** a second pass took all the TypeScript, tests and scripts included, from 3,832 lines to 2,093. Four files stay over the allowance, since their comments hold rulings and measurements: `city.ts`, `params.ts` and `stats.ts` in `sim-core/src/economy`, and `budgets.ts` in `tools/bench`. So does the generated `kind-colours.ts`.
   - **Bytes:** "Initial JS, M0 stand-in" is 38.93 of 39.86 kB.
-  - **Python:** the pre-edit hook checks it too (owner). The old noun names outside the frozen `tools/worldgen` are next (owner). Its comments are untouched.
+  - **Python:** the pre-edit hook checks it too (owner), and the sprite, sound, atlas, plan and mockup scripts now start their names with verbs, such as `tree`, now `draw_tree`. Every image, sound and data file they build came out byte for byte the same. The frozen `tools/worldgen` keeps its names, and so do `Sheets.frame` and `Flat.water`, which it calls. Python comments are untouched.
 - 13 Oct: **M3.2 Task 8, Step 0 measured** (a scratch script in `dist/qa/step0/`, not committed). Highcourt, seeds 42 and 7, days 0–6, today's code. The model matched the live sim trip for trip.
   - **What fits by 22:00:**
     - workers' food 56.5% / 55.2%, and their goods 8.5% / 9.0%;
