@@ -16,7 +16,6 @@ function markPits(elevation: Int32Array, filled: Int32Array, ocean: Uint8Array):
   return pit;
 }
 
-// Each cell's neighbours that share its filled height, so a part of pit cells is one level of water.
 function linkSameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
   const lists: number[][] = [];
   for (let i = 0; i < filled.length; i++) {
@@ -29,7 +28,6 @@ function linkSameHeight(nbrs: Adjacency, filled: Int32Array): Adjacency {
   return buildAdjacency(lists);
 }
 
-// The cells of each pit part, in index order.
 function groupMembers(pit: Uint8Array, label: Int32Array, count: number): number[][] {
   const members: number[][] = [];
   for (let id = 0; id < count; id++) members.push([]);
@@ -54,8 +52,7 @@ function findDeepest(cells: readonly number[], elevation: Int32Array): number {
   return best;
 }
 
-// The basin's lowest MAX_LAKE cells as one connected body, grown upwards from its deepest. A cell can be pushed from two
-// neighbours, so it pops twice and the second pop is skipped.
+// A cell can be pushed from two neighbours, so it pops twice and the second pop is skipped.
 export function growLowestBasin(cells: readonly number[], elevation: Int32Array, nbrs: Adjacency): number[] {
   const inside = new Uint8Array(elevation.length);
   for (const i of cells) inside[i] = 1;
@@ -109,8 +106,7 @@ function findNeighbourMax(flags: Uint8Array, nbrs: Adjacency, cell: number): num
   return top;
 }
 
-// A dry cell with 6 or more lake neighbours joins the lake, and a lake cell with at most one leaves it. Every cell reads
-// the lake and terminal flags as they stood before the pass.
+// Every cell reads the lake and terminal flags as they stood before the pass.
 function smoothShores(nbrs: Adjacency, filled: Int32Array, ocean: Uint8Array, pools: Pools): void {
   const before = pools.lake.slice();
   const closed = pools.terminal.slice();
@@ -128,9 +124,8 @@ function smoothShores(nbrs: Adjacency, filled: Int32Array, ocean: Uint8Array, po
   }
 }
 
-// A filled depression deep enough and 2+ cells becomes a lake; shallower ones are levelled. A basin too big for one lake
-// holds water only in its lowest MAX_LAKE cells, with no outlet, like a lake in a dry closed basin. level is the
-// elevation with the levelled pits raised to their fill.
+// A basin too big for one lake holds water only in its lowest MAX_LAKE cells, with no outlet. level is the elevation
+// with the levelled pits raised to their fill.
 export function formLakes(
   width: number,
   height: number,

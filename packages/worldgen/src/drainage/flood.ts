@@ -23,8 +23,8 @@ function isOnBorder(cell: number, width: number, height: number): boolean {
   return x === 0 || x === width - 1 || y === 0 || y === height - 1;
 }
 
-// Priority-flood from the sinks (ocean, terminal lakes) and the map edges. Equal heights leave in a keyed order, so water
-// wanders across a flat to its outlet instead of running in straight rays. Every cell is pushed once, so order ends full.
+// Equal heights leave in a keyed order, so water wanders across a flat instead of running in straight rays. Every cell is
+// pushed once, so order ends full.
 export function fillBasins(seed: number, width: number, height: number, elevation: Int32Array, sinks: Uint8Array): Flood {
   const nbrs = listNeighbours(width, height);
   const n = elevation.length;
@@ -70,7 +70,7 @@ export function accumulate(order: Int32Array, receiver: Int32Array, rain: Int32A
   return flow;
 }
 
-// Stream-power incision: cut a share of the drop to the receiver that grows with sqrt(flow).
+// Stream-power incision.
 export function erode(
   elevation: Int32Array,
   filled: Int32Array,

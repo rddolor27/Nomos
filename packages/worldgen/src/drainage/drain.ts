@@ -17,7 +17,6 @@ function pickRiverSize(flow: number): number {
   return flow >= unit ? 1 : 0;
 }
 
-// Each river cell and its receiver are linked both ways, when the receiver is a river cell too.
 function buildRiverLinks(river: Uint8Array, receiver: Int32Array): Adjacency {
   const lists: number[][] = [];
   for (let i = 0; i < river.length; i++) lists.push([]);
@@ -31,7 +30,6 @@ function buildRiverLinks(river: Uint8Array, receiver: Int32Array): Adjacency {
   return buildAdjacency(lists);
 }
 
-// Size 1-3 where flow passes 1x, 4x and 12x the threshold; stubs under 3 cells are dropped.
 export function traceRivers(
   width: number,
   height: number,
@@ -77,8 +75,7 @@ function raiseLakesToFill(level: Int32Array, filled: Int32Array, lake: Uint8Arra
   return out;
 }
 
-// Erosion-lite for EROSION_PASSES, then lakes, then the final drainage. Terminal lakes are flooded as sinks beside the
-// ocean, so the water that reaches one stays there.
+// Terminal lakes are flooded as sinks beside the ocean, so the water that reaches one stays there.
 export function drain(
   seed: number,
   width: number,
