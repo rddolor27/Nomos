@@ -48,7 +48,7 @@ export function isInside(x: number, y: number, width: number, height: number): b
   return x >= 0 && x < width && y >= 0 && y < height;
 }
 
-// Cached per grid, as grid.py's lru_cache does, since every stage asks for the same lists.
+// Cached per grid, as grid.py's lru_cache does.
 export function listNeighbours(width: number, height: number, diagonal = true): Adjacency {
   const key = `${width}x${height}${diagonal ? 'd' : ''}`;
   const cached = built.get(key);
@@ -69,7 +69,6 @@ export function listNeighbours(width: number, height: number, diagonal = true): 
   return made;
 }
 
-// Steps to the nearest source, capped at limit; a cell whose passable flag is 0 is never entered.
 export function measureDistances(
   nbrs: Adjacency,
   sources: readonly number[],
@@ -100,7 +99,6 @@ export function measureDistances(
   return dist;
 }
 
-// Each connected group of member cells, labelled 0, 1, ... in index order; -1 elsewhere.
 export function labelParts(nbrs: Adjacency, member: ArrayLike<number>): { label: Int32Array; sizes: number[] } {
   const n = nbrs.start.length - 1;
   const label = new Int32Array(n).fill(-1);
@@ -128,7 +126,6 @@ export function labelParts(nbrs: Adjacency, member: ArrayLike<number>): { label:
   return { label, sizes };
 }
 
-// Whether any neighbour in the list has its flag set. The cell's own flag does not count.
 export function hasFlaggedNeighbour(flags: ArrayLike<number>, nbrs: Adjacency, cell: number): boolean {
   for (let k = nbrs.start[cell]; k < nbrs.start[cell + 1]; k++) {
     if (flags[nbrs.cells[k]] !== 0) return true;
@@ -136,14 +133,12 @@ export function hasFlaggedNeighbour(flags: ArrayLike<number>, nbrs: Adjacency, c
   return false;
 }
 
-// Cells set in either: the ocean with the lakes, or the ocean with the terminal lakes.
 export function uniteFlags(a: Uint8Array, b: Uint8Array): Uint8Array {
   const out = new Uint8Array(a.length);
   for (let i = 0; i < a.length; i++) out[i] = a[i] | b[i];
   return out;
 }
 
-// The cells set in either, in index order: the sources a distances() walk starts from.
 export function listUnionCells(a: ArrayLike<number>, b: ArrayLike<number>): number[] {
   const cells: number[] = [];
   for (let i = 0; i < a.length; i++) {
@@ -152,7 +147,6 @@ export function listUnionCells(a: ArrayLike<number>, b: ArrayLike<number>): numb
   return cells;
 }
 
-// The compass side a step leaves by; a diagonal takes whichever of its two sides is free.
 export function pickSide(dx: number, dy: number, taken: string): string {
   const vertical = signLetter(dy, 'n', 's');
   const horizontal = signLetter(dx, 'w', 'e');
@@ -165,7 +159,6 @@ function signLetter(d: number, negative: string, positive: string): string {
   return d > 0 ? positive : '';
 }
 
-// Each once, in 'nesw' order.
 export function formatSides(letters: string): string {
   return [...'nesw'].filter((s) => letters.includes(s)).join('');
 }

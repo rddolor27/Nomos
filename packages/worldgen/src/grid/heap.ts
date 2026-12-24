@@ -1,6 +1,5 @@
-// heapq with keys of up to three integers, compared left to right as Python compares tuples. Every heap in
-// tools/worldgen ends its key with a cell or a settlement, so no two live keys differ only in order, and any correct
-// heap pops them in Python's order. pop() leaves the smallest key in a, b and c.
+// Every heap in tools/worldgen ends its key with a cell or a settlement, so any correct heap pops in Python's tuple
+// order. pop() leaves the smallest key in a, b and c.
 export class MinHeap {
   size = 0;
   a = 0;
