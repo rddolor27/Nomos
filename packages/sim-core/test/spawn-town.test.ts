@@ -23,10 +23,7 @@ import { standInGround, type Ground } from '../src/world/ground.ts';
 import { TICK, TOWN, createWorld, layoutWorld, type World } from '../src/world/world.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 
-// Highcourt's phone crowd before M2.2c. A stand-in town of this size keeps the walking start's counts pinned below; the
-// town's own homes are in sim-protocol's town-homes test.
 const PEOPLE = 3_965;
-// The households of sizes 1 to 6 are the first six fields of a record.
 const SIZES = 6;
 
 function buildRecordFor(beds: number, largestHome: number): Float64Array {
@@ -119,17 +116,14 @@ describe('the walking start', () => {
   });
 });
 
-// Homes of the given bed counts, with their doors on the stand-in ground's first rows.
 function buildHomes(beds: number[]): Homes {
   return createHomes(beds.map((capacity, i) => ({ doorX: i % 16, doorY: Math.floor(i / 16), capacity })));
 }
 
-// count homes of the same size.
 function buildEvenHomes(count: number, beds: number): Homes {
   return buildHomes(new Array<number>(count).fill(beds));
 }
 
-// The people sleeping in each home: the sizes of the households seated there.
 function countPeopleByHome(world: World, homes: Homes): number[] {
   const { count, size, home } = world.households;
   const people = new Array<number>(homes.count).fill(0);

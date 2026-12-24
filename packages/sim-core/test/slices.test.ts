@@ -34,7 +34,6 @@ function schedule(agents: number, households: number, rule: SpoilageRule, tier: 
   return slices;
 }
 
-// How many slices hold each entity, indexed by kind, and the sizes of the smallest and largest slices.
 function measureCoverage(agents: number, households: number, rule: SpoilageRule, tier: Tier) {
   const held = [new Uint8Array(agents), new Uint8Array(households)];
   let smallest = Infinity;

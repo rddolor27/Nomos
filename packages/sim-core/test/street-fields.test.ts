@@ -28,14 +28,12 @@ function buildSiteFields(ground: Ground, doors: number[]): Uint8Array {
   return out;
 }
 
-// The answer for the premises p, with the run bytes findPathRuns left in a buffer that held 0xaa.
 function findRunsFrom(ground: Ground, fields: Uint8Array, p: number, from: number): { count: number; bytes: number[] } {
   const bytes = new Uint8Array(RUN_BYTES).fill(0xaa);
   const count = findPathRuns(fields, p * ground.width * ground.height, ground.width, from, bytes, 0);
   return { count, bytes: Array.from(bytes) };
 }
 
-// Where the runs leave a blob that starts at `from`: forward from home to the door, or backward from the door home.
 function findEndCell(width: number, runs: number[], count: number, from: number, backward: boolean): number {
   let cell = from;
   for (let i = 0; i < count; i++) {
@@ -71,14 +69,11 @@ describe('a premises field and its runs', () => {
     expect(findRunsFrom(walled, fields, 0, 1 * 5 + 0)).toEqual({ count: NO_PATH, bytes: NONE });
     expect(findRunsFrom(walled, fields, 0, 0 * 5 + 2)).toEqual({ count: NO_PATH, bytes: NONE });
 
-    // Two walls touching at a corner do not let a blob through between them.
     const corner = buildGround(['.#', '#.']);
     expect(findRunsFrom(corner, buildSiteFields(corner, [3]), 0, 0)).toEqual({ count: NO_PATH, bytes: NONE });
   });
 
   it('give up on a way of more than 32 runs, and take one of exactly 32', () => {
-    // A corridor one cell wide that steps right and down 16 times, with no corner a blob may cut. Its door at (16, 16) is 32
-    // steps from (0, 0), each a run of its own, and one cell on, at (17, 16), a 33rd.
     const half = MAX_RUNS / 2;
     const size = half + 2;
     const rows = new Array<string>(size).fill('#'.repeat(size)).map((row) => row.split(''));

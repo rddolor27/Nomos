@@ -77,7 +77,6 @@ describe('the build-time tables', () => {
     for (const fade of [FADE_0_35Y, FADE_1Y, FADE_2_6Y]) expect(fade).toBeInstanceOf(Uint16Array);
     expect(WALK_SINE_Q8).toBeInstanceOf(Uint16Array);
     expect(WALK_SINE_Q8).toHaveLength(65);
-    // 2^31 is its last entry, one past Int32Array.
     expect(EXP2_Q30).toBeInstanceOf(Uint32Array);
     expect(EXP2_Q30).toHaveLength(65);
     for (const weights of [CASH_WEIGHTS, PRICE_WEIGHTS, FIRM_SIZE_WEIGHTS]) {

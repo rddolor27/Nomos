@@ -17,7 +17,6 @@ const TIERS = Object.keys(TIER_AGENTS) as Tier[];
 // Households of 1 to 6, employed, unemployed, firms, the two cash fields, price, wage and stock: CITY's settled record when
 // this was written, kept here so a new CITY_RECORD moves no figure below.
 const SETTLED = Float64Array.of(1_000, 0, 0, 0, 0, 0, 917, 83, 100, 298_274_833, 11_725_167, 3_159, 133_887, 53_562);
-// 2,310 people in households of 1 to 6, as in the town-homes test.
 const MIXED = Float64Array.of(200, 200, 150, 150, 60, 60, 2_000, 310, 231, 700_000_000, 20_000_000, 3_000, 140_000, 9_000);
 
 function copyScaled(record: Float64Array, people: number): Float64Array {

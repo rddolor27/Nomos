@@ -38,7 +38,6 @@ function listAgentsOffMap(world: World): number[] {
   return ids;
 }
 
-// An idler stands still, a walker takes its heading's step, and both face the way their heading points.
 function listAgentsMovingWrongly(world: World): number[] {
   const { count, vx, vy, action, facing, heading } = world.agents;
   const ids: number[] = [];

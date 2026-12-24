@@ -37,13 +37,10 @@ import { createFoldedRecord } from '../src/spawn/fold.ts';
 import { sumRecordCashCents } from './books.ts';
 
 const SEED = 42;
-// Place 0 is live at tick 0 with 1,000 beds on the stand-in ground. Place 1 has 600 on a smaller ground, and any other place
-// 300.
 const PEOPLE = [1_000, 600];
 const OTHER_PEOPLE = 300;
 const GROUND = standInGround();
 const SMALL_GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 64).fill(1) };
-// The stand-in homes have 6 beds each.
 const LARGEST_HOME = 6;
 
 function pickGround(place: number): Ground {
@@ -72,7 +69,6 @@ function buildFirstRecord(beds: number): number[] {
   return Array.from(record);
 }
 
-// What `months` summary months make of a row at `town`, as a table of one row would.
 function listLiveMonths(row: readonly number[], town: number, months: number[]): number[] {
   const rows = new Float64Array((town + 1) * LEDGER_FIELDS);
   rows.set(row, town * LEDGER_FIELDS);
@@ -108,9 +104,7 @@ function computeUnemployment(world: World): number {
   return record[LEDGER_UNEMPLOYED] / countPopulation(record);
 }
 
-// Place 1 entered by the step on `day` and played to day 62: the wage bill the first payroll owed and what it paid, and the
-// highest share out of work on a day's end. The ledger is checked once at the end, since the phone tier's 10,000 wallets make
-// a check a tick slow.
+// The ledger is checked once, at the end: with the phone tier's 10,000 wallets a check a tick is slow.
 function playFrom(day: number): { owed: number; paid: number; peak: number } {
   const world = buildTownWorld();
   world.checks = false;
@@ -129,7 +123,6 @@ function playFrom(day: number): { owed: number; paid: number; peak: number } {
   return played;
 }
 
-// A request at each of its ticks, in a step loop as the worker runs it.
 function runRequests(world: World, requests: readonly (readonly [number, number])[], toTick: number): World {
   while (readCurrentTick(world) < toTick) {
     for (const [tick, place] of requests) if (tick === readCurrentTick(world)) request(world, place);
@@ -148,7 +141,6 @@ function dropCashSplit(record: readonly number[]): number[] {
   return record.map((value, field) => (field === LEDGER_HOUSEHOLD_CASH || field === LEDGER_FIRM_CASH ? 0 : value));
 }
 
-// MINT holds minus the live town's cash, and nothing else lost a cent.
 function expectOnlyTheLiveTownsMoney(world: World): void {
   expect(world.cash.balance[MINT]).toBe(-sumRecordCashCents(Array.from(createFoldedRecord(world))));
   expect(checkInvariants(world.cash, world.claims)).toBe(OK);
@@ -193,7 +185,6 @@ describe('switchTown', () => {
 
     expect(readTownRow(world, 0)).toEqual(stepped);
     expect(stepped).not.toEqual(left);
-    // The live town runs its own economy, so its row waits.
     expect(readTownRow(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
 
     enter(world, 0, 22);
@@ -322,7 +313,6 @@ describe('switchTown', () => {
     const world = buildTownWorld();
     enter(world, 1, 3);
     request(world, 0);
-    // Place 0 folded 1,000 people, and these homes have 300 beds.
     world.request.homes = buildHomes(2);
     world.globals[TICK] = 4 * TICKS_PER_DAY;
     const hash = hashState(world);
@@ -386,7 +376,6 @@ describe('requestTown', () => {
     const table = Array.from(world.townRecords);
     const logged = world.inputs.cursor[0];
 
-    // Place 0 holds 1,000 people, as a ?tier= start's crowd would in the homes of Highcourt's 2,688 beds.
     expect(requestTown(world, 0, GROUND, buildHomes(2))).toBe(false);
     expect([hashState(world), world.inputs.cursor[0], world.focus[1]]).toEqual([hash, logged, NO_PLACE]);
     expect(Array.from(world.townRecords)).toEqual(table);
@@ -426,7 +415,6 @@ describe('the ledger table in the state', () => {
 });
 
 describe('the pending switch in the arena', () => {
-  // A request waits at tick 300, and a checkpoint of the world is restored, with the live town's ground as a restore has it.
   function buildRestoredWithRequest(): { original: World; restored: World } {
     const original = run(buildTownWorld(), 300);
     request(original, 1);

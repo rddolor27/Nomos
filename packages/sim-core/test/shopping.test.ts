@@ -72,7 +72,6 @@ function expectShare(count: number, trials: number, share: number): void {
   expect(Math.abs(count - trials * share)).toBeLessThanOrEqual(spread);
 }
 
-// Seven linked firms at linkedPrice with no workers, then the candidates at rows 7 and up.
 function searchWorld(households: number, candidates: readonly FirmSpec[], linkedPrice = PRICE): World {
   const linked = FIRST_SEVEN.map(() => ({ price: linkedPrice, stock: 100 }));
   const world = buildMarketWorld(households, [...linked, ...candidates]);
@@ -229,7 +228,6 @@ describe('searchShops', () => {
       world.firms.price[0] = 2_000;
       for (const row of FIRST_SEVEN.slice(1)) world.firms.price[row] = 3_000;
       searchShops(world, PRICE_ONLY, 0);
-      // The link to firm 0 is under the newcomer's price, so it never moves, and the others always do.
       const kept = Array.from({ length: households }, (_, i) => listSuppliers(world, i)[0]);
       expect(kept.every((firm) => firm === 0)).toBe(true);
       expectShare(countHolders(world, households, 7), households, 6 / 7);
@@ -309,7 +307,6 @@ describe('searchShops', () => {
   describe('both searches in one month', () => {
     const HOUSEHOLDS = 200;
 
-    // Two cheap firms with equal workers: the price search always switches, and the two searches' draws can differ.
     function buildSearchMarket(): World {
       return searchWorld(HOUSEHOLDS, [
         { price: 1, stock: 100, employees: 1 },
@@ -317,7 +314,6 @@ describe('searchShops', () => {
       ]);
     }
 
-    // The price search alone on one market, and the link it switches in each household.
     function buildPriceSearch(): { alone: World; slots: number[] } {
       const alone = buildSearchMarket();
       searchShops(alone, PRICE_ONLY, 0);
@@ -350,7 +346,6 @@ describe('searchShops', () => {
         if (after.some((firm, k) => k !== slot && firm !== before[k])) replacedElsewhere++;
       });
       expect(lost).toEqual([]);
-      // The stock-out search finds the other cheap firm, not the one just linked, half the time.
       expectShare(replacedElsewhere, HOUSEHOLDS, 0.5);
     });
   });
@@ -437,7 +432,6 @@ describe('runShopDay', () => {
     const total = plans.reduce((sum, plan) => sum + plan, 0);
     const { stats } = world.economyScratch;
     expect([stats[STAT_SALES_UNITS], stats[STAT_SALES_CENTS]]).toEqual([total, total * PRICE]);
-    // A7: with ample stock, every household's ask is met, so the firms' demand is the units wanted.
     expect(world.firms.demand.subarray(0, 10).reduce((sum, units) => sum + units, 0)).toBe(total);
   });
 
@@ -451,7 +445,6 @@ describe('runShopDay', () => {
         const row = c * SUPPLIERS + k;
         const supplied = stock - world.firms.stock[row];
         expect(world.firms.stock[row]).toBeGreaterThanOrEqual(0);
-        // Bit k is set exactly when supplier k was asked for more than it supplied.
         expect((world.agents.stockedOut[c] >> k) & 1).toBe(world.firms.demand[row] > supplied ? 1 : 0);
       }
     });
@@ -529,7 +522,6 @@ describe('runShopDay', () => {
       world.firms.demand.fill(0, 0, 7);
       setCash(world, 0, 100_000);
       runShopDay(world, LENGNICK, day);
-      // Two units wanted: the first link is asked for 2 and supplies 1, then the second is asked for the last 1.
       const first = Array.from(world.firms.demand.subarray(0, 7)).indexOf(2);
       const second = Array.from(world.firms.demand.subarray(0, 7)).indexOf(1);
       orders.set(first * SUPPLIERS + second, (orders.get(first * SUPPLIERS + second) ?? 0) + 1);
@@ -546,8 +538,6 @@ function computeShelf(firm: number): number {
   return 14 + (firm % 17);
 }
 
-// Three months in a market a little short of the households' wants: wages are put back each month and the shelves each
-// day, so some suppliers run short and both searches move links.
 function buildReplayWorld(): World {
   const firms = Array.from({ length: REPLAY_FIRMS }, (_, f) => ({
     price: 2_300 + 10 * (f % 41),

@@ -17,7 +17,6 @@ import { createWorld } from '../src/world/world.ts';
 import { hashSwitch, type Goldens } from './engines/checks.ts';
 import { run } from './run.ts';
 
-// The real switch, wrapped so a test can see which world the warm-up switched and where it ended.
 vi.mock('../src/spawn/switch.ts', async (importOriginal) => {
   const real = await importOriginal<typeof import('../src/spawn/switch.ts')>();
   return { ...real, switchTown: vi.fn(real.switchTown) };

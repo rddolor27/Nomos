@@ -33,13 +33,10 @@ import { copyWithFields } from './records.ts';
 
 const SEED = 2026;
 const RECORDS = 1_000;
-// A random record holds at most 60 households of each size, 1,260 people, and 500 homes of 6 beds hold over twice that.
 const SMALL_AGENTS = 1_500;
 const SMALL_BYTES = 1 << 20;
 const SMALL_HOMES = createStandInHomes(standInGround(), 500);
-// 10,000 people in households of 1 to 6, with 1,000 firms.
 const TOWN = Float64Array.of(3_200, 1_500, 600, 300, 100, 50, 9_500, 500, 1_000, 3_100_000_000, 50_000_000, 2_500, 142_800, 30_000);
-// 1,000 people near LENGNICK's start, with 310,000,000 cents between households and firms.
 const CITY = Float64Array.of(350, 150, 50, 30, 10, 5, 950, 50, 100, 300_000_000, 10_000_000, 2_500, 142_800, 3_000);
 const CITY_CASH = 310_000_000;
 const RUN_DAYS = 2_000;
@@ -52,7 +49,6 @@ function buildPhoneWorld(seed: number): World {
   return layoutWorld(seed, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
 }
 
-// Beds for twice the people, which always seat a mix of sizes (homes.test.ts).
 function buildHomes(record: Float64Array): Homes {
   return createStandInHomes(standInGround(), Math.ceil(countPopulation(record) / 3));
 }
@@ -69,7 +65,6 @@ function spawnSmallWorld(record: Float64Array, seed: number, settlement: number,
   return world;
 }
 
-// people households of 1, all at work in the 7 firms, at the lowest price and wage a record may hold.
 function buildSinglesRecord(people: number): Float64Array {
   return copyWithFields(new Float64Array(LEDGER_FIELDS), {
     [LEDGER_HOUSEHOLDS]: people,
@@ -80,8 +75,6 @@ function buildSinglesRecord(people: number): Float64Array {
   });
 }
 
-// Walks the households in order, member p following household h - 1's, and lists each blob that is not standing idle
-// in its household's door tile.
 function listMisplaced(world: World, homes: Homes): number[] {
   const { agents, households } = world;
   const wrong: number[] = [];
@@ -109,7 +102,6 @@ function listOverfull(world: World, homes: Homes): number[] {
   return Array.from(used.keys()).filter((i) => used[i] > homes.capacity[i]);
 }
 
-// Each blob whose links repeat a firm or name no firm.
 function listBadLinks(world: World): number[] {
   const firms = world.firms.count[0];
   const bad: number[] = [];
@@ -288,7 +280,6 @@ describe('spawn guards', () => {
       copyWithFields(record, { [LEDGER_WAGE]: 99 }),
       copyWithFields(record, { [LEDGER_STOCK]: 2 ** 31 }),
       copyWithFields(record, { [LEDGER_HOUSEHOLD_CASH]: Number.MAX_SAFE_INTEGER + 1 }),
-      // Each field is exact, but MINT would hold minus their sum.
       copyWithFields(record, { [LEDGER_HOUSEHOLD_CASH]: 2 ** 52, [LEDGER_FIRM_CASH]: 2 ** 52 }),
       copyWithFields(record, { [LEDGER_PRICE]: Math.floor(Number.MAX_SAFE_INTEGER / record[LEDGER_FIRMS]) + 1 }),
     ];
@@ -316,7 +307,6 @@ describe('a spawned city', () => {
     spawnFromLedger(world, CITY, buildHomes(CITY), LENGNICK, 0, 0);
     expect(world.checks).toBe(true);
 
-    // runEconomyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
     for (let day = 0; day < RUN_DAYS; day++) runEconomyDay(world, LENGNICK, day);
 
     const record = createFoldedRecord(world);

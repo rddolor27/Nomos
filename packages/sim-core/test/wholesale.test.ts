@@ -8,7 +8,6 @@ const RANK_STREAM = 3;
 const BOOK_STREAM = 4;
 const BID = 0;
 const ASK = 1;
-// A book holds min to max orders a side, before bids that cash cannot back drop out.
 const SMALL = { min: 0, max: 12 };
 const LARGE = { min: 200, max: 300 };
 const BOOKS = 1_000;
@@ -164,7 +163,6 @@ function listVolumeProblems(auction: CallAuction, price: number): string[] {
   return found;
 }
 
-// x is ahead of y when it has the better limit, or an equal limit and the lower rank.
 function isAhead(side: SideView, key: number, x: number, y: number): boolean {
   if (side.limit[x] !== side.limit[y]) return side.highFirst ? side.limit[x] > side.limit[y] : side.limit[x] < side.limit[y];
   return draw3(SEED, RANK_STREAM, key, side.side, x) < draw3(SEED, RANK_STREAM, key, side.side, y);
@@ -212,7 +210,6 @@ function foldDigest(auction: CallAuction, price: number, digest: number): number
   return h;
 }
 
-// Indices of the orders with a fill, in the order the book holds them.
 function listFillers(filled: Int32Array, count: number): number[] {
   return listFilled(filled, count).flatMap((units, index) => (units > 0 ? [index] : []));
 }
@@ -224,7 +221,6 @@ function listLowestRanks(key: number, side: number): number[] {
   return byRank.slice(0, 2).sort((x, y) => x - y);
 }
 
-// Six one-unit orders at one limit on a side, against a single two-unit order at that limit on the other.
 function listTieWinners(auction: CallAuction, side: number, key: number): number[] {
   auction.reset();
   for (let i = 0; i < TIED; i++) {

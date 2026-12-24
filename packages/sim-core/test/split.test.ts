@@ -13,7 +13,6 @@ function drawCounts(c: number): number[] {
   return counts;
 }
 
-// Every group gets its floor of n * count / people or one more, never more than it holds.
 function isExactSplit(n: number, counts: number[], out: Int32Array): boolean {
   const people = counts.reduce((sum, count) => sum + count, 0);
   let moved = 0;

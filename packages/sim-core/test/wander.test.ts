@@ -13,7 +13,6 @@ const TILE_Q8 = 4_096;
 const SIDE = 8;
 const MIDDLE_Q8 = (SIDE / 2) * TILE_Q8 + TILE_Q8 / 2;
 
-// An 8 x 8 ground, open but for the listed tiles.
 function buildGroundWith(blocked: readonly (readonly [number, number])[]): Ground {
   const walk = new Uint8Array(SIDE * SIDE).fill(1);
   for (const [tx, ty] of blocked) walk[ty * SIDE + tx] = 0;
@@ -63,9 +62,7 @@ function computeStep(heading: number): [number, number] {
   return [WALK_X_Q8[h], WALK_Y_Q8[h]];
 }
 
-// Walks a blob into a wall on every heading whose step has a positive part across it, from one sub-pixel off the wall
-// (across is that part's table, and the wall runs along headings alongA and alongB). Each must leave at half its
-// angle to the wall, rounded up, pointing away, and not straight back.
+// Each must leave at half its angle to the wall, rounded up, pointing away, and not straight back.
 function listBadWallExits(
   ground: Ground,
   xQ8: number,
@@ -263,7 +260,6 @@ describe('free-heading movement', () => {
     world.globals[TICK] = tick;
     step(world);
     const { x, heading } = world.agents;
-    // A blob due for a redraw this tick may pick a new heading before it walks.
     const unturned: number[] = [];
     for (let i = 0; i < blobs; i++) if ((tick + i) % 16 !== 0 && heading[i] !== 96) unturned.push(i);
     expect(unturned).toEqual([]);

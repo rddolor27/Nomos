@@ -42,7 +42,6 @@ describe('the sites of a town', () => {
     for (let s = 0; s < 5; s++) {
       expect(world.fields[s * cells + errands.siteY[s] * ground.width + errands.siteX[s]], `site ${s}`).toBe(AT_DOOR);
     }
-    // The first two fields are the premises-only town's, and the sites cover only their door's tile when they say nothing more.
     expect(world.fields.subarray(0, 2 * cells)).toEqual(premisesOnly.fields.subarray(0, 2 * cells));
     expect(Array.from(world.life.areaW.subarray(0, 5))).toEqual([1, 1, 1, 1, 1]);
     // They spawn alike, since a site is only a place to go. A day on, blobs have gone to the plaza and the green, so they differ.
@@ -73,14 +72,12 @@ describe('the sites of a town', () => {
 
   it("hide the ground their image covers when the streets open, cut off at the ground's edge, and no more", () => {
     const awning: ShopSite = { ...STALL, hiddenX: 58, hiddenY: 36, hiddenW: 3, hiddenH: 1 };
-    // Hangs over the ground's top left corner: only the two cells in the ground are marked.
     const corner: ShopSite = { ...BAKERY, hiddenX: -1, hiddenY: -1, hiddenW: 3, hiddenH: 2 };
     const world = buildTownWorld([corner, awning, PLAZA]);
     const { holds } = world.life;
     const { width } = world.ground;
 
     expect(Array.from(holds.keys()).filter((cell) => holds[cell] === CELL_HIDDEN)).toEqual([0, 1, 36 * width + 58, 36 * width + 59, 36 * width + 60]);
-    // Sites that hide nothing mark nothing.
     expect(buildTownWorld([BAKERY, STALL, PLAZA]).life.holds.every((held) => held === 0)).toBe(true);
   });
 

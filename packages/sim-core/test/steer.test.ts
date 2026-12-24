@@ -27,7 +27,6 @@ describe('the wander rule', () => {
   });
 
   it('leaves a wall at half the angle it met it, rounded up, mirrored away from it', () => {
-    // Walls along x, met through a row edge, then walls along y, met through a column edge.
     expect([16, 17, 0, 32, 112, 240].map((heading) => reflectOffWall(heading, true))).toEqual([88, 88, 160, 80, 40, 168]);
     expect([48, 224, 192, 64, 200].map((heading) => reflectOffWall(heading, false))).toEqual([232, 16, 96, 224, 28]);
   });

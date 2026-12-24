@@ -35,7 +35,6 @@ describe("a shopping trip's start", () => {
     // A way of 100 ticks and a meal leave 1,320 - 34 - 200 = tick 1,086 (18:06) as the last tick to set out.
     expect(drawStartTick(world, 3, 1_085, PURPOSE_FOOD, 100)).toBe(1_086);
     expect(drawStartTick(world, 3, 1_086, PURPOSE_FOOD, 100)).toBe(NO_START);
-    // Before the streets open the start still falls in the morning's spread, from 06:00.
     const early = drawStartTick(world, 3, 300, PURPOSE_FOOD, 100);
     expect(early).toBeGreaterThanOrEqual(MORNING);
     expect(early).toBeLessThan(MORNING + 240);

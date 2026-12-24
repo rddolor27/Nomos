@@ -52,7 +52,6 @@ describe('stepWages', () => {
     expect(Math.abs(computeMean(raises) - 1_356)).toBeLessThan(196);
     expect(new Set(raises).size).toBeGreaterThan(300);
     expect(listMonthsFull(world).every((months) => months === 0)).toBe(true);
-    // decideFirms reads and clears the vacancy next, so the wage step leaves it be.
     expect(world.firms.vacancy.subarray(0, FIRMS).every((open) => open === 1)).toBe(true);
   });
 
@@ -134,7 +133,6 @@ interface Shop {
   workers: number[];
 }
 
-// Wallets start at OPENING_CENTS each. Firm cash is issued from MINT, so the ledger sums to zero before the first pay.
 function buildPayrollWorld(households: number, shops: Shop[]): World {
   const world = createWorld(42, 'phone', undefined, households);
   world.firms.count[0] = shops.length;
@@ -170,7 +168,6 @@ describe('payWages', () => {
     expect([0, 1, 2].map((h) => readWalletCents(world, h))).toEqual([OPENING_CENTS + 1_000, OPENING_CENTS + 1_000, OPENING_CENTS + 1_000]);
     // 1,000 cents over 3 workers is 333 each, and the firm keeps the 1 cent over.
     expect([3, 4, 5].map((h) => readWalletCents(world, h))).toEqual([OPENING_CENTS + 333, OPENING_CENTS + 333, OPENING_CENTS + 333]);
-    // Exactly enough cash still pays the wage in full.
     expect(readWalletCents(world, 6)).toBe(OPENING_CENTS + 700);
     expect(readWalletCents(world, 7)).toBe(OPENING_CENTS);
     expect([0, 1, 2, 3].map((f) => getFirmCash(world, f))).toEqual([2_000, 1, 0, 50]);
@@ -219,7 +216,6 @@ describe('payWages', () => {
 const TRIAL_HOUSEHOLDS = 40;
 const TRIAL_FIRMS = 8;
 
-// Keyed random employers, wages and firm cash for one trial, on a ledger that sums to zero.
 function fillScatteredPayroll(world: World, trial: number): void {
   world.cash.balance.fill(0);
   world.firms.employees.fill(0);
@@ -243,7 +239,6 @@ function readHoldings(world: World): { wallets: number[]; firmCash: number[] } {
   };
 }
 
-// A15 in the test's own words: the wage if the cash covers the payroll, else an equal share of the cash, rounded down.
 function computeExpectedPay(wage: number, cash: number, workers: number): number {
   return cash >= wage * workers ? wage : Math.floor(cash / workers);
 }
@@ -255,7 +250,6 @@ function expectFirmsPaid(world: World, cashBefore: number[], trial: number): num
     const pay = computeExpectedPay(world.firms.wage[f], cashBefore[f], workers);
     if (workers > 0) expect(world.economyScratch.pay[f], `trial ${trial} firm ${f}`).toBe(pay);
     expect(getFirmCash(world, f), `trial ${trial} firm ${f}`).toBe(cashBefore[f] - pay * workers);
-    // A short firm keeps less than one cent a worker.
     if (workers > 0 && pay < world.firms.wage[f]) expect(getFirmCash(world, f)).toBeLessThan(workers);
     bill += pay * workers;
   }

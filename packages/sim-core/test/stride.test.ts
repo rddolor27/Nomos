@@ -74,7 +74,6 @@ function decide(agent: number, day: number, ones: number): number {
   return draw2(TOY_SEED, TOY_STREAM, agent, day) % TOY_AGENTS < ones ? 1 : 0;
 }
 
-// Every visit reads the boundary count and queues its change; applyChanges then writes them in agent order.
 function runStrided(visit: Visit): number {
   const stride = buildStride(TOY_AGENTS);
   const state = buildStartingState();
@@ -92,7 +91,6 @@ function runStrided(visit: Visit): number {
   return hash;
 }
 
-// Direct writes into the column. A live count follows every write; the boundary count is read once a day.
 function runDirect(visit: Visit, live: boolean): number {
   const stride = buildStride(TOY_AGENTS);
   const state = buildStartingState();

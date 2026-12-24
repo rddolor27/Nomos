@@ -16,8 +16,7 @@ import { createStartedWorld } from './start.ts';
 const LONG = process.env.ECONOMY_LONG === '1';
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const RUN_DAYS = 20_000;
-// R*, the record the spawned arm starts from: seed 42's hand-built city after 471 months, deep in its stationary state
-// (M2.2 Ruling 12).
+// R*: seed 42's hand-built city after 471 months, deep in its stationary state (M2.2 Ruling 12).
 const SOURCE_SEED = 42;
 const SOURCE_DAYS = 471 * DAYS_PER_MONTH;
 // 334 homes of 6 beds hold 2,004 people, twice the city's 1,000.
@@ -25,20 +24,17 @@ const HOME_COUNT = 334;
 const BLOCK_DAYS = 1_000;
 const NOT_FOUND = -1;
 
-// One seed's daily mean posted price in cents, and its unemployed share of the people.
 interface Run {
   readonly price: Float64Array;
   readonly unemployment: Float64Array;
 }
 
-// An arm's seeds averaged day by day, for the block means, and each seed's own burn-in in days.
 interface Arm {
   readonly price: Float64Array;
   readonly unemployment: Float64Array;
   readonly burnInDays: readonly number[];
 }
 
-// Laid out as createWorld lays out a phone world, then spawned in place of populate and startEconomy.
 function spawnWorld(seed: number, record: Float64Array, homes: Homes): World {
   const world = layoutWorld(seed, 'phone', TIER_AGENTS.phone, TIER_MEMORY_BYTES.phone);
   spawnFromLedger(world, record, homes, LENGNICK, 0, 0);
@@ -53,7 +49,6 @@ function buildSourceRecord(): Float64Array {
   return record;
 }
 
-// runEconomyDay checks the money invariants every day while world.checks is on, and throws on the first that fails.
 function runDays(world: World): Run {
   const stats = world.economyScratch.stats;
   const people = world.agents.count[0];
@@ -135,11 +130,8 @@ function formatReport(source: Float64Array, hand: Arm, spawn: Arm): string {
 }
 
 describe.runIf(LONG)('the spawn burn-in comparison (ECONOMY_LONG=1)', () => {
-  // M2.2 Ruling 12, steadied by the coordinator on 10 October 2026: the spawned city burns in no slower than M2.1's
-  // hand-built start when the median of 40 paired seeds' burn-ins is no longer. One burn-in of the 20-seed mean series
-  // swung from 4,430 to 8,635 days with the seed set. On a fail, report the numbers; the seeds are never re-rolled and
-  // the spreads never retuned without a plan edit. Vitest hides a passing test's log when an AI agent runs it, so add
-  // --silent=false to read the numbers.
+  // M2.2 Ruling 12: a median of 40 paired seeds, as one burn-in of a 20-seed mean series swung 4,430 to 8,635 days.
+  // Never re-roll seeds or retune spreads without a plan edit. An AI agent's run needs --silent=false to show numbers.
   it('burns a spawned city in no slower than the hand-built start', { timeout: 1_800_000 }, () => {
     const source = buildSourceRecord();
     const homes = createStandInHomes(standInGround(), HOME_COUNT);
