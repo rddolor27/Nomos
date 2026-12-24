@@ -1,8 +1,7 @@
 import { FRIENDS, type Life } from './store.ts';
 import { FADE_PER_DAY, FRIEND_STRENGTH, NEWCOMER_BELOW, STRENGTH_MAX } from './table.ts';
 
-// M3.2 Ruling 4: FRIENDS slots a blob of (other + 1, strength); meetings add, mornings fade, and FRIEND_STRENGTH or
-// more is a friend. No rule reads a look, culture or wallet to pick one.
+// M3.2 Ruling 4. No rule reads a look, culture or wallet to pick a friend.
 export const NO_FRIEND = -1;
 const NO_SLOT = -1;
 
@@ -19,7 +18,6 @@ export function getFriendStrength(life: Life, blob: number, other: number): numb
   return slot === NO_SLOT ? 0 : life.friendStrength[blob * FRIENDS + slot];
 }
 
-// The first free slot, else the weakest under NEWCOMER_BELOW, else none.
 function openSlot(life: Life, blob: number): number {
   const base = blob * FRIENDS;
   let weakest = NO_SLOT;
@@ -34,7 +32,6 @@ function openSlot(life: Life, blob: number): number {
   return weakest;
 }
 
-// A newcomer with no slot to take is not remembered.
 function remember(life: Life, blob: number, other: number, amount: number): void {
   let slot = findFriendSlot(life, blob, other);
   if (slot === NO_SLOT) {
@@ -74,7 +71,6 @@ export function listFriendRows(life: Life, blob: number, out: Int32Array): numbe
   return count;
 }
 
-// A slot that fades to 0 is free.
 export function fadeFriends(life: Life, blob: number): void {
   const base = blob * FRIENDS;
   for (let slot = 0; slot < FRIENDS; slot++) {

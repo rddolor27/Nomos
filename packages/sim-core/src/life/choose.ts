@@ -43,11 +43,7 @@ import {
 import { TRAIT_MEAN } from './traits.ts';
 import { MIN_VISIT_TICKS, pickVisitee, startVisit } from './visits.ts';
 
-// M3.2 Ruling 2: chooses for the blobs walkStreets found free, in blob order.
-// Options are table.ts's rows: staying in, doorstep, plaza, nearest green, and a visit to a friend at home. A score is
-// a Q16 product of four ramps, any zero a veto: drive (relief times urgency, the level squared), attitude (liking moved
-// by traits), way (walk length, 0 if it cannot end by LIFE_END) and crowd. The pick is a keyed weighted draw among the
-// best three. All integer.
+// M3.2 Ruling 2, in blob order. A score is a Q16 product of four ramps (table.ts), any zero a veto.
 const OPTIONS = 5;
 const OPTION_STAY = 0;
 const OPTION_DOORSTEP = 1;
@@ -56,15 +52,12 @@ const OPTION_GREEN = 3;
 const OPTION_VISIT = 4;
 const TOP = 3;
 const MAX_Q16 = 65_535;
-// An option's target: a site, or the friend's row. An outing or visit with no target is vetoed.
 const NO_OPTION_SITE = -1;
-// decide turns staying in into the family's mode for a blob with housemates.
 const OPTION_MODE = Uint8Array.of(MODE_HOME, MODE_DOORSTEP, MODE_PLAZA, MODE_GREEN, MODE_VISIT);
 
 // 4 ticks a tile along the longer axis is the fewest a walk can take, since a diagonal tile takes 5.66.
 const TILE_TICKS = countRunTicks(0, 1);
 
-// Scratch for one choice.
 const score = new Int32Array(OPTIONS);
 const siteByOption = new Int32Array(OPTIONS).fill(NO_OPTION_SITE);
 const wayByOption = new Int32Array(OPTIONS);
@@ -111,7 +104,7 @@ function getLeastStay(option: number): number {
   return option === OPTION_VISIT ? MIN_VISIT_TICKS : MIN_STAY_TICKS;
 }
 
-// 0 when there is no target or no time; the least way is the Chebyshev distance in ticks.
+// The least way is the Chebyshev distance in ticks.
 function computeWayLeft(option: number, row: number, left: number): number {
   const site = siteByOption[option];
   if (site === NO_OPTION_SITE) return option >= OPTION_PLAZA ? 0 : MAX_Q16;
@@ -127,7 +120,6 @@ function scoreOption(life: Life, blob: number, option: number, left: number): nu
   return mulQ16(mulQ16(liked, way), computeCrowdWeight(life, option, row));
 }
 
-// Records the nearest reachable site of a kind and the way to it.
 function considerSite(world: World, site: number, option: number, fromX: number, fromY: number): void {
   const { errands, ground } = world;
   const dx = Math.abs(errands.siteX[site] - fromX);
@@ -150,7 +142,7 @@ function findSites(world: World, sites: number, fromX: number, fromY: number): v
   }
 }
 
-// No friend at home vetoes the visit; startVisit checks that a leg exists.
+// startVisit checks that a leg exists.
 function findFriend(world: World, blob: number, tick: number, fromX: number, fromY: number): void {
   siteByOption[OPTION_VISIT] = NO_OPTION_SITE;
   const friend = pickVisitee(world, blob, tick);
@@ -192,7 +184,6 @@ function pickOption(world: World, blob: number, tick: number): number {
   return bestOption[TOP - 1];
 }
 
-// The need + 1 that weighs most in the drive, or REASON_NONE.
 function pickReason(option: number): number {
   let reason = REASON_NONE;
   let most = 0;
@@ -206,7 +197,6 @@ function pickReason(option: number): number {
   return reason;
 }
 
-// An outing or visit with no way passes the turn: the blob stays in.
 function setOffFor(world: World, blob: number, tick: number, option: number, sites: number): boolean {
   if (option === OPTION_PLAZA) return startOuting(world, blob, tick, siteByOption[option], ACTIVITY_PLAZA, sites);
   if (option === OPTION_GREEN) return startOuting(world, blob, tick, siteByOption[option], ACTIVITY_GREEN, sites);

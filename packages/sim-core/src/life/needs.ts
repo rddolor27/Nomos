@@ -32,13 +32,11 @@ export function pickMode(phase: number, activity: number): number {
   return phase === PHASE_STAYING && activity === ACTIVITY_VISIT ? MODE_TRAVEL : STILL_MODE[activity];
 }
 
-// Staying in with housemates counts as family time (Ruling 4).
 export function getMode(life: Life, errands: Errands, blob: number): number {
   const mode = pickMode(errands.phase[blob], errands.activity[blob]);
   return mode === MODE_HOME && life.housemates[blob] > 0 ? MODE_FAMILY : mode;
 }
 
-// The relief a mode takes off a need each tick, else 0.
 export function getRelief(mode: number, need: number): number {
   return Math.max(0, -NEED_RATES[mode * NEEDS + need]);
 }

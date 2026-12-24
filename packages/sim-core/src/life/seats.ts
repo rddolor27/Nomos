@@ -5,14 +5,12 @@ import { CELL_HIDDEN, type Life } from './store.ts';
 
 // Stops short of CELL_HIDDEN; the most in one cell is a household of 24.
 export const MAX_HELD = 254;
-// No cell of the rectangle can be stood on.
 export const NO_CELL = -1;
 
 export function holdCell(life: Life, cell: number): void {
   if (life.holds[cell] < MAX_HELD) life.holds[cell]++;
 }
 
-// A hidden cell has no holders and a free one none to lose.
 export function releaseCell(life: Life, cell: number): void {
   const held = life.holds[cell];
   if (held > 0 && held < CELL_HIDDEN) life.holds[cell] = held - 1;

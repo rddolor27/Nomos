@@ -19,14 +19,12 @@ import { settleNeeds } from './needs.ts';
 import { NO_CELL, holdCell, findLeastHeldCell, releaseCell } from './seats.ts';
 import { REASON_NONE, type Life } from './store.ts';
 
-// Free time (M3.2 Ruling 3). Every choice ends, way home included, by 21:30, half an hour before the 22:00 every trip
-// is home by, which leaves room for chats.
+// M3.2 Ruling 3: half an hour before the 22:00 every trip is home by, which leaves room for chats.
 export const LIFE_END_MINUTE = 1_290;
 export const MIN_STAY_TICKS = 30;
 export const MAX_STAY_TICKS = 120;
 const STAY_SPAN = MAX_STAY_TICKS - MIN_STAY_TICKS + 1;
 
-// LIFE_DRAW purposes, keyed (blob, tick, purpose).
 export const DRAW_PICK = 0;
 const DRAW_STAY = 1;
 const DRAW_SPOT = 2;
@@ -38,7 +36,6 @@ const WALK_BLOCKED = 0;
 const SPOT_VALUES = 1 << 24;
 const FACINGS = 4;
 
-// The last tick a choice made at `tick` may run to.
 export function computeLifeEndTick(tick: number): number {
   return getDay(tick) * TICKS_PER_DAY + LIFE_END_MINUTE;
 }
@@ -72,7 +69,6 @@ function moveToCellCentre(world: World, blob: number, cell: number): void {
   placeAtCentre(world, blob, tileX, (cell - tileX) / world.ground.width);
 }
 
-// Alone in a cell the blob stands at its centre; sharing, at a keyed point so blobs do not stack.
 function standInCell(world: World, blob: number, tick: number, cell: number): void {
   const tileX = cell % world.ground.width;
   const tileY = (cell - tileX) / world.ground.width;
@@ -84,7 +80,6 @@ function standInCell(world: World, blob: number, tick: number, cell: number): vo
 // Tiles each way from the door that make a house's front; wider would seat a walled home's blobs beyond its walls.
 const FRONT_REACH = 1;
 
-// The least held tile of the front, else the door's own.
 function findFrontSeat(world: World, blob: number, tick: number): number {
   const { ground, errands, life } = world;
   const { width, height } = ground;
@@ -116,7 +111,6 @@ export function sitOnDoorstep(world: World, blob: number, tick: number, left: nu
 export const CLUSTER_X = 6;
 export const CLUSTER_Y = 5;
 
-// The least held walkable, visible tile near the door that the site's field reaches, else the door.
 function findSpotCell(world: World, site: number, blob: number, tick: number): number {
   const { fields, ground, life, errands } = world;
   const { width, height } = ground;
@@ -132,7 +126,6 @@ function findSpotCell(world: World, site: number, blob: number, tick: number): n
   return cell === NO_CELL ? doorY * width + doorX : cell;
 }
 
-// Returns false when there is no leg (cut off, over 32 runs, already there) or no time to walk out, stay and return.
 // The runs stay for the walk home, backward, and the spot is held until the stay ends.
 export function startOuting(world: World, blob: number, tick: number, site: number, activity: number, sites: number): boolean {
   const { agents, errands, fields, ground, life } = world;
@@ -167,7 +160,6 @@ export function startStaying(world: World, blob: number, tick: number): void {
   errands.endTick[blob] = tick + drawStayTicks(world, blob, tick, computeLifeEndTick(tick) - tick - home);
 }
 
-// Returns the cell given up, or NO_CELL.
 function giveUpSeat(life: Life, blob: number): number {
   const cell = life.seat[blob] - 1;
   if (cell === NO_CELL) return NO_CELL;

@@ -22,21 +22,17 @@ import { getRelief, relieveNeed, settleNeeds } from './needs.ts';
 import { FRIENDS, NEED_COMPANY, NEED_FUN, type Life } from './store.ts';
 import { FRIEND_STRENGTH, MODE_VISIT, VISIT_STRENGTH } from './table.ts';
 
-// M3.2 Ruling 4: a blob walks to a friend's door. A friend at home hosts it indoors and both ease; else it waits under
-// the question bubble and returns. The visit ends by LIFE_END_MINUTE, way home included, and a visitor never chats.
+// M3.2 Ruling 4. A visitor never chats.
 export const MIN_VISIT_TICKS = 60;
 export const MAX_VISIT_TICKS = 120;
 const VISIT_SPAN = MAX_VISIT_TICKS - MIN_VISIT_TICKS + 1;
-// How long a visitor stands at an empty house.
 export const CALL_TICKS = 12;
 // LIFE_DRAW purposes, after 6 (chat length) and 7 (seat).
 const DRAW_FRIEND = 8;
 const DRAW_VISIT = 9;
 
-// Scratch for one pick.
 const weights = new Int32Array(FRIENDS);
 
-// Indoors and free, or on its doorstep and not chatting.
 function isAtHome(errands: Errands, life: Life, host: number, tick: number): boolean {
   const phase = errands.phase[host];
   const activity = errands.activity[host];
@@ -44,7 +40,6 @@ function isAtHome(errands: Errands, life: Life, host: number, tick: number): boo
   return phase === PHASE_STAYING && activity === ACTIVITY_DOORSTEP && tick >= life.chatUntil[host];
 }
 
-// Strength if a friend at home now, else 0.
 function computeVisitWeight(world: World, blob: number, slot: number, tick: number): number {
   const { errands, life } = world;
   const strength = life.friendStrength[blob * FRIENDS + slot];
@@ -52,7 +47,7 @@ function computeVisitWeight(world: World, blob: number, slot: number, tick: numb
   return isAtHome(errands, life, life.friendId[blob * FRIENDS + slot] - 1, tick) ? strength : 0;
 }
 
-// Weighted by strength over friends at home now; one may be gone on arrival.
+// Only friends at home now; one may be gone on arrival.
 export function pickVisitee(world: World, blob: number, tick: number): number {
   let total = 0;
   for (let slot = 0; slot < FRIENDS; slot++) {
@@ -68,7 +63,7 @@ export function pickVisitee(world: World, blob: number, tick: number): number {
   return NO_FRIEND;
 }
 
-// Returns false when there is no leg or no time to walk out, visit and return; the runs stay for the walk home.
+// The runs stay for the walk home.
 export function startVisit(world: World, blob: number, tick: number, friend: number, sites: number): boolean {
   const { agents, errands, fields, ground, life } = world;
   const base = blob * RUN_BYTES;
@@ -88,7 +83,6 @@ export function startVisit(world: World, blob: number, tick: number, friend: num
   return true;
 }
 
-// Cut to what gets the visitor home by LIFE_END_MINUTE.
 function drawVisitTicks(world: World, blob: number, tick: number, left: number): number {
   const wanted = MIN_VISIT_TICKS + drawBelow3(world.seed, LIFE_DRAW, blob, tick, DRAW_VISIT, VISIT_SPAN);
   return Math.max(1, Math.min(wanted, left));
@@ -124,7 +118,6 @@ export function startVisiting(world: World, blob: number, tick: number): void {
   }
 }
 
-// Also when nobody was home.
 export function endVisit(world: World, blob: number, tick: number): void {
   const { errands, life } = world;
   settleNeeds(life, errands, blob, tick);
