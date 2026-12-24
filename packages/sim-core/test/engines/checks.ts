@@ -55,7 +55,6 @@ interface LookCase {
   out: number;
 }
 
-// The cases of kernels.json; its streams table is checked once, in Node, by looks.test.ts.
 export interface KernelFixture {
   mix: [number, number][];
   draw: DrawCase[];
@@ -70,20 +69,11 @@ export interface Goldens {
   ticks: number;
   hashes: Record<string, string>;
   economy: { seed: number; tier: Tier; months: number; hash: string };
-  // A town of people on the stand-in ground, stepped for ticks.
   town: { seed: number; tier: Tier; people: number; ticks: number; hash: string };
-  // Place p is a stand-in town of people[p], and place 0 is live at tick 0. Each [tick, place] of requests asks to enter that
-  // place at that tick, and the world is hashed after ticks.
   switch: { seed: number; tier: Tier; people: number[]; requests: [number, number][]; ticks: number; hash: string };
-  // A town of people beds, its largest home holding largestHome, left away through summary months 1 to months: it ends as row.
   away: { seed: number; people: number; largestHome: number; months: number; row: number[] };
-  // The switch's place 1 entered for the first time by one step on day, and hashed after it.
   visit: { seed: number; tier: Tier; people: number[]; day: number; hash: string };
-  // A town of people on a synthetic street ground with three shops, one of them a stall, stepped for ticks from its first
-  // morning. A twin restored from a checkpoint taken at saved, while blobs are mid-trip, and stepped on to ticks ends at the
-  // same hash.
   streets: { seed: number; tier: Tier; people: number; saved: number; ticks: number; hash: string };
-  // seed is fillRandomRecord's, and hashes[index] is hashSpawn(seed, index).
   spawn: { seed: number; hashes: string[] };
 }
 
@@ -126,7 +116,6 @@ export function computeReplayHash(seed: number, tier: Tier, ticks: number): stri
 // LENGNICK with its fiat issue on at 1% a month, so the run replays the issue along with wages, shopping and profits.
 const ECONOMY: EconomyParams = { ...LENGNICK, fiatIssuePpm: 10_000 };
 
-// A hand-built world outside the step, so it runs the economy a day at a time, as the CLI does.
 export function computeEconomyHash(seed: number, tier: Tier, months: number): string {
   const world = createWorld(seed, tier, undefined, ECONOMY.households);
   startEconomy(world, ECONOMY);
@@ -134,16 +123,12 @@ export function computeEconomyHash(seed: number, tier: Tier, months: number): st
   return hashState(world).toString(16).padStart(8, '0');
 }
 
-// A spawned town runs CITY inside the step, so this replays its walking start, its movement and as much of the economy as
-// the ticks reach.
 export function computeTownHash(seed: number, tier: Tier, people: number, ticks: number): string {
   const world = createStandInTown(seed, tier, standInGround(), people);
   for (let tick = 0; tick < ticks; tick++) step(world);
   return hashState(world).toString(16).padStart(8, '0');
 }
 
-// A town that switches towns inside the step: each request lands at the next day boundary, where the live town folds into
-// its ledger row and the requested one spawns, and the hash covers the table, the live place and the new town's blobs.
 export function hashSwitch(
   seed: number,
   tier: Tier,
@@ -165,8 +150,7 @@ export function hashSwitch(
   return hashState(world).toString(16).padStart(8, '0');
 }
 
-// A town's first record, advanced by the summary month once for each of months 1 to `months`, as a town off screen is. The
-// step's noise and rounding use Math.sqrt and Math.round, which the browser has to agree on.
+// The summary month's noise and rounding use Math.sqrt and Math.round, which the browser has to agree on.
 export function computeAwayRow(seed: number, people: number, largestHome: number, months: number): number[] {
   const row = new Float64Array(LEDGER_FIELDS);
   fillTownRecord(people, largestHome, row);
@@ -175,9 +159,6 @@ export function computeAwayRow(seed: number, people: number, largestHome: number
   return Array.from(row);
 }
 
-// Place 1 is entered for the first time by a single step at the first tick of `day`, which is the way a switch lands: the live
-// town folds, and the new one spawns after the summary months that began before the day, with the month so far filled in. The
-// days between are skipped, since the hash covers the new town and the two rows alone.
 export function hashVisit(seed: number, tier: Tier, people: readonly number[], day: number): string {
   const ground = standInGround();
   const homes = people.map((count) => createStandInTownHomes(ground, count));
@@ -188,8 +169,6 @@ export function hashVisit(seed: number, tier: Tier, people: readonly number[], d
   return hashState(world).toString(16).padStart(8, '0');
 }
 
-// A town whose blobs walk to work and to three shops, on a ground made in street-town.ts and not a map, so the pinned hash never
-// moves with the generator. Day 0 is a workday, and 1,000 ticks reach the walk home from work.
 export function computeStreetsHash(seed: number, tier: Tier, people: number, ticks: number): string {
   const world = buildStreetTown(seed, tier, people);
   for (let tick = 0; tick < ticks; tick++) step(world);
@@ -206,8 +185,6 @@ export function computeRestoredStreetsHash(seed: number, tier: Tier, people: num
   return hashState(twin).toString(16).padStart(8, '0');
 }
 
-// A random record fits a phone world laid out for 1,500 agents in 1 MiB, and 500 stand-in homes hold over twice its
-// people, so any record seats. Each index spawns into its own world seed, settlement and day.
 const SPAWN_AGENTS = 1_500;
 const SPAWN_BYTES = 1 << 20;
 const SPAWN_HOMES = 500;

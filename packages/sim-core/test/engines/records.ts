@@ -27,14 +27,11 @@ function pick(n: number, seed: number, index: number, field: number): number {
   return drawKeyedBelow(n, seed, RECORD_STREAM, index, field);
 }
 
-// Whole cents below 2^bits, for bits from 32 to 52: a draw for the high bits, then one for the low 32.
 function drawCentsBelow(bits: number, seed: number, index: number, field: number): number {
   const high = pick(2 ** (bits - 32), seed, index, field);
   return high * TWO_32 + draw(seed, RECORD_STREAM, index, field, 1);
 }
 
-// A record spawn can fill: 0-60 households of each size, topped up with households of 1 to the 7 people that 7 firms
-// need, then employment, firms, cash, price, wage and stock drawn inside the ranges checkRecord allows.
 export function fillRandomRecord(seed: number, index: number, out: Float64Array): void {
   for (let s = 1; s <= MAX_HOUSEHOLD; s++) {
     out[LEDGER_HOUSEHOLDS + s - 1] = pick(MOST_HOUSEHOLDS + 1, seed, index, LEDGER_HOUSEHOLDS + s - 1);
