@@ -19,7 +19,6 @@ export function decideFirms(world: World, params: EconomyParams, month: number):
   }
 }
 
-// Lengnick's band over a month's demand: short opens a vacancy, long gives notice.
 function decideGoods(world: World, params: EconomyParams, month: number, f: number): void {
   const firms = world.firms;
   const demand = Math.max(firms.lastDemand[f], params.demandFloor);
@@ -95,13 +94,11 @@ function cutPrice(params: EconomyParams, price: number, eta: number, wage: numbe
   return Math.max(next, ceilDiv(wage + mulPpmUp(wage, params.markupLowPpm), unitsPerMonth));
 }
 
-// Lengnick's theta and vartheta.
 function drawPriceStep(seed: number, params: EconomyParams, month: number, f: number): number {
   if (drawBelow3(seed, FIRM_DRAW, month, f, PRICE_CHANCE, PPM) >= params.priceChancePpm) return 0;
   return drawBelow3(seed, FIRM_DRAW, month, f, PRICE_STEP, params.priceStepPpm + 1);
 }
 
-// A18: rounded up, and never under a cent.
 function computeCostFloor(wage: number, unitsPerMonth: number): number {
   return Math.max(1, ceilDiv(wage, unitsPerMonth));
 }

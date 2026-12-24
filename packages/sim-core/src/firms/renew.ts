@@ -10,9 +10,6 @@ import type { FirmStore } from './store.ts';
 // idleMonths is a byte.
 const MAX_IDLE_MONTHS = 255;
 
-// A firm exits after idleMonthsToExit idle months, or at once when it paid under shortPayExitPpm (M2.3 Ruling 5); its
-// stock is written off (food spoils) and the row re-enters at the mean price of its kind, food or not. exiting marks
-// firms with workers still to lay off.
 export function closeFirmMonth(world: World, params: EconomyParams): void {
   const { firms, goods } = world;
   const { exiting, pay, stats } = world.economyScratch;
@@ -65,7 +62,6 @@ function hasIdledOut(params: EconomyParams, idleMonths: number): boolean {
   return params.idleMonthsToExit > 0 && idleMonths >= params.idleMonthsToExit;
 }
 
-// pay is what A15 paid each worker, short of the wage when cash could not cover payroll.
 function hasPaidShort(firms: FirmStore, pay: Float64Array, f: number, shortPayExitPpm: number): boolean {
   return firms.employees[f] > 0 && pay[f] < mulPpm(firms.wage[f], shortPayExitPpm);
 }
