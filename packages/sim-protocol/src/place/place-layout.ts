@@ -61,14 +61,14 @@ export type TownRequest = { type: 'town' };
 export type TownReply = { type: 'town'; layout: PlaceLayout; ms: number };
 export type TownError = { type: 'town-error'; message: string };
 
-function buffersOf(views: readonly ArrayBufferView[]): ArrayBuffer[] {
+function listBuffers(views: readonly ArrayBufferView[]): ArrayBuffer[] {
   return views.map((view) => view.buffer as ArrayBuffer);
 }
 
 // Each column owns its buffer, so each is listed once for transfer.
 export function listLayoutBuffers(layout: PlaceLayout): ArrayBuffer[] {
   const p = layout.people;
-  return buffersOf([
+  return listBuffers([
     layout.tiles,
     layout.ground,
     layout.standing,

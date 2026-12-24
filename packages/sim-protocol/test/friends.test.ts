@@ -54,9 +54,9 @@ import {
   EMOTE_QUESTION,
   FACING_UP,
   createSnapshotPool,
-  emoteOf,
-  facingOf,
-  indoorsOf,
+  readEmote,
+  readFacing,
+  readIndoors,
   takeView,
   writeSnapshot,
   type MapV1 } from '../src/index.ts';
@@ -400,7 +400,7 @@ describe('a visit to a friend', () => {
     const word = readSnapshotWord(world, a);
     expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
-    expect([emoteOf(word), indoorsOf(word), facingOf(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
+    expect([readEmote(word), readIndoors(word), readFacing(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
     expect([life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)]).toEqual(hostRow);
     expect([getFriendStrength(life, a, b), getFriendStrength(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
 

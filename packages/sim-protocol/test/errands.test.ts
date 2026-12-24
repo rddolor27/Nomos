@@ -34,7 +34,7 @@ import {
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, WALK_BLOCKED, leisureOf, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, WALK_BLOCKED, listLeisureSites, listPremises, type MapV1 } from '../src/index.ts';
 import { runTo } from './run.ts';
 import { loadTown } from './town.ts';
 
@@ -47,12 +47,12 @@ const BUY_TICKS = 10;
 const EAT_TICKS = 24;
 
 const town: MapV1 = loadTown();
-const premises = premisesOf(town);
+const premises = listPremises(town);
 
 // Built as the worker builds it, with the plaza, greens and water edges after the premises, where blobs spend their free time.
 function buildErrandsTown(ground: Ground = town): World {
   const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
-  const world = createTown(SEED, 'phone', ground, homes, createShops([...premises, ...leisureOf(town)]));
+  const world = createTown(SEED, 'phone', ground, homes, createShops([...premises, ...listLeisureSites(town)]));
   // The streets never touch money, and the ledger's check would cost more than the rest of the tick.
   world.checks = false;
   return world;

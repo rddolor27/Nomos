@@ -61,20 +61,20 @@ function computeHiddenAbove(entity: MapEntity): Pick<Premises, 'hiddenX' | 'hidd
 }
 
 // One good's bit, EVERY_GOOD for a general frame, or 0.
-function goodsOfFrame(frame: string): number {
+function getGoodsOfFrame(frame: string): number {
   const good = GOOD_OF_FRAME.get(frame);
   if (good !== undefined) return 1 << good;
   return GENERAL.has(frame) ? EVERY_GOOD : 0;
 }
 
 // In entity order, which is reading order. The Smithy is a workplace entity, every other premises a shop.
-export function premisesOf(map: MapV1): Premises[] {
+export function listPremises(map: MapV1): Premises[] {
   const found: Premises[] = [];
   let ownTrade = 0;
   map.entities.forEach((entity, index) => {
     if (entity.kind !== ENTITY_SHOP && entity.kind !== ENTITY_WORKPLACE) return;
     const frame = map.frames[entity.frame];
-    const goods = goodsOfFrame(frame);
+    const goods = getGoodsOfFrame(frame);
     if (goods === 0) return;
     if (goods !== EVERY_GOOD) ownTrade |= goods;
     const stall = frame.startsWith(STALL_FRAME);
@@ -89,7 +89,7 @@ export function premisesOf(map: MapV1): Premises[] {
 }
 
 // Indexes of those selling a good, in order; firm row r of the good trades from the (r mod n)-th.
-export function sellersOf(premises: readonly Premises[], good: number): number[] {
+export function listSellers(premises: readonly Premises[], good: number): number[] {
   const sellers: number[] = [];
   premises.forEach((p, index) => {
     if (isSelling(p, good)) sellers.push(index);

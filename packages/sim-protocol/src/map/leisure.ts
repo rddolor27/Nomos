@@ -28,7 +28,7 @@ export interface LeisureSite {
   stall: false;
 }
 
-function siteOf(kind: number, { doorX, doorY, x, y, w, h }: Pick<MapEntity, 'doorX' | 'doorY' | 'x' | 'y' | 'w' | 'h'>): LeisureSite {
+function buildSite(kind: number, { doorX, doorY, x, y, w, h }: Pick<MapEntity, 'doorX' | 'doorY' | 'x' | 'y' | 'w' | 'h'>): LeisureSite {
   return { kind, doorX, doorY, x, y, w, h, goods: 0, stall: false };
 }
 
@@ -68,7 +68,7 @@ function isTouchingWater(map: MapV1, water: number, cell: number): boolean {
 }
 
 // A bank beside water, not a road, door or bridge.
-function banksOf(map: MapV1, reach: Uint8Array): number[] {
+function listBanks(map: MapV1, reach: Uint8Array): number[] {
   const water = map.kinds.findIndex((kind) => kind.name === WATER_KIND);
   const banks: number[] = [];
   if (water < 0) return banks;
@@ -86,7 +86,7 @@ function measureDistance(width: number, a: number, b: number): number {
 
 // Nearest the plaza first, at least WATER_APART apart, reading order at a tie.
 function pickWaterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): LeisureSite[] {
-  const banks = banksOf(map, reach);
+  const banks = listBanks(map, reach);
   const chosen: number[] = [];
   while (chosen.length < WATER_SITES) {
     let best = -1;
@@ -103,19 +103,19 @@ function pickWaterEdges(map: MapV1, reach: Uint8Array, plazaDoor: number): Leisu
   return chosen.map((cell) => {
     const x = cell % map.width;
     const y = (cell - x) / map.width;
-    return siteOf(SITE_WATER, { doorX: x, doorY: y, x, y, w: 1, h: 1 });
+    return buildSite(SITE_WATER, { doorX: x, doorY: y, x, y, w: 1, h: 1 });
   });
 }
 
 // Only what the plaza can walk to, ordered plaza, greens, water edges; none without a plaza.
-export function leisureOf(map: MapV1): LeisureSite[] {
+export function listLeisureSites(map: MapV1): LeisureSite[] {
   const plaza = map.entities.find((entity) => entity.kind === ENTITY_PLAZA);
   if (plaza === undefined) return [];
   const plazaDoor = plaza.doorY * map.width + plaza.doorX;
   const reach = findReachableCells(map, plazaDoor);
-  const sites = [siteOf(SITE_PLAZA, plaza)];
+  const sites = [buildSite(SITE_PLAZA, plaza)];
   for (const entity of map.entities) {
-    if (entity.kind === ENTITY_GREEN && reach[entity.doorY * map.width + entity.doorX] === 1) sites.push(siteOf(SITE_GREEN, entity));
+    if (entity.kind === ENTITY_GREEN && reach[entity.doorY * map.width + entity.doorX] === 1) sites.push(buildSite(SITE_GREEN, entity));
   }
   return sites.concat(pickWaterEdges(map, reach, plazaDoor));
 }

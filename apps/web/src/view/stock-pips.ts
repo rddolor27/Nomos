@@ -1,7 +1,7 @@
 import type { PipSite } from '@nomos/render-gl/town';
 import { BREAD, type EconomyMessage, type MapV1 } from '@nomos/sim-protocol';
 import { PLACE_TILE_PX } from '@nomos/sim-protocol/place';
-import { premisesOf, isSelling, type Premises } from '@nomos/sim-protocol/premises';
+import { listPremises, isSelling, type Premises } from '@nomos/sim-protocol/premises';
 
 // Beads are days of cover: 0 with no stock, 1 under a day (where a food firm turns hirer, decideFood), 2 under three
 // (fish's shelf life), else 3. Unsold stock reads as full.
@@ -25,13 +25,13 @@ function siteOf(map: MapV1, premises: Premises): PipSite {
 // M2.7 Ruling 8. The feed holds stock for the whole town, so every premises of a good shows one level, and a general shop
 // adds its goods up.
 export class StockPips {
-  // In premisesOf order, as levels.
+  // In listPremises order, as levels.
   readonly sites: PipSite[];
   readonly levels: Uint8Array;
   private readonly premises: Premises[];
 
   constructor(map: MapV1) {
-    this.premises = premisesOf(map);
+    this.premises = listPremises(map);
     this.sites = this.premises.map((premises) => siteOf(map, premises));
     this.levels = new Uint8Array(this.premises.length);
   }

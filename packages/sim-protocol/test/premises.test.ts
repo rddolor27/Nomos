@@ -8,8 +8,8 @@ import {
   ENTITY_WORKPLACE,
   EVERY_GOOD,
   STALL_RISE_ROWS,
-  premisesOf,
-  sellersOf,
+  listPremises,
+  listSellers,
   type MapEntity,
   type MapV1,
 } from '../src/index.ts';
@@ -61,7 +61,7 @@ describe('the premises of a map', () => {
       buildEntity(ENTITY_CIVIC, 'shop_general', 9),
     ]);
 
-    const premises = premisesOf(map);
+    const premises = listPremises(map);
 
     expect(premises.map((p) => [p.entity, p.goods, p.doorX, p.doorY])).toEqual([
       [1, maskGood(BREAD), 1, 2],
@@ -73,20 +73,20 @@ describe('the premises of a map', () => {
       [8, maskGood(FUEL), 8, 2],
     ]);
     expect(premises.map((p) => p.stall)).toEqual([false, true, true, true, false, false, false]);
-    expect(sellersOf(premises, FUEL)).toEqual([6]);
-    expect(sellersOf(premises, BREAD)).toEqual([0]);
+    expect(listSellers(premises, FUEL)).toEqual([6]);
+    expect(listSellers(premises, BREAD)).toEqual([0]);
   });
 
   it("make a village's one stall sell all seven goods, and a hamlet with no shop has none", () => {
-    const village = premisesOf(mapOf([buildEntity(ENTITY_HOME, 'house_brick_detached_roof-green', 0), buildEntity(ENTITY_SHOP, 'shop_market-stall', 1)]));
+    const village = listPremises(mapOf([buildEntity(ENTITY_HOME, 'house_brick_detached_roof-green', 0), buildEntity(ENTITY_SHOP, 'shop_market-stall', 1)]));
 
     expect(village).toEqual([{ entity: 1, goods: EVERY_GOOD, doorX: 1, doorY: 2, stall: true, hiddenX: 1, hiddenY: 0, hiddenW: 1, hiddenH: 1 }]);
-    for (let good = BREAD; good <= FUEL; good++) expect(sellersOf(village, good)).toEqual([0]);
-    expect(premisesOf(mapOf([buildEntity(ENTITY_HOME, 'house_brick_detached_roof-green', 0), buildEntity(ENTITY_WORKPLACE, 'work_workshop', 1)]))).toEqual([]);
+    for (let good = BREAD; good <= FUEL; good++) expect(listSellers(village, good)).toEqual([0]);
+    expect(listPremises(mapOf([buildEntity(ENTITY_HOME, 'house_brick_detached_roof-green', 0), buildEntity(ENTITY_WORKPLACE, 'work_workshop', 1)]))).toEqual([]);
   });
 
   it("hide the row north of a stall's footprint, and no other premises hides ground", () => {
-    const premises = premisesOf(mapOf([buildEntity(ENTITY_SHOP, 'shop_bakery', 1), buildEntity(ENTITY_SHOP, 'shop_market-stall_fish', 4)]));
+    const premises = listPremises(mapOf([buildEntity(ENTITY_SHOP, 'shop_bakery', 1), buildEntity(ENTITY_SHOP, 'shop_market-stall_fish', 4)]));
     const [bakery, stall] = premises;
 
     expect(bakery.hiddenW).toBeUndefined();

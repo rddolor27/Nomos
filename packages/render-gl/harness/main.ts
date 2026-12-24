@@ -1,10 +1,10 @@
 import {
   SNAPSHOT_BYTES,
-  actionOf,
-  emoteOf,
-  facingOf,
-  jobOf,
-  lookOf,
+  readAction,
+  readEmote,
+  readFacing,
+  readJob,
+  readLook,
   packVisual,
   parseMap,
   type MapV1,
@@ -174,7 +174,7 @@ function markTrueOnly(buffer: ArrayBuffer, count: number): void {
   for (let i = 0; i < count; i++) {
     const at = i * SNAPSHOT_BYTES + 8;
     const word = view.getUint32(at, true);
-    view.setUint32(at, packVisual(lookOf(word), actionOf(word), emoteOf(word), jobOf(word), facingOf(word), 1), true);
+    view.setUint32(at, packVisual(readLook(word), readAction(word), readEmote(word), readJob(word), readFacing(word), 1), true);
   }
 }
 

@@ -1,5 +1,5 @@
 import { createHomes, createShops, createStandInTown, createTown, type Homes, type Shops, type Tier, type World } from '@nomos/sim-core';
-import { ENTITY_HOME, leisureOf, parseMap, premisesOf, type AppMessage, type MapV1 } from '@nomos/sim-protocol';
+import { ENTITY_HOME, listLeisureSites, parseMap, listPremises, type AppMessage, type MapV1 } from '@nomos/sim-protocol';
 import { createSimLoop, type TownSite } from './loop/loop.ts';
 
 // Wakes the next turn without setTimeout's nested 4 ms clamp (R2 §2).
@@ -17,7 +17,7 @@ function homesOf(map: MapV1): Homes {
 
 // Premises first, then plaza, greens and water edges as leisure sites (M2.7, M3.2).
 function shopsOf(map: MapV1): Shops {
-  return createShops([...premisesOf(map), ...leisureOf(map)]);
+  return createShops([...listPremises(map), ...listLeisureSites(map)]);
 }
 
 // A bad map's MapError goes uncaught, so the page sees the Worker's error event. ?tier= sends the tier's count in stand-in

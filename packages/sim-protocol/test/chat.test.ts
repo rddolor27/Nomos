@@ -50,11 +50,11 @@ import {
   EMOTE_HEART,
   EMOTE_MUSIC,
   EMOTE_SPEECH,
-  actionOf,
+  readAction,
   createSnapshotPool,
-  emoteOf,
-  facingOf,
-  indoorsOf,
+  readEmote,
+  readFacing,
+  readIndoors,
   takeView,
   writeSnapshot,
   type MapV1 } from '../src/index.ts';
@@ -249,22 +249,22 @@ describe('two free walkers who meet', () => {
 
     const words = wordsNow();
     for (const [blob, other] of [[0, 1], [1, 0]]) {
-      expect(facingOf(words[blob])).toBe(findFacingBetween(world, blob, other));
-      expect(emoteOf(words[blob])).toBe(EMOTE_SPEECH);
-      expect(actionOf(words[blob])).toBe(ACTION_TALK);
-      expect(indoorsOf(words[blob])).toBe(0);
+      expect(readFacing(words[blob])).toBe(findFacingBetween(world, blob, other));
+      expect(readEmote(words[blob])).toBe(EMOTE_SPEECH);
+      expect(readAction(words[blob])).toBe(ACTION_TALK);
+      expect(readIndoors(words[blob])).toBe(0);
       expect([agents.vx[blob], agents.vy[blob]]).toEqual([0, 0]);
     }
     // One faces the other, and the other faces back.
-    expect(facingOf(words[0])).not.toBe(facingOf(words[1]));
+    expect(readFacing(words[0])).not.toBe(readFacing(words[1]));
 
     // The walkers stand until the step of tick chatUntil sets them off, so the world still shows the chat as it waits to run it.
     while (readCurrentTick(world) < life.chatUntil[0]) tickStreets(world);
-    expect(emoteOf(wordsNow()[0])).toBe(EMOTE_SPEECH);
+    expect(readEmote(wordsNow()[0])).toBe(EMOTE_SPEECH);
     tickStreets(world);
     const after = wordsNow();
-    expect([emoteOf(after[0]), emoteOf(after[1])]).toEqual([0, 0]);
-    expect([actionOf(after[0]), actionOf(after[1])]).toEqual([ACTION_WALK, ACTION_WALK]);
+    expect([readEmote(after[0]), readEmote(after[1])]).toEqual([0, 0]);
+    expect([readAction(after[0]), readAction(after[1])]).toEqual([ACTION_WALK, ACTION_WALK]);
     expect(agents.vx[0]).toBeGreaterThan(0);
   });
 
@@ -339,10 +339,10 @@ describe('the partners of a chat', () => {
 
       expect(world.life.chatUntil[1], `${first} and ${second}`).toBeGreaterThan(0);
       expect([Math.abs(dx), Math.abs(dy)].sort((a, b) => a - b)).toEqual([0, 4_096]);
-      expect(facingOf(words[1])).toBe(findFacingBetween(world, 1, 2));
-      expect(facingOf(words[2])).toBe(findFacingBetween(world, 2, 1));
-      expect(emoteOf(words[1])).toBe(EMOTE_SPEECH);
-      expect(emoteOf(words[2])).toBe(EMOTE_SPEECH);
+      expect(readFacing(words[1])).toBe(findFacingBetween(world, 1, 2));
+      expect(readFacing(words[2])).toBe(findFacingBetween(world, 2, 1));
+      expect(readEmote(words[1])).toBe(EMOTE_SPEECH);
+      expect(readEmote(words[2])).toBe(EMOTE_SPEECH);
     }
     // Two already a tile apart stay where they stand.
     const neighbours = buildSittersAt([20, 20], [21, 20]);
@@ -355,15 +355,15 @@ describe('the partners of a chat', () => {
     const wordsNow = createSnapshotter(world);
     const during = wordsNow();
     for (const blob of [1, 2]) {
-      expect(actionOf(during[blob])).toBe(ACTION_SIT);
-      expect(emoteOf(during[blob])).toBe(EMOTE_SPEECH);
-      expect(indoorsOf(during[blob])).toBe(0);
+      expect(readAction(during[blob])).toBe(ACTION_SIT);
+      expect(readEmote(during[blob])).toBe(EMOTE_SPEECH);
+      expect(readIndoors(during[blob])).toBe(0);
     }
 
     // Once the chat is over the bubble goes and the sitter sits on, with no sign on a doorstep.
     world.globals[TICK] = world.life.chatUntil[1] + 1;
     const after = wordsNow();
-    expect([actionOf(after[1]), emoteOf(after[1])]).toEqual([ACTION_SIT, 0]);
+    expect([readAction(after[1]), readEmote(after[1])]).toEqual([ACTION_SIT, 0]);
   });
 
   it('step no farther than two tiles from the tiles they hold, so sitters far from their seats do not chat', () => {
@@ -604,8 +604,8 @@ describe('what the snapshot shows of a blob at leisure', () => {
     for (let n = 0; n < 128; n++) {
       const words = wordsNow();
       for (let blob = 0; blob < 13; blob++) {
-        expect(actionOf(words[blob]), `blob ${blob}`).toBe(ACTION_SIT);
-        shown[blob].push(emoteOf(words[blob]));
+        expect(readAction(words[blob]), `blob ${blob}`).toBe(ACTION_SIT);
+        shown[blob].push(readEmote(words[blob]));
       }
       world.globals[TICK] += 1;
     }

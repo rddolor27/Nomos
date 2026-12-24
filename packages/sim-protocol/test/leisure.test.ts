@@ -8,9 +8,9 @@ import {
   WALK_OPEN,
   WATER_APART,
   WATER_SITES,
-  leisureOf,
+  listLeisureSites,
   parseMap,
-  premisesOf,
+  listPremises,
   type MapEntity,
   type MapV1,
 } from '../src/index.ts';
@@ -46,7 +46,7 @@ describe('the leisure sites of a map', () => {
   it("are Highcourt's plaza at its fountain, its three greens, and three banks of the river, beside its 22 premises", () => {
     const town = parseMap(new Uint8Array(readFileSync(townFile)).buffer);
 
-    const sites = leisureOf(town);
+    const sites = listLeisureSites(town);
 
     expect(sites.map(readDoor)).toEqual([
       [SITE_PLAZA, 88, 59],
@@ -59,7 +59,7 @@ describe('the leisure sites of a map', () => {
     ]);
     // The plaza covers its 28 by 8 tiles and a green its 6 by 4, and a bank is one tile.
     expect(sites.map((site) => [site.w, site.h])).toEqual([[28, 8], [6, 4], [6, 4], [6, 4], [1, 1], [1, 1], [1, 1]]);
-    expect(premisesOf(town).length + sites.length).toBeLessThanOrEqual(MAX_SITES);
+    expect(listPremises(town).length + sites.length).toBeLessThanOrEqual(MAX_SITES);
     expect(sites.every((site) => site.goods === 0 && !site.stall)).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe('the leisure sites of a map', () => {
     const shut = buildLeisureEntity(ENTITY_GREEN, 0, 0, 2, 2, 1, 1);
     const town = mapOf(size, isRiver, isPocket, [plaza, open, shut]);
 
-    const sites = leisureOf(town);
+    const sites = listLeisureSites(town);
 
     // The nearest bank to the plaza, then the nearest 12 or more from it, two tiles equally far on either side, of which the
     // first in reading order is taken, then the nearest 12 or more from both.
@@ -92,6 +92,6 @@ describe('the leisure sites of a map', () => {
         if (other !== bank) expect(Math.abs(bank.doorX - other.doorX) + Math.abs(bank.doorY - other.doorY)).toBeGreaterThanOrEqual(WATER_APART);
       }
     }
-    expect(leisureOf(mapOf(size, isRiver, isPocket, [open, shut]))).toEqual([]);
+    expect(listLeisureSites(mapOf(size, isRiver, isPocket, [open, shut]))).toEqual([]);
   });
 });

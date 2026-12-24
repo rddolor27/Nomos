@@ -13,13 +13,13 @@ import {
   FACING_RIGHT,
   FACING_UP,
   SNAPSHOT_BYTES,
-  actionOf,
-  eatingOf,
-  emoteOf,
-  facingOf,
-  indoorsOf,
-  itemOf,
-  lookOf,
+  readAction,
+  readEating,
+  readEmote,
+  readFacing,
+  readIndoors,
+  readItem,
+  readLook,
 } from '@nomos/sim-protocol';
 import { NO_CODE, PLACE_EMOTES, PLACE_EXPRESSIONS, PLACE_FACINGS, PLACE_POSES, type PlacePeople } from '@nomos/sim-protocol/place';
 import { JUMP_PX, easePosition } from '../dots/dots.ts';
@@ -102,7 +102,7 @@ function isStoppedByLife(action: number): boolean {
 }
 
 function facingFor(dx: number, dy: number, jump: boolean, action: number, word: number): number {
-  if (jump || isStoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[facingOf(word)];
+  if (jump || isStoppedByLife(action) || (dx === 0 && dy === 0)) return FACING_OF_WORD[readFacing(word)];
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? RIGHT : LEFT;
   return dy > 0 ? DOWN : UP;
 }
@@ -115,10 +115,10 @@ function poseFor(action: number): number {
 
 // eatStep 0 is not eating. Every carried good shows the same icon, whatever the wallet.
 function writeStreet(people: Required<PlacePeople>, i: number, word: number, eatStep: number): void {
-  people.emote[i] = EMOTE_OF_WORD[emoteOf(word)];
-  people.item[i] = itemOf(word);
-  people.eat[i] = eatingOf(word) === 1 ? 1 + eatStep : 0;
-  people.indoors[i] = indoorsOf(word);
+  people.emote[i] = EMOTE_OF_WORD[readEmote(word)];
+  people.item[i] = readItem(word);
+  people.eat[i] = readEating(word) === 1 ? 1 + eatStep : 0;
+  people.indoors[i] = readIndoors(word);
 }
 
 // The walk frame follows the distance walked. The lane, a hash of the row, shifts across the way faced, so it never
@@ -149,11 +149,11 @@ function writePerson(
   const jump = Math.abs(dx) > JUMP_PX || Math.abs(dy) > JUMP_PX;
   const x = Math.round(easePosition(prev[at], cur[at], alpha, jump));
   const y = Math.round(easePosition(prev[at + 1], cur[at + 1], alpha, jump));
-  const action = actionOf(word);
+  const action = readAction(word);
   const facing = facingFor(dx, dy, jump, action, word);
   people.x[i] = x;
   people.y[i] = y;
-  people.look[i] = lookOf(word);
+  people.look[i] = readLook(word);
   people.pose[i] = poseFor(action);
   people.facing[i] = facing;
   people.step[i] = 0;

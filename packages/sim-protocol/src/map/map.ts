@@ -198,7 +198,7 @@ function checkShopHours(opens: number, closes: number, what: string): void {
 }
 
 // a and b are a home's capacity or a shop's opening and closing minute; other entities leave 0.
-function usageOf(kind: MapEntity['kind'], a: number, b: number, what: string): Pick<MapEntity, 'capacity' | 'opens' | 'closes'> {
+function readUsage(kind: MapEntity['kind'], a: number, b: number, what: string): Pick<MapEntity, 'capacity' | 'opens' | 'closes'> {
   if (kind === ENTITY_HOME) return { capacity: checkHomeCapacity(a, b, what), opens: 0, closes: 0 };
   if (kind === ENTITY_SHOP) {
     checkShopHours(a, b, what);
@@ -242,7 +242,7 @@ function readEntity(cursor: Cursor, index: number, header: Header): MapEntity {
   const b = readU16(cursor, what);
   if (!isEntityKind(kind)) throw new MapError(`${what} has kind ${kind}, but entity kinds run ${ENTITY_HOME}-${ENTITY_GREEN}`);
   if (reserved !== 0) throw new MapError(`${what} sets its reserved byte to ${reserved}`);
-  const entity: MapEntity = { kind, x, y, w, h, doorX, doorY, frame, ...usageOf(kind, a, b, what) };
+  const entity: MapEntity = { kind, x, y, w, h, doorX, doorY, frame, ...readUsage(kind, a, b, what) };
   checkPlacement(entity, header, what);
   return entity;
 }

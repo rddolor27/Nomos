@@ -21,11 +21,11 @@ import {
   EMOTE_COIN,
   TIER_AGENTS,
   createSnapshotPool,
-  eatingOf,
-  emoteOf,
+  readEating,
+  readEmote,
   giveBack,
-  indoorsOf,
-  itemOf,
+  readIndoors,
+  readItem,
   packVisual,
   takeView,
   writeSnapshot,
@@ -124,7 +124,7 @@ describe('the street in the snapshot', () => {
 
     const words = takeSnapshotWords(world);
 
-    expect(errands.map((_, blob) => [indoorsOf(words[blob]), itemOf(words[blob]), eatingOf(words[blob])])).toEqual([
+    expect(errands.map((_, blob) => [readIndoors(words[blob]), readItem(words[blob]), readEating(words[blob])])).toEqual([
       [0, BREAD, 0],
       [0, BREAD, 1],
       [1, 0, 0],
@@ -133,7 +133,7 @@ describe('the street in the snapshot', () => {
       [0, FUEL, 0],
     ]);
     // Only the blob buying at a counter wears the coin bubble.
-    expect(errands.map((_, blob) => emoteOf(words[blob]))).toEqual([0, 0, 0, 0, EMOTE_COIN, 0]);
+    expect(errands.map((_, blob) => readEmote(words[blob]))).toEqual([0, 0, 0, 0, EMOTE_COIN, 0]);
     // The rest of a word is the blob's own, and a blob no errand has woken is asleep indoors with nothing in its hands.
     const { look, action, facing } = world.agents;
     expect(words[0]).toBe(packVisual(look[0], action[0], 0, 0, facing[0], 0, 0, BREAD, 0));
@@ -144,9 +144,9 @@ describe('the street in the snapshot', () => {
     const wandering = takeSnapshotWords(buildTownWorld(false));
     const onStreets = takeSnapshotWords(buildTownWorld(true));
 
-    expect(wandering.map(indoorsOf)).toEqual(new Array<number>(PEOPLE).fill(0));
-    expect(onStreets.map(indoorsOf)).toEqual(new Array<number>(PEOPLE).fill(1));
+    expect(wandering.map(readIndoors)).toEqual(new Array<number>(PEOPLE).fill(0));
+    expect(onStreets.map(readIndoors)).toEqual(new Array<number>(PEOPLE).fill(1));
     // Neither has a buyer yet, and a town without streets never asks the store, so no word carries a bubble.
-    expect([...wandering, ...onStreets].map(emoteOf)).toEqual(new Array<number>(2 * PEOPLE).fill(0));
+    expect([...wandering, ...onStreets].map(readEmote)).toEqual(new Array<number>(2 * PEOPLE).fill(0));
   });
 });

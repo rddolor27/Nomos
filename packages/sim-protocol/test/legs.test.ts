@@ -18,7 +18,7 @@ import {
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, leisureOf, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, listLeisureSites, listPremises, type MapV1 } from '../src/index.ts';
 import { countRuns } from './street-runs.ts';
 import { loadTown } from './town.ts';
 
@@ -77,7 +77,7 @@ function mean(values: number[]): number {
 function buildLegsTown(): { town: MapV1; world: World; homes: number[]; sites: number } {
   const town = loadTown();
   const entities = town.entities.filter((entity) => entity.kind === ENTITY_HOME);
-  const world = createTown(SEED, 'phone', town, createHomes(entities), createShops([...premisesOf(town), ...leisureOf(town)]));
+  const world = createTown(SEED, 'phone', town, createHomes(entities), createShops([...listPremises(town), ...listLeisureSites(town)]));
   world.checks = false;
   const homes = entities.map((entity) => entity.doorY * town.width + entity.doorX);
   return { town, world, homes, sites: countSites(world.errands) };

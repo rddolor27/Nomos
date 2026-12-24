@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eatingOf, facingOf, indoorsOf, isTrueOnly, itemOf, jobOf, lookOf, packVisual } from '../src/index.ts';
+import { readEating, readFacing, readIndoors, isTrueOnly, readItem, readJob, readLook, packVisual } from '../src/index.ts';
 
 const RESERVED_BIT_31 = 0x80000000;
 
@@ -9,8 +9,8 @@ describe('the street bits of the visual word', () => {
       for (const [indoors, eating] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
         const word = packVisual(95, 7, 31, 255, 3, 1, indoors, item, eating);
 
-        expect([indoorsOf(word), itemOf(word), eatingOf(word)]).toEqual([indoors, item, eating]);
-        expect([lookOf(word), jobOf(word), facingOf(word), isTrueOnly(word)]).toEqual([95, 255, 3, 1]);
+        expect([readIndoors(word), readItem(word), readEating(word)]).toEqual([indoors, item, eating]);
+        expect([readLook(word), readJob(word), readFacing(word), isTrueOnly(word)]).toEqual([95, 255, 3, 1]);
         expect([(word >>> 0) === word, word & RESERVED_BIT_31]).toEqual([true, 0]);
       }
     }

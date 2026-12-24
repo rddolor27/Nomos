@@ -55,16 +55,16 @@ export const VISUAL_FIELDS: readonly { name: string; shift: number; bits: number
   { name: 'eating', shift: EATING_SHIFT, bits: EATING_BITS },
 ];
 
-function maskOf(bits: number): number {
+function buildMask(bits: number): number {
   return (1 << bits) - 1;
 }
 
 function placeBits(value: number, shift: number, bits: number): number {
-  return (value & maskOf(bits)) << shift;
+  return (value & buildMask(bits)) << shift;
 }
 
 function readBits(word: number, shift: number, bits: number): number {
-  return (word >>> shift) & maskOf(bits);
+  return (word >>> shift) & buildMask(bits);
 }
 
 // Masked so a stray value never reaches a neighbour or bit 31; the top bit used is 30, so no >>> 0 is needed.
@@ -92,23 +92,23 @@ export function packVisual(
   );
 }
 
-export function lookOf(word: number): number {
+export function readLook(word: number): number {
   return readBits(word, LOOK_SHIFT, LOOK_BITS);
 }
 
-export function actionOf(word: number): number {
+export function readAction(word: number): number {
   return readBits(word, ACTION_SHIFT, ACTION_BITS);
 }
 
-export function emoteOf(word: number): number {
+export function readEmote(word: number): number {
   return readBits(word, EMOTE_SHIFT, EMOTE_BITS);
 }
 
-export function jobOf(word: number): number {
+export function readJob(word: number): number {
   return readBits(word, JOB_SHIFT, JOB_BITS);
 }
 
-export function facingOf(word: number): number {
+export function readFacing(word: number): number {
   return readBits(word, FACING_SHIFT, FACING_BITS);
 }
 
@@ -116,14 +116,14 @@ export function isTrueOnly(word: number): number {
   return readBits(word, TRUE_ONLY_SHIFT, TRUE_ONLY_BITS);
 }
 
-export function indoorsOf(word: number): number {
+export function readIndoors(word: number): number {
   return readBits(word, INDOORS_SHIFT, INDOORS_BITS);
 }
 
-export function itemOf(word: number): number {
+export function readItem(word: number): number {
   return readBits(word, ITEM_SHIFT, ITEM_BITS);
 }
 
-export function eatingOf(word: number): number {
+export function readEating(word: number): number {
   return readBits(word, EATING_SHIFT, EATING_BITS);
 }

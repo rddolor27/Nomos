@@ -1,6 +1,6 @@
 import { CELL_DX, CELL_DY, FIELD_BYTES, NO_PATH, RUN_BYTES, buildFields, createHomes, createTown, findPathRuns, hashState } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, WALK_BLOCKED, premisesOf, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, WALK_BLOCKED, listPremises, type MapV1 } from '../src/index.ts';
 import { countRuns } from './street-runs.ts';
 import { loadTown } from './town.ts';
 
@@ -69,7 +69,7 @@ function walkRuns(town: MapV1, runs: Uint8Array, from: number, backward: boolean
 describe("Highcourt's premises fields", () => {
   it('give every home a way to every premises in at most 32 runs, the shortest, and back again', () => {
     const town = loadTown();
-    const premises = premisesOf(town);
+    const premises = listPremises(town);
     const homes = listHomeDoors(town);
     const cells = town.width * town.height;
     const world = createTown(SEED, 'phone', town, createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME)));
@@ -108,7 +108,7 @@ describe("Highcourt's premises fields", () => {
   it('give a cell walled in no runs to any premises, and leave the homes their ways', () => {
     const town = loadTown();
     const homes = listHomeDoors(town);
-    const premises = premisesOf(town);
+    const premises = listPremises(town);
     const cells = town.width * town.height;
     // A grass cell in the town's north-west corner, off every street, with eight open neighbours to wall up.
     const pocketX = 3;

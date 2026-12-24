@@ -9,8 +9,8 @@ import {
   ENTITY_WORKPLACE,
   WALK_BLOCKED,
   WALK_DOOR,
-  leisureOf,
-  premisesOf,
+  listLeisureSites,
+  listPremises,
   type MapEntity,
   type MapV1 } from '../src/index.ts';
 import { loadTown, townFile } from './town.ts';
@@ -90,7 +90,7 @@ describe('the town map', () => {
     // Built as the worker builds it, with the map's shops and then its plaza, greens and water edges, so blobs walk their errands and
     // spend their free time; with no shops they wandered to 498f12cb and 4bf399fa.
     for (const tier of ['phone', 'desktop'] as const) {
-      const world = createTown(42, tier, town, buildHomes(town), createShops([...premisesOf(town), ...leisureOf(town)]));
+      const world = createTown(42, tier, town, buildHomes(town), createShops([...listPremises(town), ...listLeisureSites(town)]));
       while (readCurrentTick(world) < 1_000) step(world);
       hashes[tier] = hashState(world).toString(16).padStart(8, '0');
     }

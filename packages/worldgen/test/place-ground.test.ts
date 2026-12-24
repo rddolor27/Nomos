@@ -11,7 +11,7 @@ import {
   type MapEntity,
   type MapV1,
 } from '@nomos/sim-protocol/map';
-import { premisesOf, sellersOf, TRADES } from '@nomos/sim-protocol/premises';
+import { listPremises, listSellers, TRADES } from '@nomos/sim-protocol/premises';
 import { describe, expect, it } from 'vitest';
 import { buildPlace, generateWorld, listPlaceContexts, TOWN } from '../src/index.ts';
 import { findFirstDifferingByte } from './bytes.ts';
@@ -117,8 +117,8 @@ function countBeds(map: MapV1): number {
 }
 
 function countPremisesByTrade(map: MapV1): number[] {
-  const premises = premisesOf(map);
-  return TRADES.map((trade) => sellersOf(premises, trade.good).length);
+  const premises = listPremises(map);
+  return TRADES.map((trade) => listSellers(premises, trade.good).length);
 }
 
 // A town, city or capital has its tier's premises to each trade. A village's one general shop, or its one or two stalls, sells
@@ -143,7 +143,7 @@ describe('the ground of a place', { timeout: 300_000 }, () => {
     const { map } = buildPlace(TOWN);
     if (map === null) throw new Error('Highcourt has no ground');
 
-    const wrongDoors = premisesOf(map).filter((p) => {
+    const wrongDoors = listPremises(map).filter((p) => {
       const { x, y, h, frame } = map.entities[p.entity];
       return p.doorX - x !== DOOR_COLUMN[map.frames[frame]] || p.doorY !== y + h;
     });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { SITE_PLAZA, TILE_PX } from '@nomos/sim-core';
-import { EMOTE_SPEECH, leisureOf, packVisual, parseMap } from '@nomos/sim-protocol';
+import { EMOTE_SPEECH, listLeisureSites, packVisual, parseMap } from '@nomos/sim-protocol';
 import { expect, test, type Locator, type Page } from 'playwright/test';
 import { findBlockingViolations } from './blob-card.ts';
 import { WEB } from './web.ts';
@@ -116,7 +116,7 @@ function watchForPlazaChat(watch: Watch): void {
 }
 
 const map = parseMap(new Uint8Array(readFileSync(new URL('../../../../assets/maps/town.nmap', import.meta.url))).buffer);
-const plaza = leisureOf(map).find((site) => site.kind === SITE_PLAZA);
+const plaza = listLeisureSites(map).find((site) => site.kind === SITE_PLAZA);
 
 function watchOf(): Watch {
   if (!plaza) throw new Error("Highcourt's map has no plaza");

@@ -33,7 +33,7 @@ import {
   type Tier,
   type World,
 } from '@nomos/sim-core';
-import { TICK_MS, bindPageLifecycle, indoorsOf, type AppMessage, type WorkerMessage } from '@nomos/sim-protocol';
+import { TICK_MS, bindPageLifecycle, readIndoors, type AppMessage, type WorkerMessage } from '@nomos/sim-protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SLEEP_MIN_MS, STATS_MS, createSimLoop, type LoopHost, type TownSite } from '../src/index.ts';
 
@@ -565,7 +565,7 @@ describe('the sim loop', () => {
     expect(page.posted[1]).toMatchObject({ type: 'snapshot', tick: OPENING_TICK, count: TOWN_PEOPLE });
     // By 07:00 most blobs are out on their trips, where at 06:00 every one was still indoors.
     const words = new Uint32Array(page.ofType('snapshot')[0].buffer);
-    const outdoors = Array.from({ length: TOWN_PEOPLE }, (_, blob) => indoorsOf(words[3 * blob + 2])).filter((indoors) => indoors === 0);
+    const outdoors = Array.from({ length: TOWN_PEOPLE }, (_, blob) => readIndoors(words[3 * blob + 2])).filter((indoors) => indoors === 0);
     expect(outdoors.length).toBeGreaterThan(TOWN_PEOPLE / 2);
     const twin = buildStreetTown(42, 'phone', TOWN_PEOPLE);
     while (readCurrentTick(twin) < OPENING_TICK) step(twin);

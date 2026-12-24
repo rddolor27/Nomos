@@ -1,6 +1,6 @@
 import { FIELD_BYTES, NO_PATH, RUN_BYTES, TOO_FAR, buildFields, findPathRuns } from '@nomos/sim-core';
 import { ENTITY_HOME } from '@nomos/sim-protocol/map';
-import { premisesOf } from '@nomos/sim-protocol/premises';
+import { listPremises } from '@nomos/sim-protocol/premises';
 import { buildPlace, generateWorld, listPlaceContexts } from '@nomos/worldgen';
 import { describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ describe(`the ways of the capitals, cities and towns of the first ${WORLDS} stan
         if (!WALLED.includes(ctx.tier ?? '')) return;
         const { map } = buildPlace(ctx);
         if (map === null) throw new Error(`place ${i} has no ground`);
-        const premises = premisesOf(map);
+        const premises = listPremises(map);
         buildFields(map, Int32Array.from(premises, (p) => p.doorY * map.width + p.doorX), fields);
         const cells = map.width * map.height;
         const homes = map.entities.filter((entity) => entity.kind === ENTITY_HOME);

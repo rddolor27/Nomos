@@ -38,7 +38,7 @@ import {
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
-import { ENTITY_HOME, leisureOf, premisesOf, type LeisureSite, type MapV1 } from '../src/index.ts';
+import { ENTITY_HOME, listLeisureSites, listPremises, type LeisureSite, type MapV1 } from '../src/index.ts';
 import { runTo } from './run.ts';
 import { tileIndexOf } from './tiles.ts';
 import { loadTown } from './town.ts';
@@ -53,13 +53,13 @@ const TEN_PM = 1_320;
 const FREE_TIME = [ACTIVITY_STAY, ACTIVITY_DOORSTEP, ACTIVITY_PLAZA, ACTIVITY_GREEN];
 
 const town: MapV1 = loadTown();
-const sites = leisureOf(town);
+const sites = listLeisureSites(town);
 const [plaza, ...greens] = sites;
 
 // Built as the worker builds it: the premises, then the plaza, the greens and the water edges.
 function buildLifeTown(seed = SEED): World {
   const homes = createHomes(town.entities.filter((entity) => entity.kind === ENTITY_HOME));
-  const world = createTown(seed, 'phone', town, homes, createShops([...premisesOf(town), ...sites]));
+  const world = createTown(seed, 'phone', town, homes, createShops([...listPremises(town), ...sites]));
   // The streets never touch money, and the ledger's check would cost more than the rest of the tick.
   world.checks = false;
   return world;
@@ -135,7 +135,7 @@ function collectStanders(world: World, until: number): { atPlaza: Map<number, nu
 // The cells of the rows a stall's awning hides, as the map's premises list them.
 function listHiddenCells(): Set<number> {
   const cells = new Set<number>();
-  for (const { hiddenX = 0, hiddenY = 0, hiddenW = 0, hiddenH = 0 } of premisesOf(town)) {
+  for (const { hiddenX = 0, hiddenY = 0, hiddenW = 0, hiddenH = 0 } of listPremises(town)) {
     for (let y = hiddenY; y < hiddenY + hiddenH; y++) {
       for (let x = hiddenX; x < hiddenX + hiddenW; x++) cells.add(y * town.width + x);
     }

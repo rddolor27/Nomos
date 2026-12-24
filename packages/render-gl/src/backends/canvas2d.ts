@@ -1,4 +1,4 @@
-import { SNAPSHOT_BYTES, TILE_PX, indoorsOf, jobOf } from '@nomos/sim-protocol';
+import { SNAPSHOT_BYTES, TILE_PX, readIndoors, readJob } from '@nomos/sim-protocol';
 import { BACKGROUND, OUTLINE, RIM, rgbOf } from '../dots/colour.ts';
 import { JUMP_PX, MASK_FILL, MASK_GROUND, ROLES, ROLE_SHAPE, computeDotCentre, getDotFill, buildDotMask, easePosition, roleOfJob } from '../dots/dots.ts';
 import skinA from '../dots/skin-a.json';
@@ -72,14 +72,14 @@ function drawDots(ctx: CanvasRenderingContext2D, retained: Retained, images: HTM
   let drawn = 0;
   for (let i = 0; i < count && drawn < CANVAS2D_AGENT_CAP; i++) {
     const at = i * FLOATS_PER_AGENT;
-    if (indoorsOf(words[at + 2]) === 1) continue;
+    if (readIndoors(words[at + 2]) === 1) continue;
     const jump = Math.abs(cur[at] - prev[at]) > JUMP_PX || Math.abs(cur[at + 1] - prev[at + 1]) > JUMP_PX;
     const x = easePosition(prev[at], cur[at], alpha, jump);
     const y = easePosition(prev[at + 1], cur[at + 1], alpha, jump);
     const left = computeDotCentre(x, camX, zoom) - reach;
     const top = computeDotCentre(y, camY, zoom) - reach;
     if (left + 2 * reach < 0 || top + 2 * reach < 0 || left >= ctx.canvas.width || top >= ctx.canvas.height) continue;
-    const role = ROLES.indexOf(roleOfJob(jobOf(words[at + 2])));
+    const role = ROLES.indexOf(roleOfJob(readJob(words[at + 2])));
     ctx.drawImage(images[role * EDGES.length + edgeAt(retained, Math.floor(x), Math.floor(y))], left, top);
     drawn++;
   }

@@ -31,12 +31,12 @@ import {
   TICK_MS,
   TIER_AGENTS,
   VISUAL_FIELDS,
-  actionOf,
-  emoteOf,
-  facingOf,
+  readAction,
+  readEmote,
+  readFacing,
   isTrueOnly,
-  jobOf,
-  lookOf,
+  readJob,
+  readLook,
   packVisual,
 } from '../src/index.ts';
 
@@ -47,7 +47,7 @@ function packRow([look, action, emote, job, facing, trueOnly, indoors = 0, item 
 }
 
 function fieldsOf(word: number): number[] {
-  return [lookOf(word), actionOf(word), emoteOf(word), jobOf(word), facingOf(word), isTrueOnly(word)];
+  return [readLook(word), readAction(word), readEmote(word), readJob(word), readFacing(word), isTrueOnly(word)];
 }
 
 function listCombinations(lists: number[][]): number[][] {
