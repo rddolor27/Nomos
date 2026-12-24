@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NAME_BASES, chainOf, drawWord, loadSoundSet, pickOthers } from '../src/sound-set/sound-set.ts';
+import { NAME_BASES, buildChain, drawWord, loadSoundSet, pickOthers } from '../src/sound-set/sound-set.ts';
 
 const MAX_LETTERS = 11;
 
@@ -8,7 +8,7 @@ describe('the shared mixed sound set', { timeout: 30_000 }, () => {
   const sounds = loadSoundSet();
 
   it('learns a base as letter chains of order 2', () => {
-    const chain = chainOf(['abc']);
+    const chain = buildChain(['abc']);
     expect([...chain].map(([context, next]) => [context, Object.fromEntries(next)])).toEqual([
       ['^^', { a: 1 }],
       ['^a', { b: 1 }],

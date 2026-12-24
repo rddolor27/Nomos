@@ -26,7 +26,7 @@ const END = '$';
 const MAX_LETTERS = 11;
 const NEXT_IN_ORDER = 'abcdefghijklmnopqrstuvwxyz$';
 
-export function chainOf(tokens: readonly string[]): Chain {
+export function buildChain(tokens: readonly string[]): Chain {
   const chain = new Map<string, Map<string, number>>();
   for (const token of tokens) {
     const padded = `${START}${token}${END}`;
@@ -44,8 +44,8 @@ export function loadSoundSet(): SoundSet {
   const bases = JSON.parse(readFileSync(NAME_BASES, 'utf8')) as Record<string, string[]>;
   const names = Object.keys(bases).sort();
   return {
-    lead: chainOf(bases[LEAD_BASE]),
-    others: names.filter((name) => name !== LEAD_BASE).map((name) => chainOf(bases[name])),
+    lead: buildChain(bases[LEAD_BASE]),
+    others: names.filter((name) => name !== LEAD_BASE).map((name) => buildChain(bases[name])),
     sources: new Set(names.flatMap((name) => bases[name])),
   };
 }
@@ -74,7 +74,7 @@ export function drawWord(sounds: SoundSet, seed: number, n: number): string {
   return word;
 }
 
-function weightOf(chains: readonly Chain[], weights: readonly number[], context: string, next: string): number {
+function computeWeight(chains: readonly Chain[], weights: readonly number[], context: string, next: string): number {
   let weight = 0;
   for (let c = 0; c < chains.length; c++) weight += weights[c] * (chains[c].get(context)?.get(next) ?? 0);
   return weight;
@@ -82,10 +82,10 @@ function weightOf(chains: readonly Chain[], weights: readonly number[], context:
 
 function pickNext(chains: readonly Chain[], weights: readonly number[], context: string, roll: number): string {
   let total = 0;
-  for (const next of NEXT_IN_ORDER) total += weightOf(chains, weights, context, next);
+  for (const next of NEXT_IN_ORDER) total += computeWeight(chains, weights, context, next);
   let rest = roll % total;
   for (const next of NEXT_IN_ORDER) {
-    const weight = weightOf(chains, weights, context, next);
+    const weight = computeWeight(chains, weights, context, next);
     if (rest < weight) return next;
     rest -= weight;
   }

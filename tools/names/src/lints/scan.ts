@@ -23,7 +23,7 @@ function listTrackedPaths(root: string): string[] {
 }
 
 // The READMEs and plans state the rule in words, so markdown is read by path only.
-function readsContent(path: string): boolean {
+function shouldReadContent(path: string): boolean {
   if (path.endsWith('.md')) return false;
   return path === 'package.json' || CODE_FOLDERS.some((folder) => path.startsWith(folder));
 }
@@ -53,7 +53,7 @@ export function scanPaths(root: string, paths: readonly string[]): Finding[] {
   const found: Finding[] = [];
   for (const path of paths) {
     if (findFranchiseHits(path).length > 0) found.push({ path, line: 0, text: path });
-    const text = readsContent(path) ? readText(join(root, path)) : null;
+    const text = shouldReadContent(path) ? readText(join(root, path)) : null;
     if (text !== null) found.push(...findInLines(path, text), ...findCultureFindings(path, text));
   }
   return found;

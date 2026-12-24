@@ -101,7 +101,7 @@ function listSpeciesTokens(items: readonly Item[]): string[] {
   );
 }
 
-function placeTokens(items: readonly Item[]): string[] {
+function listPlaceTokens(items: readonly Item[]): string[] {
   const words = items.flatMap((item) => splitNameTokens(item.label));
   const dropped = sortUnique(words.filter((word) => PLACE_KINDS.has(word) || ORDINARY_WORDS.has(word)));
   console.log(`place words dropped: ${dropped.join(' ')}`);
@@ -129,7 +129,7 @@ expectCount('species', speciesItems, EXPECTED_SPECIES);
 expectCount('settlements', placeItems, EXPECTED_PLACES);
 const tables: Record<string, string[]> = {
   'avoid-species': listSpeciesTokens(speciesItems),
-  'avoid-places': placeTokens(placeItems),
+  'avoid-places': listPlaceTokens(placeItems),
   profanity: await fetchProfanity(),
 };
 const named = Object.values(tables).flat().filter((token) => findFranchiseHits(token).length > 0);

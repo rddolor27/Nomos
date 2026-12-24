@@ -119,7 +119,7 @@ function sampleWords(words: readonly string[]): string[] {
   return names;
 }
 
-function report(spec: TableSpec, table: Table): string[] {
+function formatReport(spec: TableSpec, table: Table): string[] {
   const lines = [`${spec.constant}: drawn ${table.drawn}, kept ${table.words.length}`, 'rejected by rule:'];
   for (const [rule, count] of Object.entries(table.rejected)) lines.push(`  ${rule}: ${count}`);
   lines.push('by length:');
@@ -163,6 +163,6 @@ if (import.meta.main) {
   } else {
     for (const { spec } of tables) mkdirSync(new URL(spec.folder, ROOT), { recursive: true });
     for (const [path, text] of files) writeFileSync(new URL(path, ROOT), text);
-    for (const { spec, table } of tables) console.log(report(spec, table).join('\n'));
+    for (const { spec, table } of tables) console.log(formatReport(spec, table).join('\n'));
   }
 }
