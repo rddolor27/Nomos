@@ -124,7 +124,6 @@ export class CallAuction {
     this.askOrders = 0;
   }
 
-  // A bid without cash for one unit, or an ask with no stock, leaves no order.
   bid(trader: number, units: number, limitCents: number, cashCents: number): void {
     if (this.bidOrders === this.capacity) throw new RangeError(`a call auction holds ${this.capacity} bids`);
     // Exact: cash below 2^53 over a whole limit never rounds up to the next whole number.
@@ -146,7 +145,6 @@ export class CallAuction {
   }
 
   // Fills at the marginal pair's midpoint, so no buyer pays above its limit and no seller gets below its ask (R1).
-  // Returns 0 when nothing matched.
   clear(seed: number, stream: number, key: number): number {
     startOrders(this.bidRank, this.bidFilled, this.bidOrders, seed, stream, key, BID_SIDE);
     startOrders(this.askRank, this.askFilled, this.askOrders, seed, stream, key, ASK_SIDE);
