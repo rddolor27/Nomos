@@ -6,7 +6,7 @@ import './economy.css';
 
 export interface Measure extends DaySpec {
   // Values divide by this to reach the unit on screen.
-  series(message: EconomyMessage): readonly Float64Array[];
+  listSeries(message: EconomyMessage): readonly Float64Array[];
   divisor: number;
   format: Intl.NumberFormat;
 }
@@ -27,7 +27,7 @@ export const MEASURES: readonly Measure[] = [
     labels: ['Eaten', 'Spoiled', 'Unmet'],
     colours: [0, 1, 3],
     range: 'zero',
-    series: (message) => [message.eaten, message.spoiled, message.unmet],
+    listSeries: (message) => [message.eaten, message.spoiled, message.unmet],
     divisor: 1,
     format: COUNT,
   },
@@ -37,7 +37,7 @@ export const MEASURES: readonly Measure[] = [
     labels: GOODS,
     colours: [0, 1, 2, 3, 4, 5, 6],
     range: 'zero',
-    series: (message) => message.soldUnits,
+    listSeries: (message) => message.soldUnits,
     divisor: 1,
     format: COUNT,
   },
@@ -47,7 +47,7 @@ export const MEASURES: readonly Measure[] = [
     labels: ['Mean wage a month'],
     colours: [1],
     range: 'level',
-    series: (message) => [message.meanWageCents],
+    listSeries: (message) => [message.meanWageCents],
     divisor: CENTS_PER_UNIT,
     format: FIGURE,
   },
@@ -57,7 +57,7 @@ export const MEASURES: readonly Measure[] = [
     labels: ['Unemployment (%)'],
     colours: [3],
     range: 'zero',
-    series: (message) => [message.unemploymentPpm],
+    listSeries: (message) => [message.unemploymentPpm],
     divisor: PPM_PER_PERCENT,
     format: FIGURE,
   },
@@ -66,7 +66,7 @@ export const MEASURES: readonly Measure[] = [
 // Returns the data table, newest first.
 export function fillSeries(message: EconomyMessage, measure: Measure, values: readonly Float64Array[]): string[][] {
   const { day, days } = message;
-  const sources = measure.series(message);
+  const sources = measure.listSeries(message);
   for (let s = 0; s < sources.length; s++) {
     for (let i = 0; i < days; i++) values[s][i] = sources[s][i] / measure.divisor;
   }

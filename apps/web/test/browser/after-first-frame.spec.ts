@@ -23,16 +23,16 @@ interface Loads {
 // The first frame's mark, and when each lazy chunk started loading.
 async function loadStarts(page: Page): Promise<Loads> {
   return page.evaluate(() => {
-    const startsOf = (chunk: RegExp): number[] =>
+    const listStartTimes = (chunk: RegExp): number[] =>
       performance
         .getEntriesByType('resource')
         .filter((entry) => chunk.test(new URL(entry.name).pathname))
         .map((entry) => entry.startTime);
     return {
       firstFrame: performance.getEntriesByName('frame:first')[0].startTime,
-      charts: startsOf(/^\/assets\/charts-[\w-]+\.js$/),
-      controls: startsOf(/^\/assets\/controls-[\w-]+\.js$/),
-      cameraInput: startsOf(/^\/assets\/camera-input-[\w-]+\.js$/),
+      charts: listStartTimes(/^\/assets\/charts-[\w-]+\.js$/),
+      controls: listStartTimes(/^\/assets\/controls-[\w-]+\.js$/),
+      cameraInput: listStartTimes(/^\/assets\/camera-input-[\w-]+\.js$/),
     };
   });
 }

@@ -15,13 +15,13 @@ function createBuilding(kind: MapEntity['kind'], frame: number, x: number, y: nu
 }
 
 // Only the frames and entities matter to a town's premises.
-function mapOf(frames: string[], entities: MapEntity[]): MapV1 {
+function buildMap(frames: string[], entities: MapEntity[]): MapV1 {
   const none = new Uint8Array(0);
   return { version: 1, width: 40, height: 30, kinds: [], frames, terrain: none, walk: none, tiles: new Uint16Array(0), entities };
 }
 
 // Two days of a feed, the newest second: the first day holds nothing, so a read that took it would show.
-function feedOf(series: Record<number, [stock: number, sold: number]>) {
+function buildFeed(series: Record<number, [stock: number, sold: number]>) {
   const feed = createEconomyFeed();
   feed.days = 2;
   for (const [g, [stock, sold]] of Object.entries(series)) {
@@ -48,7 +48,7 @@ describe('the stock level', () => {
 
 describe('stock pips', () => {
   const frames = ['buildings/shop_bakery', 'buildings/shop_market-stall_fish', 'houses/house_a_1', 'buildings/shop_market-stall'];
-  const map = mapOf(frames, [
+  const map = buildMap(frames, [
     createBuilding(ENTITY_SHOP, 0, 10, 20, 5, 3),
     createBuilding(ENTITY_HOME, 2, 4, 4, 2, 2),
     createBuilding(ENTITY_SHOP, 1, 20, 12, 3, 2),
@@ -65,26 +65,26 @@ describe('stock pips', () => {
 
   it("reads each premises' level from its good's newest day, and none for a good with no stock", () => {
     const pips = new StockPips(map);
-    const levels = pips.read(feedOf({ [BREAD_SERIES]: [4_000, 2_000], [FISH_SERIES]: [0, 1_900] }));
+    const levels = pips.read(buildFeed({ [BREAD_SERIES]: [4_000, 2_000], [FISH_SERIES]: [0, 1_900] }));
 
     expect([...levels]).toEqual([2, 0]);
     expect(levels).toBe(pips.levels);
-    expect([...pips.read(feedOf({ [BREAD_SERIES]: [900, 2_000], [FISH_SERIES]: [9_000, 1_900] }))]).toEqual([1, 3]);
+    expect([...pips.read(buildFeed({ [BREAD_SERIES]: [900, 2_000], [FISH_SERIES]: [9_000, 1_900] }))]).toEqual([1, 3]);
   });
 
   it('adds up the goods of a premises that sells them all, so a general stall closes only when none is in stock', () => {
-    const village = new StockPips(mapOf(frames, [createBuilding(ENTITY_SHOP, 3, 12, 8, 3, 2)]));
+    const village = new StockPips(buildMap(frames, [createBuilding(ENTITY_SHOP, 3, 12, 8, 3, 2)]));
 
-    expect([...village.read(feedOf({ [BREAD_SERIES]: [0, 800], [CLOTH_SERIES]: [3_000, 20] }))]).toEqual([3]);
-    expect([...village.read(feedOf({ [BREAD_SERIES]: [10, 800], [CLOTH_SERIES]: [30, 20] }))]).toEqual([1]);
-    expect([...village.read(feedOf({ [BREAD_SERIES]: [0, 800], [CLOTH_SERIES]: [0, 20] }))]).toEqual([0]);
+    expect([...village.read(buildFeed({ [BREAD_SERIES]: [0, 800], [CLOTH_SERIES]: [3_000, 20] }))]).toEqual([3]);
+    expect([...village.read(buildFeed({ [BREAD_SERIES]: [10, 800], [CLOTH_SERIES]: [30, 20] }))]).toEqual([1]);
+    expect([...village.read(buildFeed({ [BREAD_SERIES]: [0, 800], [CLOTH_SERIES]: [0, 20] }))]).toEqual([0]);
   });
 
   it('has no sites and no levels for a town with no premises', () => {
-    const hamlet = new StockPips(mapOf(frames, [createBuilding(ENTITY_HOME, 2, 4, 4, 2, 2)]));
+    const hamlet = new StockPips(buildMap(frames, [createBuilding(ENTITY_HOME, 2, 4, 4, 2, 2)]));
 
     expect(hamlet.sites).toEqual([]);
-    expect(hamlet.read(feedOf({ [BREAD_SERIES]: [0, 0] }))).toHaveLength(0);
+    expect(hamlet.read(buildFeed({ [BREAD_SERIES]: [0, 0] }))).toHaveLength(0);
   });
 });
 

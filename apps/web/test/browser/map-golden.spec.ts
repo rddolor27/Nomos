@@ -58,7 +58,7 @@ function toRgbCss(colour: number): string {
   return `rgb(${colour >> 16}, ${(colour >> 8) & 255}, ${colour & 255})`;
 }
 
-function colourOf(map: WorldMap, cell: number): number {
+function getCellColour(map: WorldMap, cell: number): number {
   return COUNTRY_COLOURS[map.countries.colour[map.country[cell] - 1]];
 }
 
@@ -97,7 +97,7 @@ function listDevicePoints(map: WorldMap, edges: readonly Edge[]): number[] {
 function findBrokenBorders(map: WorldMap, edges: readonly Edge[], colours: readonly number[]): string[] {
   const broken: string[] = [];
   edges.forEach((edge, e) => {
-    const want = [...LINE, colourOf(map, edge.cell), colourOf(map, edge.other)];
+    const want = [...LINE, getCellColour(map, edge.cell), getCellColour(map, edge.other)];
     const got = colours.slice(want.length * e, want.length * (e + 1));
     if (got.some((colour, k) => colour !== want[k])) {
       const at = `${edge.cell % map.width},${Math.floor(edge.cell / map.width)}`;

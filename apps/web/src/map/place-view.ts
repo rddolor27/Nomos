@@ -41,7 +41,7 @@ export interface PlaceHost {
   // One of the callbacks always runs.
   request(place: number, onReply: (reply: PlaceReply) => void, onFail: (why: string) => void): void;
   // Runs before focus goes back.
-  left(): void;
+  onLeave(): void;
 }
 
 interface Parts {
@@ -251,7 +251,7 @@ function leave(view: PlaceView): void {
   closeRenderer(view);
   view.layout = null;
   view.host.map.inert = false;
-  view.host.left();
+  view.host.onLeave();
   view.returnFocus?.focus();
 }
 

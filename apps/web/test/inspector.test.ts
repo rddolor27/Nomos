@@ -68,17 +68,17 @@ const AT_PLAZA: Inspected = {
   traits: [200, 128, 40],
 };
 
-function rowsOf(reply: Inspected): Record<string, string> {
+function readCardRows(reply: Inspected): Record<string, string> {
   const { now, facts, more } = buildBlobCard(reply);
   return Object.fromEntries([...now, ...facts, ...more]);
 }
 
-function labelsOf(rows: readonly (readonly [string, string])[]): string[] {
+function listLabels(rows: readonly (readonly [string, string])[]): string[] {
   return rows.map(([label]) => label);
 }
 
-function doingOf(reply: Partial<Inspected>): string {
-  return rowsOf({ ...AT_PLAZA, ...reply }).Doing;
+function readDoing(reply: Partial<Inspected>): string {
+  return readCardRows({ ...AT_PLAZA, ...reply }).Doing;
 }
 
 describe('the blob card', () => {
@@ -101,39 +101,39 @@ describe('the blob card', () => {
         ['Look', 'Silver body, round eyes, patch pattern'],
       ],
     });
-    expect(rowsOf({ ...IN_WORK, employer: 0, employerGood: 3 }).Job).toBe('Works at Fishmonger 1');
+    expect(readCardRows({ ...IN_WORK, employer: 0, employerGood: 3 }).Job).toBe('Works at Fishmonger 1');
   });
 
   it('words one purchase by its good and shop, and says so when nothing is bought yet today', () => {
-    expect(rowsOf({ ...IN_WORK, bought: [{ good: 3, firm: 0 }] })['Bought today']).toBe('Fish at Fishmonger 1');
-    expect(rowsOf({ ...IN_WORK, bought: [] })['Bought today']).toBe('Nothing yet');
+    expect(readCardRows({ ...IN_WORK, bought: [{ good: 3, firm: 0 }] })['Bought today']).toBe('Fish at Fishmonger 1');
+    expect(readCardRows({ ...IN_WORK, bought: [] })['Bought today']).toBe('Nothing yet');
   });
 
   it('says a blob with no employer is out of work, with no pay', () => {
-    const rows = rowsOf({ ...IN_WORK, employer: -1, wage: 0 });
+    const rows = readCardRows({ ...IN_WORK, employer: -1, wage: 0 });
     expect([rows.Job, rows.Pay, rows.Wallet]).toEqual(['Out of work', 'None', '3,100.00']);
   });
 
   it('says a one-person household lives with no one, counting homes from 1', () => {
-    const rows = rowsOf({ ...IN_WORK, members: [], home: 0, action: ACTION_IDLE });
+    const rows = readCardRows({ ...IN_WORK, members: [], home: 0, action: ACTION_IDLE });
     expect([rows['Lives with'], rows.Home, rows.Doing]).toEqual(['No one', 'House 1', 'Idle']);
-    expect(rowsOf({ ...IN_WORK, home: -1 }).Home).toBe('No home');
+    expect(readCardRows({ ...IN_WORK, home: -1 }).Home).toBe('No home');
   });
 
   it("names the first and last looks as the sprite tools do, and an action with no words by the sim's name", () => {
-    expect(rowsOf({ ...IN_WORK, look: 0 }).Look).toBe('Sun body, round eyes, plain pattern');
-    expect(rowsOf({ ...IN_WORK, look: 95 }).Look).toBe('Silver body, wide eyes, patch pattern');
-    expect(rowsOf({ ...IN_WORK, action: 3 }).Doing).toBe('Sleep');
+    expect(readCardRows({ ...IN_WORK, look: 0 }).Look).toBe('Sun body, round eyes, plain pattern');
+    expect(readCardRows({ ...IN_WORK, look: 95 }).Look).toBe('Silver body, wide eyes, patch pattern');
+    expect(readCardRows({ ...IN_WORK, action: 3 }).Doing).toBe('Sleep');
   });
 });
 
 describe('the blob card in a town with streets', () => {
   it('puts what it is doing and how it feels first, then its needs and personality, and keeps the other rows', () => {
     const card = buildBlobCard(AT_PLAZA);
-    expect(labelsOf(card.now)).toEqual(['Doing', 'Feeling']);
-    expect(labelsOf(card.facts)).toEqual(['Job', 'Pay', 'Wallet', 'Home', 'Lives with', 'Friends']);
-    expect(labelsOf(card.more)).toEqual(['Bought today', 'Look']);
-    const rows = rowsOf(AT_PLAZA);
+    expect(listLabels(card.now)).toEqual(['Doing', 'Feeling']);
+    expect(listLabels(card.facts)).toEqual(['Job', 'Pay', 'Wallet', 'Home', 'Lives with', 'Friends']);
+    expect(listLabels(card.more)).toEqual(['Bought today', 'Look']);
+    const rows = readCardRows(AT_PLAZA);
     expect([rows.Doing, rows.Feeling, card.personality]).toEqual(['At the plaza: wants company', 'Lonely', 'Sociable, settled']);
     expect(card.needs).toEqual([
       { name: 'Hunger', percent: 15 },
@@ -143,7 +143,7 @@ describe('the blob card in a town with streets', () => {
     ]);
     // A town that wanders has none of the three.
     const wandering = buildBlobCard(IN_WORK);
-    expect([labelsOf(wandering.now), wandering.needs, wandering.personality]).toEqual([['Doing'], [], '']);
+    expect([listLabels(wandering.now), wandering.needs, wandering.personality]).toEqual([['Doing'], [], '']);
   });
 
   it('words each activity as where the blob is and why, and gives a free-time stay the need that sent it', () => {
@@ -169,15 +169,15 @@ describe('the blob card in a town with streets', () => {
       // A reason is the life system's and goes stale once the blob turns to work, so it shows for free time alone.
       ['At work', { activity: ACTIVITY_WORK, phase: PHASE_WORKING, reason: NEED_COMPANY + 1 }],
     ];
-    expect(words.map(([, reply]) => doingOf(reply))).toEqual(words.map(([text]) => text));
+    expect(words.map(([, reply]) => readDoing(reply))).toEqual(words.map(([text]) => text));
   });
 
   it('names the chat partner, and shows no name for a chat whose partner has left', () => {
     const partner = 12;
-    expect(doingOf({ partner, partnerKey: partner })).toBe(`Chatting with ${buildPersonName(partner)}`);
+    expect(readDoing({ partner, partnerKey: partner })).toBe(`Chatting with ${buildPersonName(partner)}`);
     // The worker answers no partner once the chat is over or the partner is gone, whatever key was there, and the card falls back to
     // what the blob is doing.
-    expect(doingOf({ partner: -1, partnerKey: partner })).toBe('At the plaza: wants company');
+    expect(readDoing({ partner: -1, partnerKey: partner })).toBe('At the plaza: wants company');
   });
 
   it('words a visit by its host: about to go, on the way, indoors with the friend and at the door of an empty house', () => {
@@ -192,7 +192,7 @@ describe('the blob card in a town with streets', () => {
       // The worker holds no host once the visitor starts home, so the card has no name to give.
       ['Walking home from a visit', { activity: ACTIVITY_VISIT, phase: PHASE_COMING, host: -1, hostKey: 0 }],
     ];
-    expect(words.map(([, reply]) => doingOf(reply))).toEqual(words.map(([text]) => text));
+    expect(words.map(([, reply]) => readDoing(reply))).toEqual(words.map(([text]) => text));
   });
 
   it('lists the friends as the worker sends them, strongest first, and says so when there are none yet', () => {
@@ -201,23 +201,23 @@ describe('the blob card in a town with streets', () => {
       { row: 3, nameKey: 3, strength: 90 },
       { row: 20, nameKey: 20, strength: 48 },
     ];
-    const friendsOf = (list: typeof friends): string => rowsOf({ ...AT_PLAZA, friends: list }).Friends;
-    expect(friendsOf(friends)).toBe(`${buildPersonName(12)}, ${buildPersonName(3)}, ${buildPersonName(20)}`);
-    expect(friendsOf(friends.slice(0, 1))).toBe(buildPersonName(12));
-    expect(friendsOf([])).toBe('No friends yet');
+    const readFriends = (list: typeof friends): string => readCardRows({ ...AT_PLAZA, friends: list }).Friends;
+    expect(readFriends(friends)).toBe(`${buildPersonName(12)}, ${buildPersonName(3)}, ${buildPersonName(20)}`);
+    expect(readFriends(friends.slice(0, 1))).toBe(buildPersonName(12));
+    expect(readFriends([])).toBe('No friends yet');
     // A town that wanders has no friendships, so its card has no such row.
-    expect(rowsOf(IN_WORK).Friends).toBeUndefined();
+    expect(readCardRows(IN_WORK).Friends).toBeUndefined();
   });
 
   it('feels the strongest need past three fifths of its range, and is content under that', () => {
-    const feelingOf = (needs: number[]): string => rowsOf({ ...AT_PLAZA, needs }).Feeling;
-    expect(feelingOf([45_000, 20_000, 10_000, 60_000])).toBe('Lonely');
-    expect(feelingOf([50_000, 20_000, 10_000, 30_000])).toBe('Hungry');
-    expect(feelingOf([0, 50_000, 0, 0])).toBe('Tired');
-    expect(feelingOf([0, 0, 40_000, 0])).toBe('Bored');
+    const readFeeling = (needs: number[]): string => readCardRows({ ...AT_PLAZA, needs }).Feeling;
+    expect(readFeeling([45_000, 20_000, 10_000, 60_000])).toBe('Lonely');
+    expect(readFeeling([50_000, 20_000, 10_000, 30_000])).toBe('Hungry');
+    expect(readFeeling([0, 50_000, 0, 0])).toBe('Tired');
+    expect(readFeeling([0, 0, 40_000, 0])).toBe('Bored');
     // 60% of 65,535 is 39,321, and a need on it is not yet past.
-    expect(feelingOf([39_321, 39_321, 39_321, 39_321])).toBe('Content');
-    expect(feelingOf([39_321, 39_322, 39_321, 39_321])).toBe('Tired');
+    expect(readFeeling([39_321, 39_321, 39_321, 39_321])).toBe('Content');
+    expect(readFeeling([39_321, 39_322, 39_321, 39_321])).toBe('Tired');
   });
 
   it('gives each need as a whole percent of its range', () => {
@@ -226,13 +226,13 @@ describe('the blob card in a town with streets', () => {
   });
 
   it("words each trait only when it is in the byte's low or high third, and a blob with none as easygoing", () => {
-    const personalityOf = (traits: number[]): string => buildBlobCard({ ...AT_PLAZA, traits }).personality;
-    expect(personalityOf([200, 128, 40])).toBe('Sociable, settled');
-    expect(personalityOf([10, 255, 171])).toBe('Reserved, a homebody, restless');
-    expect(personalityOf([128, 128, 128])).toBe('Easygoing');
+    const readPersonality = (traits: number[]): string => buildBlobCard({ ...AT_PLAZA, traits }).personality;
+    expect(readPersonality([200, 128, 40])).toBe('Sociable, settled');
+    expect(readPersonality([10, 255, 171])).toBe('Reserved, a homebody, restless');
+    expect(readPersonality([128, 128, 128])).toBe('Easygoing');
     // 86 and 170 are the middle's ends.
-    expect(personalityOf([85, 86, 170])).toBe('Reserved');
-    expect(personalityOf([170, 86, 171])).toBe('Restless');
+    expect(readPersonality([85, 86, 170])).toBe('Reserved');
+    expect(readPersonality([170, 86, 171])).toBe('Restless');
   });
 });
 

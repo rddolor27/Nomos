@@ -18,28 +18,28 @@ async function open(page: Page, path = TOWN): Promise<void> {
   await expect(page.locator('#play')).toBeEnabled();
 }
 
-async function tick(page: Page): Promise<number> {
+async function readTick(page: Page): Promise<number> {
   return Number((await page.locator('#hud-tick').textContent())?.replaceAll(',', ''));
 }
 
 // The tick after the HUD settles, and again a second later.
 async function tickOverOneSecond(page: Page): Promise<[number, number]> {
   await page.waitForTimeout(SETTLE_MS);
-  const before = await tick(page);
+  const before = await readTick(page);
   await page.waitForTimeout(1000);
-  return [before, await tick(page)];
+  return [before, await readTick(page)];
 }
 
 test('pauses and resumes', async ({ page }) => {
   await open(page);
-  await expect.poll(() => tick(page)).toBeGreaterThan(0);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(0);
   await page.locator('#play').click();
   await expect(page.locator('#play')).toHaveText('Play');
   const [before, after] = await tickOverOneSecond(page);
   expect(after).toBe(before);
   await page.locator('#play').click();
   await expect(page.locator('#play')).toHaveText('Pause');
-  await expect.poll(() => tick(page)).toBeGreaterThan(after);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(after);
 });
 
 test('sets the speed from the buttons and the keys 1 to 3, and the town runs faster', async ({ page }) => {
@@ -67,7 +67,7 @@ test('sets the speed from the buttons and the keys 1 to 3, and the town runs fas
 
 test("lists each system's milliseconds for ?dev=1 only", async ({ page }) => {
   await open(page);
-  await expect.poll(() => tick(page)).toBeGreaterThan(0);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(0);
   await expect(page.locator('#hud-systems')).toHaveCount(0);
 
   await open(page, `${TOWN}&dev=1`);
@@ -79,7 +79,7 @@ test("lists each system's milliseconds for ?dev=1 only", async ({ page }) => {
 
 test('keeps the HUD to one row of 44 px buttons, and scrolls it only on a phone', async ({ page }) => {
   await open(page);
-  await expect.poll(() => tick(page)).toBeGreaterThan(0);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(0);
   for (const [size, scrolls] of [
     [{ width: 1280, height: 720 }, false],
     [{ width: 390, height: 844 }, true],
@@ -149,12 +149,12 @@ test.describe('on a phone whose storage throws', () => {
 
 test('pauses while hidden', async ({ page }) => {
   await open(page);
-  await expect.poll(() => tick(page)).toBeGreaterThan(0);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(0);
   await setVisibility(page, 'hidden');
   const [before, after] = await tickOverOneSecond(page);
   expect(after).toBe(before);
   await setVisibility(page, 'visible');
-  await expect.poll(() => tick(page)).toBeGreaterThan(after);
+  await expect.poll(() => readTick(page)).toBeGreaterThan(after);
 });
 
 test('stays paused after the user paused', async ({ page }) => {

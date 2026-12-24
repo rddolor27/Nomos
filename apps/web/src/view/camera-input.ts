@@ -1,7 +1,7 @@
 import { panBy, toWorldPoint, zoomAt } from '@nomos/render-gl';
 import { requireElement, type App } from '../app/app.ts';
 import type { Inspector } from '../panels/inspector.ts';
-import { speedForKey } from '../panels/speed-bar.ts';
+import { findSpeedForKey } from '../panels/speed-bar.ts';
 import { Pinch } from './pinch.ts';
 import { ZoomBar } from './zoom-bar.ts';
 
@@ -75,7 +75,7 @@ function onKey(app: App, event: KeyboardEvent): void {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const pan = PAN_KEYS.get(event.key);
   const zoom = ZOOM_KEYS.get(event.key);
-  const speed = speedForKey(event);
+  const speed = findSpeedForKey(event);
   const { canvas } = app.renderer;
   if (pan) app.camera = panBy(app.camera, pan[0] * PAN_WORLD_PX * app.camera.zoom, pan[1] * PAN_WORLD_PX * app.camera.zoom);
   else if (zoom) zoomAtCentre(app, zoom);

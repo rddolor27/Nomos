@@ -1,7 +1,7 @@
 import { CANVAS2D_AGENT_CAP, mountSkinToggle, readSkinFromQuery, type SkinRenderer } from '@nomos/render-gl';
 import type { Tier } from '@nomos/sim-protocol';
 import { requireElement, type App } from '../app/app.ts';
-import { SpeedBar, speedForKey } from './speed-bar.ts';
+import { SpeedBar, findSpeedForKey } from './speed-bar.ts';
 
 const REFRESH_MS = 250;
 const TIER_LABELS: Record<Tier, string> = { phone: 'Phone tier', 'phone-plus': 'Phone-plus tier', desktop: 'Desktop tier' };
@@ -114,7 +114,7 @@ function createMapButton(doc: Document, app: App): HTMLButtonElement {
 // So a digit still picks a speed after a click leaves focus on a button.
 function bindSpeedKeys(root: HTMLElement, app: App, bar: SpeedBar): void {
   root.addEventListener('keydown', (event) => {
-    const speed = speedForKey(event);
+    const speed = findSpeedForKey(event);
     if (speed === undefined) return;
     app.setSpeed(speed);
     bar.show(speed);

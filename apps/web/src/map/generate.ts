@@ -54,7 +54,7 @@ export async function answerPlace(
     const { buildPlaceAnswer } = await import('./place-builder.ts');
     return buildPlaceAnswer(msg.place, ctx, now);
   } catch (error) {
-    return buildPlaceError(msg.place, messageOf(error));
+    return buildPlaceError(msg.place, readErrorMessage(error));
   }
 }
 
@@ -63,11 +63,11 @@ export async function answerTown(now: () => number): Promise<TownAnswer> {
     const { buildTownAnswer } = await import('./place-builder.ts');
     return buildTownAnswer(now);
   } catch (error) {
-    return { reply: { type: 'town-error', message: messageOf(error) }, transfer: [] };
+    return { reply: { type: 'town-error', message: readErrorMessage(error) }, transfer: [] };
   }
 }
 
-function messageOf(error: unknown): string {
+function readErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 

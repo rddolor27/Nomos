@@ -29,7 +29,7 @@ const WORLDS = 2;
 const FIRST_SEED = 0x5eed0001;
 const SEED = 42;
 
-function homesOf(map: MapV1): Homes {
+function buildHomes(map: MapV1): Homes {
   return createHomes(map.entities.filter((entity) => entity.kind === ENTITY_HOME));
 }
 
@@ -70,7 +70,7 @@ describe('every town runs the sim', { timeout: 300_000 }, () => {
         if (contexts[place].wonder !== null) continue;
         const { map } = buildPlace(contexts[place]);
         if (map === null) throw new Error(`settlement ${place} has no ground`);
-        const homes = homesOf(map);
+        const homes = buildHomes(map);
         const label = `world ${w} place ${place}`;
         if (world === null) {
           world = createTown(SEED, 'phone', map, homes);

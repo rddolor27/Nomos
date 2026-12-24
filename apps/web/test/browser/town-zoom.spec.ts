@@ -81,18 +81,18 @@ test.describe('with a touch screen', () => {
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]): Promise<unknown> =>
+    const dispatchTouch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]): Promise<unknown> =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([px, py], id) => ({ x: px, y: py, id })) });
 
     // Two fingers 200 px apart. Each moves in turn, so the first leaves them 230 apart, short of a quarter more, and
     // the second 260 apart, past it.
-    await touch('touchStart', [x - 100, y], [x + 100, y]);
-    await touch('touchMove', [x - 130, y], [x + 130, y]);
+    await dispatchTouch('touchStart', [x - 100, y], [x + 100, y]);
+    await dispatchTouch('touchMove', [x - 130, y], [x + 130, y]);
     await expect.poll(async () => (await readCamera(page)).zoom).toBe(start + 1);
     // Back to 200 apart is a fifth less than 260.
-    await touch('touchMove', [x - 100, y], [x + 100, y]);
+    await dispatchTouch('touchMove', [x - 100, y], [x + 100, y]);
     await expect.poll(async () => (await readCamera(page)).zoom).toBe(start);
-    await touch('touchEnd');
+    await dispatchTouch('touchEnd');
   });
 });
 

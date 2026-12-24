@@ -118,7 +118,7 @@ function watchForPlazaChat(watch: Watch): void {
 const map = parseMap(new Uint8Array(readFileSync(new URL('../../../../assets/maps/town.nmap', import.meta.url))).buffer);
 const plaza = listLeisureSites(map).find((site) => site.kind === SITE_PLAZA);
 
-function watchOf(): Watch {
+function buildWatch(): Watch {
   if (!plaza) throw new Error("Highcourt's map has no plaza");
   return {
     plaza: { left: plaza.x * TILE_PX, top: plaza.y * TILE_PX, right: (plaza.x + plaza.w) * TILE_PX, bottom: (plaza.y + plaza.h) * TILE_PX },
@@ -135,7 +135,7 @@ function watchOf(): Watch {
 // Plays Highcourt from its 07:00 until a pair chats on the plaza, and leaves the world paused on that snapshot.
 async function playToPlazaChat(page: Page): Promise<Chat> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(watchForPlazaChat, watchOf());
+  await page.addInitScript(watchForPlazaChat, buildWatch());
   await page.goto(HIGHCOURT);
   await page.waitForFunction(() => performance.getEntriesByName('app:interactive').length > 0);
   await page.getByRole('group', { name: 'Speed' }).getByRole('button', { name: SPEED, exact: true }).click();

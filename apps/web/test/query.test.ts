@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { readBackendFromQuery, devFrom, seedFrom } from '../src/app/query.ts';
+import { readBackendFromQuery, isDevRequested, readSeedFromQuery } from '../src/app/query.ts';
 
 const drawFixedSeed = () => 777;
 
 test('reads the seed', () => {
-  expect(seedFrom('?seed=42', drawFixedSeed)).toBe(42);
-  expect(['?seed=0', '?seed=4294967295', 'seed=7', '?x=1&seed=9&y=2'].map((search) => seedFrom(search, drawFixedSeed))).toEqual([
+  expect(readSeedFromQuery('?seed=42', drawFixedSeed)).toBe(42);
+  expect(['?seed=0', '?seed=4294967295', 'seed=7', '?x=1&seed=9&y=2'].map((search) => readSeedFromQuery(search, drawFixedSeed))).toEqual([
     0, 4_294_967_295, 7, 9,
   ]);
 });
@@ -25,7 +25,7 @@ test('draws a random seed when the parameter is missing or not a uint32', () => 
     '?seed=%2042',
   ];
 
-  expect(searches.map((search) => seedFrom(search, drawFixedSeed))).toEqual(searches.map(() => 777));
+  expect(searches.map((search) => readSeedFromQuery(search, drawFixedSeed))).toEqual(searches.map(() => 777));
 });
 
 test('reads the backend', () => {
@@ -34,6 +34,6 @@ test('reads the backend', () => {
 });
 
 test('reads the developer flag, which only dev=1 turns on', () => {
-  expect(['?dev=1', '?x=1&dev=1', 'dev=1'].map(devFrom)).toEqual([true, true, true]);
-  expect(['', '?dev', '?dev=0', '?dev=true', '?dev=11', '?developer=1'].map(devFrom)).toEqual(Array(6).fill(false));
+  expect(['?dev=1', '?x=1&dev=1', 'dev=1'].map(isDevRequested)).toEqual([true, true, true]);
+  expect(['', '?dev', '?dev=0', '?dev=true', '?dev=11', '?developer=1'].map(isDevRequested)).toEqual(Array(6).fill(false));
 });

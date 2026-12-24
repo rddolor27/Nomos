@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join, relative, sep } from 'node:path';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { MAP_CONTENT_TYPE } from '@nomos/sim-protocol';
-import { headersFor, parseHeaders } from '../vite/headers.ts';
+import { collectHeaders, parseHeaders } from '../vite/headers.ts';
 
 // Chrome DevTools' Fast 4G: 165 ms latency and 1,012,500 bytes a second down, with 3 round trips of DNS, TCP and TLS
 // before each navigation's first byte. CDP's CPU throttling skips workers, so workerSlowdown tells the sim worker to
@@ -56,7 +56,7 @@ function loadFiles(root: string, workerSlowdown: number): Map<string, File> {
     const path = `/${relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')}`;
     const headers: Record<string, string> = {
       'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream',
-      ...headersFor(path, rules),
+      ...collectHeaders(path, rules),
     };
     let body = readFileSync(join(entry.parentPath, entry.name));
     if (workerSlowdown !== 1 && WORKER_CHUNK.test(path)) body = buildSlowedWorker(body, workerSlowdown);
@@ -69,7 +69,7 @@ function loadFiles(root: string, workerSlowdown: number): Map<string, File> {
   return files;
 }
 
-function pathOf(req: IncomingMessage): string {
+function readPath(req: IncomingMessage): string {
   const path = new URL(req.url ?? '/', 'http://localhost').pathname;
   return path.endsWith('/') ? `${path}index.html` : path;
 }
@@ -86,7 +86,7 @@ export async function startServer({
   let linkFreeAtMs = 0;
 
   const respond = (req: IncomingMessage, res: ServerResponse): void => {
-    const file = files.get(pathOf(req));
+    const file = files.get(readPath(req));
     const nowMs = performance.now();
     const navigation = req.headers['sec-fetch-dest'] === 'document';
     if (navigation) linkFreeAtMs = 0;

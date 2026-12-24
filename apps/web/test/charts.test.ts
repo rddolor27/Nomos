@@ -9,7 +9,7 @@ function buildPlot(labels: string[]): Plot {
   return { caption: 'Tick time by system (ms)', labels, samples: [] };
 }
 
-function strokesOf(count: number): string[] {
+function listStrokes(count: number): string[] {
   const labels = Array.from({ length: count }, (_, index) => `system ${index}`);
   return buildSeriesOptions(labels)
     .slice(1)
@@ -63,7 +63,7 @@ test('puts the tick first and the systems after it, in order', () => {
 });
 
 test('gives each of the first seven series its own colour and repeats them after that', () => {
-  const strokes = strokesOf(9);
+  const strokes = listStrokes(9);
 
   expect(new Set(strokes.slice(0, 7)).size).toBe(7);
   expect(strokes.slice(7)).toEqual(strokes.slice(0, 2));
@@ -79,7 +79,7 @@ test('keeps a level half a percent from its edges, and pads a larger move by a t
 });
 
 test('keeps every series colour 3:1 from the page', () => {
-  for (const stroke of strokesOf(4)) {
+  for (const stroke of listStrokes(4)) {
     expect(computeContrastRatio(Number.parseInt(stroke.slice(1), 16), PAGE), stroke).toBeGreaterThanOrEqual(3);
   }
 });

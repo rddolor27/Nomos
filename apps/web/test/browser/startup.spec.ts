@@ -29,12 +29,12 @@ interface Load {
   systemMsSums: number[];
 }
 
-function median(values: number[]): number {
+function computeMedian(values: number[]): number {
   return [...values].sort((a, b) => a - b)[values.length >> 1];
 }
 
 function summariseValues(values: number[]): { median: number; min: number; max: number } {
-  return { median: median(values), min: Math.min(...values), max: Math.max(...values) };
+  return { median: computeMedian(values), min: Math.min(...values), max: Math.max(...values) };
 }
 
 // Body bytes, as compressed on the wire, of every response finished before the first frame.
@@ -64,13 +64,13 @@ async function loadCold(browser: Browser, url: string): Promise<Load> {
         ...performance.getEntriesByType('resource'),
       ] as PerformanceResourceTiming[];
       const before = responses.filter((entry) => entry.responseEnd <= firstFrameMs);
-      const bytesOf = (entries: PerformanceResourceTiming[]): number =>
+      const sumBytes = (entries: PerformanceResourceTiming[]): number =>
         entries.reduce((sum, entry) => sum + entry.encodedBodySize, 0);
       return {
         firstFrameMs,
         interactiveMs: performance.getEntriesByName('app:interactive')[0].startTime,
-        bytes: bytesOf(before),
-        jsBytes: bytesOf(before.filter((entry) => new URL(entry.name).pathname.endsWith('.js'))),
+        bytes: sumBytes(before),
+        jsBytes: sumBytes(before.filter((entry) => new URL(entry.name).pathname.endsWith('.js'))),
       };
     });
     return { ...timing, systemMsSums };
@@ -97,7 +97,7 @@ test('meets the first-frame and byte budgets on cold Fast 4G', async ({ browser 
     bytes: summariseValues(loads.map((load) => load.bytes)),
     jsBytes: summariseValues(loads.map((load) => load.jsBytes)),
     // The sim's own cost, as its stats report it: the slowed worker's waits fall outside the timed systems.
-    systemMsSum: median(loads.flatMap((load) => load.systemMsSums)),
+    systemMsSum: computeMedian(loads.flatMap((load) => load.systemMsSums)),
     chromium: browser.version(),
     loadavg: readLoadavg(),
   };

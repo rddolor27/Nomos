@@ -12,7 +12,7 @@ export function computeStockLevel(stock: number, sold: number): number {
 }
 
 // worldgen anchors a building sprite at its footprint's bottom middle.
-function siteOf(map: MapV1, premises: Premises): PipSite {
+function buildPipSite(map: MapV1, premises: Premises): PipSite {
   const { x, y, w, h, frame } = map.entities[premises.entity];
   return {
     frame: map.frames[frame],
@@ -32,7 +32,7 @@ export class StockPips {
 
   constructor(map: MapV1) {
     this.premises = listPremises(map);
-    this.sites = this.premises.map((premises) => siteOf(map, premises));
+    this.sites = this.premises.map((premises) => buildPipSite(map, premises));
     this.levels = new Uint8Array(this.premises.length);
   }
 

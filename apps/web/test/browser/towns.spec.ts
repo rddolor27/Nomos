@@ -32,7 +32,7 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-function bedsOf(context: PlaceContext): number {
+function countPlaceBeds(context: PlaceContext): number {
   const ground = buildPlace(context).map;
   if (!ground) throw new Error(`${context.name} has no ground`);
   return countBeds(createHomes(ground.entities.filter((entity) => entity.kind === ENTITY_HOME)));
@@ -53,7 +53,7 @@ function findFirstVillage(): Village {
   const map = generateWorld(SEED, 'large');
   const place = map.settlements.tier.findIndex((tier) => TIER_NAMES[tier] === 'village');
   const name = listPlaceNames(map)[map.countries.capital.length + place];
-  cachedVillage = { place, name, beds: bedsOf(listPlaceContexts(map)[place]) };
+  cachedVillage = { place, name, beds: countPlaceBeds(listPlaceContexts(map)[place]) };
   return cachedVillage;
 }
 
@@ -106,7 +106,7 @@ function readPosts(page: Page): Promise<string[]> {
 
 test('opens a village live in the Town skin, restarts the economy panel, and goes back to Highcourt and its crowd', async ({ page }) => {
   const village = findFirstVillage();
-  const highcourt = bedsOf(TOWN);
+  const highcourt = countPlaceBeds(TOWN);
   await openHighcourt(page);
   await expect(page.locator('#hud-agents')).toHaveText(formatAgentCount(highcourt));
   expect(await readDrawn(page)).toEqual({ skin: 'town', agents: highcourt });
@@ -174,7 +174,7 @@ test('draws the town entered before the Town skin arrived, once it does', async 
 });
 
 test('closes the map and sends no open for the town already live', async ({ page }) => {
-  const highcourt = bedsOf(TOWN);
+  const highcourt = countPlaceBeds(TOWN);
   await openHighcourt(page);
   await recordPosts(page);
   await showMap(page);
@@ -190,7 +190,7 @@ test('closes the map and sends no open for the town already live', async ({ page
 
 test('keeps the town when the sim refuses the switch', async ({ page }) => {
   const village = findFirstVillage();
-  const highcourt = bedsOf(TOWN);
+  const highcourt = countPlaceBeds(TOWN);
   await openHighcourt(page);
   // The worker answers an open for the town it runs with that town, as it does for a place it refuses.
   await page.evaluate(() => {
@@ -214,7 +214,7 @@ test('keeps the town when the sim refuses the switch', async ({ page }) => {
 
 test('tells on the map of a town the worker could not build, and stays in the town', async ({ page, context }) => {
   const village = findFirstVillage();
-  const highcourt = bedsOf(TOWN);
+  const highcourt = countPlaceBeds(TOWN);
   await openHighcourt(page);
   // Without its builder chunk, the map's worker answers the request with a place-error for that place.
   await context.route(/\/place-builder-[\w-]{8}\.js$/, (route) => route.abort());

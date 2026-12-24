@@ -7,7 +7,7 @@ const BREAD_SERIES = 0;
 const FISH_SERIES = 2;
 const [FOOD, SALES, WAGE, UNEMPLOYMENT] = MEASURES;
 
-function valuesFor(measure: Measure): Float64Array[] {
+function createValuesFor(measure: Measure): Float64Array[] {
   return measure.labels.map(() => new Float64Array(SLOTS));
 }
 
@@ -32,7 +32,7 @@ function buildThreeDayFeed() {
 describe('the economy panel', () => {
   it('gives each series in the unit on screen, newest day first', () => {
     const feed = buildThreeDayFeed();
-    const rows = MEASURES.map((measure) => fillSeries(feed, measure, valuesFor(measure)));
+    const rows = MEASURES.map((measure) => fillSeries(feed, measure, createValuesFor(measure)));
 
     expect(rows[0]).toEqual([
       ['21', '29,700', '85', '40'],
@@ -50,11 +50,11 @@ describe('the economy panel', () => {
   });
 
   it('fills the chart oldest first, and only the days held', () => {
-    const values = valuesFor(WAGE);
+    const values = createValuesFor(WAGE);
     fillSeries(buildThreeDayFeed(), WAGE, values);
     expect([...values[0].subarray(0, 4)]).toEqual([1338.87, 1338.87, 133_931.6893939394 / 100, 0]);
 
-    const food = valuesFor(FOOD);
+    const food = createValuesFor(FOOD);
     fillSeries(buildThreeDayFeed(), FOOD, food);
     expect(food.map((series) => [...series.subarray(0, 4)])).toEqual([
       [29_000, 29_400, 29_700, 0],
@@ -96,7 +96,7 @@ describe('the economy panel', () => {
   it('has no row before the first day ends, or for a day nobody shopped', () => {
     const fresh = createEconomyFeed();
     expect(fresh.days).toBe(0);
-    for (const measure of MEASURES) expect(fillSeries(fresh, measure, valuesFor(measure))).toEqual([]);
+    for (const measure of MEASURES) expect(fillSeries(fresh, measure, createValuesFor(measure))).toEqual([]);
     expect(buildGoodsRows(fresh)).toEqual([]);
     expect(formatTradeLines(fresh)).toEqual([]);
 

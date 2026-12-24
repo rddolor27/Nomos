@@ -29,7 +29,7 @@ function isMatchingRoute(pattern: string, path: string): boolean {
   return new RegExp(`^${source}$`).test(path);
 }
 
-export function headersFor(path: string, rules: HeaderRule[]): Record<string, string> {
+export function collectHeaders(path: string, rules: HeaderRule[]): Record<string, string> {
   const headers: Record<string, string> = {};
   for (const rule of rules) {
     if (isMatchingRoute(rule.pattern, path)) Object.assign(headers, rule.headers);
@@ -41,7 +41,7 @@ function serveHeaders(server: Pick<ViteDevServer, 'config' | 'middlewares'>): vo
   const rules = parseHeaders(readFileSync(join(server.config.publicDir, '_headers'), 'utf8'));
   server.middlewares.use((req, res, next) => {
     const path = (req.url ?? '/').split('?')[0];
-    for (const [name, value] of Object.entries(headersFor(path, rules))) res.setHeader(name, value);
+    for (const [name, value] of Object.entries(collectHeaders(path, rules))) res.setHeader(name, value);
     next();
   });
 }

@@ -115,13 +115,13 @@ function readDrawnWith(): Drawn | null {
   return { renderer, width: canvas.width, height: canvas.height };
 }
 
-function percentile(sorted: readonly number[], share: number): number {
+function computePercentile(sorted: readonly number[], share: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
 }
 
 function summarise(times: readonly number[]): Summary {
   const sorted = [...times].sort((a, b) => a - b);
-  return { median: percentile(sorted, 0.5), p95: percentile(sorted, 0.95), largest: sorted[sorted.length - 1] };
+  return { median: computePercentile(sorted, 0.5), p95: computePercentile(sorted, 0.95), largest: sorted[sorted.length - 1] };
 }
 
 function formatSummaryMs({ median, p95, largest }: Summary): string {

@@ -13,7 +13,7 @@ const CSS = `
 const KEYS = new Map<string, Speed>(SPEEDS.map((speed, index): [string, Speed] => [String(index + 1), speed]));
 
 // Ctrl, Cmd or Alt with a digit switches browser tabs, so those are left alone.
-export function speedForKey(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): Speed | undefined {
+export function findSpeedForKey(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>): Speed | undefined {
   if (event.ctrlKey || event.metaKey || event.altKey) return undefined;
   return KEYS.get(event.key);
 }

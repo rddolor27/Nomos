@@ -2,7 +2,7 @@ import { requireElement, startApp, type App } from './app/app.ts';
 import { SIM_BUILD, takeBoot } from './app/boot.ts';
 import { computeFrameMedianMs, mountHud } from './panels/hud.ts';
 import { bindLifecycle } from './app/lifecycle.ts';
-import { readBackendFromQuery, devFrom, seedFrom } from './app/query.ts';
+import { readBackendFromQuery, isDevRequested, readSeedFromQuery } from './app/query.ts';
 import { chooseTier, detectDeviceClass, loadVerdict, saveVerdict, readTierFromQuery, judgeTier } from './app/tiers.ts';
 
 performance.mark('main:eval');
@@ -82,13 +82,13 @@ const tierAsked = readTierFromQuery(search);
 const tier = chooseTier(device, verdict, tierAsked);
 
 const start = {
-  seed: seedFrom(search, pickRandomSeed),
+  seed: readSeedFromQuery(search, pickRandomSeed),
   tier,
   tierNamed: tierAsked !== null,
   backend: readBackendFromQuery(search),
   paused: prefersReducedMotion(window),
 };
-const dev = devFrom(search);
+const dev = isDevRequested(search);
 
 startApp(takeBoot(), document, start)
   .then((app) => {

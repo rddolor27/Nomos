@@ -19,7 +19,7 @@ const WORLDS: [number, 'standard' | 'large'][] = [
   [0x5eed0002, 'large'],
 ];
 
-function framesOf(map: WorldMap, view: MapView): string[] {
+function listFrames(map: WorldMap, view: MapView): string[] {
   const names: string[] = [];
   for (let cell = 0; cell < map.biome.length; cell++) {
     names.push(getTileFrame(map.biome[cell], map.variant[cell], view));
@@ -65,7 +65,7 @@ describe('the map exit checks', { timeout: 120_000 }, () => {
   it('has a frame for every tile, icon and landmark the generator makes', () => {
     for (const [seed, size] of WORLDS) {
       const map = generateWorld(seed, size);
-      for (const view of VIEWS) expect(framesOf(map, view).filter((name) => !known.has(name)), `${size} ${seed}`).toEqual([]);
+      for (const view of VIEWS) expect(listFrames(map, view).filter((name) => !known.has(name)), `${size} ${seed}`).toEqual([]);
     }
   });
 

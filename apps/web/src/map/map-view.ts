@@ -396,7 +396,7 @@ function getPlaceHost(panel: MapPanel): PlaceHost {
     map: panel.parts.section,
     backend: panel.app.renderer.backend === 'canvas2d' ? 'canvas2d' : 'auto',
     request: (place, onReply, onFail) => requestPlace(panel, place, onReply, onFail),
-    left: () => {
+    onLeave: () => {
       panel.placeOpen = false;
       requestDraw(panel);
     },
