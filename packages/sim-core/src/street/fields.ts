@@ -85,8 +85,7 @@ function canStep(walk: Uint8Array, width: number, height: number, x: number, y: 
   return nx === x || ny === y || (walk[y * width + nx] !== 0 && walk[ny * width + x] !== 0);
 }
 
-// Floods in orthogonal layers, keeping every step back a layer. When a cell is dequeued the layers two in are complete, so
-// an open diagonal to them is a shortest way too.
+// Orthogonal layers: a dequeued cell has layers two in complete, so an open diagonal to them is shortest too.
 function flood(door: number, cells: number, out: Uint8Array, first: number): void {
   out.fill(UNREACHED, first, first + cells);
   distance.fill(UNSEEN, 0, cells);
