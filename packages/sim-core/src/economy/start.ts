@@ -10,7 +10,6 @@ import { DAYS_PER_MONTH } from '../time/calendar.ts';
 import { GOODS, type World } from '../world/world.ts';
 import { checkParams, type EconomyParams } from './params.ts';
 
-// The start is month 0. Purposes of START_DRAW's keys (month, household, purpose) and (month, household, link, purpose).
 const START_MONTH = 0;
 const JOBS = 0;
 const LINKS = 1;
@@ -44,7 +43,6 @@ function openHouseholds(world: World, params: EconomyParams): void {
   }
 }
 
-// Household order[i] works at firm i mod F, so every firm holds floor(H / F) workers or one more.
 function hireEveryone(world: World, params: EconomyParams): void {
   const { agents, firms } = world;
   const order = world.economyScratch.order;
@@ -58,7 +56,7 @@ function hireEveryone(world: World, params: EconomyParams): void {
   }
 }
 
-// Stock is a day's output and last demand a month's; food stock sits in yesterday's ring slot.
+// Food stock sits in yesterday's ring slot.
 function openFirms(world: World, params: EconomyParams): void {
   const { firms, goods } = world;
   for (let f = 0; f < params.firms; f++) {
@@ -72,7 +70,6 @@ function openFirms(world: World, params: EconomyParams): void {
   }
 }
 
-// A repeat steps on to the next firm, so no household holds one twice; with goods on, none can repeat.
 function linkSuppliers(world: World, params: EconomyParams): void {
   if (params.goods === 1) {
     linkByGood(world, params);

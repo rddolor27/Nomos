@@ -2,9 +2,8 @@ import { BREAD, FUEL, GENERIC, GOOD_COUNT, GOOD_NAMES, isFood } from '../goods/g
 import { getFirmAccount, getWalletAccount } from '../money/ledger.ts';
 import type { World } from '../world/world.ts';
 
-// The day's flow-log row, unhashed: levels set at day end, then flows that clearFlows zeroes each morning. Any change to
-// a column, its order or meaning bumps FLOW_LOG_SCHEMA, since old runs are read by name. In a goods world the unit
-// columns and price_mean count goods firms alone, not food portions; sales_cents is all revenue (schema 2, M2.4).
+// The flow-log row, unhashed. Any change to a column, its order or meaning bumps FLOW_LOG_SCHEMA: runs are read by name.
+// In a goods world, unit columns and price_mean count goods firms alone; sales_cents is all revenue (schema 2, M2.4).
 export const FLOW_LOG_SCHEMA = 2;
 
 export const STAT_UNEMPLOYED = 0;
@@ -13,19 +12,17 @@ export const STAT_PRICE_MEAN = 2;
 export const STAT_WAGE_MEAN = 3;
 export const STAT_HOUSEHOLD_CASH = 4;
 export const STAT_FIRM_CASH = 5;
-// Over firms: units in stock, then employees squared and cubed, for firm-size skew.
 export const STAT_STOCK = 6;
 export const STAT_SIZE_SQUARES = 7;
 export const STAT_SIZE_CUBES = 8;
-// Per good: units, or portions of food, in stock at the day's end, and the mean posted price in cents, 0 where no firm
-// sells the good.
+// Per good. Food stock is in portions; the mean posted price is in cents, 0 where no firm sells the good.
 export const STAT_GOOD_STOCK = 9;
 export const STAT_GOOD_PRICE = 17;
 
-// The flows follow, each group with the days a system writes it. Every day:
+// Flows from here, each group headed by the days it is written. Every day:
 export const STAT_SALES_UNITS = 25;
 export const STAT_SALES_CENTS = 26;
-// A month's first day. STAT_PRICE_CHANGE_PPM adds up the sizes of the changes.
+// A month's first day. PRICE_CHANGE_PPM adds up the sizes of the changes.
 export const STAT_PRICE_CHANGES = 27;
 export const STAT_PRICE_CHANGE_PPM = 28;
 export const STAT_HIRES = 29;
@@ -36,14 +33,14 @@ export const STAT_WAGE_BILL = 32;
 export const STAT_PROFITS_PAID = 33;
 export const STAT_EXITS = 34;
 export const STAT_ISSUED = 35;
-// Every day: units made.
+// Every day.
 export const STAT_PRODUCED = 36;
-// A month's last day: units of stock that exits write off.
+// A month's last day: units, from firms that exit.
 export const STAT_WRITE_OFF = 37;
-// A month's first day: visits by the unemployed, and firms priced above the markup ceiling once they have repriced.
+// A month's first day. ABOVE_MARKUP counts firms after repricing.
 export const STAT_JOB_VISITS = 38;
 export const STAT_ABOVE_MARKUP = 39;
-// A month's last day: months out so far, summed over the unemployed, and how many are out six months or more.
+// A month's last day.
 export const STAT_SPELL_MONTHS = 40;
 export const STAT_LONG_SPELLS = 41;
 // A year's last day: people at the same firm as a year before, and those whose firm's wage is lower.
@@ -51,12 +48,12 @@ export const STAT_STAYERS = 42;
 export const STAT_STAYER_CUTS = 43;
 // Nothing writes it until M5's treasury.
 export const STAT_TAXES = 44;
-// Per good, daily: sold, cents, made, spoiled. For each food, made = sold + spoiled + the change in stock.
+// Per good, daily. For each food, made = sold + spoiled + the change in stock.
 export const STAT_SOLD = 45;
 export const STAT_SOLD_CENTS = 53;
 export const STAT_MADE = 61;
 export const STAT_SPOILED = 69;
-// Every day, in portions: eaten, and wanted but never bought, for lack of cash or of a shop with stock.
+// Every day, in portions. Unmet is for lack of cash or of a shop with stock.
 export const STAT_EATEN = 77;
 export const STAT_UNMET = 78;
 
@@ -71,7 +68,6 @@ const FLOW_NAMES: readonly string[] = [
   'stayers', 'stayer_cuts', 'taxes',
 ];
 
-// A column per good is named for the good: stock_bread, sold_cents_fish.
 function createGoodColumns(column: string): string[] {
   return GOOD_NAMES.map((name) => `${column}_${name.toLowerCase()}`);
 }

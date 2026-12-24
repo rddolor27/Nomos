@@ -117,7 +117,6 @@ function requireBetween(field: string, value: number, low: number, high: number)
   if (value < low || value > high) throw new RangeError(`${field} must be ${low} to ${high}, not ${value}`);
 }
 
-// A price sits markupLow to markupHigh above wage / a month's output (A3), bounds rounded inward.
 function checkOpeningPrice(params: EconomyParams): void {
   const wage = params.openingWage;
   const monthPrice = params.openingPrice * DAYS_PER_MONTH * params.unitsPerWorkerDay;

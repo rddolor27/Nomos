@@ -9,7 +9,6 @@ import { startEconomy } from './start.ts';
 // R* comes from this seed's hand-built city (M2.2 Ruling 12).
 const SOURCE_SEED = 42;
 
-// R*: run to the first month end at or after burn-in, then folded.
 export function computeSettledRecord(preset: EconomyParams): Float64Array {
   const world = createWorld(SOURCE_SEED, 'phone', undefined, preset.households);
   startEconomy(world, preset);

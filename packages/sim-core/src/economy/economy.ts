@@ -52,7 +52,6 @@ const RECORD_DAY = 18;
 const RECORD_YEAR = 19;
 export const ECONOMY_TICKS = RECORD_YEAR + 1;
 
-// layoffs is a scenario's unemployment shock. Purchase rings and first sellers (M2.7) reset here.
 function openDay(world: World, day: number, layoffs: number): void {
   clearFlows(world.economyScratch.stats);
   clearPurchases(world.economyScratch);
@@ -62,16 +61,12 @@ function openDay(world: World, day: number, layoffs: number): void {
   if (layoffs > 0) layOff(world, layoffs, day);
 }
 
-// A month's first-day systems fall due on its first day, its last-day systems and the month record on its last, and the
-// year record on a year's last. The rest run every day.
 function isDue(system: number, day: number): boolean {
   if (system >= STEP_WAGES && system <= PLAN_CONSUMPTION) return getDayOfMonth(day) === 0;
   if (system >= PAY_WAGES && system <= RECORD_MONTH) return getDayOfMonth(day) === LAST_DAY_OF_MONTH;
   return system !== RECORD_YEAR || getDayOfYear(day) === LAST_DAY_OF_YEAR;
 }
 
-// System number `system` of the economy of day `day`, which a town's step runs on the day's tick of that number. Day 0 opens
-// month 0. A number past the 20th does nothing.
 export function runEconomySystem(
   world: World,
   params: EconomyParams,

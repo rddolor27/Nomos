@@ -4,7 +4,7 @@ import { STATS } from './stats.ts';
 // The value agents/store.ts gives an agent with no employer.
 const NO_FIRM = -1;
 
-// Two rings of purchases (M2.4 Ruling 6), foods and other goods; a power of two, so a slot is a mask.
+// M2.4 Ruling 6. A power of two, so a slot is a mask.
 export const TRADE_RING = 8;
 const TRADE_MASK = TRADE_RING - 1;
 export const PURCHASE_RING = 2 * TRADE_RING;
@@ -12,30 +12,21 @@ export const FOOD_TRADES = 0;
 export const GOODS_TRADES = 1;
 const RINGS = 2;
 
-// Reused working arrays, outside the state hash. No system holds order, weights or shares between days, so spawn/
-// borrows them.
+// Outside the state hash. No system holds order, weights or shares between days, so spawn/ borrows them.
 export interface EconomyScratch {
-  // Refilled by shuffleByKey just before each use.
   readonly order: Int32Array;
-  // wealth/ and money/fiat.ts.
   readonly weights: Float64Array;
   readonly shares: Float64Array;
-  // consumption/.
   readonly firmPrefix: Int32Array;
-  // labour/.
   readonly firmTally: Int32Array;
-  // wages/ writes each firm's pay per worker at a month's end, and firms/renew.ts reads it.
   readonly pay: Float64Array;
-  // The economy day sets the day-end slots, and each system adds to its own.
   readonly stats: Float64Array;
-  // economy/stats.ts: each person's month ends in a row out of work, and the employer and wage at the last year end.
   readonly spellMonths: Uint8Array;
   readonly yearEmployer: Int32Array;
   readonly yearWage: Float64Array;
-  // 1 for a firm that exits with workers at this month's end: firms/renew.ts writes it, and labour/layoffs.ts reads it.
   readonly exiting: Uint8Array;
-  // The day's last TRADE_RING purchases per ring, for the app's trades table: a shop, never a buyer. Ring r starts at slot
-  // r x TRADE_RING, and purchase n of the day sits at n mod TRADE_RING.
+  // For the app's trades table: shops, never buyers. Ring r starts at slot r x TRADE_RING, and the day's
+  // purchase n sits at n mod TRADE_RING.
   readonly purchaseShop: Int32Array;
   readonly purchaseUnits: Int32Array;
   readonly purchaseCents: Float64Array;
