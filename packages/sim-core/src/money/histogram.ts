@@ -27,7 +27,6 @@ export function clearHistogram(h: Histogram): void {
   h.sum.fill(0);
 }
 
-// aligned has its leading one at bit 31; the next STEP_BITS bits pick the step.
 function composeBin(octave: number, aligned: number): number {
   const step = (aligned >>> (31 - STEP_BITS)) & (BINS_PER_OCTAVE - 1);
   return 1 + octave * BINS_PER_OCTAVE + step;
@@ -77,7 +76,7 @@ export function computeTopShare(h: Histogram, topPpm: number): number {
   return Math.floor((top / total) * PPM);
 }
 
-// 1 - 2 x the Lorenz area, bin members holding equal shares. Rounded, since floats give 1 - 9/10 as 0.09999999999999998.
+// Bin members hold equal shares. Rounded, since floats give 1 - 9/10 as 0.09999999999999998.
 export function computeGiniPpm(h: Histogram): number {
   let entries = 0;
   let total = 0;

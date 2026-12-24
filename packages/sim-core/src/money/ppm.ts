@@ -8,7 +8,7 @@ export function mulPpm(cents: number, ppm: number): number {
   return hi * ppm + Math.floor((lo * ppm) / PPM);
 }
 
-// Ceiling, on mulPpm's domain. 0 - x, not -x: -0 would change the state hash.
+// 0 - x, not -x: -0 would change the state hash.
 export function mulPpmUp(cents: number, ppm: number): number {
   return 0 - mulPpm(-cents, ppm);
 }

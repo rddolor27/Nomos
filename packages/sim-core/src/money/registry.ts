@@ -1,6 +1,5 @@
 import { take, type Arena } from '../memory/arena.ts';
 
-// Whole-unit holdings of homes, titles and shares; revaluing moves no cash.
 export interface Registry {
   readonly capacity: number;
   readonly count: Int32Array;
@@ -25,7 +24,6 @@ export function createRegistry(arena: Arena, capacity: number, groups: number): 
   };
 }
 
-// Append-only until M2 needs slot reuse; a full registry throws before writing.
 export function addHolding(reg: Registry, owner: number, group: number, units: number): number {
   const holding = reg.count[0];
   if (holding >= reg.capacity) throw new RangeError('the registry is full');

@@ -28,7 +28,7 @@ export function createClaims(arena: Arena, cash: Ledger, capacity: number): Clai
   };
 }
 
-// Append-only until M2 needs slot reuse; a full ledger throws before any cent moves.
+// A full ledger throws before any cent moves.
 export function openLoan(
   claims: Claims,
   cash: Ledger,
@@ -52,7 +52,6 @@ export function openLoan(
   return loan;
 }
 
-// Interest is capitalised: the claim grows on both sides and no cash moves.
 export function accrue(claims: Claims, loan: number): number {
   const interest = mulPpm(claims.principal[loan], claims.ratePpm[loan]);
   claims.principal[loan] += interest;
