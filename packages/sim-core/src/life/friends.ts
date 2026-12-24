@@ -6,7 +6,7 @@ import { FADE_PER_DAY, FRIEND_STRENGTH, NEWCOMER_BELOW, STRENGTH_MAX } from './t
 export const NO_FRIEND = -1;
 const NO_SLOT = -1;
 
-function slotOf(life: Life, blob: number, other: number): number {
+function findFriendSlot(life: Life, blob: number, other: number): number {
   const base = blob * FRIENDS;
   for (let slot = 0; slot < FRIENDS; slot++) {
     if (life.friendId[base + slot] === other + 1) return slot;
@@ -14,8 +14,8 @@ function slotOf(life: Life, blob: number, other: number): number {
   return NO_SLOT;
 }
 
-export function strengthOf(life: Life, blob: number, other: number): number {
-  const slot = slotOf(life, blob, other);
+export function getFriendStrength(life: Life, blob: number, other: number): number {
+  const slot = findFriendSlot(life, blob, other);
   return slot === NO_SLOT ? 0 : life.friendStrength[blob * FRIENDS + slot];
 }
 
@@ -36,7 +36,7 @@ function openSlot(life: Life, blob: number): number {
 
 // A newcomer with no slot to take is not remembered.
 function remember(life: Life, blob: number, other: number, amount: number): void {
-  let slot = slotOf(life, blob, other);
+  let slot = findFriendSlot(life, blob, other);
   if (slot === NO_SLOT) {
     slot = openSlot(life, blob);
     if (slot === NO_SLOT) return;

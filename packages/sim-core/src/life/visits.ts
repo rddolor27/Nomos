@@ -18,7 +18,7 @@ import { clearRuns, halt, countPathTicks, countRowRuns, snapToTile, startRun } f
 import { RUN_BYTES } from '../street/runs.ts';
 import { goIndoors, computeLifeEndTick } from './activities.ts';
 import { NO_FRIEND, meet } from './friends.ts';
-import { reliefOf, relieveNeed, settleNeeds } from './needs.ts';
+import { getRelief, relieveNeed, settleNeeds } from './needs.ts';
 import { FRIENDS, NEED_COMPANY, NEED_FUN, type Life } from './store.ts';
 import { FRIEND_STRENGTH, MODE_VISIT, VISIT_STRENGTH } from './table.ts';
 
@@ -45,7 +45,7 @@ function isAtHome(errands: Errands, life: Life, host: number, tick: number): boo
 }
 
 // Strength if a friend at home now, else 0.
-function weightOf(world: World, blob: number, slot: number, tick: number): number {
+function computeVisitWeight(world: World, blob: number, slot: number, tick: number): number {
   const { errands, life } = world;
   const strength = life.friendStrength[blob * FRIENDS + slot];
   if (strength < FRIEND_STRENGTH) return 0;
@@ -56,7 +56,7 @@ function weightOf(world: World, blob: number, slot: number, tick: number): numbe
 export function pickVisitee(world: World, blob: number, tick: number): number {
   let total = 0;
   for (let slot = 0; slot < FRIENDS; slot++) {
-    weights[slot] = weightOf(world, blob, slot, tick);
+    weights[slot] = computeVisitWeight(world, blob, slot, tick);
     total += weights[slot];
   }
   if (total === 0) return NO_FRIEND;
@@ -98,8 +98,8 @@ function drawVisitTicks(world: World, blob: number, tick: number, left: number):
 function receiveGuest(world: World, host: number, tick: number, length: number): void {
   const { errands, life } = world;
   settleNeeds(life, errands, host, tick);
-  relieveNeed(life, host, NEED_FUN, length * reliefOf(MODE_VISIT, NEED_FUN));
-  relieveNeed(life, host, NEED_COMPANY, length * reliefOf(MODE_VISIT, NEED_COMPANY));
+  relieveNeed(life, host, NEED_FUN, length * getRelief(MODE_VISIT, NEED_FUN));
+  relieveNeed(life, host, NEED_COMPANY, length * getRelief(MODE_VISIT, NEED_COMPANY));
   if (errands.phase[host] === PHASE_STAYING) goIndoors(world, host);
   errands.endTick[host] = Math.max(errands.endTick[host], tick + length);
 }

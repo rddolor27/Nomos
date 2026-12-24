@@ -17,7 +17,7 @@ import {
   stayIn,
 } from './activities.ts';
 import { NO_FRIEND } from './friends.ts';
-import { reliefOf } from './needs.ts';
+import { getRelief } from './needs.ts';
 import { NEEDS, REASON_NONE, type Life } from './store.ts';
 import {
   COL_BASE,
@@ -86,14 +86,14 @@ function fillUrgencies(life: Life, blob: number): void {
   }
 }
 
-function driveOf(option: number, row: number): number {
+function computeDrive(option: number, row: number): number {
   let relief = 0;
-  for (let need = 0; need < NEEDS; need++) relief += reliefOf(optionMode[option], need) * urgency[need];
+  for (let need = 0; need < NEEDS; need++) relief += getRelief(optionMode[option], need) * urgency[need];
   return Math.min(MAX_Q16, OPTION_WEIGHTS[row + COL_FLOOR] + (relief >> DRIVE_SHIFT));
 }
 
 // imul, since * can give -0, which is not an int32 and costs a heap number in unoptimized code.
-function attitudeOf(life: Life, blob: number, row: number): number {
+function computeAttitude(life: Life, blob: number, row: number): number {
   const lean =
     Math.imul(OPTION_WEIGHTS[row + COL_SOCIABLE], life.sociable[blob] - TRAIT_MEAN) +
     Math.imul(OPTION_WEIGHTS[row + COL_HOMEBODY], life.homebody[blob] - TRAIT_MEAN) +
@@ -101,30 +101,30 @@ function attitudeOf(life: Life, blob: number, row: number): number {
   return Math.min(MAX_Q16, Math.max(MIN_ATTITUDE, OPTION_WEIGHTS[row + COL_BASE] + (lean >> 7)));
 }
 
-function crowdOf(life: Life, option: number, row: number): number {
+function computeCrowdWeight(life: Life, option: number, row: number): number {
   const site = siteOf[option];
   if (site === NO_OPTION_SITE || option === OPTION_VISIT) return MAX_Q16;
   return Math.min(MAX_Q16, OPTION_WEIGHTS[row + COL_CROWD_BASE] + Math.min(life.crowd[site], CROWD_CAP) * OPTION_WEIGHTS[row + COL_CROWD_STEP]);
 }
 
-function leastStayOf(option: number): number {
+function getLeastStay(option: number): number {
   return option === OPTION_VISIT ? MIN_VISIT_TICKS : MIN_STAY_TICKS;
 }
 
 // 0 when there is no target or no time; the least way is the Chebyshev distance in ticks.
-function wayLeftOf(option: number, row: number, left: number): number {
+function computeWayLeft(option: number, row: number, left: number): number {
   const site = siteOf[option];
   if (site === NO_OPTION_SITE) return option >= OPTION_PLAZA ? 0 : MAX_Q16;
-  if (1 + 2 * lowestOf[option] + leastStayOf(option) > left) return 0;
+  if (1 + 2 * lowestOf[option] + getLeastStay(option) > left) return 0;
   return Math.max(0, MAX_Q16 - wayOf[option] * OPTION_WEIGHTS[row + COL_SLOPE]);
 }
 
 function scoreOption(life: Life, blob: number, option: number, left: number): number {
   const row = option * OPTION_COLS;
-  const way = wayLeftOf(option, row, left);
+  const way = computeWayLeft(option, row, left);
   if (way === 0) return 0;
-  const liked = mulQ16(driveOf(option, row), attitudeOf(life, blob, row));
-  return mulQ16(mulQ16(liked, way), crowdOf(life, option, row));
+  const liked = mulQ16(computeDrive(option, row), computeAttitude(life, blob, row));
+  return mulQ16(mulQ16(liked, way), computeCrowdWeight(life, option, row));
 }
 
 // Records the nearest reachable site of a kind and the way to it.
@@ -193,11 +193,11 @@ function pickOption(world: World, blob: number, tick: number): number {
 }
 
 // The need + 1 that weighs most in the drive, or REASON_NONE.
-function reasonOf(option: number): number {
+function pickReason(option: number): number {
   let reason = REASON_NONE;
   let most = 0;
   for (let need = 0; need < NEEDS; need++) {
-    const weight = reliefOf(optionMode[option], need) * urgency[need];
+    const weight = getRelief(optionMode[option], need) * urgency[need];
     if (weight > most) {
       most = weight;
       reason = need + 1;
@@ -215,7 +215,7 @@ function setOffFor(world: World, blob: number, tick: number, option: number, sit
 }
 
 function takeOption(world: World, blob: number, tick: number, option: number, sites: number, left: number): void {
-  world.life.reason[blob] = reasonOf(option);
+  world.life.reason[blob] = pickReason(option);
   if (option === OPTION_DOORSTEP) sitOnDoorstep(world, blob, tick, left);
   else if (!setOffFor(world, blob, tick, option, sites)) stayIn(world, blob, tick, left);
 }

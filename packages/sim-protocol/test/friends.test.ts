@@ -32,7 +32,7 @@ import {
   fadeFriends,
   listFriendRows,
   householdOf,
-  levelAt,
+  computeNeedLevel,
   meet,
   pairChats,
   parkFree,
@@ -44,7 +44,7 @@ import {
   sitOnDoorstep,
   hashState,
   step,
-  strengthOf,
+  getFriendStrength,
   walkStreets,
   type Ground,
   type Life,
@@ -81,20 +81,20 @@ describe('the friends a blob remembers', () => {
   it('adds 32 to both sides of a meeting up to 255, and takes a free slot, or one under 32, for a newcomer', () => {
     const life = buildLife(10);
     meet(life, 0, 1, CHAT_STRENGTH);
-    expect([strengthOf(life, 0, 1), strengthOf(life, 1, 0)]).toEqual([CHAT_STRENGTH, CHAT_STRENGTH]);
+    expect([getFriendStrength(life, 0, 1), getFriendStrength(life, 1, 0)]).toEqual([CHAT_STRENGTH, CHAT_STRENGTH]);
     for (let met = 0; met < 9; met++) meet(life, 0, 1, CHAT_STRENGTH);
-    expect([strengthOf(life, 0, 1), strengthOf(life, 1, 0)]).toEqual([STRENGTH_MAX, STRENGTH_MAX]);
+    expect([getFriendStrength(life, 0, 1), getFriendStrength(life, 1, 0)]).toEqual([STRENGTH_MAX, STRENGTH_MAX]);
 
     // Blob 0 fills its six slots with friends 1 to 6, then meets a newcomer, 7. It has no room, while the newcomer does.
     for (let other = 2; other <= FRIENDS; other++) meet(life, 0, other, 100);
     expect(Array.from({ length: FRIENDS }, (_, slot) => life.friendId[slot])).toEqual([2, 3, 4, 5, 6, 7]);
     meet(life, 0, 7, CHAT_STRENGTH);
-    expect([strengthOf(life, 0, 7), strengthOf(life, 7, 0)]).toEqual([0, CHAT_STRENGTH]);
+    expect([getFriendStrength(life, 0, 7), getFriendStrength(life, 7, 0)]).toEqual([0, CHAT_STRENGTH]);
 
     // With one slot down to 20, a newcomer takes that one and the friend of 100 stays.
     life.friendStrength[2] = 20;
     meet(life, 0, 8, CHAT_STRENGTH);
-    expect([strengthOf(life, 0, 3), strengthOf(life, 0, 8), strengthOf(life, 0, 2)]).toEqual([0, CHAT_STRENGTH, 100]);
+    expect([getFriendStrength(life, 0, 3), getFriendStrength(life, 0, 8), getFriendStrength(life, 0, 2)]).toEqual([0, CHAT_STRENGTH, 100]);
   });
 
   it("lists the strongest friends first, the lower slot at a tie, as many as the list holds, and none under a friend's 48", () => {
@@ -116,11 +116,11 @@ describe('the friends a blob remembers', () => {
     meet(life, 0, 1, 100);
     meet(life, 0, 2, FADE_PER_DAY);
     fadeFriends(life, 0);
-    expect([strengthOf(life, 0, 1), strengthOf(life, 0, 2)]).toEqual([100 - FADE_PER_DAY, 0]);
+    expect([getFriendStrength(life, 0, 1), getFriendStrength(life, 0, 2)]).toEqual([100 - FADE_PER_DAY, 0]);
     expect(Array.from(life.friendId.subarray(0, FRIENDS))).toEqual([2, 0, 0, 0, 0, 0]);
     expect(Array.from(life.friendStrength.subarray(0, FRIENDS))).toEqual([100 - FADE_PER_DAY, 0, 0, 0, 0, 0]);
     // Blob 1's own slot for 0 is untouched: only a blob's own morning fades its own slots.
-    expect(strengthOf(life, 1, 0)).toBe(100);
+    expect(getFriendStrength(life, 1, 0)).toBe(100);
   });
 });
 
@@ -188,7 +188,7 @@ describe('friends over the days', () => {
     const world = buildScene();
     const [a, b] = findPairs(world).friends;
     const strengths: number[] = [];
-    const measureMutualStrength = (): number => Math.min(strengthOf(world.life, a, b), strengthOf(world.life, b, a));
+    const measureMutualStrength = (): number => Math.min(getFriendStrength(world.life, a, b), getFriendStrength(world.life, b, a));
 
     for (let day = 0; day < 5; day++) {
       wakeBoth(world, day, [a, b]);
@@ -220,7 +220,7 @@ describe('friends over the days', () => {
     expect(chatOnTheDoorstep(world, 0, [a, b])).toBe(true);
 
     expect(world.life.chatWith[a]).toBe(b + 1);
-    expect([strengthOf(world.life, a, b), strengthOf(world.life, b, a)]).toEqual([0, 0]);
+    expect([getFriendStrength(world.life, a, b), getFriendStrength(world.life, b, a)]).toEqual([0, 0]);
   });
 });
 
@@ -240,7 +240,7 @@ describe('the family at home', () => {
     }
     life.housemates[b] = 0;
     // 100 ticks: the family's mode takes 30 a tick off company, and staying in alone adds 25.
-    expect([levelAt(life, errands, a, NEED_COMPANY, 100), levelAt(life, errands, b, NEED_COMPANY, 100)]).toEqual([37_000, 42_500]);
+    expect([computeNeedLevel(life, errands, a, NEED_COMPANY, 100), computeNeedLevel(life, errands, b, NEED_COMPANY, 100)]).toEqual([37_000, 42_500]);
     settleNeeds(life, errands, a, 100);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBe(37_000);
 
@@ -331,7 +331,7 @@ function runUntilArrival(world: World, visitor: number, host: number): { tick: n
   const { errands, life } = world;
   for (let n = 0; n < 1_000; n++) {
     const tick = readCurrentTick(world);
-    const hostCompany = levelAt(life, errands, host, NEED_COMPANY, tick);
+    const hostCompany = computeNeedLevel(life, errands, host, NEED_COMPANY, tick);
     tickStreets(world);
     if (errands.phase[visitor] === PHASE_ASLEEP || errands.phase[visitor] === PHASE_STAYING) return { tick, hostCompany };
   }
@@ -375,7 +375,7 @@ describe('a visit to a friend', () => {
     // Both eased by the same company over the visit: the host's in one lump now, the visitor's as its mode takes it off by the end.
     const eased = length * -NEED_RATES[MODE_VISIT * NEEDS + NEED_COMPANY];
     expect(life.needs[b * NEEDS + NEED_COMPANY]).toBe(hostCompany - eased);
-    expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH + VISIT_STRENGTH, SCENE_STRENGTH + VISIT_STRENGTH]);
+    expect([getFriendStrength(life, a, b), getFriendStrength(life, b, a)]).toEqual([SCENE_STRENGTH + VISIT_STRENGTH, SCENE_STRENGTH + VISIT_STRENGTH]);
     const visitorCompany = life.needs[a * NEEDS + NEED_COMPANY];
     while (readCurrentTick(world) <= arrival + length) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
@@ -402,7 +402,7 @@ describe('a visit to a friend', () => {
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
     expect([emoteOf(word), indoorsOf(word), facingOf(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
     expect([life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)]).toEqual(hostRow);
-    expect([strengthOf(life, a, b), strengthOf(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
+    expect([getFriendStrength(life, a, b), getFriendStrength(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
 
     // Then it turns back, the whole way home, with nothing eased.
     while (readCurrentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
@@ -443,7 +443,7 @@ function noteGuest(world: World, blob: number, week: Week): void {
   const { errands, life } = world;
   const host = life.host[blob] - 1;
   week.made++;
-  if (strengthOf(life, blob, host) < FRIEND_STRENGTH) week.notFriends++;
+  if (getFriendStrength(life, blob, host) < FRIEND_STRENGTH) week.notFriends++;
   if (errands.phase[host] !== PHASE_ASLEEP || errands.activity[host] !== ACTIVITY_STAY) week.hostOut++;
   if (tileIndexOf(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
 }

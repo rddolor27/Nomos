@@ -1,6 +1,6 @@
 import { FACING_DOWN, FACING_LEFT, FACING_RIGHT, FACING_UP } from '../agents/actions.ts';
 import { meet } from '../life/friends.ts';
-import { levelAt, relieveNeed, settleNeeds } from '../life/needs.ts';
+import { computeNeedLevel, relieveNeed, settleNeeds } from '../life/needs.ts';
 import { CELL_HIDDEN, NEED_COMPANY, TALLY_CHECKED, TALLY_LOOKED, TALLY_PAIRED } from '../life/store.ts';
 import { CHAT_RELIEF_PER_TICK, CHAT_STRENGTH, LOOK_BASE, LOOK_STEP } from '../life/table.ts';
 import { drawBelow3 } from '../random/draw.ts';
@@ -42,7 +42,7 @@ function isFreeOut(errands: Errands, blob: number): boolean {
 
 function isLonely(world: World, blob: number, tick: number): boolean {
   const { errands, life } = world;
-  return levelAt(life, errands, blob, NEED_COMPANY, tick) + life.sociable[blob] * LOOK_STEP > LOOK_BASE;
+  return computeNeedLevel(life, errands, blob, NEED_COMPANY, tick) + life.sociable[blob] * LOOK_STEP > LOOK_BASE;
 }
 
 function getMailCell(world: World, blob: number): number {

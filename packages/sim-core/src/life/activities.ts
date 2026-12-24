@@ -67,7 +67,7 @@ export function stayIn(world: World, blob: number, tick: number, left: number): 
   world.errands.endTick[blob] = tick + drawStayTicks(world, blob, tick, left);
 }
 
-function centreInCell(world: World, blob: number, cell: number): void {
+function moveToCellCentre(world: World, blob: number, cell: number): void {
   const tileX = cell % world.ground.width;
   placeAtCentre(world, blob, tileX, (cell - tileX) / world.ground.width);
 }
@@ -182,13 +182,13 @@ export function endStay(world: World, blob: number, tick: number): void {
   settleNeeds(life, errands, blob, tick);
   const seat = giveUpSeat(life, blob);
   if (errands.activity[blob] === ACTIVITY_DOORSTEP) {
-    if (seat !== NO_CELL) centreInCell(world, blob, errands.homeCell[blob]);
+    if (seat !== NO_CELL) moveToCellCentre(world, blob, errands.homeCell[blob]);
     parkFree(world, blob, tick);
     return;
   }
   life.crowd[errands.shop[blob]]--;
   if (seat === NO_CELL) snapToTile(world, blob);
-  else centreInCell(world, blob, seat);
+  else moveToCellCentre(world, blob, seat);
   startRun(world, blob, tick, countRowRuns(errands.runs, blob * RUN_BYTES) - 1, true);
   errands.phase[blob] = PHASE_COMING;
 }
@@ -197,7 +197,7 @@ export function endStay(world: World, blob: number, tick: number): void {
 export function goIndoors(world: World, blob: number): void {
   const { errands, life } = world;
   giveUpSeat(life, blob);
-  centreInCell(world, blob, errands.homeCell[blob]);
+  moveToCellCentre(world, blob, errands.homeCell[blob]);
   errands.phase[blob] = PHASE_ASLEEP;
   errands.activity[blob] = ACTIVITY_STAY;
 }

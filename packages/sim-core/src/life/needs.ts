@@ -27,25 +27,25 @@ const MOVING_MODE = Uint8Array.of(
 );
 
 // A visitor indoors is visiting; at an empty house's door it only waits, which eases nothing.
-export function modeOf(phase: number, activity: number): number {
+export function pickMode(phase: number, activity: number): number {
   if (phase === PHASE_LEAVING || phase >= FIRST_WALKING) return MOVING_MODE[activity];
   return phase === PHASE_STAYING && activity === ACTIVITY_VISIT ? MODE_TRAVEL : STILL_MODE[activity];
 }
 
 // Staying in with housemates counts as family time (Ruling 4).
-export function modeAt(life: Life, errands: Errands, blob: number): number {
-  const mode = modeOf(errands.phase[blob], errands.activity[blob]);
+export function getMode(life: Life, errands: Errands, blob: number): number {
+  const mode = pickMode(errands.phase[blob], errands.activity[blob]);
   return mode === MODE_HOME && life.housemates[blob] > 0 ? MODE_FAMILY : mode;
 }
 
 // The relief a mode takes off a need each tick, else 0.
-export function reliefOf(mode: number, need: number): number {
+export function getRelief(mode: number, need: number): number {
   return Math.max(0, -NEED_RATES[mode * NEEDS + need]);
 }
 
 // Writes nothing, so the card can show a need not settled for hours.
-export function levelAt(life: Life, errands: Errands, blob: number, need: number, tick: number): number {
-  const perTick = NEED_RATES[modeAt(life, errands, blob) * NEEDS + need];
+export function computeNeedLevel(life: Life, errands: Errands, blob: number, need: number, tick: number): number {
+  const perTick = NEED_RATES[getMode(life, errands, blob) * NEEDS + need];
   const level = life.needs[blob * NEEDS + need] + perTick * (tick - life.settleTick[blob]);
   return Math.min(MAX_LEVEL, Math.max(0, level));
 }
@@ -54,7 +54,7 @@ export function settleNeeds(life: Life, errands: Errands, blob: number, tick: nu
   const elapsed = tick - life.settleTick[blob];
   if (elapsed <= 0) return;
   life.settleTick[blob] = tick;
-  const rates = modeAt(life, errands, blob) * NEEDS;
+  const rates = getMode(life, errands, blob) * NEEDS;
   const base = blob * NEEDS;
   for (let need = 0; need < NEEDS; need++) {
     life.needs[base + need] = Math.min(MAX_LEVEL, Math.max(0, life.needs[base + need] + NEED_RATES[rates + need] * elapsed));

@@ -26,7 +26,7 @@ import {
   createTown,
   readCurrentTick,
   decideLives,
-  levelAt,
+  computeNeedLevel,
   parkFree,
   computePointInTileQ8,
   restoreWorld,
@@ -170,7 +170,7 @@ function findChoiceAt(tick: number): { world: World; blob: number } {
 
 function computeMeanLevel(world: World, need: number): number {
   const tick = readCurrentTick(world);
-  const levels = listBlobs(world).map((blob) => levelAt(world.life, world.errands, blob, need, tick));
+  const levels = listBlobs(world).map((blob) => computeNeedLevel(world.life, world.errands, blob, need, tick));
   return levels.reduce((sum, level) => sum + level, 0) / levels.length;
 }
 

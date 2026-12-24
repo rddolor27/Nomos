@@ -15,12 +15,12 @@ import {
   firstMemberOf,
   listFriendRows,
   householdOf,
-  levelAt,
+  computeNeedLevel,
   getMinuteOfDay,
   findNearestAgent,
   requestTown,
   step,
-  strengthOf,
+  getFriendStrength,
   warmUp,
   type Ground,
   type Homes,
@@ -381,7 +381,7 @@ function friendsOf(world: World, agent: number): Friend[] {
   const count = listFriendRows(world.life, agent, rows);
   const friends: Friend[] = [];
   for (let k = 0; k < count; k++) {
-    friends.push({ row: rows[k], nameKey: world.agents.nameKey[rows[k]], strength: strengthOf(world.life, agent, rows[k]) });
+    friends.push({ row: rows[k], nameKey: world.agents.nameKey[rows[k]], strength: getFriendStrength(world.life, agent, rows[k]) });
   }
   return friends;
 }
@@ -399,7 +399,7 @@ function lifeOf(world: World, tick: number, agent: number): LifeReply {
   const partner = isChattingAt(life, agent, tick) ? life.chatWith[agent] - 1 : NO_PARTNER;
   const host = hostOf(world, agent);
   const needs: number[] = [];
-  for (let need = 0; need < NEEDS; need++) needs.push(levelAt(life, errands, agent, need, tick));
+  for (let need = 0; need < NEEDS; need++) needs.push(computeNeedLevel(life, errands, agent, need, tick));
   return {
     activity: errands.activity[agent],
     phase: errands.phase[agent],
