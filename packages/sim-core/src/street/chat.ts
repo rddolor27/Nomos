@@ -13,28 +13,28 @@ import { halt, countPathTicks, countRowRuns } from './motion.ts';
 import { RUN_BYTES } from './runs.ts';
 import { NIGHT_MINUTE, OPENING_MINUTE } from './timetable.ts';
 
-// Chats (M3.2 Ruling 3), with R5's per-cell aggregate as perception: a 2 x 2 tile cell's mailbox holds the last blob that
-// looked there and found no one. A quarter of the blobs may look each tick, and a look checks only that one waiter. A chat
-// moves both end ticks on by its length. Runs after the life system.
 export const MAX_NEIGHBOURS = 16;
 export const CHAT_MIN_TICKS = 20;
 export const CHAT_MAX_TICKS = 60;
-// No chat starts from 21:00, half an hour before the life system's last choice ends.
-export const CHAT_LAST_MINUTE = 1_260;
+export const CHAT_LAST_MINUTE = 21 * 60;
+export const STRAY_TILES = 2;
 
-// 1.5 tiles.
-const NEAR_Q8 = 6_144;
+const TILE_Q8 = 4_096;
+const NEAR_Q8 = 1.5 * TILE_Q8;
 const NEAR_SQUARED = NEAR_Q8 * NEAR_Q8;
-// Ticks a waiter stays in the mailbox after it last looked. Measured at Highcourt over day 0 of ten seeds: 131 plaza chats
-// at 8 ticks, 160 at 32.
+const WALKERS_APART_Q8 = 0.5 * TILE_Q8;
+const NEIGHBOURS = 4;
+const APART_X = Int32Array.of(-TILE_Q8, TILE_Q8, 0, 0);
+const APART_Y = Int32Array.of(0, 0, -TILE_Q8, TILE_Q8);
+const NO_MOVER = -1;
+// Measured at Highcourt on day 0 of ten seeds: 131 plaza chats at 8 ticks, 160 at 32.
 const WAIT_TICKS = 32;
 const LOOK_EVERY = 4;
 const LOOK_MASK = LOOK_EVERY - 1;
 const CHAT_SPAN = CHAT_MAX_TICKS - CHAT_MIN_TICKS + 1;
-// After activities.ts's purposes 0 to 3 and the opening moods' 4 and 5 on LIFE_DRAW.
+// The purposes in activities.ts and the opening moods take 0 to 5 on LIFE_DRAW.
 const DRAW_CHAT = 6;
 
-// Work, shopping and meals are not free time, and a visitor is bound for its friend's door as a worker is for its post.
 function isFreeOut(errands: Errands, blob: number): boolean {
   const activity = errands.activity[blob];
   return errands.phase[blob] >= PHASE_STAYING && activity >= ACTIVITY_DOORSTEP && activity !== ACTIVITY_VISIT;
@@ -58,7 +58,7 @@ function isNear(world: World, a: number, b: number): boolean {
   return Math.abs(dx) <= NEAR_Q8 && Math.abs(dy) <= NEAR_Q8 && dx * dx + dy * dy <= NEAR_SQUARED;
 }
 
-// A blob on its way out counts as staying a single tick, the least startStaying leaves it, so a delay costs its stay first.
+// A blob on its way out counts as staying one tick, so a delay costs its stay first.
 function estimateHomeTick(errands: Errands, blob: number): number {
   const { runs } = errands;
   const base = blob * RUN_BYTES;
@@ -71,7 +71,6 @@ function estimateHomeTick(errands: Errands, blob: number): number {
   return end + way - countPathTicks(runs, base, errands.run[blob] + 1) + 1 + way;
 }
 
-// Cut to what leaves both home by 22:00: every choice ends its way home by 21:30, and a chat may use the half hour left.
 function drawChatLength(world: World, looker: number, waiter: number, tick: number): number {
   const { errands } = world;
   const wanted = CHAT_MIN_TICKS + drawBelow3(world.seed, LIFE_DRAW, looker, tick, DRAW_CHAT, CHAT_SPAN);
@@ -79,18 +78,6 @@ function drawChatLength(world: World, looker: number, waiter: number, tick: numb
   return Math.min(wanted, night - Math.max(estimateHomeTick(errands, looker), estimateHomeTick(errands, waiter)));
 }
 
-// Partners stand a tile apart so neither hides the other's face (M3.2 polish). Only a stander steps, within STRAY_TILES of
-// its seat, and returns when its stay ends (life/activities.ts). A walker never moves, as a step off its way would leave it
-// for good.
-const TILE_Q8 = 4_096;
-const NEIGHBOURS = 4;
-const APART_X = Int32Array.of(-TILE_Q8, TILE_Q8, 0, 0);
-const APART_Y = Int32Array.of(0, 0, -TILE_Q8, TILE_Q8);
-const WALKERS_APART_Q8 = 2_048;
-export const STRAY_TILES = 2;
-const NO_MOVER = -1;
-
-// A blob that holds no cell never strays.
 function isTooFarFromSeat(world: World, blob: number, xQ8: number, yQ8: number): boolean {
   const seat = world.life.seat[blob] - 1;
   if (seat < 0) return false;
@@ -99,12 +86,12 @@ function isTooFarFromSeat(world: World, blob: number, xQ8: number, yQ8: number):
   return Math.abs(toTile(xQ8) - seatX) > STRAY_TILES || Math.abs(toTile(yQ8) - seatY) > STRAY_TILES;
 }
 
+// A walker never moves: a step off its way would leave it for good.
 function pickMover(errands: Errands, looker: number, waiter: number): number {
   if (errands.phase[looker] === PHASE_STAYING) return looker;
   return errands.phase[waiter] === PHASE_STAYING ? waiter : NO_MOVER;
 }
 
-// Steps to the standable side tile of the anchor that fewest others hold, then nearest; false when there is none.
 function stepApart(world: World, mover: number, anchor: number): boolean {
   const { x, y } = world.agents;
   const { ground, life } = world;
@@ -138,7 +125,7 @@ function isUnderAwning(world: World, blob: number): boolean {
   return life.holds[toTile(agents.y[blob]) * ground.width + toTile(agents.x[blob])] === CELL_HIDDEN;
 }
 
-// Both are near, so the squares stay inside int32. A walker under an awning cannot step out, so it does not chat there.
+// A walker under an awning cannot step out, so it does not chat there.
 function tryStandApart(world: World, looker: number, waiter: number): boolean {
   const mover = pickMover(world.errands, looker, waiter);
   const anchor = mover === looker ? waiter : looker;
@@ -168,7 +155,6 @@ function pauseForChat(world: World, blob: number, other: number, tick: number, l
   halt(world, blob, findFacingTowards(world, blob, other));
 }
 
-// Blobs of one household are family, not friends, so they don't remember each other (M3.2 Ruling 4).
 function tryChat(world: World, looker: number, waiter: number, tick: number): boolean {
   const { errands, life } = world;
   if (!isFreeOut(errands, waiter) || tick < life.chatUntil[waiter] || !isNear(world, looker, waiter)) return false;
@@ -176,7 +162,8 @@ function tryChat(world: World, looker: number, waiter: number, tick: number): bo
   if (length < CHAT_MIN_TICKS || !tryStandApart(world, looker, waiter)) return false;
   pauseForChat(world, looker, waiter, tick, length);
   pauseForChat(world, waiter, looker, tick, length);
-  if (errands.homeCell[looker] !== errands.homeCell[waiter]) meet(life, looker, waiter, CHAT_STRENGTH);
+  const isFamily = errands.homeCell[looker] === errands.homeCell[waiter];
+  if (!isFamily) meet(life, looker, waiter, CHAT_STRENGTH);
   life.tally[TALLY_PAIRED]++;
   return true;
 }
@@ -196,7 +183,6 @@ function seekChat(world: World, looker: number, tick: number): void {
   life.mailTick[cell] = tick;
 }
 
-// Writes only the two blobs' rows, their needs, the mailbox and the tally, never money.
 export function pairChats(world: World): void {
   const tick = world.globals[TICK];
   const { agents, errands, life } = world;
