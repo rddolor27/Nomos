@@ -39,7 +39,7 @@ function warmWorld(seed: number): World {
   return world;
 }
 
-function viewArenaBytes(world: World): Uint8Array {
+function copyArenaBytes(world: World): Uint8Array {
   return new Uint8Array(world.arena.memory.buffer, 0, world.arena.top).slice();
 }
 
@@ -86,7 +86,7 @@ describe('relabelling cultures', () => {
     for (let i = 0; i < count[0]; i++) {
       for (const domain of DOMAINS) customs[i] = replaceCustom(customs[i], domain, (i + domain) % 4);
     }
-    const bytes = viewArenaBytes(world);
+    const bytes = copyArenaBytes(world);
     const old = { culture: culture.slice(), birthCulture: birthCulture.slice(), customs: customs.slice() };
 
     relabelCultures(world, PERM);
@@ -99,16 +99,16 @@ describe('relabelling cultures', () => {
     expect([...world.cultureUid]).toEqual([2, 4, 1, 3, 0, 0, 0, 0]);
 
     relabelCultures(world, INVERSE);
-    expect(viewArenaBytes(world)).toEqual(bytes);
+    expect(copyArenaBytes(world)).toEqual(bytes);
   });
 
   it('refuses a non-permutation', () => {
     const world = warmWorld(42);
-    const bytes = viewArenaBytes(world);
+    const bytes = copyArenaBytes(world);
     for (const perm of [[0, 0, 1, 2], [2, 0, 1], [1, 2, 3, 4]]) {
       expect(() => relabelCultures(world, new Uint8Array(perm)), `[${perm}]`).toThrow(RangeError);
     }
-    expect(viewArenaBytes(world)).toEqual(bytes);
+    expect(copyArenaBytes(world)).toEqual(bytes);
   });
 
   // R8's exit check: no culture-ordered loop that matters, and no indexing by culture outside custom tables.

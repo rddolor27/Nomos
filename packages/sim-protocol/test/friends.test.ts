@@ -61,7 +61,7 @@ import {
   writeSnapshot,
   type MapV1 } from '../src/index.ts';
 import { tickStreets } from './run.ts';
-import { tileIndexOf } from './tiles.ts';
+import { getTileIndex } from './tiles.ts';
 import { buildHighcourt, loadTown } from './town.ts';
 
 const TICKS_PER_DAY = 1_440;
@@ -151,7 +151,7 @@ function findPairs(world: World): { friends: [number, number]; family: [number, 
 }
 
 // Sits the two out on their doorsteps a tile apart on day `day`, lonely, and ticks the chat system until they chat, or 8 ticks.
-function chatOnTheDoorstep(world: World, day: number, [a, b]: [number, number]): boolean {
+function startDoorstepChat(world: World, day: number, [a, b]: [number, number]): boolean {
   const { agents, errands } = world;
   world.globals[TICK] = day * TICKS_PER_DAY + EVENING;
   for (const [blob, x] of [[a, 20], [b, 21]]) {
@@ -192,7 +192,7 @@ describe('friends over the days', () => {
 
     for (let day = 0; day < 5; day++) {
       wakeBoth(world, day, [a, b]);
-      expect(chatOnTheDoorstep(world, day, [a, b]), `day ${day}`).toBe(true);
+      expect(startDoorstepChat(world, day, [a, b]), `day ${day}`).toBe(true);
       strengths.push(measureMutualStrength());
     }
     // 32, then each morning takes 4 and each chat adds 32: not friends after one chat, friends from the second day.
@@ -217,7 +217,7 @@ describe('friends over the days', () => {
     const world = buildScene();
     const [a, b] = findPairs(world).family;
     wakeBoth(world, 0, [a, b]);
-    expect(chatOnTheDoorstep(world, 0, [a, b])).toBe(true);
+    expect(startDoorstepChat(world, 0, [a, b])).toBe(true);
 
     expect(world.life.chatWith[a]).toBe(b + 1);
     expect([getFriendStrength(world.life, a, b), getFriendStrength(world.life, b, a)]).toEqual([0, 0]);
@@ -365,7 +365,7 @@ describe('a visit to a friend', () => {
 
     // Indoors at the friend's door for a keyed 60 to 120 ticks, the host in with it, staying in at least as long.
     const length = errands.endTick[a] - arrival;
-    expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_ASLEEP, ACTIVITY_VISIT, errands.homeCell[b]]);
+    expect([errands.phase[a], errands.activity[a], getTileIndex(world, a)]).toEqual([PHASE_ASLEEP, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(length).toBeGreaterThanOrEqual(MIN_VISIT_TICKS);
     expect(length).toBeLessThanOrEqual(MAX_VISIT_TICKS);
     expect([errands.phase[b], errands.activity[b], life.seat[b]]).toEqual([PHASE_ASLEEP, ACTIVITY_STAY, 0]);
@@ -383,7 +383,7 @@ describe('a visit to a friend', () => {
 
     // Then it walks home along the way it came and is free there.
     runUntilHome(world, a);
-    expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
+    expect(getTileIndex(world, a)).toBe(errands.homeCell[a]);
   });
 
   it('turns back from an empty house under the question bubble, and leaves the friendship and the host as they were', () => {
@@ -398,7 +398,7 @@ describe('a visit to a friend', () => {
 
     // It stands at the door, outside, for a moment under the question, and the host's row has not been written.
     const word = readSnapshotWord(world, a);
-    expect([errands.phase[a], errands.activity[a], tileIndexOf(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
+    expect([errands.phase[a], errands.activity[a], getTileIndex(world, a)]).toEqual([PHASE_STAYING, ACTIVITY_VISIT, errands.homeCell[b]]);
     expect(errands.endTick[a] - arrival).toBe(CALL_TICKS);
     expect([readEmote(word), readIndoors(word), readFacing(word)]).toEqual([EMOTE_QUESTION, 0, FACING_UP]);
     expect([life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)]).toEqual(hostRow);
@@ -408,7 +408,7 @@ describe('a visit to a friend', () => {
     while (readCurrentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     runUntilHome(world, a);
-    expect(tileIndexOf(world, a)).toBe(errands.homeCell[a]);
+    expect(getTileIndex(world, a)).toBe(errands.homeCell[a]);
     expect(life.needs[a * NEEDS + NEED_COMPANY]).toBeGreaterThanOrEqual(VISITOR_COMPANY);
   });
 
@@ -445,7 +445,7 @@ function noteGuest(world: World, blob: number, week: Week): void {
   week.made++;
   if (getFriendStrength(life, blob, host) < FRIEND_STRENGTH) week.notFriends++;
   if (errands.phase[host] !== PHASE_ASLEEP || errands.activity[host] !== ACTIVITY_STAY) week.hostOut++;
-  if (tileIndexOf(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
+  if (getTileIndex(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
 }
 
 // A blob that has just come into a state of a visit: it set out, it stands at an empty house's door, or it is indoors with its host.

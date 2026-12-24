@@ -22,7 +22,7 @@ function readDoor(site: { kind: number; doorX: number; doorY: number }): [number
 }
 
 // A size by size map of open ground in which `water` cells are river and `walls` are blocked, and whose entities are given.
-function mapOf(size: number, water: (x: number, y: number) => boolean, walls: (x: number, y: number) => boolean, entities: MapEntity[]): MapV1 {
+function buildMap(size: number, water: (x: number, y: number) => boolean, walls: (x: number, y: number) => boolean, entities: MapEntity[]): MapV1 {
   const terrain = new Uint8Array(size * size);
   const walk = new Uint8Array(size * size).fill(WALK_OPEN);
   for (let y = 0; y < size; y++) {
@@ -72,7 +72,7 @@ describe('the leisure sites of a map', () => {
     const plaza = buildLeisureEntity(ENTITY_PLAZA, 28, 18, 5, 5, 30, 20);
     const open = buildLeisureEntity(ENTITY_GREEN, 34, 30, 4, 3, 35, 31);
     const shut = buildLeisureEntity(ENTITY_GREEN, 0, 0, 2, 2, 1, 1);
-    const town = mapOf(size, isRiver, isPocket, [plaza, open, shut]);
+    const town = buildMap(size, isRiver, isPocket, [plaza, open, shut]);
 
     const sites = listLeisureSites(town);
 
@@ -92,6 +92,6 @@ describe('the leisure sites of a map', () => {
         if (other !== bank) expect(Math.abs(bank.doorX - other.doorX) + Math.abs(bank.doorY - other.doorY)).toBeGreaterThanOrEqual(WATER_APART);
       }
     }
-    expect(listLeisureSites(mapOf(size, isRiver, isPocket, [open, shut]))).toEqual([]);
+    expect(listLeisureSites(buildMap(size, isRiver, isPocket, [open, shut]))).toEqual([]);
   });
 });

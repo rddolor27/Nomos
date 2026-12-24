@@ -99,7 +99,7 @@ function buildScene(at = NOON): World {
   return world;
 }
 
-function centreOf(tile: number): number {
+function getTileCentre(tile: number): number {
   return computePointInTileQ8(tile, 2_048);
 }
 
@@ -113,8 +113,8 @@ function makeLonely(world: World, blob: number, need: number): void {
 // Puts a blob on the street at tile (x, y), walking east for `cells` cells on a run of its own, for the activity and to the site.
 function walkEast(world: World, blob: number, x: number, y: number, cells: number, activity: number, site: number): void {
   const { agents, errands } = world;
-  agents.x[blob] = centreOf(x);
-  agents.y[blob] = centreOf(y);
+  agents.x[blob] = getTileCentre(x);
+  agents.y[blob] = getTileCentre(y);
   errands.runs.fill(0, blob * RUN_BYTES, (blob + 1) * RUN_BYTES);
   errands.runs[blob * RUN_BYTES] = HEADING_EAST;
   errands.runs[blob * RUN_BYTES + 1] = cells;
@@ -139,8 +139,8 @@ function walkHome(world: World, blob: number, x: number, y: number, cells: numbe
 // Stands a blob on its doorstep at tile (x, y), free and lonely, until `until`.
 function seatOutside(world: World, blob: number, x: number, y: number, until: number): void {
   const { agents, errands } = world;
-  agents.x[blob] = centreOf(x);
-  agents.y[blob] = centreOf(y);
+  agents.x[blob] = getTileCentre(x);
+  agents.y[blob] = getTileCentre(y);
   errands.phase[blob] = PHASE_STAYING;
   errands.activity[blob] = ACTIVITY_DOORSTEP;
   errands.endTick[blob] = until;
@@ -347,7 +347,7 @@ describe('the partners of a chat', () => {
     // Two already a tile apart stay where they stand.
     const neighbours = buildSittersAt([20, 20], [21, 20]);
     expect(measureOffset(neighbours)).toEqual([4_096, 0]);
-    expect(neighbours.agents.x[1]).toBe(centreOf(20));
+    expect(neighbours.agents.x[1]).toBe(getTileCentre(20));
   });
 
   it('keep a sitter sitting under its bubble while it chats, where a walker the chat stopped stands to talk', () => {
@@ -416,7 +416,7 @@ describe('the partners of a chat', () => {
     const dy = world.agents.y[1] - world.agents.y[0];
     expect(world.life.chatWith[0]).toBe(2);
     expect([Math.abs(dx), Math.abs(dy)].sort((a, b) => a - b)).toEqual([0, 4_096]);
-    expect(world.agents.y[0]).toBe(centreOf(10));
+    expect(world.agents.y[0]).toBe(getTileCentre(10));
   });
 
   it('are never two walkers on one point, who cannot step apart, and chat once they stand in the plaza, a tile apart', () => {
@@ -585,8 +585,8 @@ describe('what the snapshot shows of a blob at leisure', () => {
     const places: [number, number, number][] = [[PLAZA, ACTIVITY_PLAZA, 0], [GREEN, ACTIVITY_GREEN, 4], [WATER, ACTIVITY_GREEN, 8]];
     for (const [site, activity, first] of places) {
       for (let blob = first; blob < first + 4; blob++) {
-        agents.x[blob] = centreOf(errands.siteX[site]);
-        agents.y[blob] = centreOf(errands.siteY[site]);
+        agents.x[blob] = getTileCentre(errands.siteX[site]);
+        agents.y[blob] = getTileCentre(errands.siteY[site]);
         errands.phase[blob] = PHASE_STAYING;
         errands.activity[blob] = activity;
         errands.shop[blob] = site;
@@ -624,7 +624,7 @@ describe('what the snapshot shows of a blob at leisure', () => {
 
 const town: MapV1 = loadTown();
 
-function placeOf(world: World, blob: number): string {
+function describePlace(world: World, blob: number): string {
   const { phase, activity } = world.errands;
   if (phase[blob] !== PHASE_STAYING) return 'street';
   if (activity[blob] === ACTIVITY_DOORSTEP) return 'doorstep';
@@ -665,7 +665,7 @@ function collectDayOfChats(world: World): DayOfChats {
       day.starts.push({
         tick: now,
         length: life.chatUntil[blob] - now,
-        places: [placeOf(world, blob), placeOf(world, partner)].sort().join('+'),
+        places: [describePlace(world, blob), describePlace(world, partner)].sort().join('+'),
         apart: Math.sqrt(dx * dx + dy * dy) / 256,
       });
     }
@@ -700,11 +700,11 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const day = collectDayOfChats(buildHighcourt(town));
     const walkers = day.starts.filter((chat) => chat.places === 'street+street');
     const standing = day.starts.filter((chat) => chat.places !== 'street+street');
-    const median = (values: number[]): number => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
+    const computeMedian = (values: number[]): number => values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
     console.info(
       `Highcourt day 0: ${standing.length} chats with a blob that stands, all a tile apart; ${walkers.length} between walkers, ` +
-        `the nearest ${Math.min(...walkers.map((chat) => chat.apart)).toFixed(2)} px; median ${median(day.starts.map((chat) => chat.apart))} px`,
+        `the nearest ${Math.min(...walkers.map((chat) => chat.apart)).toFixed(2)} px; median ${computeMedian(day.starts.map((chat) => chat.apart))} px`,
     );
     expect(standing.length).toBeGreaterThan(200);
     expect(standing.every((chat) => chat.apart === 16)).toBe(true);

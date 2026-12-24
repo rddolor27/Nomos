@@ -46,7 +46,7 @@ function packRow([look, action, emote, job, facing, trueOnly, indoors = 0, item 
   return packVisual(look, action, emote, job, facing, trueOnly, indoors, item, eating);
 }
 
-function fieldsOf(word: number): number[] {
+function readFields(word: number): number[] {
   return [readLook(word), readAction(word), readEmote(word), readJob(word), readFacing(word), isTrueOnly(word)];
 }
 
@@ -74,7 +74,7 @@ describe('the sim protocol', () => {
     const words = rows.map(packRow);
 
     expect(rows).toHaveLength(512);
-    expect(words.map(fieldsOf)).toEqual(rows);
+    expect(words.map(readFields)).toEqual(rows);
     expect(words.filter((word) => (word >>> 0) !== word || (word & RESERVED_BITS) !== 0)).toEqual([]);
     expect(packVisual(128, 8, 32, 256, 4, 2)).toBe(0);
   });

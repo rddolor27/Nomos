@@ -77,7 +77,7 @@ interface Stop {
   indoors: boolean;
 }
 
-function stopOf(world: World, blob: number): Stop {
+function readStop(world: World, blob: number): Stop {
   const { agents, errands } = world;
   const phase = errands.phase[blob];
   return {
@@ -92,10 +92,10 @@ function stopOf(world: World, blob: number): Stop {
 
 // A blob's phases from the world's tick to `until`: each as first seen, with the tile the blob stood on and what it carried.
 function follow(world: World, blob: number, until: number): Stop[] {
-  const stops = [stopOf(world, blob)];
+  const stops = [readStop(world, blob)];
   while (readCurrentTick(world) < until) {
     step(world);
-    if (world.errands.phase[blob] !== stops[stops.length - 1].phase) stops.push(stopOf(world, blob));
+    if (world.errands.phase[blob] !== stops[stops.length - 1].phase) stops.push(readStop(world, blob));
   }
   return stops;
 }
@@ -193,7 +193,7 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     const buyer = findFirstLeaving(world, ACTIVITY_FETCH, true);
     const { errands, goods } = world;
     const { shop, good } = { shop: errands.shop[buyer], good: errands.good[buyer] };
-    const home = stopOf(world, buyer).tile;
+    const home = readStop(world, buyer).tile;
 
     const stops = follow(world, buyer, NIGHT);
 
@@ -230,7 +230,7 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     const worker = findFirstLeaving(world, ACTIVITY_WORK, false);
     const { errands, agents } = world;
     const shop = errands.firmShop[agents.employer[worker]] - 1;
-    const home = stopOf(world, worker).tile;
+    const home = readStop(world, worker).tile;
 
     const stops = follow(world, worker, NIGHT);
 

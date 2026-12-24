@@ -58,18 +58,18 @@ function walkRuns(ground: Ground, runs: Uint8Array, from: number, backward = fal
   return walked;
 }
 
-function manhattan(width: number, a: number, b: number): number {
+function measureManhattan(width: number, a: number, b: number): number {
   const ax = a % width;
   const bx = b % width;
   return Math.abs(ax - bx) + Math.abs((a - ax) / width - (b - bx) / width);
 }
 
-function percentile(values: number[], share: number): number {
+function computePercentile(values: number[], share: number): number {
   const ordered = Float64Array.from(values).sort();
   return ordered[Math.floor(ordered.length * share)];
 }
 
-function mean(values: number[]): number {
+function computeMean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
@@ -125,16 +125,16 @@ describe("Highcourt's legs", () => {
       const returned = walkRuns(ground, runs, plaza);
       const sound = there >= 0 && out.legal && out.end === plaza && back >= 0 && returned.legal && returned.end === home;
       if (!sound) problems.push(`home ${home}: ${there} runs there, ${back} back`);
-      else detours.push(out.cost / manhattan(ground.width, home, plaza));
+      else detours.push(out.cost / measureManhattan(ground.width, home, plaza));
     }
 
     console.info(
-      `Highcourt, ${sites} sites: a home to the plaza is ${mean(detours).toFixed(3)} times its Manhattan length on average and ` +
-        `${percentile(detours, 0.9).toFixed(3)} at the 90th percentile (${detours.length} homes)`,
+      `Highcourt, ${sites} sites: a home to the plaza is ${computeMean(detours).toFixed(3)} times its Manhattan length on average and ` +
+        `${computePercentile(detours, 0.9).toFixed(3)} at the 90th percentile (${detours.length} homes)`,
     );
     expect(problems).toEqual([]);
     expect([sites, errands.siteKind[22]]).toEqual([29, SITE_PLAZA]);
-    expect(mean(detours)).toBeLessThan(1.1);
+    expect(computeMean(detours)).toBeLessThan(1.1);
     // Each blob starts in its home door's tile.
     const tiles = Array.from({ length: agents.count[0] }, (_, p) => toTile(agents.y[p]) * ground.width + toTile(agents.x[p]));
     expect(Array.from(errands.homeCell.subarray(0, agents.count[0]))).toEqual(tiles);
@@ -151,17 +151,17 @@ describe("Highcourt's legs", () => {
     for (const [a, b] of pairs) {
       const count = planLegBetween(world, sites, a, b, runs);
       const walked = walkRuns(world.ground, runs, a);
-      const distance = manhattan(world.ground.width, a, b);
+      const distance = measureManhattan(world.ground.width, a, b);
       if (count < 0 || !walked.legal || walked.end !== b || walked.cost < distance) problems.push(`homes ${a} to ${b}: ${count} runs`);
       else detours.push(walked.cost / distance);
     }
 
     console.info(
-      `Highcourt, ${pairs.length} legs between homes: ${mean(detours).toFixed(3)} times the Manhattan length on average, ` +
-        `${percentile(detours, 0.9).toFixed(3)} at the 90th percentile, ${Math.max(...detours).toFixed(1)} at most`,
+      `Highcourt, ${pairs.length} legs between homes: ${computeMean(detours).toFixed(3)} times the Manhattan length on average, ` +
+        `${computePercentile(detours, 0.9).toFixed(3)} at the 90th percentile, ${Math.max(...detours).toFixed(1)} at most`,
     );
     expect(problems).toEqual([]);
-    expect(mean(detours)).toBeLessThan(1.4);
+    expect(computeMean(detours)).toBeLessThan(1.4);
   });
 
   it('switch to the second way where the two meet, which is never longer than passing the hub and often shorter', () => {

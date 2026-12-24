@@ -40,7 +40,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { ENTITY_HOME, listLeisureSites, listPremises, type LeisureSite, type MapV1 } from '../src/index.ts';
 import { runTo } from './run.ts';
-import { tileIndexOf } from './tiles.ts';
+import { getTileIndex } from './tiles.ts';
 import { loadTown } from './town.ts';
 
 const SEED = 42;
@@ -102,7 +102,7 @@ function listFrontCells(world: World, blob: number): number[] {
 // Whether the blob stands at its home's door, or on its doorstep: on a tile of its front, or a chat's step from one.
 function isNearHome(world: World, blob: number): boolean {
   const door = world.errands.homeCell[blob];
-  const cell = tileIndexOf(world, blob);
+  const cell = getTileIndex(world, blob);
   const dx = Math.abs((cell % town.width) - (door % town.width));
   const dy = Math.abs(Math.floor(cell / town.width) - Math.floor(door / town.width));
   return dx <= 1 + STRAY_TILES && dy <= 1 + STRAY_TILES;
@@ -125,8 +125,8 @@ function collectStanders(world: World, until: number): { atPlaza: Map<number, nu
     step(world);
     for (const blob of listBlobs(world)) {
       if (world.errands.phase[blob] !== PHASE_STAYING) continue;
-      if (world.errands.activity[blob] === ACTIVITY_PLAZA) found.atPlaza.set(blob, tileIndexOf(world, blob));
-      if (world.errands.activity[blob] === ACTIVITY_GREEN) found.atGreen.set(blob, tileIndexOf(world, blob));
+      if (world.errands.activity[blob] === ACTIVITY_PLAZA) found.atPlaza.set(blob, getTileIndex(world, blob));
+      if (world.errands.activity[blob] === ACTIVITY_GREEN) found.atGreen.set(blob, getTileIndex(world, blob));
     }
   }
   return found;
@@ -150,7 +150,7 @@ function collectSiteTiles(world: World, until: number): Set<number> {
     step(world);
     for (const blob of listBlobs(world)) {
       const { phase, activity } = world.errands;
-      if (phase[blob] === PHASE_STAYING && (activity[blob] === ACTIVITY_PLAZA || activity[blob] === ACTIVITY_GREEN)) tiles.add(tileIndexOf(world, blob));
+      if (phase[blob] === PHASE_STAYING && (activity[blob] === ACTIVITY_PLAZA || activity[blob] === ACTIVITY_GREEN)) tiles.add(getTileIndex(world, blob));
     }
   }
   return tiles;
@@ -263,7 +263,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
         expect(listFrontCells(world, blob).every((cell) => world.life.holds[cell] >= 1), `blob ${blob} at tick ${readCurrentTick(world)}`).toBe(true);
       }
       before = new Set(sitting);
-      if (readCurrentTick(world) === EVENING_PEAK) evening = measureSharing(groupBy(sitting, (blob) => tileIndexOf(world, blob)));
+      if (readCurrentTick(world) === EVENING_PEAK) evening = measureSharing(groupBy(sitting, (blob) => getTileIndex(world, blob)));
     }
 
     console.info(
@@ -289,7 +289,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     runTo(world, TEN_PM + 1);
     const { phase, activity } = world.errands;
     expect(listBlobs(world).filter((blob) => phase[blob] !== PHASE_ASLEEP || activity[blob] !== ACTIVITY_SLEEP)).toEqual([]);
-    expect(listBlobs(world).filter((blob) => tileIndexOf(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
+    expect(listBlobs(world).filter((blob) => getTileIndex(world, blob) !== world.errands.homeCell[blob])).toEqual([]);
   });
 
   it('replays to the same hash from a checkpoint taken at 13:30, with blobs out on their outings', () => {
@@ -392,10 +392,10 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     expect(computeMeanLevel(world, NEED_REST)).toBeLessThan(evening / 4);
 
     const blobs = world.agents.count[0];
-    const traitsOf = (w: World): number[] => [w.life.sociable, w.life.homebody, w.life.restless].flatMap((column) => Array.from(column.subarray(0, blobs)));
-    const traits = traitsOf(world);
-    expect(traitsOf(buildLifeTown())).toEqual(traits);
-    expect(traitsOf(buildLifeTown(SEED + 1))).not.toEqual(traits);
+    const listTraits = (w: World): number[] => [w.life.sociable, w.life.homebody, w.life.restless].flatMap((column) => Array.from(column.subarray(0, blobs)));
+    const traits = listTraits(world);
+    expect(listTraits(buildLifeTown())).toEqual(traits);
+    expect(listTraits(buildLifeTown(SEED + 1))).not.toEqual(traits);
     // Spread over the byte, and not one trait copied into another.
     expect([Math.min(...traits), Math.max(...traits)]).toEqual([0, 255]);
     expect(world.life.sociable.subarray(0, blobs)).not.toEqual(world.life.homebody.subarray(0, blobs));
