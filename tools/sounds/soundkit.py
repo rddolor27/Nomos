@@ -38,7 +38,7 @@ def note_hz(note):
     return 440.0 * 2 ** ((note - 69) / 12)
 
 
-def db(value):
+def to_gain(value):
     return 10 ** (value / 20)
 
 
@@ -52,12 +52,12 @@ def hash32(seed, index):
     return x ^ (x >> np.uint64(16))
 
 
-def unit(seed, index):
+def hash_to_unit(seed, index):
     """Hash values mapped to [0, 1)."""
     return hash32(seed, index).astype(np.float64) / 2 ** 32
 
 
-def _pitch(layer, t):
+def _compute_pitch(layer, t):
     f0, f1 = layer['freq'] if 'freq' in layer else (note_hz(layer['note']),) * 2
     f = f0 * (f1 / f0) ** np.clip(t / max(layer['length'], 1e-9), 0, 1)
     f = f * 2 ** (layer.get('detune', 0) / 12)
@@ -70,12 +70,12 @@ def _pitch(layer, t):
     return f
 
 
-def _wave(layer, f, seed):
+def _render_wave(layer, f, seed):
     kind = layer['wave']
     if kind == 'noise':
         # A new random level every 1/f seconds, like a chip's noise channel: lower f, darker noise.
         held = np.floor(np.cumsum(f / RATE)).astype(np.int64)
-        return unit(seed, held) * 2 - 1
+        return hash_to_unit(seed, held) * 2 - 1
     phase = np.cumsum(f / RATE) % 1.0
     if kind == 'pulse':
         return np.where(phase < layer.get('duty', 0.5), 1.0, -1.0)
@@ -88,7 +88,7 @@ def _wave(layer, f, seed):
     raise ValueError(f'unknown wave {kind!r}')
 
 
-def _envelope(layer, t):
+def _compute_envelope(layer, t):
     a, d = layer.get('attack', 0.005), layer.get('decay', 0.0)
     s, r = layer.get('sustain', 1.0), layer.get('release', 0.02)
     gate = layer['length']
@@ -100,7 +100,7 @@ def _envelope(layer, t):
     return level * np.where(t > gate, tail, 1.0)
 
 
-def _onepole(x, cutoff):
+def _filter_onepole(x, cutoff):
     a = 1 - math.exp(-2 * math.pi * cutoff / RATE)
     return lfilter([a], [1, a - 1], x)
 
@@ -108,15 +108,15 @@ def _onepole(x, cutoff):
 def render_layer(layer, seed=0):
     n = max(1, int(round((layer['length'] + layer.get('release', 0.02)) * RATE)))
     t = np.arange(n) / RATE
-    x = _wave(layer, _pitch(layer, t), seed) * _envelope(layer, t) * layer.get('volume', 1.0)
+    x = _render_wave(layer, _compute_pitch(layer, t), seed) * _compute_envelope(layer, t) * layer.get('volume', 1.0)
     if 'lowpass' in layer:
-        x = _onepole(x, layer['lowpass'])
+        x = _filter_onepole(x, layer['lowpass'])
     if 'highpass' in layer:
-        x = x - _onepole(x, layer['highpass'])
+        x = x - _filter_onepole(x, layer['highpass'])
     return x
 
 
-def _mix(parts, n=None, wrap=False):
+def _mix_parts(parts, n=None, wrap=False):
     """Sum (start sample, samples) parts; a wrapped mix folds overruns back onto the start."""
     n = n or max(k + len(x) for k, x in parts)
     out = np.zeros(n)
@@ -131,7 +131,7 @@ def _mix(parts, n=None, wrap=False):
 def render_effect(defn, seed=0):
     parts = [(int(round(layer.get('start', 0.0) * RATE)), render_layer(layer, seed + i))
              for i, layer in enumerate(defn['layers'])]
-    return _mix(parts) * db(defn.get('gain', 0))
+    return _mix_parts(parts) * to_gain(defn.get('gain', 0))
 
 
 def render_loop(defn, seed=0):
@@ -153,16 +153,16 @@ def render_loop(defn, seed=0):
     for e, event in enumerate(defn.get('events', [])):
         key = seed * 1000 + e
         for k in range(event['count']):
-            at = int(unit(key, 4 * k) * n)
+            at = int(hash_to_unit(key, 4 * k) * n)
             lo, hi = event.get('pitch', (0, 0))
-            shift = lo + (hi - lo) * unit(key, 4 * k + 1)
+            shift = lo + (hi - lo) * hash_to_unit(key, 4 * k + 1)
             v0, v1 = event.get('volume', (1, 1))
-            loud = v0 + (v1 - v0) * unit(key, 4 * k + 2)
+            loud = v0 + (v1 - v0) * hash_to_unit(key, 4 * k + 2)
             sound = {'layers': [{**layer, 'detune': layer.get('detune', 0) + float(shift),
                                  'volume': layer.get('volume', 1.0) * float(loud)}
                                 for layer in event['sound']['layers']]}
             events.append((at, render_effect(sound, int(hash32(key, 4 * k + 3)))))
-    return _mix(held + events, n, wrap=True) * db(defn.get('gain', 0))
+    return _mix_parts(held + events, n, wrap=True) * to_gain(defn.get('gain', 0))
 
 
 def render_music(defn, seed=0):
@@ -177,7 +177,7 @@ def render_music(defn, seed=0):
             if 'freq' not in inst:
                 layer['note'] = note
             parts.append((int(round(at * step * RATE)), render_layer(layer, seed + 7919 * i + j)))
-    return _mix(parts, n, wrap=defn.get('loop', True)) * db(defn.get('gain', 0))
+    return _mix_parts(parts, n, wrap=defn.get('loop', True)) * to_gain(defn.get('gain', 0))
 
 
 RENDER = {'effect': render_effect, 'loop': render_loop, 'music': render_music}
@@ -236,26 +236,26 @@ class Bank:
 
 
 # ------------------------------------------------------------------------------ effect layers
-def pitched(pitch):
+def build_pitch_fields(pitch):
     """A layer's pitch fields: a MIDI note, or a [start, end] sweep in Hz."""
     return {'freq': list(pitch)} if isinstance(pitch, (list, tuple)) else {'note': pitch}
 
 
-def pluck(at, pitch, decay, volume, wave='triangle', attack=0.002, **extra):
+def build_pluck(at, pitch, decay, volume, wave='triangle', attack=0.002, **extra):
     """A tone that peaks after `attack` and falls straight to silence by `decay` seconds."""
-    return {'start': at, 'wave': wave, **pitched(pitch), 'length': decay, 'attack': attack,
+    return {'start': at, 'wave': wave, **build_pitch_fields(pitch), 'length': decay, 'attack': attack,
             'decay': decay - attack, 'sustain': 0, 'release': 0.005, 'volume': volume, **extra}
 
 
-def bell(at, pitch, ring, volume, wave='triangle'):
+def build_bell(at, pitch, ring, volume, wave='triangle'):
     """A struck tone: a quick drop to a third, then a long straight fade over `ring` seconds."""
-    return {'start': at, 'wave': wave, **pitched(pitch), 'length': 0.04, 'attack': 0.002,
+    return {'start': at, 'wave': wave, **build_pitch_fields(pitch), 'length': 0.04, 'attack': 0.002,
             'decay': 0.038, 'sustain': 0.35, 'release': ring, 'volume': volume}
 
 
-def hiss(at, rate, length, volume, attack=0.002, **extra):
+def build_hiss(at, rate, length, volume, attack=0.002, **extra):
     """A noise burst; its hold rate in Hz sets the colour, and lower is darker."""
-    return pluck(at, rate if isinstance(rate, list) else [rate, rate], length, volume, 'noise', attack, **extra)
+    return build_pluck(at, rate if isinstance(rate, list) else [rate, rate], length, volume, 'noise', attack, **extra)
 
 
 def add_effect(bank, name, rms_db, layers):

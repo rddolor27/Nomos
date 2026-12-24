@@ -11,7 +11,7 @@ Each sound gives its loudness as RMS in dBFS, and soundkit.add_effect() sets the
 Build: python tools/sounds/military.py
 """
 import soundkit as sk
-from soundkit import add_effect, hiss, pluck
+from soundkit import add_effect, build_hiss, build_pluck
 
 D4, E4 = 62, 64
 STEP = 0.15
@@ -23,13 +23,13 @@ CADENCE = {
 
 def bass(at, loud):
     """A soft felt-mallet boom with a muffled click."""
-    return [pluck(at, [130, 75], 0.25, 0.6 * loud, 'sine'), hiss(at, 2000, 0.01, 0.15 * loud, lowpass=1500)]
+    return [build_pluck(at, [130, 75], 0.25, 0.6 * loud, 'sine'), build_hiss(at, 2000, 0.01, 0.15 * loud, lowpass=1500)]
 
 
 def snare(at, loud):
     """A field-drum snap: a burst of snare noise over a short tone from the drum head."""
-    return [hiss(at, 10000, 0.12, 0.35 * loud, highpass=300, lowpass=6000),
-            pluck(at, [200, 160], 0.04, 0.3 * loud)]
+    return [build_hiss(at, 10000, 0.12, 0.35 * loud, highpass=300, lowpass=6000),
+            build_pluck(at, [200, 160], 0.04, 0.3 * loud)]
 
 
 DRUMS = {'bass': bass, 'snare': snare}
@@ -50,8 +50,8 @@ def horn(at, note, length, volume):
 
 def footfall(at, volume):
     """One step taken together: a few boots a hair apart, which reads as a squad in step."""
-    return [hiss(at + lag, [2200, 1400], 0.06, volume, attack=0.01, highpass=200, lowpass=1500)
-            for lag in (0, 0.011, 0.023)] + [pluck(at, [100, 60], 0.05, volume * 0.8)]
+    return [build_hiss(at + lag, [2200, 1400], 0.06, volume, attack=0.01, highpass=200, lowpass=1500)
+            for lag in (0, 0.011, 0.023)] + [build_pluck(at, [100, 60], 0.05, volume * 0.8)]
 
 
 SOUNDS = {
@@ -65,18 +65,18 @@ SOUNDS = {
         {'start': 0.2, 'wave': 'pulse', 'duty': 0.15, 'freq': [190, 240], 'length': 0.45, 'attack': 0.1,
          'decay': 0.35, 'sustain': 0.4, 'release': 0.12, 'vibrato': [7, 0.8], 'highpass': 600, 'lowpass': 2000,
          'volume': 0.15},
-        pluck(1.0, [120, 60], 0.15, 0.3),
-        hiss(1.0, 1500, 0.05, 0.18, lowpass=900),
+        build_pluck(1.0, [120, 60], 0.15, 0.3),
+        build_hiss(1.0, 1500, 0.05, 0.18, lowpass=900),
     ]),
     'military_spear-tap': (-23.5, [
-        hiss(0, 14000, 0.006, 0.25, highpass=2500),
-        pluck(0, [1100, 800], 0.03, 0.35),
-        pluck(0.002, [220, 160], 0.05, 0.35),
-        pluck(0, [2900, 2900], 0.06, 0.06, 'sine'),
+        build_hiss(0, 14000, 0.006, 0.25, highpass=2500),
+        build_pluck(0, [1100, 800], 0.03, 0.35),
+        build_pluck(0.002, [220, 160], 0.05, 0.35),
+        build_pluck(0, [2900, 2900], 0.06, 0.06, 'sine'),
     ]),
     'military_helmet-clink': (-27, [
-        hiss(0, 12000, 0.004, 0.1, highpass=3000),
-        *[pluck(0, [1150 * ratio] * 2, ring, volume, 'triangle' if ratio == 1 else 'sine')
+        build_hiss(0, 12000, 0.004, 0.1, highpass=3000),
+        *[build_pluck(0, [1150 * ratio] * 2, ring, volume, 'triangle' if ratio == 1 else 'sine')
           for ratio, ring, volume in ((1, 0.18, 0.4), (1.46, 0.13, 0.22), (2.18, 0.09, 0.1))],
     ]),
 }

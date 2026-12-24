@@ -18,7 +18,7 @@ LEVELS = {'ui': (-8, -30, -22), 'events': (-6, -28, -18), 'justice': (-6, -28, -
           'ambience': (-6, -36, -24), 'wonders': (-6, -36, -24), 'music': (-3, -24, -16)}
 
 
-def seam(x):
+def measure_seam(x):
     """How far a loop's last sample sits from its first, against the loop's typical step."""
     step = float(np.median(np.abs(np.diff(x)))) + 1e-9
     return abs(float(x[-1] - x[0])) / step
@@ -38,8 +38,8 @@ def check(name):
         again = render(kind, json.loads(json.dumps(entry['def'])), entry['seed'])
         if not np.array_equal(again, x):
             problems.append(f'{sound}: renders differently from its saved definition')
-        if kind != 'effect' and seam(x) > 40:
-            problems.append(f'{sound}: the loop clicks where it wraps ({seam(x):.0f}x a typical step)')
+        if kind != 'effect' and measure_seam(x) > 40:
+            problems.append(f'{sound}: the loop clicks where it wraps ({measure_seam(x):.0f}x a typical step)')
         if kind == 'effect' and abs(x[-1]) > 0.02:
             problems.append(f'{sound}: ends abruptly at {x[-1]:.3f}, which clicks')
     return len(bank.sounds), problems
