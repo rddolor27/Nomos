@@ -25,7 +25,7 @@ const LAST_DAY_OF_YEAR = DAYS_PER_YEAR - 1;
 const NO_FIRM = -1;
 
 // The day's stats row, each column by its name in the flow log.
-function rowOf(world: World): Row {
+function buildStatRow(world: World): Row {
   const row: Row = {};
   STAT_NAMES.forEach((name, slot) => {
     row[name] = world.economyScratch.stats[slot];
@@ -71,14 +71,14 @@ function runBalanced(params: EconomyParams, seed: number, days: number, shocks: 
   const rows: Row[] = [];
   for (let day = 0; day < days; day++) {
     runEconomyDay(world, params, day, shocks[day] ?? 0);
-    rows.push(rowOf(world));
+    rows.push(buildStatRow(world));
     expectHeadcounts(world, `seed ${seed}, day ${day}`);
     if (day > 0) expectBalanced(rows[day - 1], rows[day], `seed ${seed}, day ${day}`);
   }
   return rows;
 }
 
-function totalOf(rows: readonly Row[], name: string): number {
+function sumStat(rows: readonly Row[], name: string): number {
   return rows.reduce((sum, row) => sum + row[name], 0);
 }
 
@@ -87,14 +87,14 @@ describe('the flow log', () => {
     for (const seed of SEEDS) {
       const rows = runBalanced(LENGNICK, seed, DAYS);
       for (const name of ['hires', 'firings', 'wage_bill', 'profits_paid', 'sales_cents', 'sales_units', 'produced']) {
-        expect(totalOf(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
+        expect(sumStat(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
       }
     }
   });
 
   it('balances the money an issue adds to households', { timeout: 60_000 }, () => {
     const rows = runBalanced({ ...LENGNICK, fiatIssuePpm: 10_000 }, 4, 1_000);
-    expect(totalOf(rows, 'issued')).toBeGreaterThan(0);
+    expect(sumStat(rows, 'issued')).toBeGreaterThan(0);
   });
 
   it('balances the city through two layoff shocks, short-pay exits and slow searchers', { timeout: 120_000 }, () => {
@@ -105,7 +105,7 @@ describe('the flow log', () => {
       const rows = runBalanced(params, seed, DAYS, SHOCKS);
       expect([rows[1_000].firings, rows[1_050].firings], `seed ${seed}`).toEqual([50, 30]);
       for (const name of ['hires', 'job_visits', 'exits', 'write_off', 'spell_months']) {
-        expect(totalOf(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
+        expect(sumStat(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
       }
     }
   });
@@ -116,7 +116,7 @@ describe('the flow log', () => {
       const rows = runBalanced(params, seed, DAYS, SHOCKS);
       expect([rows[1_000].firings, rows[1_050].firings], `seed ${seed}`).toEqual([50, 30]);
       for (const name of ['eaten', 'spoiled_bread', 'sold_cents_fish', 'made_milk', 'exits', 'sales_units']) {
-        expect(totalOf(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
+        expect(sumStat(rows, name), `seed ${seed}: ${name}`).toBeGreaterThan(0);
       }
     }
   });

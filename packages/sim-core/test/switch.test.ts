@@ -62,7 +62,7 @@ function request(world: World, place: number, homes: Homes = buildHomes(place)):
   expect(requestTown(world, place, pickGround(place), homes), `a request for place ${place}`).toBe(true);
 }
 
-function rowOf(world: World, town: number): number[] {
+function readTownRow(world: World, town: number): number[] {
   return Array.from(world.townRecords.subarray(town * LEDGER_FIELDS, (town + 1) * LEDGER_FIELDS));
 }
 
@@ -130,7 +130,7 @@ function playFrom(day: number): { owed: number; paid: number; peak: number } {
 }
 
 // A request at each of its ticks, in a step loop as the worker runs it.
-function drive(world: World, requests: readonly (readonly [number, number])[], toTick: number): World {
+function runRequests(world: World, requests: readonly (readonly [number, number])[], toTick: number): World {
   while (readCurrentTick(world) < toTick) {
     for (const [tick, place] of requests) if (tick === readCurrentTick(world)) request(world, place);
     step(world);
@@ -166,8 +166,8 @@ describe('switchTown', () => {
 
     expect([world.focus[0], world.agents.count[0]]).toEqual([1, PEOPLE[1]]);
     expect(world.ground).toBe(SMALL_GROUND);
-    expect(rowOf(world, 0)).toEqual(left);
-    expect(rowOf(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
+    expect(readTownRow(world, 0)).toEqual(left);
+    expect(readTownRow(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
     expectOnlyTheLiveTownsMoney(world);
 
     run(world, 4 * TICKS_PER_DAY);
@@ -187,14 +187,14 @@ describe('switchTown', () => {
   it('steps a town that is away over a month start by one summary month, and spawns it from that row', () => {
     const world = buildTownWorld();
     enter(world, 1, 20);
-    const left = rowOf(world, 0);
+    const left = readTownRow(world, 0);
     const stepped = listLiveMonths(left, 0, [1]);
     crossBoundary(world, 21);
 
-    expect(rowOf(world, 0)).toEqual(stepped);
+    expect(readTownRow(world, 0)).toEqual(stepped);
     expect(stepped).not.toEqual(left);
     // The live town runs its own economy, so its row waits.
-    expect(rowOf(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
+    expect(readTownRow(world, 1)).toEqual(buildFirstRecord(PEOPLE[1]));
 
     enter(world, 0, 22);
     expect(dropCashSplit(Array.from(createFoldedRecord(world)))).toEqual(dropCashSplit(stepped));
@@ -206,13 +206,13 @@ describe('switchTown', () => {
     const world = buildTownWorld();
     enter(world, 2, 50);
     // Months 1 (day 21) and 2 (day 42) began before day 50.
-    expect(rowOf(world, 2)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 2, [1, 2]));
+    expect(readTownRow(world, 2)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 2, [1, 2]));
 
     const left = Array.from(createFoldedRecord(world));
     enter(world, 3, 63);
     // Month 3 begins on day 63, so place 3 meets it as the live town, and place 2, just folded, takes its step at once.
-    expect(rowOf(world, 3)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 3, [1, 2]));
-    expect(rowOf(world, 2)).toEqual(listLiveMonths(left, 2, [3]));
+    expect(readTownRow(world, 3)).toEqual(listLiveMonths(buildFirstRecord(OTHER_PEOPLE), 3, [1, 2]));
+    expect(readTownRow(world, 2)).toEqual(listLiveMonths(left, 2, [3]));
     expectOnlyTheLiveTownsMoney(world);
   });
 
@@ -221,7 +221,7 @@ describe('switchTown', () => {
     const left = Array.from(createFoldedRecord(world));
     enter(world, 1, 0);
 
-    expect(rowOf(world, 0)).toEqual(left);
+    expect(readTownRow(world, 0)).toEqual(left);
   });
 
   it("makes the month's plans and the firms' demand so far at once off a month's first day, and leaves both to the economy on one", () => {
@@ -341,18 +341,18 @@ describe('switchTown', () => {
       [2_000, 0],
     ];
     const world = buildTownWorld();
-    drive(world, requests, TICKS_PER_DAY);
+    runRequests(world, requests, TICKS_PER_DAY);
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
-    drive(world, requests, TICKS_PER_DAY + 1);
+    runRequests(world, requests, TICKS_PER_DAY + 1);
     expect([world.focus[0], world.agents.count[0]]).toEqual([1, PEOPLE[1]]);
-    drive(world, requests, 3_000);
+    runRequests(world, requests, 3_000);
 
     const log = world.inputs;
     const logged = Array.from({ length: log.cursor[0] }, (_, n): [number, number] => [log.tick[n], log.a[n]]);
     expect(logged).toEqual(requests);
-    const twin = drive(buildTownWorld(), logged, 3_000);
+    const twin = runRequests(buildTownWorld(), logged, 3_000);
     expect(hashState(twin)).toBe(hashState(world));
-    expect(hashState(drive(buildTownWorld(), [], 3_000))).not.toBe(hashState(world));
+    expect(hashState(runRequests(buildTownWorld(), [], 3_000))).not.toBe(hashState(world));
   });
 });
 
@@ -375,13 +375,13 @@ describe('requestTown', () => {
     enter(world, 0, 1);
     expect(world.inputs.cursor[0]).toBe(1);
     expect(Array.from(world.agents.x.subarray(0, PEOPLE[0]))).toEqual(where);
-    expect(rowOf(world, 0).every((field) => field === 0)).toBe(true);
+    expect(readTownRow(world, 0).every((field) => field === 0)).toBe(true);
   });
 
   it('refuses a return into fewer beds than the town folded people, which would fold the live town and then throw', () => {
     const world = buildTownWorld();
     enter(world, 1, 3);
-    const left = rowOf(world, 0);
+    const left = readTownRow(world, 0);
     const hash = hashState(world);
     const table = Array.from(world.townRecords);
     const logged = world.inputs.cursor[0];
@@ -395,7 +395,7 @@ describe('requestTown', () => {
 
     enter(world, 0, 5);
     expect([world.focus[0], world.agents.count[0]]).toEqual([0, PEOPLE[0]]);
-    expect(rowOf(world, 0)).toEqual(left);
+    expect(readTownRow(world, 0)).toEqual(left);
   });
 });
 
@@ -420,7 +420,7 @@ describe('the ledger table in the state', () => {
 
     const restored = restoreWorld(SEED, 'phone', takeCheckpoint(world), world.ground);
     expect(hashState(restored)).toBe(hash);
-    expect(rowOf(restored, 0)).toEqual(rowOf(world, 0));
+    expect(readTownRow(restored, 0)).toEqual(readTownRow(world, 0));
     expect(restored.focus[0]).toBe(1);
   });
 });

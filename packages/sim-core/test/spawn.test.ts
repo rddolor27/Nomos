@@ -28,7 +28,7 @@ import { standInGround, toTile } from '../src/world/ground.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
 import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
-import { linksOf } from './books.ts';
+import { listSuppliers } from './books.ts';
 import { copyWithFields } from './records.ts';
 
 const SEED = 2026;
@@ -57,7 +57,7 @@ function buildHomes(record: Float64Array): Homes {
   return createStandInHomes(standInGround(), Math.ceil(countPopulation(record) / 3));
 }
 
-function recordAt(index: number): Float64Array {
+function buildRandomRecord(index: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   fillRandomRecord(SEED, index, record);
   return record;
@@ -114,16 +114,16 @@ function listBadLinks(world: World): number[] {
   const firms = world.firms.count[0];
   const bad: number[] = [];
   for (let p = 0; p < world.agents.count[0]; p++) {
-    const links = linksOf(world, p);
+    const links = listSuppliers(world, p);
     if (new Set(links).size !== SUPPLIERS || links.some((f) => f < 0 || f >= firms)) bad.push(p);
   }
   return bad;
 }
 
-function correlation(xs: number[], ys: number[]): number {
-  const mean = (values: number[]) => values.reduce((total, v) => total + v, 0) / values.length;
-  const mx = mean(xs);
-  const my = mean(ys);
+function computeCorrelation(xs: number[], ys: number[]): number {
+  const computeMean = (values: number[]) => values.reduce((total, v) => total + v, 0) / values.length;
+  const mx = computeMean(xs);
+  const my = computeMean(ys);
   let sxy = 0;
   let sxx = 0;
   let syy = 0;
@@ -139,7 +139,7 @@ describe('spawnFromLedger', () => {
   it('folds back into each of 1,000 random records field for field, with the money exact', () => {
     const out = new Float64Array(LEDGER_FIELDS);
     for (let index = 0; index < RECORDS; index++) {
-      const record = recordAt(index);
+      const record = buildRandomRecord(index);
       const world = spawnSmallWorld(record, index + 1, index % 4, index);
       foldToLedger(world, out);
       expect(Array.from(out), `record ${index}`).toEqual(Array.from(record));
@@ -149,7 +149,7 @@ describe('spawnFromLedger', () => {
 
   // Random records stay far below these bounds, where an Int32 column or a 32-bit step would still round-trip.
   it('folds back the largest record checkRecord allows, on edge seeds, settlements and days', () => {
-    const base = recordAt(1);
+    const base = buildRandomRecord(1);
     const mostPerFirm = Math.floor(Number.MAX_SAFE_INTEGER / base[LEDGER_FIRMS]);
     const largest = copyWithFields(base, {
       [LEDGER_HOUSEHOLD_CASH]: Number.MAX_SAFE_INTEGER - 2 ** 50,
@@ -171,7 +171,7 @@ describe('spawnFromLedger', () => {
   });
 
   it('issues exactly the record cash from MINT', () => {
-    const record = recordAt(3);
+    const record = buildRandomRecord(3);
     const world = spawnSmallWorld(record, 1, 0, 0);
     expect(world.cash.balance[MINT]).toBe(-(record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH]));
   });
@@ -180,7 +180,7 @@ describe('spawnFromLedger', () => {
 describe('spawned households', () => {
   it('keep their members side by side, standing idle in their home door tile', () => {
     for (let index = 0; index < 20; index++) {
-      const world = spawnSmallWorld(recordAt(index), index + 1, 0, index);
+      const world = spawnSmallWorld(buildRandomRecord(index), index + 1, 0, index);
       expect(countMembers(world), `record ${index}`).toBe(world.agents.count[0]);
       expect(listMisplaced(world, SMALL_HOMES), `record ${index}`).toEqual([]);
       expect(listOverfull(world, SMALL_HOMES), `record ${index}`).toEqual([]);
@@ -198,7 +198,7 @@ describe('spawned households', () => {
 describe('spawned firms', () => {
   it('post prices summing to exactly F x price, none under 1 cent, and the record wage', () => {
     for (let index = 0; index < 100; index++) {
-      const record = recordAt(index);
+      const record = buildRandomRecord(index);
       const { firms } = spawnSmallWorld(record, index + 1, 0, index);
       const prices = Array.from(firms.price.subarray(0, firms.count[0]));
       const wages = Array.from(firms.wage.subarray(0, firms.count[0]));
@@ -212,7 +212,7 @@ describe('spawned firms', () => {
 
   it('hold the workers that name them, and last month as their output', () => {
     for (let index = 0; index < 20; index++) {
-      const record = recordAt(index);
+      const record = buildRandomRecord(index);
       const { agents, firms } = spawnSmallWorld(record, index + 1, 0, index);
       const staff = new Int32Array(firms.count[0]);
       for (let p = 0; p < agents.count[0]; p++) if (agents.employer[p] >= 0) staff[agents.employer[p]]++;
@@ -226,7 +226,7 @@ describe('spawned firms', () => {
 
   it('are each linked by a blob at most once', () => {
     for (let index = 0; index < 100; index++) {
-      expect(listBadLinks(spawnSmallWorld(recordAt(index), index + 1, 0, index)), `record ${index}`).toEqual([]);
+      expect(listBadLinks(spawnSmallWorld(buildRandomRecord(index), index + 1, 0, index)), `record ${index}`).toEqual([]);
     }
   });
 
@@ -239,13 +239,13 @@ describe('spawned firms', () => {
     const workersPlusOne = Array.from(firms.employees.subarray(0, firms.count[0]), (workers) => workers + 1);
 
     expect(listBadLinks(world)).toEqual([]);
-    expect(correlation(links, workersPlusOne)).toBeGreaterThan(0.9);
+    expect(computeCorrelation(links, workersPlusOne)).toBeGreaterThan(0.9);
   });
 });
 
 describe('spawn replays', () => {
   it('gives one state hash for the same inputs, and another for another day or settlement', () => {
-    const record = recordAt(7);
+    const record = buildRandomRecord(7);
     const hash = hashState(spawnSmallWorld(record, 9, 2, 40));
 
     expect(hashState(spawnSmallWorld(record, 9, 2, 40))).toBe(hash);
@@ -259,7 +259,7 @@ describe('spawn replays', () => {
 });
 
 describe('spawn guards', () => {
-  const record = recordAt(1);
+  const record = buildRandomRecord(1);
 
   it('refuses a world that already holds agents, households or firms', () => {
     const peopled = buildSmallWorld(1);

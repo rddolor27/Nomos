@@ -78,7 +78,7 @@ function seedBurnInDays(run: Run): number {
   return Math.max(findTruncationDays(run.price), findTruncationDays(run.unemployment));
 }
 
-function median(values: readonly number[]): number {
+function computeMedian(values: readonly number[]): number {
   const sorted = Float64Array.from(values).sort();
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
@@ -122,10 +122,10 @@ function buildBlockRows(hand: Arm, spawn: Arm): string[] {
   return rows;
 }
 
-function report(source: Float64Array, hand: Arm, spawn: Arm): string {
+function formatReport(source: Float64Array, hand: Arm, spawn: Arm): string {
   return [
     `R* (${LEDGER_FIELDS} ledger fields): ${source.join(' ')}`,
-    `median burn-in days, seeds 1-${SEEDS.length}: hand-built ${median(hand.burnInDays)}, spawned ${median(spawn.burnInDays)}`,
+    `median burn-in days, seeds 1-${SEEDS.length}: hand-built ${computeMedian(hand.burnInDays)}, spawned ${computeMedian(spawn.burnInDays)}`,
     `per-seed burn-in days, ${RUN_DAYS} for a truncation not found`,
     `  hand-built: ${hand.burnInDays.join(' ')}`,
     `  spawned:    ${spawn.burnInDays.join(' ')}`,
@@ -146,12 +146,12 @@ describe.runIf(LONG)('the spawn burn-in comparison (ECONOMY_LONG=1)', () => {
     const hand = measureArm(createStartedWorld);
     const spawn = measureArm((seed) => spawnWorld(seed, source, homes));
 
-    console.log(report(source, hand, spawn));
+    console.log(formatReport(source, hand, spawn));
 
     // Without this, two arms that never burn in would both median at RUN_DAYS and pass.
-    expect(median(hand.burnInDays), 'the hand-built start burns in within the run').toBeLessThan(RUN_DAYS);
-    expect(median(spawn.burnInDays), 'the median spawned burn-in is no longer').toBeLessThanOrEqual(
-      median(hand.burnInDays),
+    expect(computeMedian(hand.burnInDays), 'the hand-built start burns in within the run').toBeLessThan(RUN_DAYS);
+    expect(computeMedian(spawn.burnInDays), 'the median spawned burn-in is no longer').toBeLessThanOrEqual(
+      computeMedian(hand.burnInDays),
     );
   });
 });

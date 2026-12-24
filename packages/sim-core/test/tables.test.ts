@@ -32,7 +32,7 @@ function computeRanks(values: ArrayLike<number>): number[] {
   return ranked;
 }
 
-function pearson(x: number[], y: number[]): number {
+function computePearson(x: number[], y: number[]): number {
   const meanX = x.reduce((sum, v) => sum + v, 0) / x.length;
   const meanY = y.reduce((sum, v) => sum + v, 0) / y.length;
   let covariance = 0;
@@ -46,8 +46,8 @@ function pearson(x: number[], y: number[]): number {
   return covariance / Math.sqrt(varianceX * varianceY);
 }
 
-function spearman(x: ArrayLike<number>, y: ArrayLike<number>): number {
-  return pearson(computeRanks(x), computeRanks(y));
+function computeSpearman(x: ArrayLike<number>, y: ArrayLike<number>): number {
+  return computePearson(computeRanks(x), computeRanks(y));
 }
 
 function computeSdOfLogs(values: ArrayLike<number>): number {
@@ -191,6 +191,6 @@ describe('the build-time tables', () => {
     }
     expect(falling).toEqual([]);
     const incomeBin = Array.from(COPULA_Q16, (_, cell) => Math.floor(cell / 64));
-    expect(Math.abs(spearman(incomeBin, COPULA_Q16) - 0.6)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(computeSpearman(incomeBin, COPULA_Q16) - 0.6)).toBeLessThanOrEqual(0.02);
   });
 });

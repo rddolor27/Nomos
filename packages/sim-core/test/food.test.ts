@@ -36,7 +36,7 @@ function buildStartedShop(params: EconomyParams): World {
 }
 
 // The shop with its shelf emptied and the given workers.
-function emptyShop(world: World, shop: number, workers: number): void {
+function clearShop(world: World, shop: number, workers: number): void {
   const { firms, goods } = world;
   goods.ring.fill(0, shop * FOOD_RING, (shop + 1) * FOOD_RING);
   firms.stock[shop] = 0;
@@ -47,7 +47,7 @@ function listShelf(world: World, shop: number): number[] {
   return Array.from(world.goods.ring.subarray(shop * FOOD_RING, (shop + 1) * FOOD_RING));
 }
 
-function stockOf(world: World, shop: number): number {
+function getStock(world: World, shop: number): number {
   return world.firms.stock[shop];
 }
 
@@ -57,11 +57,11 @@ describe('a fish batch', () => {
     const { firms, goods, economyScratch } = world;
     const stats = economyScratch.stats;
     expect(goods.good[FISH_SHOP]).toBe(FISH);
-    emptyShop(world, FISH_SHOP, 2);
+    clearShop(world, FISH_SHOP, 2);
 
     // Day 10's output is 2 workers x 18 portions, in slot 10, after the day's shopping.
     produce(world, SEVEN, 10);
-    expect([stockOf(world, FISH_SHOP), listShelf(world, FISH_SHOP)[10]]).toEqual([36, 36]);
+    expect([getStock(world, FISH_SHOP), listShelf(world, FISH_SHOP)[10]]).toEqual([36, 36]);
 
     // The batch is on sale for 3 days: the 11th, 12th and 13th. Selling 10 on each leaves 6.
     for (const day of [11, 12, 13]) {
@@ -69,11 +69,11 @@ describe('a fish batch', () => {
       expect(stats[STAT_SPOILED + FISH], `morning of day ${day}`).toBe(0);
       expect(takeFood(firms, goods, FISH_SHOP, day, 10), `day ${day}`).toBe(10);
     }
-    expect([stockOf(world, FISH_SHOP), listShelf(world, FISH_SHOP)[10]]).toEqual([6, 6]);
+    expect([getStock(world, FISH_SHOP), listShelf(world, FISH_SHOP)[10]]).toEqual([6, 6]);
 
     spoilFood(world, 14);
     expect(stats[STAT_SPOILED + FISH]).toBe(6);
-    expect([stockOf(world, FISH_SHOP), goods.wasted[FISH_SHOP]]).toEqual([0, 6]);
+    expect([getStock(world, FISH_SHOP), goods.wasted[FISH_SHOP]]).toEqual([0, 6]);
     expect(listShelf(world, FISH_SHOP).every((portions) => portions === 0)).toBe(true);
     // Bread is on sale a day longer, and spoils a morning later.
     expect(stats[STAT_SPOILED + BREAD]).toBe(0);
@@ -85,15 +85,15 @@ describe('a fish batch', () => {
   it('is taken from the oldest batch before a newer one, and no more than the shelf holds', () => {
     const world = buildStartedShop(SEVEN);
     const { firms, goods } = world;
-    emptyShop(world, FISH_SHOP, 2);
+    clearShop(world, FISH_SHOP, 2);
     addFood(firms, goods, FISH_SHOP, 10, 36);
     addFood(firms, goods, FISH_SHOP, 11, 36);
-    expect(stockOf(world, FISH_SHOP)).toBe(72);
+    expect(getStock(world, FISH_SHOP)).toBe(72);
 
     expect(takeFood(firms, goods, FISH_SHOP, 12, 40)).toBe(40);
-    expect([listShelf(world, FISH_SHOP)[10], listShelf(world, FISH_SHOP)[11], stockOf(world, FISH_SHOP)]).toEqual([0, 32, 32]);
+    expect([listShelf(world, FISH_SHOP)[10], listShelf(world, FISH_SHOP)[11], getStock(world, FISH_SHOP)]).toEqual([0, 32, 32]);
     expect(takeFood(firms, goods, FISH_SHOP, 12, 100)).toBe(32);
-    expect(stockOf(world, FISH_SHOP)).toBe(0);
+    expect(getStock(world, FISH_SHOP)).toBe(0);
     expect(takeFood(firms, goods, 4, 12, 5)).toBe(0);
     expect(firms.stock[4]).toBe(3);
   });
@@ -101,12 +101,12 @@ describe('a fish batch', () => {
   it("keeps a milk batch for 14 days, so its slot is free again by the day a new batch needs it", () => {
     const world = buildStartedShop(SEVEN);
     const milkShop = 3;
-    emptyShop(world, milkShop, 1);
+    clearShop(world, milkShop, 1);
     addFood(world.firms, world.goods, milkShop, 10, 18);
     spoilFood(world, 24);
-    expect(stockOf(world, milkShop)).toBe(18);
+    expect(getStock(world, milkShop)).toBe(18);
     spoilFood(world, 25);
-    expect(stockOf(world, milkShop)).toBe(0);
+    expect(getStock(world, milkShop)).toBe(0);
     addFood(world.firms, world.goods, milkShop, 26, 18);
     expect(listShelf(world, milkShop)[findRingSlot(0, 26)]).toBe(18);
   });
@@ -114,7 +114,7 @@ describe('a fish batch', () => {
   it('replays to one hash for the same days, and another for a different sale', () => {
     function countDaysOfStock(sold: number): number {
       const world = buildStartedShop(SEVEN);
-      emptyShop(world, FISH_SHOP, 2);
+      clearShop(world, FISH_SHOP, 2);
       produce(world, SEVEN, 10);
       takeFood(world.firms, world.goods, FISH_SHOP, 11, sold);
       spoilFood(world, 14);

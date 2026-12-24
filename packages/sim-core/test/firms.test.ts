@@ -61,7 +61,7 @@ function buildCrowd(count: number, row: Row): World {
   return buildWorldWith(Array.from({ length: count }, () => row));
 }
 
-function rowOf(world: World, f: number): Record<Column, number> {
+function readFirm(world: World, f: number): Record<Column, number> {
   const firms = world.firms;
   return {
     price: firms.price[f],
@@ -77,17 +77,17 @@ function rowOf(world: World, f: number): Record<Column, number> {
   };
 }
 
-function flagsOf(world: World): number[][] {
+function listFlags(world: World): number[][] {
   const { vacancy, notice, count } = world.firms;
   return Array.from({ length: count[0] }, (_, f) => [vacancy[f], notice[f]]);
 }
 
-function pricesOf(world: World): number[] {
+function listPrices(world: World): number[] {
   return Array.from(world.firms.price.subarray(0, world.firms.count[0]));
 }
 
 function listPriceDeltas(world: World, was: number): number[] {
-  return pricesOf(world).map((price) => price - was);
+  return listPrices(world).map((price) => price - was);
 }
 
 describe('the stock band', () => {
@@ -102,7 +102,7 @@ describe('the stock band', () => {
       { ...BASE, stock: 0, employees: 0 },
     ]);
     decideFirms(world, STILL, 0);
-    expect(flagsOf(world)).toEqual([[1, 0], [0, 0], [0, 0], [0, 1], [0, 0], [1, 0]]);
+    expect(listFlags(world)).toEqual([[1, 0], [0, 0], [0, 0], [0, 1], [0, 0], [1, 0]]);
   });
 
   it("scales with last month's demand, and never sits under the floor", () => {
@@ -116,7 +116,7 @@ describe('the stock band', () => {
       { ...BASE, lastDemand: 10, stock: 64, employees: 2 },
     ]);
     decideFirms(world, STILL, 0);
-    expect(flagsOf(world)).toEqual([[1, 0], [0, 0], [0, 0], [0, 1], [1, 0], [0, 0], [0, 1]]);
+    expect(listFlags(world)).toEqual([[1, 0], [0, 0], [0, 0], [0, 1], [1, 0], [0, 0], [0, 1]]);
   });
 
   it("tops out at one month's demand for the replication, and at 1.6 months for the city", () => {
@@ -125,10 +125,10 @@ describe('the stock band', () => {
     const rows = [799, 800, 1_000, 1_600, 1_601].map((stock) => ({ ...BASE, lastDemand: 1_000, stock, employees: 3 }));
     const replication = buildWorldWith(rows);
     decideFirms(replication, STILL, 0);
-    expect(flagsOf(replication)).toEqual([[0, 0], [0, 0], [0, 0], [0, 1], [0, 1]]);
+    expect(listFlags(replication)).toEqual([[0, 0], [0, 0], [0, 0], [0, 1], [0, 1]]);
     const city = buildWorldWith(rows);
     decideFirms(city, { ...CITY, priceChancePpm: 0 }, 0);
-    expect(flagsOf(city)).toEqual([[1, 0], [0, 0], [0, 0], [0, 0], [0, 1]]);
+    expect(listFlags(city)).toEqual([[1, 0], [0, 0], [0, 0], [0, 0], [0, 1]]);
   });
 
   it('leaves the band to last month alone when the floor is off', () => {
@@ -137,13 +137,13 @@ describe('the stock band', () => {
       { ...BASE, stock: 1, employees: 1 },
     ]);
     decideFirms(world, { ...STILL, demandFloor: 0 }, 0);
-    expect(flagsOf(world)).toEqual([[0, 0], [0, 1]]);
+    expect(listFlags(world)).toEqual([[0, 0], [0, 1]]);
   });
 
   it("clears last month's flags", () => {
     const world = buildWorldWith([{ ...BASE, stock: 30, employees: 3, vacancy: 1, notice: 1 }]);
     decideFirms(world, STILL, 0);
-    expect(flagsOf(world)).toEqual([[0, 0]]);
+    expect(listFlags(world)).toEqual([[0, 0]]);
   });
 
   it('visits only the firms the store counts', () => {
@@ -211,7 +211,7 @@ describe('the price rule', () => {
         employees: draw2(42, ROWS_STREAM, f, 3) % 4,
       })),
     );
-    const below = pricesOf(world).filter((price, f) => price < Math.floor((world.firms.wage[f] + 62) / 63)).length;
+    const below = listPrices(world).filter((price, f) => price < Math.floor((world.firms.wage[f] + 62) / 63)).length;
     decideFirms(world, LENGNICK, 0);
     expect(below).toBeGreaterThan(100);
     for (let f = 0; f < FIRMS; f++) {
@@ -230,7 +230,7 @@ describe('the price rule', () => {
     ]);
     decideFirms(world, STILL, 0);
     // 63,000 over 63 is exactly 1,000, which needs no rounding up.
-    expect(pricesOf(world)).toEqual([2_267, 2_267, 2_267, 1_000, 1_000, 1]);
+    expect(listPrices(world)).toEqual([2_267, 2_267, 2_267, 1_000, 1_000, 1]);
   });
 
   it('moves 75% of the firms that can move, give or take 5 points, by up to the step', () => {
@@ -250,7 +250,7 @@ describe('the price rule', () => {
     const always = buildCrowd(FIRMS, { ...WHOLE, stock: 0 });
     decideFirms(sometimes, LENGNICK, 0);
     decideFirms(always, SURE, 0);
-    const [few, all] = [pricesOf(sometimes), pricesOf(always)];
+    const [few, all] = [listPrices(sometimes), listPrices(always)];
     expect(few.every((price, f) => price === WHOLE.price || price === all[f])).toBe(true);
     expect(few.filter((price) => price !== WHOLE.price).length).toBeLessThan(
       all.filter((price) => price !== WHOLE.price).length,
@@ -275,7 +275,7 @@ describe('the price rule', () => {
     // 63 x 10 is over 600 + 15, so the price may fall, but 2% of 10 cents is under a cent.
     const world = buildWorldWith([{ price: 10, wage: 600, stock: 100 }]);
     decideFirms(world, SURE, 0);
-    expect(pricesOf(world)).toEqual([10]);
+    expect(listPrices(world)).toEqual([10]);
     expect(world.economyScratch.stats[STAT_PRICE_CHANGES]).toBe(0);
     expect(world.economyScratch.stats[STAT_PRICE_CHANGE_PPM]).toBe(0);
   });
@@ -291,15 +291,15 @@ describe('the price rule', () => {
     };
     const clamped = { ...SURE, markupClamp: 1 };
 
-    expect(Math.max(...pricesOf(repriceCrowd(rising, SURE)))).toBeGreaterThan(2_606);
-    expect(Math.min(...pricesOf(repriceCrowd(falling, SURE)))).toBeLessThan(2_324);
+    expect(Math.max(...listPrices(repriceCrowd(rising, SURE)))).toBeGreaterThan(2_606);
+    expect(Math.min(...listPrices(repriceCrowd(falling, SURE)))).toBeLessThan(2_324);
     expect(repriceCrowd(rising, SURE).economyScratch.stats[STAT_ABOVE_MARKUP]).toBeGreaterThan(0);
 
     const up = repriceCrowd(rising, clamped);
-    expect([Math.min(...pricesOf(up)), Math.max(...pricesOf(up))]).toEqual([2_600, 2_606]);
+    expect([Math.min(...listPrices(up)), Math.max(...listPrices(up))]).toEqual([2_600, 2_606]);
     expect(up.economyScratch.stats[STAT_ABOVE_MARKUP]).toBe(0);
     const down = repriceCrowd(falling, clamped);
-    expect([Math.min(...pricesOf(down)), Math.max(...pricesOf(down))]).toEqual([2_324, 2_330]);
+    expect([Math.min(...listPrices(down)), Math.max(...listPrices(down))]).toEqual([2_324, 2_330]);
   });
 
   it('reaches the band edge exactly when a wage divides it, and lets the cost floor lift a price past the ceiling', () => {
@@ -307,14 +307,14 @@ describe('the price rule', () => {
     const clamped = { ...SURE, markupClamp: 1 };
     const up = buildCrowd(FIRMS, { wage: 63_000, price: 1_149, stock: 0, employees: 3 });
     decideFirms(up, clamped, 0);
-    expect(Math.max(...pricesOf(up))).toBe(1_150);
+    expect(Math.max(...listPrices(up))).toBe(1_150);
     const down = buildCrowd(FIRMS, { wage: 63_000, price: 1_026, stock: 100, employees: 3 });
     decideFirms(down, clamped, 0);
-    expect(Math.min(...pricesOf(down))).toBe(1_025);
+    expect(Math.min(...listPrices(down))).toBe(1_025);
     // A wage of 64 puts the ceiling at floor(73 / 63) = 1 cent, under the cost floor of 2: the clamp comes first.
     const tiny = buildWorldWith([{ wage: 64, price: 1, stock: 0, employees: 3 }]);
     decideFirms(tiny, clamped, 0);
-    expect(pricesOf(tiny)).toEqual([2]);
+    expect(listPrices(tiny)).toEqual([2]);
     expect(tiny.economyScratch.stats[STAT_ABOVE_MARKUP]).toBe(1);
   });
 
@@ -327,7 +327,7 @@ describe('the price rule', () => {
     // A firm at 2,606 with no stock may rise past the ceiling, and counts from the price it ends on.
     const rising = buildCrowd(FIRMS, { ...BASE, price: 2_606, stock: 0, employees: 3 });
     decideFirms(rising, SURE, 0);
-    const above = pricesOf(rising).filter((price) => 63 * price > 164_220).length;
+    const above = listPrices(rising).filter((price) => 63 * price > 164_220).length;
     expect(above).toBeGreaterThan(900);
     expect(rising.economyScratch.stats[STAT_ABOVE_MARKUP]).toBe(above);
   });
@@ -336,7 +336,7 @@ describe('the price rule', () => {
     const [first, again, next] = [0, 0, 1].map((month) => {
       const world = buildCrowd(FIRMS, { ...WHOLE, stock: 0 });
       decideFirms(world, LENGNICK, month);
-      return pricesOf(world);
+      return listPrices(world);
     });
     expect(again).toEqual(first);
     expect(next).not.toEqual(first);
@@ -392,14 +392,14 @@ describe('firm turnover', () => {
     for (const count of [1, 2]) {
       sell(world);
       closeFirmMonth(world, LENGNICK);
-      expect(rowOf(world, 0), `month ${count}`).toEqual({ ...idle, idleMonths: count });
+      expect(readFirm(world, 0), `month ${count}`).toEqual({ ...idle, idleMonths: count });
       expect(stats[STAT_EXITS]).toBe(0);
       expect(stats[STAT_WRITE_OFF]).toBe(0);
     }
     sell(world);
     closeFirmMonth(world, LENGNICK);
     // The means of 1,000, 3,000, 2,000 and 2,501 and of 50,000, 150,001, 90,000 and 140,000, rounded down.
-    expect(rowOf(world, 0)).toEqual({
+    expect(readFirm(world, 0)).toEqual({
       price: 2_125,
       wage: 107_500,
       stock: 0,
@@ -417,7 +417,7 @@ describe('firm turnover', () => {
     expect(world.cash.balance[getFirmAccount(world.cash, 0)]).toBe(777);
     expect(checkCash(world.cash)).toBe(OK);
     for (const f of [1, 2, 3]) expect(world.firms.idleMonths[f], `firm ${f}`).toBe(0);
-    expect(rowOf(world, 1).stock).toBe(20);
+    expect(readFirm(world, 1).stock).toBe(20);
   });
 
   it('starts counting again after a re-entry', () => {
@@ -506,8 +506,8 @@ describe('firm turnover', () => {
       expect(Array.from(world.economyScratch.exiting.subarray(0, 3))).toEqual([1, 0, 0]);
       expect([stats[STAT_EXITS], stats[STAT_WRITE_OFF]]).toEqual([1, 12]);
       // The row re-enters as an entrant at the firms' means, with no stock and the demand floor for last month's demand.
-      expect(rowOf(world, 0)).toMatchObject({ price: 2_000, wage: WAGE, stock: 0, demand: 0, lastDemand: 63, idleMonths: 0 });
-      expect(rowOf(world, 1)).toMatchObject({ price: 2_000, stock: 7, lastDemand: 10 });
+      expect(readFirm(world, 0)).toMatchObject({ price: 2_000, wage: WAGE, stock: 0, demand: 0, lastDemand: 63, idleMonths: 0 });
+      expect(readFirm(world, 1)).toMatchObject({ price: 2_000, stock: 7, lastDemand: 10 });
 
       layOffExiting(world);
       expect(Array.from(world.agents.employer.subarray(0, 5))).toEqual([NO_FIRM, NO_FIRM, NO_FIRM, 1, 1]);
@@ -526,7 +526,7 @@ describe('firm turnover', () => {
       expect([stats[STAT_EXITS], stats[STAT_WRITE_OFF], stats[STAT_FIRINGS]]).toEqual([0, 0, 0]);
       expect(Array.from(world.agents.employer.subarray(0, 5))).toEqual([0, 0, 0, 1, 1]);
       expect(Array.from(world.firms.employees.subarray(0, 3))).toEqual([3, 2, 0]);
-      expect(rowOf(world, 0).stock).toBe(12);
+      expect(readFirm(world, 0).stock).toBe(12);
     });
 
     it('exits only on pay strictly under the share, and never a firm with no workers', () => {

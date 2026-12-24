@@ -86,18 +86,18 @@ const LAID_OFF = 50;
 const END_TICK = 3_000;
 const MAX_INT32 = 2_147_483_647;
 
-function employersOf(world: World): number[] {
+function listEmployers(world: World): number[] {
   return Array.from(world.agents.employer.subarray(0, world.agents.count[0]));
 }
 
 function countEmployed(world: World): number {
   let employed = 0;
-  for (const employer of employersOf(world)) if (employer >= 0) employed++;
+  for (const employer of listEmployers(world)) if (employer >= 0) employed++;
   return employed;
 }
 
 // The slot the boundary sums into, and the layoffs the day's economy has fired so far.
-function layoffsOf(world: World): number[] {
+function readLayoffs(world: World): number[] {
   return [world.globals[DAY_LAYOFFS], world.economyScratch.stats[STAT_FIRINGS]];
 }
 
@@ -108,21 +108,21 @@ describe('the layoffs input', () => {
     expect(logLayoffs(world, LAID_OFF)).toBe(true);
 
     run(world, TICKS_PER_DAY);
-    expect(layoffsOf(world)).toEqual([0, 0]);
+    expect(readLayoffs(world)).toEqual([0, 0]);
     expect(countEmployed(world)).toBe(employed);
 
     step(world);
-    expect(layoffsOf(world)).toEqual([LAID_OFF, LAID_OFF]);
+    expect(readLayoffs(world)).toEqual([LAID_OFF, LAID_OFF]);
     expect(countEmployed(world)).toBe(employed - LAID_OFF);
 
     run(world, TICKS_PER_DAY + ECONOMY_TICKS);
     const twin = buildStandInTown();
     runEconomyDay(twin, CITY, 0);
     runEconomyDay(twin, CITY, 1, LAID_OFF);
-    expect(employersOf(world)).toEqual(employersOf(twin));
+    expect(listEmployers(world)).toEqual(listEmployers(twin));
 
     run(world, 2 * TICKS_PER_DAY + 1);
-    expect(layoffsOf(world)).toEqual([0, 0]);
+    expect(readLayoffs(world)).toEqual([0, 0]);
   });
 
   it("holds layoffs logged inside a day's economy window for the next day, and adds them up", () => {
@@ -133,11 +133,11 @@ describe('the layoffs input', () => {
     expect(logLayoffs(world, 20)).toBe(true);
 
     run(world, 2 * TICKS_PER_DAY);
-    expect(layoffsOf(world)).toEqual([0, 0]);
+    expect(readLayoffs(world)).toEqual([0, 0]);
     expect(countEmployed(world)).toBe(employed);
 
     step(world);
-    expect(layoffsOf(world)).toEqual([LAID_OFF, LAID_OFF]);
+    expect(readLayoffs(world)).toEqual([LAID_OFF, LAID_OFF]);
     expect(countEmployed(world)).toBe(employed - LAID_OFF);
   });
 

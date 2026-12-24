@@ -29,7 +29,7 @@ function compareRemainders(remainders: bigint[], a: number, b: number): number {
 }
 
 // Totals by c % 4: below 2^20, below 2^40, in [2^53 / 4,095, 2^45) or in [2^45, 2^53).
-function totalFor(c: number): number {
+function drawTotal(c: number): number {
   const below53 = (draw2(42, STREAM, c, 1) >>> 11) * TWO_32 + draw2(42, STREAM, c, 2);
   switch (c % 4) {
     case 0:
@@ -48,7 +48,7 @@ function buildWeights(c: number): number[] {
   return Array.from({ length: count }, (_, i) => 1 + (draw2(42, STREAM, c, 100 + i) % 4_095));
 }
 
-function sumOf(values: Float64Array, n: number): number {
+function sumValues(values: Float64Array, n: number): number {
   let sum = 0;
   for (let i = 0; i < n; i++) sum += values[i];
   return sum;
@@ -61,7 +61,7 @@ describe('exact apportionment', () => {
     const strided = new Float64Array(MAX_WEIGHTS);
     let bigPathCases = 0;
     for (let c = 0; c < CASES; c++) {
-      const total = totalFor(c);
+      const total = drawTotal(c);
       const weights = buildWeights(c);
       const n = weights.length;
       const reference = apportionByHamilton(total, weights);
@@ -70,7 +70,7 @@ describe('exact apportionment', () => {
       expect(Array.from(seats.subarray(0, n)), `case ${c}`).toEqual(reference.seats);
       const extras = Array.from(strided.subarray(0, n), (cents, i) => cents - reference.floors[i]);
       expect(extras.every((extra) => extra === 0 || extra === 1), `case ${c}`).toBe(true);
-      expect([sumOf(seats, n), sumOf(strided, n)], `case ${c}`).toEqual([total, total]);
+      expect([sumValues(seats, n), sumValues(strided, n)], `case ${c}`).toEqual([total, total]);
       if (BigInt(total) * BigInt(Math.max(...weights)) >= 2n ** 53n) bigPathCases++;
     }
     expect(bigPathCases).toBeGreaterThanOrEqual(2_000);
@@ -96,7 +96,7 @@ describe('exact apportionment', () => {
     const cents = new Float64Array(1_000);
     apportionByStride(999, weights, 1_000, cents, 12_345);
     expect(cents.filter((c) => c === 1)).toHaveLength(999);
-    expect(sumOf(cents, 1_000)).toBe(999);
+    expect(sumValues(cents, 1_000)).toBe(999);
     const again = new Float64Array(1_000);
     apportionByStride(999, weights, 1_000, again, 12_345);
     expect(again).toEqual(cents);

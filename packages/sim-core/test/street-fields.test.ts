@@ -36,7 +36,7 @@ function findRunsFrom(ground: Ground, fields: Uint8Array, p: number, from: numbe
 }
 
 // Where the runs leave a blob that starts at `from`: forward from home to the door, or backward from the door home.
-function endOf(width: number, runs: number[], count: number, from: number, backward: boolean): number {
+function findEndCell(width: number, runs: number[], count: number, from: number, backward: boolean): number {
   let cell = from;
   for (let i = 0; i < count; i++) {
     const r = backward ? count - 1 - i : i;
@@ -58,8 +58,8 @@ describe('a premises field and its runs', () => {
     // first. A heading is 32 * k, so 192 is right and 0 is down.
     expect([count, bytes.slice(0, 6)]).toEqual([2, [192, 10, 0, 3, 0, 0]]);
     expect(bytes.slice(4).every((byte) => byte === 0)).toBe(true);
-    expect(endOf(12, bytes, count, 0, false)).toBe(door);
-    expect(endOf(12, bytes, count, door, true)).toBe(0);
+    expect(findEndCell(12, bytes, count, 0, false)).toBe(door);
+    expect(findEndCell(12, bytes, count, door, true)).toBe(0);
     expect(findRunsFrom(ground, fields, 0, door)).toEqual({ count: 0, bytes: NONE });
   });
 

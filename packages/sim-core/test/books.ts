@@ -19,6 +19,6 @@ export function sumRecordCashCents(record: ArrayLike<number>): number {
   return record[LEDGER_HOUSEHOLD_CASH] + record[LEDGER_FIRM_CASH];
 }
 
-export function linksOf(world: World, household: number): number[] {
+export function listSuppliers(world: World, household: number): number[] {
   return Array.from(world.agents.suppliers.subarray(household * SUPPLIERS, (household + 1) * SUPPLIERS));
 }

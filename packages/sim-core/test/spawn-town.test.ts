@@ -29,31 +29,31 @@ const PEOPLE = 3_965;
 // The households of sizes 1 to 6 are the first six fields of a record.
 const SIZES = 6;
 
-function recordFor(beds: number, largestHome: number): Float64Array {
+function buildRecordFor(beds: number, largestHome: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   fillTownRecord(beds, largestHome, record);
   return record;
 }
 
-function householdsOf(record: Float64Array): number[] {
+function readHouseholds(record: Float64Array): number[] {
   return Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_HOUSEHOLDS + SIZES));
 }
 
 describe('fillTownRecord', () => {
   it("gives Highcourt's 2,688 beds 985 households in the mix, and scales the rest of CITY's record to them", () => {
-    const record = recordFor(2_688, 24);
+    const record = buildRecordFor(2_688, 24);
     const scaled = new Float64Array(LEDGER_FIELDS);
     scaleRecord(CITY_RECORD, 2_688, scaled);
 
-    expect(householdsOf(record)).toEqual([229, 272, 194, 165, 77, 48]);
+    expect(readHouseholds(record)).toEqual([229, 272, 194, 165, 77, 48]);
     expect(countPopulation(record)).toBe(2_688);
     expect(Array.from(record.subarray(LEDGER_EMPLOYED))).toEqual(Array.from(scaled.subarray(LEDGER_EMPLOYED)));
   });
 
   it("leaves out the households past the town's largest home, and the one-person households take their people", () => {
-    const record = recordFor(1_200, 4);
+    const record = buildRecordFor(1_200, 4);
 
-    expect(householdsOf(record)).toEqual([408, 121, 86, 73, 0, 0]);
+    expect(readHouseholds(record)).toEqual([408, 121, 86, 73, 0, 0]);
     expect(countPopulation(record)).toBe(1_200);
   });
 });
@@ -61,7 +61,7 @@ describe('fillTownRecord', () => {
 describe('createStandInTown', () => {
   it('spawns 3,965 people that fold back exactly into the town record, in people and cents', () => {
     const world = createStandInTown(42, 'phone', standInGround(), PEOPLE);
-    const want = recordFor(PEOPLE, 6);
+    const want = buildRecordFor(PEOPLE, 6);
     const got = createFoldedRecord(world);
 
     expect(Array.from(got)).toEqual(Array.from(want));
@@ -83,7 +83,7 @@ describe('createStandInTown', () => {
   });
 });
 
-function actionsOf(world: World): number[] {
+function listActions(world: World): number[] {
   return Array.from(world.agents.action.subarray(0, world.agents.count[0]));
 }
 
@@ -112,10 +112,10 @@ describe('the walking start', () => {
   });
 
   it('keys the walkers on the seed', () => {
-    const walking = actionsOf(createStandInTown(42, 'phone', standInGround(), PEOPLE));
+    const walking = listActions(createStandInTown(42, 'phone', standInGround(), PEOPLE));
 
-    expect(actionsOf(createStandInTown(42, 'phone', standInGround(), PEOPLE))).toEqual(walking);
-    expect(actionsOf(createStandInTown(43, 'phone', standInGround(), PEOPLE))).not.toEqual(walking);
+    expect(listActions(createStandInTown(42, 'phone', standInGround(), PEOPLE))).toEqual(walking);
+    expect(listActions(createStandInTown(43, 'phone', standInGround(), PEOPLE))).not.toEqual(walking);
   });
 });
 
@@ -143,7 +143,7 @@ describe('one blob to a bed', () => {
     const world = createTown(1, 'phone', standInGround(), homes);
 
     expect(world.agents.count[0]).toBe(1_200);
-    expect(householdsOf(createFoldedRecord(world))).toEqual([408, 121, 86, 73, 0, 0]);
+    expect(readHouseholds(createFoldedRecord(world))).toEqual([408, 121, 86, 73, 0, 0]);
     expect(countPeopleByHome(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
@@ -153,9 +153,9 @@ describe('one blob to a bed', () => {
     const homes = buildHomes([...new Array<number>(24).fill(2), ...new Array<number>(17).fill(4), 6, 6, 6]);
     const world = createTown(1, 'phone', standInGround(), homes);
 
-    expect(householdsOf(recordFor(134, 6))).toEqual([22, 13, 9, 8, 3, 2]);
+    expect(readHouseholds(buildRecordFor(134, 6))).toEqual([22, 13, 9, 8, 3, 2]);
     expect(world.agents.count[0]).toBe(134);
-    expect(householdsOf(createFoldedRecord(world))).toEqual([32, 13, 9, 8, 1, 2]);
+    expect(readHouseholds(createFoldedRecord(world))).toEqual([32, 13, 9, 8, 1, 2]);
     expect(countPeopleByHome(world, homes)).toEqual(Array.from(homes.capacity));
   });
 
@@ -184,7 +184,7 @@ describe('spawnTown', () => {
     const got = createFoldedRecord(world);
 
     expect([got[LEDGER_FIRMS], world.firms.count[0], countPopulation(got)]).toEqual([7, 7, 69]);
-    expect(Array.from(got)).toEqual(Array.from(recordFor(69, 6)));
+    expect(Array.from(got)).toEqual(Array.from(buildRecordFor(69, 6)));
     expect(world.globals[TOWN]).toBe(1);
   });
 

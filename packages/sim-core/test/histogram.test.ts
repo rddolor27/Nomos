@@ -37,7 +37,7 @@ function computeSortedSharePpm(values: number[], topPpm: number): number {
   return (sum(sorted.slice(0, topCount)) / sum(sorted)) * 1_000_000;
 }
 
-function giniOf(values: number[]): number {
+function computeGini(values: number[]): number {
   const histogram = createHistogram(reserveArena(65_536));
   for (const v of values) addValue(histogram, v);
   return computeGiniPpm(histogram);
@@ -111,20 +111,20 @@ describe('the log2 histogram', () => {
   });
 
   it('gives a Gini of 0 for no holdings, all zeros or equal holdings', () => {
-    expect(giniOf([])).toBe(0);
-    expect(giniOf([0, 0, 0])).toBe(0);
-    expect(giniOf(new Array<number>(1_000).fill(12_345))).toBe(0);
+    expect(computeGini([])).toBe(0);
+    expect(computeGini([0, 0, 0])).toBe(0);
+    expect(computeGini(new Array<number>(1_000).fill(12_345))).toBe(0);
   });
 
   it('gives (N - 1) / N when one holder among N has everything', () => {
-    expect(giniOf(buildOneHolder(2))).toBe(500_000);
-    expect(giniOf(buildOneHolder(10))).toBe(900_000);
-    expect(giniOf(buildOneHolder(10_000))).toBe(999_900);
+    expect(computeGini(buildOneHolder(2))).toBe(500_000);
+    expect(computeGini(buildOneHolder(10))).toBe(900_000);
+    expect(computeGini(buildOneHolder(10_000))).toBe(999_900);
   });
 
   it('gives the exact Gini, to the nearest ppm, when no two holdings share a bin', () => {
     // 2 and 3 give 1 - 9/10, which floats put at 0.09999999999999998.
-    expect(giniOf([2, 3])).toBe(100_000);
-    expect(giniOf([0, 1, 2, 4, 8])).toBe(506_667);
+    expect(computeGini([2, 3])).toBe(100_000);
+    expect(computeGini([0, 1, 2, 4, 8])).toBe(506_667);
   });
 });

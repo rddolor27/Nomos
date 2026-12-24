@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { drawKeyedBelow, draw, draw1, draw2, draw3, draw4, drawBelow2, drawBelow3, drawBelow4, mixToUint32 } from '../src/index.ts';
-import { chiSquared } from './chi-squared.ts';
+import { computeChiSquared } from './chi-squared.ts';
 
 interface DrawCase {
   seed: number;
@@ -63,14 +63,14 @@ describe('the keyed draw', () => {
   it('spreads a million entities evenly over 16 buckets', () => {
     const counts = new Uint32Array(16);
     for (let id = 0; id < MILLION; id++) counts[draw2(42, 7, id, 1000) >>> 28]++;
-    expect(chiSquared(counts, MILLION)).toBeLessThan(CHI2_CRITICAL);
+    expect(computeChiSquared(counts, MILLION)).toBeLessThan(CHI2_CRITICAL);
   });
 
   it('keeps streams independent', () => {
     for (const [s1, s2] of [[1, 2], [2, 3], [7, 255]]) {
       const counts = new Uint32Array(16);
       for (let id = 0; id < MILLION; id++) counts[(draw2(42, s1, id, 0) >>> 30) * 4 + (draw2(42, s2, id, 0) >>> 30)]++;
-      expect(chiSquared(counts, MILLION), `streams ${s1} and ${s2}`).toBeLessThan(CHI2_CRITICAL);
+      expect(computeChiSquared(counts, MILLION), `streams ${s1} and ${s2}`).toBeLessThan(CHI2_CRITICAL);
     }
   });
 

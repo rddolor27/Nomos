@@ -47,7 +47,7 @@ import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
 
 // Goods 1 to 7 of a split.
-function splitOf(total: number, least: number): number[] {
+function splitTotal(total: number, least: number): number[] {
   const out = new Int32Array(GOOD_COUNT);
   splitByGood(total, least, out);
   return Array.from(out.subarray(BREAD));
@@ -77,31 +77,31 @@ describe('the goods table', () => {
 
 describe('splitByGood', () => {
   it("gives each good its exact share, the largest remainders first and ties to the lower good", () => {
-    expect(splitOf(10_000, 1)).toEqual([450, 450, 450, 450, 2_733, 2_733, 2_734]);
-    expect(splitOf(1_000, 1)).toEqual([45, 45, 45, 45, 273, 273, 274]);
+    expect(splitTotal(10_000, 1)).toEqual([450, 450, 450, 450, 2_733, 2_733, 2_734]);
+    expect(splitTotal(1_000, 1)).toEqual([45, 45, 45, 45, 273, 273, 274]);
     // 4.5 of each food leaves three leftover rows, which the equal remainders of .5 hand to the first three foods.
-    expect(splitOf(100, 1)).toEqual([5, 5, 5, 4, 27, 27, 27]);
+    expect(splitTotal(100, 1)).toEqual([5, 5, 5, 4, 27, 27, 27]);
   });
 
   it('holds one row of each good when there are only 7 or a few more rows, and refuses fewer', () => {
-    expect(splitOf(7, 1)).toEqual([1, 1, 1, 1, 1, 1, 1]);
-    expect(splitOf(10, 1)).toEqual([1, 1, 1, 1, 2, 2, 2]);
+    expect(splitTotal(7, 1)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(splitTotal(10, 1)).toEqual([1, 1, 1, 1, 2, 2, 2]);
     for (let total = 7; total <= 400; total++) {
-      const rows = splitOf(total, 1);
+      const rows = splitTotal(total, 1);
       expect(rows.reduce((sum, count) => sum + count, 0), `${total} rows`).toBe(total);
       expect(Math.min(...rows), `${total} rows`).toBeGreaterThanOrEqual(1);
     }
-    expect(() => splitOf(6, 1)).toThrow(RangeError);
+    expect(() => splitTotal(6, 1)).toThrow(RangeError);
   });
 
   it('splits jobs with no least, so a good may hold none', () => {
-    expect(splitOf(3, 0)).toEqual([0, 0, 0, 0, 1, 1, 1]);
-    expect(splitOf(0, 0)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(splitTotal(3, 0)).toEqual([0, 0, 0, 0, 1, 1, 1]);
+    expect(splitTotal(0, 0)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
 
 describe('splitJobs', () => {
-  function jobsOf(employed: number, foodLeast: number): number[] {
+  function listSplitJobs(employed: number, foodLeast: number): number[] {
     const out = new Int32Array(GOOD_COUNT);
     splitJobs(employed, foodLeast, out);
     return Array.from(out.subarray(BREAD));
@@ -114,15 +114,15 @@ describe('splitJobs', () => {
 
   it("lifts the foods to the workers they need when the shares leave them short, and keeps a split that feeds", () => {
     // 28 employed give each food a worker, 72 of the 90 portions 30 blobs eat; 5 give bread a second.
-    expect(splitOf(28, 0)).toEqual([1, 1, 1, 1, 8, 8, 8]);
-    expect(jobsOf(28, 5)).toEqual([2, 1, 1, 1, 8, 7, 8]);
+    expect(splitTotal(28, 0)).toEqual([1, 1, 1, 1, 8, 8, 8]);
+    expect(listSplitJobs(28, 5)).toEqual([2, 1, 1, 1, 8, 7, 8]);
     // 944 employed give the foods 170 jobs, over the 167 that 1,000 blobs need, so the split is the shares' own.
-    expect(jobsOf(944, 167)).toEqual(splitOf(944, 0));
+    expect(listSplitJobs(944, 167)).toEqual(splitTotal(944, 0));
   });
 
   it('gives the foods every job when the employed are fewer than they need, and none when no one works', () => {
-    expect(jobsOf(3, 4)).toEqual([1, 1, 1, 0, 0, 0, 0]);
-    expect(jobsOf(0, 4)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(listSplitJobs(3, 4)).toEqual([1, 1, 1, 0, 0, 0, 0]);
+    expect(listSplitJobs(0, 4)).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
 
@@ -328,7 +328,7 @@ const SMALL_AGENTS = 1_500;
 const SMALL_BYTES = 1 << 20;
 const SMALL_HOMES = createStandInHomes(standInGround(), 500);
 
-function recordAt(index: number): Float64Array {
+function buildRandomRecord(index: number): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   fillRandomRecord(2026, index, record);
   return record;
@@ -364,7 +364,7 @@ function sumFoodMadeADay(world: World): number {
 describe('a goods world spawned from a record', () => {
   it('folds back into each of 100 random records field for field, the money exact', () => {
     for (let index = 0; index < 100; index++) {
-      const record = recordAt(index);
+      const record = buildRandomRecord(index);
       const world = spawnGoodsWorld(record, index + 1, index);
       expect(Array.from(createFoldedRecord(world)), `record ${index}`).toEqual(Array.from(record));
       expect(checkCash(world.cash), `record ${index}`).toBe(OK);
@@ -374,7 +374,7 @@ describe('a goods world spawned from a record', () => {
 
   it('links every blob at firms of good k + 1, and splits the jobs over the goods as splitJobs does', () => {
     for (let index = 0; index < 20; index++) {
-      const record = recordAt(index);
+      const record = buildRandomRecord(index);
       const world = spawnGoodsWorld(record, index + 1, index);
       const { agents, firms, goods } = world;
       expect(listBlobsWithWrongLinks(world), `record ${index}`).toEqual([]);
@@ -395,7 +395,7 @@ describe('a goods world spawned from a record', () => {
   });
 
   it('opens food fresh, a day of output made the day before the spawn, and the goods firms at the record price', () => {
-    const record = recordAt(5);
+    const record = buildRandomRecord(5);
     const day = 40;
     const { firms, goods } = spawnGoodsWorld(record, 6, day);
     const foodRows = goods.firstRow[CLOTH];
@@ -450,7 +450,7 @@ describe('a goods world spawned from a record', () => {
   });
 
   it('replays to one hash for the same inputs, and another with goods off', () => {
-    const record = recordAt(7);
+    const record = buildRandomRecord(7);
     const hash = hashState(spawnGoodsWorld(record, 9, 40));
     expect(hashState(spawnGoodsWorld(record, 9, 40))).toBe(hash);
     expect(hashState(spawnGoodsWorld(record, 9, 41))).not.toBe(hash);

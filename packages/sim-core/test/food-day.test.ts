@@ -91,13 +91,13 @@ describe('eating', () => {
   });
 
   it('replays to one hash, and does nothing in a world with goods off', () => {
-    function hashAfter(params: EconomyParams): number {
+    function runAndHash(params: EconomyParams): number {
       const world = createStartedWorld(7, params);
       for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(world, params, day);
       return hashState(world);
     }
-    expect(hashAfter(GOODS_CITY)).toBe(hashAfter(GOODS_CITY));
-    expect(hashAfter(GOODS_CITY)).not.toBe(hashAfter({ ...CITY, goods: 0 }));
+    expect(runAndHash(GOODS_CITY)).toBe(runAndHash(GOODS_CITY));
+    expect(runAndHash(GOODS_CITY)).not.toBe(runAndHash({ ...CITY, goods: 0 }));
 
     const off = createStartedWorld(7, { ...CITY, goods: 0 });
     buyFood(off, 0);

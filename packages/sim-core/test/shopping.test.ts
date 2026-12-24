@@ -20,7 +20,7 @@ import { draw2 } from '../src/random/draw.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
-import { linksOf, readWalletCents } from './books.ts';
+import { listSuppliers, readWalletCents } from './books.ts';
 
 const SEED = 42;
 const TEST_STREAM = 0x7a;
@@ -62,7 +62,7 @@ function linkTo(world: World, household: number, firms: readonly number[]): void
 
 function countHolders(world: World, households: number, firm: number): number {
   let count = 0;
-  for (let i = 0; i < households; i++) if (linksOf(world, i).includes(firm)) count++;
+  for (let i = 0; i < households; i++) if (listSuppliers(world, i).includes(firm)) count++;
   return count;
 }
 
@@ -187,7 +187,7 @@ describe('searchShops', () => {
     world.agents.stockedOut.fill(0b1010101, 0, 20);
     searchShops(world, NO_SEARCH, 0);
     expect(world.agents.stockedOut.subarray(0, 20).every((bits) => bits === 0)).toBe(true);
-    expect(linksOf(world, 7)).toEqual(FIRST_SEVEN);
+    expect(listSuppliers(world, 7)).toEqual(FIRST_SEVEN);
   });
 
   describe('the cheaper-shop search', () => {
@@ -217,7 +217,7 @@ describe('searchShops', () => {
       for (let month = 0; month < 6; month++) searchShops(world, PRICE_ONLY, month);
       const bad: number[] = [];
       for (let i = 0; i < 200; i++) {
-        const links = linksOf(world, i);
+        const links = listSuppliers(world, i);
         if (new Set(links).size !== SUPPLIERS || links.filter((firm) => firm === 7).length !== 1) bad.push(i);
       }
       expect(bad).toEqual([]);
@@ -230,7 +230,7 @@ describe('searchShops', () => {
       for (const row of FIRST_SEVEN.slice(1)) world.firms.price[row] = 3_000;
       searchShops(world, PRICE_ONLY, 0);
       // The link to firm 0 is under the newcomer's price, so it never moves, and the others always do.
-      const kept = Array.from({ length: households }, (_, i) => linksOf(world, i)[0]);
+      const kept = Array.from({ length: households }, (_, i) => listSuppliers(world, i)[0]);
       expect(kept.every((firm) => firm === 0)).toBe(true);
       expectShare(countHolders(world, households, 7), households, 6 / 7);
     });
@@ -280,7 +280,7 @@ describe('searchShops', () => {
       let slotOne = 0;
       const bad: number[] = [];
       for (let i = 0; i < HOUSEHOLDS; i++) {
-        const links = linksOf(world, i);
+        const links = listSuppliers(world, i);
         const changed = links.map((firm, k) => (firm === k ? -1 : k)).filter((k) => k >= 0);
         if (changed.length !== 1 || ![1, 4].includes(changed[0]) || links[changed[0]] !== 7) bad.push(i);
         if (changed[0] === 1) slotOne++;
@@ -301,7 +301,7 @@ describe('searchShops', () => {
       for (let i = 0; i < 10; i++) linkTo(world, i, [7, 1, 2, 3, 4, 5, 6]);
       world.agents.stockedOut.fill(1 << 3, 0, 10);
       searchShops(world, STOCKOUT_ONLY, 0);
-      expect(linksOf(world, 0)).toEqual([7, 1, 2, 3, 4, 5, 6]);
+      expect(listSuppliers(world, 0)).toEqual([7, 1, 2, 3, 4, 5, 6]);
       expect(world.agents.stockedOut[0]).toBe(0);
     });
   });
@@ -321,7 +321,7 @@ describe('searchShops', () => {
     function buildPriceSearch(): { alone: World; slots: number[] } {
       const alone = buildSearchMarket();
       searchShops(alone, PRICE_ONLY, 0);
-      const slots = Array.from({ length: HOUSEHOLDS }, (_, i) => linksOf(alone, i).findIndex((firm, k) => firm !== k));
+      const slots = Array.from({ length: HOUSEHOLDS }, (_, i) => listSuppliers(alone, i).findIndex((firm, k) => firm !== k));
       expect(slots.every((slot) => slot >= 0)).toBe(true);
       return { alone, slots };
     }
@@ -333,7 +333,7 @@ describe('searchShops', () => {
         both.agents.stockedOut[i] = 1 << slot;
       });
       searchShops(both, BOTH_SEARCHES, 0);
-      const changed = slots.map((_, i) => i).filter((i) => linksOf(both, i).join() !== linksOf(alone, i).join());
+      const changed = slots.map((_, i) => i).filter((i) => listSuppliers(both, i).join() !== listSuppliers(alone, i).join());
       expect(changed).toEqual([]);
     });
 
@@ -345,7 +345,7 @@ describe('searchShops', () => {
       const lost: number[] = [];
       let replacedElsewhere = 0;
       slots.forEach((slot, i) => {
-        const [after, before] = [linksOf(both, i), linksOf(alone, i)];
+        const [after, before] = [listSuppliers(both, i), listSuppliers(alone, i)];
         if (after[slot] !== before[slot]) lost.push(i);
         if (after.some((firm, k) => k !== slot && firm !== before[k])) replacedElsewhere++;
       });

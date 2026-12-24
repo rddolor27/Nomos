@@ -129,8 +129,8 @@ describe('createStandInHomes', () => {
     const ground = buildRoomGround();
     for (const count of [1, 2, 71, 72, 73, 500]) {
       const homes = createStandInHomes(ground, count);
-      const cellOf = (i: number) => homes.doorY[i] * ground.width + homes.doorX[i];
-      const shut = Array.from(homes.doorX.keys()).filter((i) => ground.walk[cellOf(i)] === 0);
+      const getDoorCell = (i: number) => homes.doorY[i] * ground.width + homes.doorX[i];
+      const shut = Array.from(homes.doorX.keys()).filter((i) => ground.walk[getDoorCell(i)] === 0);
       expect(shut, `${count} homes`).toEqual([]);
     }
   });
@@ -235,20 +235,20 @@ describe('seatHouseholds', () => {
 });
 
 // A record with only its households of 1 to 6 set: counts[i] households of i + 1 people.
-function recordOf(counts: number[]): Float64Array {
+function buildRecord(counts: number[]): Float64Array {
   const record = new Float64Array(LEDGER_FIELDS);
   record.set(counts, LEDGER_HOUSEHOLDS);
   return record;
 }
 
-function householdsOf(record: Float64Array): number[] {
+function readHouseholds(record: Float64Array): number[] {
   return Array.from(record.subarray(LEDGER_HOUSEHOLDS, LEDGER_HOUSEHOLDS + MAX_HOUSEHOLD));
 }
 
 // The household rows a record lists, smallest first.
-function sizesOf(record: Float64Array): Uint8Array {
+function listHouseholdSizes(record: Float64Array): Uint8Array {
   const sizes: number[] = [];
-  householdsOf(record).forEach((n, i) => sizes.push(...new Array<number>(n).fill(i + 1)));
+  readHouseholds(record).forEach((n, i) => sizes.push(...new Array<number>(n).fill(i + 1)));
   return Uint8Array.from(sizes);
 }
 
@@ -256,13 +256,13 @@ describe('fitHouseholds', () => {
   it('trims the households no home can seat, largest first, and makes them one-person households', () => {
     // 16 beds: a household of 5 needs one of the two homes of 6, so the third has none.
     const homes = createHomes([buildSite(6), buildSite(6), buildSite(4)]);
-    const record = recordOf([1, 0, 0, 0, 3, 0]);
+    const record = buildRecord([1, 0, 0, 0, 3, 0]);
 
     fitHouseholds(record, homes, SEED, 5);
 
-    expect(householdsOf(record)).toEqual([6, 0, 0, 0, 2, 0]);
+    expect(readHouseholds(record)).toEqual([6, 0, 0, 0, 2, 0]);
     expect(countPopulation(record)).toBe(16);
-    const size = sizesOf(record);
+    const size = listHouseholdSizes(record);
     const people = new Int32Array(homes.count);
     seat(size, homes, 5).forEach((home, h) => (people[home] += size[h]));
     expect(Array.from(people)).toEqual([6, 6, 4]);
@@ -270,10 +270,10 @@ describe('fitHouseholds', () => {
 
   it('leaves a record the homes seat as it was', () => {
     const homes = createHomes([buildSite(4), buildSite(4), buildSite(4)]);
-    const record = recordOf([4, 2, 0, 1, 0, 0]);
+    const record = buildRecord([4, 2, 0, 1, 0, 0]);
 
     fitHouseholds(record, homes, SEED, 5);
 
-    expect(householdsOf(record)).toEqual([4, 2, 0, 1, 0, 0]);
+    expect(readHouseholds(record)).toEqual([4, 2, 0, 1, 0, 0]);
   });
 });

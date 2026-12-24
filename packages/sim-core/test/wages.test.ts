@@ -24,15 +24,15 @@ function stepWorld(): World {
   return world;
 }
 
-function wagesOf(world: World): number[] {
+function listWages(world: World): number[] {
   return Array.from(world.firms.wage.subarray(0, FIRMS));
 }
 
-function countersOf(world: World): number[] {
+function listMonthsFull(world: World): number[] {
   return Array.from(world.firms.monthsFull.subarray(0, FIRMS));
 }
 
-function mean(values: number[]): number {
+function computeMean(values: number[]): number {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
@@ -44,14 +44,14 @@ describe('stepWages', () => {
 
     stepWages(world, LENGNICK, 0);
 
-    const raises = wagesOf(world).map((wage) => wage - WAGE_CENTS);
+    const raises = listWages(world).map((wage) => wage - WAGE_CENTS);
     expect(Math.min(...raises)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...raises)).toBeLessThanOrEqual(MOST_STEP_CENTS);
     expect(Math.max(...raises)).toBeGreaterThan(MOST_STEP_CENTS * 0.95);
     // Uniform over 0 to 2,713: mean 1,356 and SD 783, so the mean of 400 firms sits within five SDs (196) of 1,356.
-    expect(Math.abs(mean(raises) - 1_356)).toBeLessThan(196);
+    expect(Math.abs(computeMean(raises) - 1_356)).toBeLessThan(196);
     expect(new Set(raises).size).toBeGreaterThan(300);
-    expect(countersOf(world).every((months) => months === 0)).toBe(true);
+    expect(listMonthsFull(world).every((months) => months === 0)).toBe(true);
     // decideFirms reads and clears the vacancy next, so the wage step leaves it be.
     expect(world.firms.vacancy.subarray(0, FIRMS).every((open) => open === 1)).toBe(true);
   });
@@ -74,31 +74,31 @@ describe('stepWages', () => {
   it('cuts a wage after 24 months without a vacancy, once, and counts again from 0', () => {
     const world = stepWorld();
     for (let month = 0; month < 23; month++) stepWages(world, LENGNICK, month);
-    expect(new Set(wagesOf(world))).toEqual(new Set([WAGE_CENTS]));
-    expect(new Set(countersOf(world))).toEqual(new Set([23]));
+    expect(new Set(listWages(world))).toEqual(new Set([WAGE_CENTS]));
+    expect(new Set(listMonthsFull(world))).toEqual(new Set([23]));
 
     stepWages(world, LENGNICK, 23);
-    const firstCut = wagesOf(world).map((wage) => WAGE_CENTS - wage);
+    const firstCut = listWages(world).map((wage) => WAGE_CENTS - wage);
     expect(Math.min(...firstCut)).toBeGreaterThanOrEqual(0);
     expect(Math.max(...firstCut)).toBeLessThanOrEqual(MOST_STEP_CENTS);
     // A step of 7 ppm or less is under a cent on this wage and moves nothing, 8 draws in 19,001.
     expect(firstCut.filter((cut) => cut > 0).length).toBeGreaterThan(FIRMS - 10);
-    expect(new Set(countersOf(world))).toEqual(new Set([0]));
+    expect(new Set(listMonthsFull(world))).toEqual(new Set([0]));
 
-    const afterFirstCut = wagesOf(world);
+    const afterFirstCut = listWages(world);
     for (let month = 24; month < 47; month++) stepWages(world, LENGNICK, month);
-    expect(wagesOf(world)).toEqual(afterFirstCut);
+    expect(listWages(world)).toEqual(afterFirstCut);
     stepWages(world, LENGNICK, 47);
-    expect(wagesOf(world).filter((wage, f) => wage < afterFirstCut[f]).length).toBeGreaterThan(FIRMS - 10);
+    expect(listWages(world).filter((wage, f) => wage < afterFirstCut[f]).length).toBeGreaterThan(FIRMS - 10);
   });
 
   it('cuts at the parameter, not at 24', () => {
     const world = stepWorld();
     const params = { ...LENGNICK, wageCutMonths: 3 };
     for (let month = 0; month < 2; month++) stepWages(world, params, month);
-    expect(new Set(wagesOf(world))).toEqual(new Set([WAGE_CENTS]));
+    expect(new Set(listWages(world))).toEqual(new Set([WAGE_CENTS]));
     stepWages(world, params, 2);
-    expect(wagesOf(world).filter((wage) => wage < WAGE_CENTS).length).toBeGreaterThan(FIRMS - 10);
+    expect(listWages(world).filter((wage) => wage < WAGE_CENTS).length).toBeGreaterThan(FIRMS - 10);
   });
 
   it('holds every wage at one cent or more through a cut', () => {
@@ -108,7 +108,7 @@ describe('stepWages', () => {
 
     stepWages(world, { ...LENGNICK, wageCutMonths: 1, wageStepPpm: 1_000_000 }, 0);
 
-    expect(new Set(wagesOf(world))).toEqual(new Set([1]));
+    expect(new Set(listWages(world))).toEqual(new Set([1]));
   });
 
   it("draws each firm's step from its own month and firm keys", () => {
@@ -119,12 +119,12 @@ describe('stepWages', () => {
     const expected = Array.from({ length: FIRMS }, (_, f) => {
       return WAGE_CENTS + mulPpm(WAGE_CENTS, draw3(42, WAGE_DRAW, 5, f, 0) % 19_001);
     });
-    expect(wagesOf(world)).toEqual(expected);
+    expect(listWages(world)).toEqual(expected);
 
     const nextMonth = stepWorld();
     nextMonth.firms.vacancy.fill(1, 0, FIRMS);
     stepWages(nextMonth, LENGNICK, 6);
-    expect(wagesOf(nextMonth)).not.toEqual(expected);
+    expect(listWages(nextMonth)).not.toEqual(expected);
   });
 });
 
@@ -149,7 +149,7 @@ function buildPayrollWorld(households: number, shops: Shop[]): World {
   return world;
 }
 
-function firmCashOf(world: World, firm: number): number {
+function getFirmCash(world: World, firm: number): number {
   return world.cash.balance[getFirmAccount(world.cash, firm)];
 }
 
@@ -173,7 +173,7 @@ describe('payWages', () => {
     // Exactly enough cash still pays the wage in full.
     expect(readWalletCents(world, 6)).toBe(OPENING_CENTS + 700);
     expect(readWalletCents(world, 7)).toBe(OPENING_CENTS);
-    expect([0, 1, 2, 3].map((f) => firmCashOf(world, f))).toEqual([2_000, 1, 0, 50]);
+    expect([0, 1, 2, 3].map((f) => getFirmCash(world, f))).toEqual([2_000, 1, 0, 50]);
     expect(Array.from(world.economyScratch.pay.subarray(0, 3))).toEqual([1_000, 333, 700]);
     expect(world.economyScratch.stats[STAT_WAGE_BILL]).toBe(3_000 + 999 + 700);
     expect(world.cash.balance[MINT]).toBe(mintBefore);
@@ -239,7 +239,7 @@ function fillScatteredPayroll(world: World, trial: number): void {
 function readHoldings(world: World): { wallets: number[]; firmCash: number[] } {
   return {
     wallets: Array.from({ length: TRIAL_HOUSEHOLDS }, (_, h) => readWalletCents(world, h)),
-    firmCash: Array.from({ length: TRIAL_FIRMS }, (_, f) => firmCashOf(world, f)),
+    firmCash: Array.from({ length: TRIAL_FIRMS }, (_, f) => getFirmCash(world, f)),
   };
 }
 
@@ -254,9 +254,9 @@ function expectFirmsPaid(world: World, cashBefore: number[], trial: number): num
     const workers = world.firms.employees[f];
     const pay = computeExpectedPay(world.firms.wage[f], cashBefore[f], workers);
     if (workers > 0) expect(world.economyScratch.pay[f], `trial ${trial} firm ${f}`).toBe(pay);
-    expect(firmCashOf(world, f), `trial ${trial} firm ${f}`).toBe(cashBefore[f] - pay * workers);
+    expect(getFirmCash(world, f), `trial ${trial} firm ${f}`).toBe(cashBefore[f] - pay * workers);
     // A short firm keeps less than one cent a worker.
-    if (workers > 0 && pay < world.firms.wage[f]) expect(firmCashOf(world, f)).toBeLessThan(workers);
+    if (workers > 0 && pay < world.firms.wage[f]) expect(getFirmCash(world, f)).toBeLessThan(workers);
     bill += pay * workers;
   }
   return bill;

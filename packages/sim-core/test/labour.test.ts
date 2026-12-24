@@ -23,7 +23,7 @@ import { LABOUR_DRAW } from '../src/random/streams.ts';
 import { payWages } from '../src/wages/payroll.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
-import { chiSquaredIndependence } from './chi-squared.ts';
+import { computeIndependenceChiSquared } from './chi-squared.ts';
 
 const NO_FIRM = -1;
 
@@ -43,7 +43,7 @@ function clearJobs(world: World): void {
   world.economyScratch.stats.fill(0);
 }
 
-function employAt(world: World, household: number, firm: number): void {
+function hireAt(world: World, household: number, firm: number): void {
   world.agents.employer[household] = firm;
   world.firms.employees[firm]++;
 }
@@ -62,7 +62,7 @@ function expectCounted(world: World, label: string): void {
   expect(Array.from(world.firms.employees.subarray(0, world.firms.count[0])), label).toEqual(countHeadsByFirm(world));
 }
 
-function reservationWagesOf(world: World, households: number): number[] {
+function listReservationWages(world: World, households: number): number[] {
   return Array.from(world.agents.reservationWage.subarray(0, households));
 }
 
@@ -70,7 +70,7 @@ describe('updateReservationWages', () => {
   it('raises a reservation wage to the pay received, and lowers it only for the unemployed', () => {
     const world = buildLabourWorld(4, 1);
     [100, 150, 200].forEach((wage, h) => {
-      employAt(world, h, 0);
+      hireAt(world, h, 0);
       world.agents.reservationWage[h] = wage;
     });
     world.agents.reservationWage[3] = 100;
@@ -79,7 +79,7 @@ describe('updateReservationWages', () => {
     updateReservationWages(world, LENGNICK);
 
     // Pay of 150 lifts 100, meets 150 and sits under 200, which an employed household keeps. The unemployed one falls 10%.
-    expect(reservationWagesOf(world, 4)).toEqual([150, 150, 200, 90]);
+    expect(listReservationWages(world, 4)).toEqual([150, 150, 200, 90]);
   });
 
   it('cuts an unemployed reservation wage by 10% a month, rounded down', () => {
@@ -100,7 +100,7 @@ describe('updateReservationWages', () => {
       world.agents.reservationWage[h] = wage;
     });
     updateReservationWages(world, LENGNICK);
-    expect(reservationWagesOf(world, 3)).toEqual([9, 9, 0]);
+    expect(listReservationWages(world, 3)).toEqual([9, 9, 0]);
     expect(Object.is(world.agents.reservationWage[2], 0)).toBe(true);
   });
 
@@ -115,8 +115,8 @@ describe('updateReservationWages', () => {
 // Firm 0 has five workers (households 0-4) and a notice, firm 1 four workers (5-8) and none, firm 2 a notice and nobody.
 function seatNoticeWorld(world: World): void {
   clearJobs(world);
-  for (let h = 0; h < 5; h++) employAt(world, h, 0);
-  for (let h = 5; h < 9; h++) employAt(world, h, 1);
+  for (let h = 0; h < 5; h++) hireAt(world, h, 0);
+  for (let h = 5; h < 9; h++) hireAt(world, h, 1);
   world.firms.notice[0] = 1;
   world.firms.notice[2] = 1;
 }
@@ -146,7 +146,7 @@ describe('fireOnNotice', () => {
   it('lays off one worker from each firm that has a notice, and only from those', () => {
     const world = buildLabourWorld(100, 20);
     clearJobs(world);
-    for (let h = 0; h < 100; h++) employAt(world, h, h % 20);
+    for (let h = 0; h < 100; h++) hireAt(world, h, h % 20);
     for (let f = 0; f < 20; f += 2) world.firms.notice[f] = 1;
 
     fireOnNotice(world, 3);
@@ -159,7 +159,7 @@ describe('fireOnNotice', () => {
   it('lays off the only worker of a small firm', () => {
     const world = buildLabourWorld(2, 1);
     clearJobs(world);
-    employAt(world, 1, 0);
+    hireAt(world, 1, 0);
     world.firms.notice[0] = 1;
     fireOnNotice(world, 0);
     expect(world.agents.employer[1]).toBe(NO_FIRM);
@@ -280,7 +280,7 @@ describe('searchJobs', () => {
     let moved = 0;
     for (let month = 0; month < 100; month++) {
       clearJobs(world);
-      employAt(world, 0, 0);
+      hireAt(world, 0, 0);
       world.agents.reservationWage[0] = 150;
       world.firms.vacancy.fill(1, 0, 4);
 
@@ -307,7 +307,7 @@ describe('searchJobs', () => {
     });
     const hasMoved = (onJobSearchPpm: number, month: number): boolean => {
       clearJobs(world);
-      employAt(world, 0, 0);
+      hireAt(world, 0, 0);
       world.agents.reservationWage[0] = 100;
       world.firms.vacancy.fill(1, 0, 4);
       searchJobs(world, { ...LENGNICK, onJobSearchPpm }, month);
@@ -331,7 +331,7 @@ describe('searchJobs', () => {
       world.firms.wage.fill(120, 1, 1_000);
       world.firms.vacancy.fill(1, 1, 1_000);
       for (let h = 0; h < 2_000; h++) {
-        employAt(world, h, 0);
+        hireAt(world, h, 0);
         world.agents.reservationWage[h] = 100;
       }
       searchJobs(world, params, 0);
@@ -386,7 +386,7 @@ function countVisits(world: World, person: number, params: EconomyParams, month 
   world.economyScratch.stats.fill(0);
   searchJobs(world, params, month);
   const visits = world.economyScratch.stats[STAT_JOB_VISITS];
-  employAt(world, person, 0);
+  hireAt(world, person, 0);
   return visits;
 }
 
@@ -394,7 +394,7 @@ function countVisits(world: World, person: number, params: EconomyParams, month 
 function buildWorkingWorld(people: number): World {
   const world = buildLabourWorld(people, 6);
   clearJobs(world);
-  for (let h = 0; h < people; h++) employAt(world, h, 0);
+  for (let h = 0; h < people; h++) hireAt(world, h, 0);
   return world;
 }
 
@@ -426,10 +426,10 @@ describe('the slow searchers', () => {
 
   it('keep their reach for life, month after month', () => {
     const world = buildWorkingWorld(100);
-    const reach = (month: number): number[] => Array.from({ length: 100 }, (_, person) => countVisits(world, person, SLOW, month));
-    const first = reach(0);
+    const listReach = (month: number): number[] => Array.from({ length: 100 }, (_, person) => countVisits(world, person, SLOW, month));
+    const first = listReach(0);
     expect(first).toContain(SLOW.slowJobSearches);
-    for (const month of [1, 2, 17, 400]) expect(reach(month), `month ${month}`).toEqual(first);
+    for (const month of [1, 2, 17, 400]) expect(listReach(month), `month ${month}`).toEqual(first);
   });
 
   it('are drawn from the person and purpose 4 of LABOUR_DRAW alone, which a replay depends on', () => {
@@ -447,8 +447,8 @@ describe('the slow searchers', () => {
   it("do not depend on a look, a culture, a home, a wallet or a reservation wage", () => {
     const world = buildWorkingWorld(PEOPLE);
     const { agents, households, cash } = world;
-    const reach = (): number[] => Array.from({ length: PEOPLE }, (_, person) => countVisits(world, person, SLOW));
-    const before = reach();
+    const listReach = (): number[] => Array.from({ length: PEOPLE }, (_, person) => countVisits(world, person, SLOW));
+    const before = listReach();
     for (let person = 0; person < PEOPLE; person++) {
       agents.look[person] = (person * 37 + 11) % 96;
       agents.culture[person] = (person * 5 + 1) % 4;
@@ -459,7 +459,7 @@ describe('the slow searchers', () => {
       cash.balance[cash.firstWallet + person] = 1_000 * person * person;
       agents.reservationWage[person] = 50 + person;
     }
-    expect(reach()).toEqual(before);
+    expect(listReach()).toEqual(before);
   });
 
   it('are spread evenly over looks and cultures, and are not shared by neighbouring people', () => {
@@ -477,9 +477,9 @@ describe('the slow searchers', () => {
       if (person % 2 === 0) pairs[slow * 2 + (isSlowSearcher(42, person + 1, 300_000) ? 1 : 0)]++;
     }
     // Pearson's test of independence at p = 0.001: 5, 3 and 1 degrees of freedom.
-    expect(chiSquaredIndependence(byHue, hues, 2, people)).toBeLessThan(20.52);
-    expect(chiSquaredIndependence(byCulture, cultures, 2, people)).toBeLessThan(16.27);
-    expect(chiSquaredIndependence(pairs, 2, 2, people / 2)).toBeLessThan(10.83);
+    expect(computeIndependenceChiSquared(byHue, hues, 2, people)).toBeLessThan(20.52);
+    expect(computeIndependenceChiSquared(byCulture, cultures, 2, people)).toBeLessThan(16.27);
+    expect(computeIndependenceChiSquared(pairs, 2, 2, people / 2)).toBeLessThan(10.83);
     const slowShare = (byHue[1] + byHue[3] + byHue[5] + byHue[7] + byHue[9] + byHue[11]) / people;
     expect(slowShare).toBeGreaterThan(0.28);
     expect(slowShare).toBeLessThan(0.32);
@@ -534,7 +534,7 @@ describe('layOff', () => {
   function buildCrowdedWorld(): World {
     const world = buildLabourWorld(PEOPLE, FIRMS);
     clearJobs(world);
-    for (let h = 0; h < PEOPLE; h++) employAt(world, h, h % FIRMS);
+    for (let h = 0; h < PEOPLE; h++) hireAt(world, h, h % FIRMS);
     return world;
   }
 
@@ -588,7 +588,7 @@ describe('layOff', () => {
     const picks = new Array<number>(PEOPLE).fill(0);
     for (let day = 0; day < 400; day++) {
       clearJobs(world);
-      for (let h = 0; h < PEOPLE; h++) employAt(world, h, h % FIRMS);
+      for (let h = 0; h < PEOPLE; h++) hireAt(world, h, h % FIRMS);
       layOff(world, 20, day);
       for (const person of listLaidOff(world, PEOPLE)) picks[person]++;
     }
@@ -602,7 +602,7 @@ describe('layOffExiting', () => {
   function buildCrowdedWorld(): World {
     const world = buildLabourWorld(40, 4);
     clearJobs(world);
-    for (let h = 0; h < 40; h++) employAt(world, h, h % 4);
+    for (let h = 0; h < 40; h++) hireAt(world, h, h % 4);
     return world;
   }
 

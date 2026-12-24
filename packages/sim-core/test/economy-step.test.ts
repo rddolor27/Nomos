@@ -15,7 +15,7 @@ const SEED = 42;
 const SIXTH_TICK = 6;
 const CHECKPOINT_END_TICK = 3_000;
 
-function columnsOf(store: object, count: number, skip: readonly string[]): Record<string, number[]> {
+function copyColumns(store: object, count: number, skip: readonly string[]): Record<string, number[]> {
   const columns: Record<string, number[]> = {};
   for (const [name, column] of Object.entries(store)) {
     if (ArrayBuffer.isView(column) && !skip.includes(name)) columns[name] = Array.from((column as Float64Array).subarray(0, count));
@@ -24,13 +24,13 @@ function columnsOf(store: object, count: number, skip: readonly string[]): Recor
 }
 
 // The books the economy writes: each person's employer, every balance, every firm column and the day's stats row.
-function booksOf(world: World): Record<string, number[]> {
+function copyBooks(world: World): Record<string, number[]> {
   const { agents, cash, firms, economyScratch } = world;
   return {
     employer: Array.from(agents.employer.subarray(0, agents.count[0])),
     balance: Array.from(cash.balance.subarray(0, cash.accounts)),
     stats: Array.from(economyScratch.stats),
-    ...columnsOf(firms, firms.count[0], ['count']),
+    ...copyColumns(firms, firms.count[0], ['count']),
   };
 }
 
@@ -40,8 +40,8 @@ describe('the economy in the step', () => {
     const twin = buildStandInTown();
     for (let day = 0; day < DAYS_PER_MONTH; day++) runEconomyDay(twin, CITY, day);
 
-    expect(booksOf(ticked)).toEqual(booksOf(twin));
-    expect(booksOf(twin)).not.toEqual(booksOf(buildStandInTown()));
+    expect(copyBooks(ticked)).toEqual(copyBooks(twin));
+    expect(copyBooks(twin)).not.toEqual(copyBooks(buildStandInTown()));
   });
 
   it('runs one system a tick, shopping on the 9th, and nothing after the 20th', () => {
@@ -54,9 +54,9 @@ describe('the economy in the step', () => {
     expect(world.economyScratch.stats[STAT_SALES_UNITS]).toBeGreaterThan(0);
 
     run(world, ECONOMY_TICKS);
-    const afterWindow = booksOf(world);
+    const afterWindow = copyBooks(world);
     run(world, TICKS_PER_DAY - 1);
-    expect(booksOf(world)).toEqual(afterWindow);
+    expect(copyBooks(world)).toEqual(afterWindow);
   });
 
   it("runs the year record as the 20th system on a year's last day only, and no system past it", () => {

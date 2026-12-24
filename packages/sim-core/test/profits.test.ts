@@ -55,7 +55,7 @@ function computeGains(before: readonly number[], world: World): number[] {
 
 // The spec's weights: cash over the smallest power of two that brings the largest under the limit, rounded down, or 1 each
 // when nobody holds cash. The limit is 2^20, or 2^53 over the pool when that is less.
-function weightsOf(cash: readonly number[], limit: number): bigint[] {
+function computeWeights(cash: readonly number[], limit: number): bigint[] {
   const largest = Math.max(...cash);
   if (largest === 0) return cash.map(() => 1n);
   let divisor = 1;
@@ -65,7 +65,7 @@ function weightsOf(cash: readonly number[], limit: number): bigint[] {
 
 // Each share is the floor of pool x weight / total weight, plus at most one cent, and only a household with weight gets it.
 function expectApportioned(shares: readonly number[], pool: number, cash: readonly number[], limit = TWO_20): void {
-  const weights = weightsOf(cash, limit);
+  const weights = computeWeights(cash, limit);
   const total = weights.reduce((all, weight) => all + weight, 0n);
   shares.forEach((share, i) => {
     const floor = Number((BigInt(pool) * weights[i]) / total);

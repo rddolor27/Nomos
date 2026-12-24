@@ -14,7 +14,7 @@ import {
   replaceCustom,
 } from '../src/agents/store.ts';
 import { AGENT_SALT, CULTURE, LEDGER_SALT, LOOK, getStreamLayer } from '../src/random/streams.ts';
-import { chiSquared, chiSquaredIndependence } from './chi-squared.ts';
+import { computeChiSquared, computeIndependenceChiSquared } from './chi-squared.ts';
 
 interface Vectors {
   streams: Record<string, number>;
@@ -48,7 +48,7 @@ describe('looks and cultures', () => {
     const store = populate(PEOPLE, MAX_CULTURES);
     const counts = new Uint32Array(LOOKS);
     for (let slot = 0; slot < PEOPLE; slot++) counts[store.look[slot]]++;
-    expect(chiSquared(counts, PEOPLE)).toBeLessThan(143.3); // 95 degrees of freedom, p = 0.001
+    expect(computeChiSquared(counts, PEOPLE)).toBeLessThan(143.3); // 95 degrees of freedom, p = 0.001
   });
 
   it('draws cultures on their own stream', () => {
@@ -68,8 +68,8 @@ describe('looks and cultures', () => {
       counts[store.culture[slot]]++;
       hueByCulture[(store.look[slot] % HUES) * MAX_CULTURES + store.culture[slot]]++;
     }
-    expect(chiSquared(counts, PEOPLE)).toBeLessThan(24.32); // 7 degrees of freedom, p = 0.001
-    expect(chiSquaredIndependence(hueByCulture, HUES, MAX_CULTURES, PEOPLE)).toBeLessThan(66.62); // 35 df
+    expect(computeChiSquared(counts, PEOPLE)).toBeLessThan(24.32); // 7 degrees of freedom, p = 0.001
+    expect(computeIndependenceChiSquared(hueByCulture, HUES, MAX_CULTURES, PEOPLE)).toBeLessThan(66.62); // 35 df
   });
 
   it('keeps one custom per nibble', () => {

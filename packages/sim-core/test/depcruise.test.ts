@@ -17,53 +17,53 @@ async function cruiseFrom(baseDir: string): Promise<ICruiseResult> {
   return output as ICruiseResult;
 }
 
-function violationsOf(result: ICruiseResult, rule: string): IViolation[] {
+function filterViolations(result: ICruiseResult, rule: string): IViolation[] {
   return result.summary.violations.filter((violation) => violation.rule.name === rule);
 }
 
-function sourcesOf(violations: IViolation[]): string[] {
+function listSources(violations: IViolation[]): string[] {
   return violations.map((violation) => violation.from).sort();
 }
 
-function viaOf(violations: IViolation[], source: string): string[] {
+function findViaPath(violations: IViolation[], source: string): string[] {
   return violations.find((violation) => violation.from === source)?.via?.map((step) => step.name) ?? [];
 }
 
 describe('the culture wall in dependency-cruiser', { timeout: 30_000 }, () => {
   it('catches direct and transitive reach', async () => {
-    const wall = violationsOf(await cruiseFrom(WALL), 'culture-wall');
-    expect(sourcesOf(wall)).toEqual([
+    const wall = filterViolations(await cruiseFrom(WALL), 'culture-wall');
+    expect(listSources(wall)).toEqual([
       'packages/sim-core/src/crime/direct.ts',
       'packages/sim-core/src/housing/barrel.ts',
       'packages/sim-core/src/labour/value.ts',
       'packages/sim-core/src/police/inline-type.ts',
       'packages/sim-core/src/wages/offer.ts',
     ]);
-    expect(viaOf(wall, 'packages/sim-core/src/wages/offer.ts')).toContain('packages/sim-core/src/util/helpers.ts');
+    expect(findViaPath(wall, 'packages/sim-core/src/wages/offer.ts')).toContain('packages/sim-core/src/util/helpers.ts');
     // The real barrel reaches sim-culture the same way, through consumption/stand-in.ts.
-    expect(viaOf(wall, 'packages/sim-core/src/housing/barrel.ts')).toContain('packages/sim-core/src/index.ts');
+    expect(findViaPath(wall, 'packages/sim-core/src/housing/barrel.ts')).toContain('packages/sim-core/src/index.ts');
   });
 
   it('keeps sim-culture on the kernels', async () => {
     const result = await cruiseFrom(WALL);
-    expect(sourcesOf(violationsOf(result, 'culture-imports-kernels-only'))).toEqual([
+    expect(listSources(filterViolations(result, 'culture-imports-kernels-only'))).toEqual([
       'packages/sim-culture/src/stray.ts',
     ]);
-    expect(sourcesOf(violationsOf(result, 'kernels-stay-below-culture'))).toEqual(['packages/sim-core/src/kernels.ts']);
-    const cycles = violationsOf(result, 'no-cycles');
-    expect(sourcesOf(cycles)).toEqual(['packages/sim-core/src/a.ts']);
+    expect(listSources(filterViolations(result, 'kernels-stay-below-culture'))).toEqual(['packages/sim-core/src/kernels.ts']);
+    const cycles = filterViolations(result, 'no-cycles');
+    expect(listSources(cycles)).toEqual(['packages/sim-core/src/a.ts']);
     expect(cycles[0].cycle?.map((step) => step.name)).toContain('packages/sim-core/src/b.ts');
   });
 
   it('keeps life/ off money/, which holds every wallet, and lets it import the rest', async () => {
     const result = await cruiseFrom(WALL);
-    expect(sourcesOf(violationsOf(result, 'life-stays-off-money'))).toEqual(['packages/sim-core/src/life/wallet.ts']);
-    expect(sourcesOf(violationsOf(result, 'culture-wall'))).not.toContain('packages/sim-core/src/life/wallet.ts');
+    expect(listSources(filterViolations(result, 'life-stays-off-money'))).toEqual(['packages/sim-core/src/life/wallet.ts']);
+    expect(listSources(filterViolations(result, 'culture-wall'))).not.toContain('packages/sim-core/src/life/wallet.ts');
   });
 
   it('keeps culture in consumption and names in the inspector', async () => {
     const result = await cruiseFrom(WALL);
-    expect(sourcesOf(violationsOf(result, 'culture-stays-in-consumption'))).toEqual([
+    expect(listSources(filterViolations(result, 'culture-stays-in-consumption'))).toEqual([
       'packages/sim-core/src/agents/barrel.ts',
       'packages/sim-core/src/crime/direct.ts',
       'packages/sim-core/src/housing/barrel.ts',
@@ -74,7 +74,7 @@ describe('the culture wall in dependency-cruiser', { timeout: 30_000 }, () => {
       'packages/sim-core/src/wages/offer.ts',
       'packages/sim-core/src/world.ts',
     ]);
-    expect(sourcesOf(violationsOf(result, 'names-only-in-the-inspector'))).toEqual(['apps/web/src/panels/hud.ts']);
+    expect(listSources(filterViolations(result, 'names-only-in-the-inspector'))).toEqual(['apps/web/src/panels/hud.ts']);
   });
 
   it('passes the real tree', async () => {

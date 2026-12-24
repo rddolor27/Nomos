@@ -98,7 +98,7 @@ function listFilled(filled: Int32Array, count: number): number[] {
   return Array.from(filled.subarray(0, count));
 }
 
-function total(filled: Int32Array, count: number): number {
+function sumFilled(filled: Int32Array, count: number): number {
   return listFilled(filled, count).reduce((sum, units) => sum + units, 0);
 }
 
@@ -155,8 +155,8 @@ function computeMarginalClearing(auction: CallAuction): { volume: number; price:
 
 function listVolumeProblems(auction: CallAuction, price: number): string[] {
   const found: string[] = [];
-  const bought = total(auction.bidFilled, auction.bidCount);
-  const sold = total(auction.askFilled, auction.askCount);
+  const bought = sumFilled(auction.bidFilled, auction.bidCount);
+  const sold = sumFilled(auction.askFilled, auction.askCount);
   const expected = computeMarginalClearing(auction);
   if (bought !== sold) found.push(`${bought} units bought but ${sold} sold`);
   if (bought !== expected.volume) found.push(`volume ${bought}, expected ${expected.volume}`);

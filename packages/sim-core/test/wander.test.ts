@@ -58,7 +58,7 @@ function computeSignedTurn(from: number, to: number): number {
   return ((to - from + 128) & 255) - 128;
 }
 
-function stepOf(heading: number): [number, number] {
+function computeStep(heading: number): [number, number] {
   const h = heading & 255;
   return [WALK_X_Q8[h], WALK_Y_Q8[h]];
 }
@@ -95,7 +95,7 @@ describe('the walking steps', () => {
       [Int16Array, 256],
       [Int16Array, 256],
     ]);
-    expect([0, 64, 128, 192].map(stepOf)).toEqual([
+    expect([0, 64, 128, 192].map(computeStep)).toEqual([
       [0, 1_024],
       [-1_024, 0],
       [0, -1_024],
@@ -103,7 +103,7 @@ describe('the walking steps', () => {
     ]);
     const offSpeed: string[] = [];
     for (let h = 0; h < 256; h++) {
-      const [x, y] = stepOf(h);
+      const [x, y] = computeStep(h);
       if (Math.abs(Math.sqrt(x * x + y * y) - 1_024) > 0.58) offSpeed.push(`heading ${h}: ${x}, ${y}`);
     }
     expect(offSpeed).toEqual([]);
@@ -115,7 +115,7 @@ describe('the walking steps', () => {
     for (let h = 0; h < 256; h++) {
       const angle = (2 * Math.PI * h) / 256;
       const want = [Math.round(-1_024 * sin(angle)) + 0, Math.round(1_024 * cos(angle)) + 0];
-      if (stepOf(h).join() !== want.join()) wrong.push(h);
+      if (computeStep(h).join() !== want.join()) wrong.push(h);
     }
     expect(wrong).toEqual([]);
   });
@@ -123,10 +123,10 @@ describe('the walking steps', () => {
   it('mirrors and turns steps exactly with their headings', () => {
     const broken: string[] = [];
     for (let h = 0; h < 256; h++) {
-      const [x, y] = stepOf(h);
-      if (stepOf(-h).join() !== [-x, y].join()) broken.push(`mirror x ${h}`);
-      if (stepOf(128 - h).join() !== [x, -y].join()) broken.push(`mirror y ${h}`);
-      if (stepOf(h + 64).join() !== [-y, x].join()) broken.push(`quarter turn ${h}`);
+      const [x, y] = computeStep(h);
+      if (computeStep(-h).join() !== [-x, y].join()) broken.push(`mirror x ${h}`);
+      if (computeStep(128 - h).join() !== [x, -y].join()) broken.push(`mirror y ${h}`);
+      if (computeStep(h + 64).join() !== [-y, x].join()) broken.push(`quarter turn ${h}`);
     }
     expect(broken).toEqual([]);
   });

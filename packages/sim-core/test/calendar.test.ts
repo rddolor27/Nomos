@@ -17,7 +17,7 @@ import {
 } from '../src/time/calendar.ts';
 import { buildDayLengthTable } from '../scripts/day-length.ts';
 
-function dateOf(tick: number): number[] {
+function readDate(tick: number): number[] {
   const day = getDay(tick);
   return [getYear(day), getSeason(day), getDayOfSeason(day), getMinuteOfDay(tick)];
 }
@@ -52,13 +52,13 @@ describe('the calendar', () => {
 
   it('turns the year at tick 161,280', () => {
     expect(TICKS_PER_YEAR).toBe(161_280);
-    expect(dateOf(0)).toEqual([1, 0, 1, 0]);
-    expect(dateOf(161_279)).toEqual([1, 3, 28, 1439]);
-    expect(dateOf(161_280)).toEqual([2, 0, 1, 0]);
+    expect(readDate(0)).toEqual([1, 0, 1, 0]);
+    expect(readDate(161_279)).toEqual([1, 3, 28, 1439]);
+    expect(readDate(161_280)).toEqual([2, 0, 1, 0]);
   });
 
   it('counts back before Year 1', () => {
-    expect(dateOf(-1)).toEqual([0, 3, 28, 1439]);
+    expect(readDate(-1)).toEqual([0, 3, 28, 1439]);
   });
 
   it('gives 14 hours of light at mid-summer and 10 at mid-winter, centred on noon', () => {

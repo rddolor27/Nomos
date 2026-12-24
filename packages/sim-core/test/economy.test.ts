@@ -31,7 +31,7 @@ import { mulPpm, mulPpmUp } from '../src/money/ppm.ts';
 import { DAYS_PER_MONTH, getDayOfMonth } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import { createWorld, type World } from '../src/world/world.ts';
-import { linksOf } from './books.ts';
+import { listSuppliers } from './books.ts';
 import { createStartedWorld } from './start.ts';
 
 const SEEDS = [1, 2, 3, 4, 5];
@@ -156,7 +156,7 @@ describe('startEconomy', () => {
     const world = createStartedWorld(1);
     const holders = new Array<number>(FIRMS).fill(0);
     for (let h = 0; h < HOUSEHOLDS; h++) {
-      const links = linksOf(world, h);
+      const links = listSuppliers(world, h);
       expect(new Set(links).size, `household ${h}`).toBe(SUPPLIERS);
       for (const firm of links) {
         expect(firm >= 0 && firm < FIRMS, `household ${h} links ${firm}`).toBe(true);
