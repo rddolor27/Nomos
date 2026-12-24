@@ -8,8 +8,8 @@ import { SYSTEM_NAMES, step, type SystemTimer } from '../src/step/step.ts';
 import { SPAWN } from '../src/random/streams.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { TIER_AGENTS, TIER_MEMORY_BYTES, type Tier } from '../src/memory/tiers.ts';
-import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { WALK_X_Q8, WALK_Y_Q8, getFacing } from '../src/movement/walk.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import {
   OPENING_CENTS,
   TICK,
@@ -46,7 +46,7 @@ function listAgentsMovingWrongly(world: World): number[] {
     const walking = action[i] === ACTION_WALK;
     const [wantX, wantY] = walking ? [WALK_X_Q8[heading[i]], WALK_Y_Q8[heading[i]]] : [0, 0];
     const wrongAction = !walking && action[i] !== ACTION_IDLE;
-    if (vx[i] !== wantX || vy[i] !== wantY || wrongAction || facing[i] !== facingFor(heading[i])) ids.push(i);
+    if (vx[i] !== wantX || vy[i] !== wantY || wrongAction || facing[i] !== getFacing(heading[i])) ids.push(i);
   }
   return ids;
 }
@@ -149,10 +149,10 @@ describe('the world step', () => {
 
   it('restores a checkpoint into the same future', () => {
     const original = run(createWorld(42, 'phone'), 500);
-    const restored = restoreWorld(42, 'phone', checkpoint(original));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(original));
     expect([readCurrentTick(restored), hashState(restored)]).toEqual([500, hashState(original)]);
     expect(hashState(run(restored, 1_000))).toBe(hashState(run(original, 1_000)));
-    expect(() => restoreWorld(42, 'phone', checkpoint(createWorld(42, 'phone-plus')))).toThrow(RangeError);
+    expect(() => restoreWorld(42, 'phone', takeCheckpoint(createWorld(42, 'phone-plus')))).toThrow(RangeError);
   });
 
   it('hashes every canonical region, the globals and the record included', () => {

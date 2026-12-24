@@ -19,7 +19,7 @@ import {
   PHASE_STAYING,
   PHASE_WORKING,
   findCarriedGood,
-  checkpoint,
+  takeCheckpoint,
   createHomes,
   createShops,
   createTown,
@@ -30,7 +30,7 @@ import {
   restoreWorld,
   hashState,
   step,
-  tileOf,
+  toTile,
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
@@ -84,7 +84,7 @@ function stopOf(world: World, blob: number): Stop {
     tick: readCurrentTick(world),
     phase,
     activity: errands.activity[blob],
-    tile: [tileOf(agents.x[blob]), tileOf(agents.y[blob])],
+    tile: [toTile(agents.x[blob]), toTile(agents.y[blob])],
     item: findCarriedGood(phase, errands.good[blob]),
     indoors: isIndoorsPhase(phase),
   };
@@ -172,7 +172,7 @@ function isWithinOneTile(tile: number[], door: number[]): boolean {
 }
 
 function listTiles(world: World, people: number[]): number[][] {
-  return people.map((person) => [tileOf(world.agents.x[person]), tileOf(world.agents.y[person])]);
+  return people.map((person) => [toTile(world.agents.x[person]), toTile(world.agents.y[person])]);
 }
 
 // The town's ground with the eight cells round a door cell walled up, which cuts that cell off from every premises.
@@ -282,7 +282,7 @@ describe('Highcourt on its streets', { timeout: 60_000 }, () => {
     const live = buildErrandsTown();
     runTo(live, MORNING + 90);
     expect(countWalkers(live)).toBeGreaterThan(1_000);
-    const saved = checkpoint(live);
+    const saved = takeCheckpoint(live);
     const hashAtCheckpoint = hashState(live);
 
     runTo(live, 1_000);

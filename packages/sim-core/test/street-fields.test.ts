@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WALK_X_Q8, WALK_Y_Q8 } from '../src/movement/walk.ts';
-import { CELL_DX, CELL_DY, DIRECTIONS, FIELD_BYTES, MAX_SITES, buildFields, cellStepOf } from '../src/street/fields.ts';
+import { CELL_DX, CELL_DY, DIRECTIONS, FIELD_BYTES, MAX_SITES, buildFields, computeCellStep } from '../src/street/fields.ts';
 import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, findPathRuns } from '../src/street/runs.ts';
 import { hashState } from '../src/world/checkpoint.ts';
 import type { Ground } from '../src/world/ground.ts';
@@ -41,7 +41,7 @@ function endOf(width: number, runs: number[], count: number, from: number, backw
   for (let i = 0; i < count; i++) {
     const r = backward ? count - 1 - i : i;
     const k = backward ? ((runs[2 * r] >> 5) + 4) & 7 : runs[2 * r] >> 5;
-    cell += runs[2 * r + 1] * cellStepOf(k, width);
+    cell += runs[2 * r + 1] * computeCellStep(k, width);
   }
   return cell;
 }

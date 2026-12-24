@@ -15,18 +15,18 @@ const FACING_MASK = 3;
 export const WALK_X_Q8 = new Int16Array(HEADINGS);
 export const WALK_Y_Q8 = new Int16Array(HEADINGS);
 for (let h = 0; h < HEADINGS; h++) {
-  WALK_X_Q8[h] = -sineQ8(h);
-  WALK_Y_Q8[h] = sineQ8(h + QUARTER_TURN);
+  WALK_X_Q8[h] = -computeSineQ8(h);
+  WALK_Y_Q8[h] = computeSineQ8(h + QUARTER_TURN);
 }
 
-function sineQ8(heading: number): number {
+function computeSineQ8(heading: number): number {
   const k = heading & HALF_TURN_MASK;
   const sine = WALK_SINE_Q8[k <= QUARTER_TURN ? k : HALF_TURN - k];
   return (heading & HALF_TURN) === 0 ? sine : -sine;
 }
 
 // Facings 0-3 are down, left, up, right; exact diagonals round clockwise.
-export function facingFor(heading: number): number {
+export function getFacing(heading: number): number {
   return ((heading + EIGHTH_TURN) >> QUARTER_TURN_SHIFT) & FACING_MASK;
 }
 
@@ -35,5 +35,5 @@ export function setHeading(agents: AgentStore, i: number, heading: number): void
   agents.heading[i] = heading;
   agents.vx[i] = WALK_X_Q8[heading];
   agents.vy[i] = WALK_Y_Q8[heading];
-  agents.facing[i] = facingFor(heading);
+  agents.facing[i] = getFacing(heading);
 }

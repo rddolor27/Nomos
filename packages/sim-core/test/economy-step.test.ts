@@ -3,7 +3,7 @@ import { CITY } from '../src/economy/city.ts';
 import { ECONOMY_TICKS, runEconomyDay, runEconomySystem } from '../src/economy/economy.ts';
 import { STAT_SALES_UNITS } from '../src/economy/stats.ts';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, TICKS_PER_DAY } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
@@ -79,7 +79,7 @@ describe('the economy in the step', () => {
   it('reaches the same hash at tick 3,000 from a checkpoint taken six ticks into the day, before the plans', () => {
     const whole = run(buildStandInTown(), CHECKPOINT_END_TICK);
     const early = run(buildStandInTown(), SIXTH_TICK);
-    const restored = restoreWorld(SEED, 'phone', checkpoint(early), standInGround());
+    const restored = restoreWorld(SEED, 'phone', takeCheckpoint(early), standInGround());
 
     expect(readCurrentTick(restored)).toBe(SIXTH_TICK);
     expect(hashState(run(restored, CHECKPOINT_END_TICK))).toBe(hashState(whole));

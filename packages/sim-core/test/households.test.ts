@@ -3,7 +3,7 @@ import { LENGNICK } from '../src/economy/params.ts';
 import { startEconomy } from '../src/economy/start.ts';
 import { MAX_HOUSEHOLD, NO_HOME, NO_HOUSEHOLD, firstMemberOf, householdOf } from '../src/households/store.ts';
 import { PHONE_MEMORY_BYTES } from '../src/memory/arena.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { RECORD_DAY, STAND_IN_CULTURES, readCommittedField, createWorld, layoutWorld } from '../src/world/world.ts';
 
 describe('the household rows', () => {
@@ -48,7 +48,7 @@ describe('the household rows', () => {
     size.set([1, 2, MAX_HOUSEHOLD]);
     home.set([NO_HOME, 4, 9]);
 
-    const restored = restoreWorld(42, 'phone', checkpoint(world));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(world));
 
     expect(hashState(restored)).toBe(hashState(world));
     expect(restored.households.count[0]).toBe(3);

@@ -6,7 +6,7 @@ import { CHAT_RELIEF_PER_TICK, CHAT_STRENGTH, LOOK_BASE, LOOK_STEP } from '../li
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, getDay, getMinuteOfDay } from '../time/calendar.ts';
-import { tileOf, isWalkableAt } from '../world/ground.ts';
+import { toTile, isWalkableAt } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import { ACTIVITY_DOORSTEP, ACTIVITY_VISIT, PHASE_COMING, PHASE_STAYING, type Errands } from './errands.ts';
 import { halt, countPathTicks, countRowRuns } from './motion.ts';
@@ -45,9 +45,9 @@ function isLonely(world: World, blob: number, tick: number): boolean {
   return levelAt(life, errands, blob, NEED_COMPANY, tick) + life.sociable[blob] * LOOK_STEP > LOOK_BASE;
 }
 
-function mailCellOf(world: World, blob: number): number {
+function getMailCell(world: World, blob: number): number {
   const { agents, ground } = world;
-  return (tileOf(agents.y[blob]) >> 1) * ((ground.width + 1) >> 1) + (tileOf(agents.x[blob]) >> 1);
+  return (toTile(agents.y[blob]) >> 1) * ((ground.width + 1) >> 1) + (toTile(agents.x[blob]) >> 1);
 }
 
 // The bounds come first so that the squares stay inside int32.
@@ -96,10 +96,10 @@ function isTooFarFromSeat(world: World, blob: number, xQ8: number, yQ8: number):
   if (seat < 0) return false;
   const seatX = seat % world.ground.width;
   const seatY = (seat - seatX) / world.ground.width;
-  return Math.abs(tileOf(xQ8) - seatX) > STRAY_TILES || Math.abs(tileOf(yQ8) - seatY) > STRAY_TILES;
+  return Math.abs(toTile(xQ8) - seatX) > STRAY_TILES || Math.abs(toTile(yQ8) - seatY) > STRAY_TILES;
 }
 
-function moverOf(errands: Errands, looker: number, waiter: number): number {
+function pickMover(errands: Errands, looker: number, waiter: number): number {
   if (errands.phase[looker] === PHASE_STAYING) return looker;
   return errands.phase[waiter] === PHASE_STAYING ? waiter : NO_MOVER;
 }
@@ -116,7 +116,7 @@ function stepApart(world: World, mover: number, anchor: number): boolean {
     const toX = x[anchor] + APART_X[k];
     const toY = y[anchor] + APART_Y[k];
     if (!isWalkableAt(ground, toX, toY) || isTooFarFromSeat(world, mover, toX, toY)) continue;
-    const cell = tileOf(toY) * ground.width + tileOf(toX);
+    const cell = toTile(toY) * ground.width + toTile(toX);
     if (life.holds[cell] === CELL_HIDDEN) continue;
     const held = life.holds[cell] - (cell === own ? 1 : 0);
     if (held > bestHeld) continue;
@@ -135,12 +135,12 @@ function stepApart(world: World, mover: number, anchor: number): boolean {
 
 function isUnderAwning(world: World, blob: number): boolean {
   const { agents, ground, life } = world;
-  return life.holds[tileOf(agents.y[blob]) * ground.width + tileOf(agents.x[blob])] === CELL_HIDDEN;
+  return life.holds[toTile(agents.y[blob]) * ground.width + toTile(agents.x[blob])] === CELL_HIDDEN;
 }
 
 // Both are near, so the squares stay inside int32. A walker under an awning cannot step out, so it does not chat there.
 function tryStandApart(world: World, looker: number, waiter: number): boolean {
-  const mover = moverOf(world.errands, looker, waiter);
+  const mover = pickMover(world.errands, looker, waiter);
   const anchor = mover === looker ? waiter : looker;
   if (mover !== NO_MOVER) return !isUnderAwning(world, anchor) && stepApart(world, mover, anchor);
   const { x, y } = world.agents;
@@ -183,7 +183,7 @@ function tryChat(world: World, looker: number, waiter: number, tick: number): bo
 
 function seekChat(world: World, looker: number, tick: number): void {
   const { life } = world;
-  const cell = mailCellOf(world, looker);
+  const cell = getMailCell(world, looker);
   const waiter = life.mailBlob[cell] - 1;
   if (waiter >= 0 && waiter !== looker && tick - life.mailTick[cell] < WAIT_TICKS) {
     life.tally[TALLY_CHECKED] = 1;

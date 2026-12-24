@@ -1,5 +1,5 @@
 import type { World } from '@nomos/sim-core';
-import { CUSTOM_FESTIVAL, CUSTOM_FOOD, CUSTOM_MUSIC, CUSTOM_NAMING, customOf, withCustom } from '@nomos/sim-core/kernels';
+import { CUSTOM_FESTIVAL, CUSTOM_FOOD, CUSTOM_MUSIC, CUSTOM_NAMING, getCustom, replaceCustom } from '@nomos/sim-core/kernels';
 
 const CUSTOM_DOMAINS = [CUSTOM_FOOD, CUSTOM_FESTIVAL, CUSTOM_MUSIC, CUSTOM_NAMING];
 
@@ -45,7 +45,7 @@ function isPermutation(perm: Uint8Array, n: number): boolean {
 function relabelCustoms(customs: number, perm: Uint8Array): number {
   let relabelled = customs;
   for (let d = 0; d < CUSTOM_DOMAINS.length; d++) {
-    relabelled = withCustom(relabelled, CUSTOM_DOMAINS[d], perm[customOf(customs, CUSTOM_DOMAINS[d])]);
+    relabelled = replaceCustom(relabelled, CUSTOM_DOMAINS[d], perm[getCustom(customs, CUSTOM_DOMAINS[d])]);
   }
   return relabelled;
 }

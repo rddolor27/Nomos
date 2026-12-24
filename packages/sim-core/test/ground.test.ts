@@ -6,7 +6,7 @@ import { OK, checkInvariants } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
 import { step } from '../src/step/step.ts';
 import { SPAWN } from '../src/random/streams.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { OPENING_CENTS, createWorld, layoutWorld, populate, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 
@@ -86,7 +86,7 @@ describe('the ground', () => {
   it('restores onto the same ground', () => {
     const ground = buildRoomGround();
     const original = run(createWorld(42, 'phone', ground), 500);
-    const state = checkpoint(original);
+    const state = takeCheckpoint(original);
     const restored = restoreWorld(42, 'phone', state, ground);
     expect(restored.ground).toBe(ground);
     const hash = hashState(run(original, 1_000));
@@ -131,7 +131,7 @@ describe('a town of blobs', () => {
   it('replays a smaller town from its seed and restores it from a checkpoint', () => {
     const ground = buildRoomGround();
     const original = run(createWorld(42, 'phone', ground, 300), 500);
-    const restored = restoreWorld(42, 'phone', checkpoint(original), ground);
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(original), ground);
     expect(restored.agents.count[0]).toBe(300);
     const hash = hashState(run(original, 1_000));
     expect(hashState(run(restored, 1_000))).toBe(hash);

@@ -29,7 +29,7 @@ const openSteps = new Uint8Array(MAX_FIELD_CELLS);
 // A table read here: a multiply made the flood take twice as long.
 const cellStep = new Int32Array(DIRECTIONS);
 
-export function cellStepOf(k: number, width: number): number {
+export function computeCellStep(k: number, width: number): number {
   return CELL_DY[k] * width + CELL_DX[k];
 }
 
@@ -43,7 +43,7 @@ export function buildFields(ground: Ground, doors: Int32Array, out: Uint8Array):
   const { width, height } = ground;
   const cells = width * height;
   markOpenSteps(ground.walk, width, height);
-  for (let k = 0; k < DIRECTIONS; k++) cellStep[k] = cellStepOf(k, width);
+  for (let k = 0; k < DIRECTIONS; k++) cellStep[k] = computeCellStep(k, width);
   for (let p = 0; p < count; p++) flood(doors[p], cells, out, p * cells);
 }
 

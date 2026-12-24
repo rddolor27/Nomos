@@ -29,7 +29,7 @@ import { createStandInTown, seatTown } from '../src/spawn/town.ts';
 import { step } from '../src/step/step.ts';
 import { NO_SHOPS } from '../src/street/shops.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { standInGround, type Ground } from '../src/world/ground.ts';
 import { MAX_TOWNS, NO_PLACE, TICK, createWorld, readCurrentTick, layoutWorld, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
@@ -418,7 +418,7 @@ describe('the ledger table in the state', () => {
     bytes[unvisitedPriceAt + 1] ^= 1;
     expect(hashState(world)).toBe(hash);
 
-    const restored = restoreWorld(SEED, 'phone', checkpoint(world), world.ground);
+    const restored = restoreWorld(SEED, 'phone', takeCheckpoint(world), world.ground);
     expect(hashState(restored)).toBe(hash);
     expect(rowOf(restored, 0)).toEqual(rowOf(world, 0));
     expect(restored.focus[0]).toBe(1);
@@ -430,7 +430,7 @@ describe('the pending switch in the arena', () => {
   function buildRestoredWithRequest(): { original: World; restored: World } {
     const original = run(buildTownWorld(), 300);
     request(original, 1);
-    return { original, restored: restoreWorld(SEED, 'phone', checkpoint(original), original.ground) };
+    return { original, restored: restoreWorld(SEED, 'phone', takeCheckpoint(original), original.ground) };
   }
 
   it('is carried by a checkpoint, and a restored world with its ground and homes attached reaches the same hash at the boundary', () => {

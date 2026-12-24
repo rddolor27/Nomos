@@ -1,7 +1,7 @@
 import { FACING_UP } from '../agents/actions.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
-import { tileOf } from '../world/ground.ts';
+import { toTile } from '../world/ground.ts';
 import type { World } from '../world/world.ts';
 import {
   ACTIVITY_DOORSTEP,
@@ -72,7 +72,7 @@ export function pickVisitee(world: World, blob: number, tick: number): number {
 export function startVisit(world: World, blob: number, tick: number, friend: number, sites: number): boolean {
   const { agents, errands, fields, ground, life } = world;
   const base = blob * RUN_BYTES;
-  const from = tileOf(agents.y[blob]) * ground.width + tileOf(agents.x[blob]);
+  const from = toTile(agents.y[blob]) * ground.width + toTile(agents.x[blob]);
   const door = errands.homeCell[friend];
   const count = planLeg(fields, ground.width, ground.height, errands.siteX, errands.siteY, sites, from, door, NO_HUB, errands.runs, base);
   if (count <= 0) return false;

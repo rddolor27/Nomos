@@ -10,14 +10,14 @@ import {
   TILE_PX,
   WARM_AGENTS,
   WARM_MEMORY_BYTES,
-  customOf,
+  getCustom,
   draw2,
   countFestivalShoppers,
   issue,
   layoutWorld,
   populate,
   sectorAccount,
-  withCustom,
+  replaceCustom,
   type World,
 } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
@@ -84,7 +84,7 @@ describe('relabelling cultures', () => {
     const { count, culture, birthCulture, customs } = world.agents;
     // Mixed customs, so each nibble has to move on its own.
     for (let i = 0; i < count[0]; i++) {
-      for (const domain of DOMAINS) customs[i] = withCustom(customs[i], domain, (i + domain) % 4);
+      for (const domain of DOMAINS) customs[i] = replaceCustom(customs[i], domain, (i + domain) % 4);
     }
     const bytes = viewArenaBytes(world);
     const old = { culture: culture.slice(), birthCulture: birthCulture.slice(), customs: customs.slice() };
@@ -93,7 +93,7 @@ describe('relabelling cultures', () => {
     expect(Array.from(culture)).toEqual(listRelabelled(old.culture));
     expect(Array.from(birthCulture)).toEqual(listRelabelled(old.birthCulture));
     for (const domain of DOMAINS) {
-      const listNibbles = (values: Uint16Array) => Array.from(values, (v) => customOf(v, domain));
+      const listNibbles = (values: Uint16Array) => Array.from(values, (v) => getCustom(v, domain));
       expect(listNibbles(customs), `domain ${domain}`).toEqual(listRelabelled(listNibbles(old.customs)));
     }
     expect([...world.cultureUid]).toEqual([2, 4, 1, 3, 0, 0, 0, 0]);

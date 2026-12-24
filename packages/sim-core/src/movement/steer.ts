@@ -21,7 +21,7 @@ export function findFirstRedraw(tick: number): number {
 }
 
 // Takes the redraw's draw word w and returns a heading or STAND.
-export function wanderTo(heading: number, walking: boolean, w: number): number {
+export function pickWanderHeading(heading: number, walking: boolean, w: number): number {
   const roll = w & ROLL_MASK;
   if (walking) return roll < STOP_ROLLS ? STAND : (heading + drawSmallTurn(w)) & HEADING_MASK;
   return roll < START_ROLLS ? w >>> START_SHIFT : STAND;

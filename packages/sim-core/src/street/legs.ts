@@ -1,4 +1,4 @@
-import { MAX_FIELD_CELLS, cellStepOf } from './fields.ts';
+import { MAX_FIELD_CELLS, computeCellStep } from './fields.ts';
 import { MAX_RUNS, NO_PATH, RUN_BYTES, TOO_FAR, findPathRuns } from './runs.ts';
 
 // The way between any two cells (M3.2 Ruling 5). Only sites have flow fields, so a leg goes forward on a hub site's field
@@ -93,7 +93,7 @@ function markWay(width: number, start: number, runs: number, mark: boolean): voi
   let steps = 1;
   stamp[cell] = mark ? steps : 0;
   for (let r = 0; r < runs; r++) {
-    const step = cellStepOf(wayTo[2 * r] >> HEADING_SHIFT, width);
+    const step = computeCellStep(wayTo[2 * r] >> HEADING_SHIFT, width);
     for (let n = wayTo[2 * r + 1]; n > 0; n--) {
       cell += step;
       stamp[cell] = mark ? ++steps : 0;
@@ -107,7 +107,7 @@ function findFirstMeeting(width: number, from: number, runs: number): number {
   if (stamp[cell] !== 0) return stamp[cell] - 1;
   let steps = 0;
   for (let r = 0; r < runs; r++) {
-    const step = cellStepOf(wayFrom[2 * r] >> HEADING_SHIFT, width);
+    const step = computeCellStep(wayFrom[2 * r] >> HEADING_SHIFT, width);
     for (let n = wayFrom[2 * r + 1]; n > 0; n--) {
       cell += step;
       steps++;

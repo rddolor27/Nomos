@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Blob } from '../src/agents/blob.ts';
 import { issue, walletAccount } from '../src/money/ledger.ts';
 import { draw2 } from '../src/random/draw.ts';
-import { checkpoint, restoreWorld } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
 import { run } from './run.ts';
 
@@ -55,7 +55,7 @@ describe('the Blob handle', () => {
 
   it('gives a restored world its own handle', () => {
     const original = run(createWorld(42, 'phone'), 100);
-    const restored = restoreWorld(42, 'phone', checkpoint(original));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(original));
     expect(restored.blob).not.toBe(original.blob);
     original.blob.at(7);
     restored.blob.at(7);

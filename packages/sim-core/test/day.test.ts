@@ -6,7 +6,7 @@ import { STAT_FIRINGS } from '../src/economy/stats.ts';
 import { TICKS_PER_DAY } from '../src/time/calendar.ts';
 import { INPUT_CAPACITY, INPUT_FOCUS } from '../src/world/inputs.ts';
 import { step } from '../src/step/step.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { DAY_LAYOFFS, createWorld, readCurrentTick, type World } from '../src/world/world.ts';
 import { run } from './run.ts';
 import { buildStandInTown } from './town.ts';
@@ -57,7 +57,7 @@ describe('the day boundary', () => {
     const original = run(createWorld(42, 'phone'), 300);
     logFocus(original, 5);
     run(original, 400);
-    const restored = restoreWorld(42, 'phone', checkpoint(original));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(original));
     expect(Array.from(restored.inputs.cursor)).toEqual([1, 0]);
     run(original, 1_441);
     run(restored, 1_441);
@@ -66,7 +66,7 @@ describe('the day boundary', () => {
 
     const edge = run(createWorld(42, 'phone'), 1_440);
     logFocus(edge, 6);
-    const resumed = restoreWorld(42, 'phone', checkpoint(edge));
+    const resumed = restoreWorld(42, 'phone', takeCheckpoint(edge));
     step(resumed);
     expect([resumed.focus[0], ...resumed.inputs.cursor]).toEqual([6, 1, 1]);
   });
@@ -155,8 +155,8 @@ describe('the layoffs input', () => {
   it('reaches the same hash from a checkpoint taken with a layoff pending or after it fired', () => {
     const whole = run(buildStandInTown(), 300);
     logLayoffs(whole, LAID_OFF);
-    const pending = checkpoint(run(whole, 800));
-    const fired = checkpoint(run(whole, TICKS_PER_DAY + 5));
+    const pending = takeCheckpoint(run(whole, 800));
+    const fired = takeCheckpoint(run(whole, TICKS_PER_DAY + 5));
     run(whole, END_TICK);
 
     for (const state of [pending, fired]) {

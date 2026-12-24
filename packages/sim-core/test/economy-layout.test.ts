@@ -24,7 +24,7 @@ import {
   layerOf,
 } from '../src/random/streams.ts';
 import { DAYS_PER_MONTH, getDayOfMonth, getMonth } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { createWorld } from '../src/world/world.ts';
 
 const TIERS: readonly Tier[] = ['phone', 'phone-plus', 'desktop'];
@@ -425,7 +425,7 @@ describe('the economy layout of a world', () => {
     world.cash.balance[firmAccount(world.cash, 5)] = 99;
     world.economyScratch.order[1] = 8;
 
-    const restored = restoreWorld(42, 'phone', checkpoint(world));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(world));
 
     expect(hashState(restored)).toBe(hashState(world));
     expect(restored.agents.employer[2]).toBe(5);

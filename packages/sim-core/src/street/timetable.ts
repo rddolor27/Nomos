@@ -7,7 +7,7 @@ import { endVisit, startVisiting } from '../life/visits.ts';
 import { drawBelow3 } from '../random/draw.ts';
 import { STREET_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, getDay, isRestDay } from '../time/calendar.ts';
-import { tileOf } from '../world/ground.ts';
+import { toTile } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import {
   ACTIVITY_EAT,
@@ -87,7 +87,7 @@ export function sleepUntil(world: World, i: number, day: number): void {
 // Ticks one way, or -1 if the home is cut off, the way needs over MAX_RUNS runs, or the premises is at the door.
 function planPathTo(world: World, i: number, shop: number): number {
   const { ground, errands, fields, agents } = world;
-  const from = tileOf(agents.y[i]) * ground.width + tileOf(agents.x[i]);
+  const from = toTile(agents.y[i]) * ground.width + toTile(agents.x[i]);
   const base = i * RUN_BYTES;
   const count = findPathRuns(fields, shop * ground.width * ground.height, ground.width, from, errands.runs, base);
   return count > 0 ? countPathTicks(errands.runs, base, count) : -1;
@@ -121,7 +121,7 @@ function planWork(world: World, i: number, day: number): boolean {
 
 // A keyed start over the trip's spread, or over what is left when less: clamping to the last moment would pile long trips on
 // one tick. Never `tick` itself, since walkStreets has passed this blob, so the start would run a tick late.
-export function startOf(world: World, i: number, tick: number, purpose: number, ticks: number): number {
+export function drawStartTick(world: World, i: number, tick: number, purpose: number, ticks: number): number {
   const day = getDay(tick);
   const earliest = Math.max(tick + 1, day * TICKS_PER_DAY + OPENING_MINUTE);
   const latest = day * TICKS_PER_DAY + NIGHT_MINUTE - STAY_TICKS[purpose] - 2 * ticks;
@@ -135,7 +135,7 @@ function planShopping(world: World, i: number, tick: number, purpose: number): b
   const shop = bought === 0 ? -1 : errands.firmShop[bought - 1] - 1;
   if (shop < 0) return false;
   const ticks = planPathTo(world, i, shop);
-  const start = ticks < 0 ? NO_START : startOf(world, i, tick, purpose, ticks);
+  const start = ticks < 0 ? NO_START : drawStartTick(world, i, tick, purpose, ticks);
   if (start === NO_START) {
     clearRuns(errands.runs, i);
     return false;
@@ -209,7 +209,7 @@ function startHome(world: World, i: number, tick: number): void {
 function startEating(world: World, i: number, tick: number): void {
   const { agents, errands } = world;
   recordMealEaten(world.life, errands, i, tick);
-  placeAtSpot(world, i, tileOf(agents.x[i]), tileOf(agents.y[i]), drawSpot(world, i, getDay(tick), DRAW_HOME_SPOT));
+  placeAtSpot(world, i, toTile(agents.x[i]), toTile(agents.y[i]), drawSpot(world, i, getDay(tick), DRAW_HOME_SPOT));
   halt(world, i, FACING_DOWN);
   errands.phase[i] = PHASE_EATING;
   errands.activity[i] = ACTIVITY_EAT;

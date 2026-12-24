@@ -67,7 +67,7 @@ function syntaxBansWithout(exempt) {
 }
 
 // Every sim-core concern folder is per-tick code by default, so a new one is linted from its first file, and cold code
-// says so with a COLD name. random/ (the variadic draw and below serve non-tick code), memory/ (take makes the views at
+// says so with a COLD name. random/ (the variadic draw and drawKeyedBelow serve non-tick code), memory/ (take makes the views at
 // creation), apportion.ts (BigInt, R4) and warm.ts (a throwaway world) never run per tick. sim-protocol's snapshot writer and
 // economy feed run in the worker's turn, so they are hot too.
 const HOT_FOLDERS = [
@@ -83,7 +83,7 @@ const NOT_HOT = [
 // Functions in hot files that run only at creation, restore or failure, or between ticks, so they may allocate. A name
 // matches whole, so one that only starts with a cold word, such as createdToday or failures, stays hot.
 const COLD =
-  '/^((create|layout|restore|fail)[A-Z][A-Za-z0-9]*|populate|checkpoint|giveBack|hashState|hashStateExcept|openCells|standInGround)$/';
+  '/^((create|layout|restore|fail)[A-Z][A-Za-z0-9]*|populate|takeCheckpoint|giveBack|hashState|hashStateExcept|openCells|standInGround)$/';
 // A constructor runs once per world, so it may allocate; every other method, getter and setter is checked.
 const IN_HOT = `:matches(FunctionDeclaration:not([id.name=${COLD}]), MethodDefinition:not([kind='constructor']):not([key.name=${COLD}]) > FunctionExpression)`;
 const ARRAY_METHODS =
@@ -125,8 +125,8 @@ const HOT_SYNTAX = [
     message: `${NO_ALLOCATION} use an indexed for loop, never an array callback or a copying method.`,
   },
   {
-    selector: `${IN_HOT} CallExpression[callee.name=/^(draw|below)$/]`,
-    message: `${NO_ALLOCATION} use draw1-draw4, never the variadic draw or below, whose keys allocate.`,
+    selector: `${IN_HOT} CallExpression[callee.name=/^(draw|drawKeyedBelow)$/]`,
+    message: `${NO_ALLOCATION} use draw1-draw4, never the variadic draw or drawKeyedBelow, whose keys allocate.`,
   },
   {
     selector: `${IN_HOT} :matches(Identifier[name='Date'], MemberExpression[object.name='performance'][property.name='now'])`,
@@ -167,7 +167,7 @@ const CULTURE_SYNTAX = [
     message: NO_CULTURE_READ,
   },
   {
-    selector: 'Identifier[name=/^(customOf|withCustom|CUSTOM_[A-Z]+|CULTURE|FESTIVAL|MAX_CULTURES)$/]',
+    selector: 'Identifier[name=/^(getCustom|replaceCustom|CUSTOM_[A-Z]+|CULTURE|FESTIVAL|MAX_CULTURES)$/]',
     message: NO_CULTURE_READ,
   },
   { selector: 'ImportExpression[source.value=/sim-culture/]', message: NO_CULTURE_IMPORT },

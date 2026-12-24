@@ -1,7 +1,7 @@
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, getDay } from '../time/calendar.ts';
-import { tileOf } from '../world/ground.ts';
+import { toTile } from '../world/ground.ts';
 import type { World } from '../world/world.ts';
 import {
   ACTIVITY_DOORSTEP,
@@ -137,7 +137,7 @@ function findSpotCell(world: World, site: number, blob: number, tick: number): n
 export function startOuting(world: World, blob: number, tick: number, site: number, activity: number, sites: number): boolean {
   const { agents, errands, fields, ground, life } = world;
   const base = blob * RUN_BYTES;
-  const from = tileOf(agents.y[blob]) * ground.width + tileOf(agents.x[blob]);
+  const from = toTile(agents.y[blob]) * ground.width + toTile(agents.x[blob]);
   const spot = findSpotCell(world, site, blob, tick);
   const count = planLeg(fields, ground.width, ground.height, errands.siteX, errands.siteY, sites, from, spot, NO_HUB, errands.runs, base);
   if (count <= 0) return false;
@@ -159,7 +159,7 @@ export function startOuting(world: World, blob: number, tick: number, site: numb
 export function startStaying(world: World, blob: number, tick: number): void {
   const { agents, errands, life, ground } = world;
   settleNeeds(life, errands, blob, tick);
-  standInCell(world, blob, tick, tileOf(agents.y[blob]) * ground.width + tileOf(agents.x[blob]));
+  standInCell(world, blob, tick, toTile(agents.y[blob]) * ground.width + toTile(agents.x[blob]));
   errands.phase[blob] = PHASE_STAYING;
   life.crowd[errands.shop[blob]]++;
   const base = blob * RUN_BYTES;

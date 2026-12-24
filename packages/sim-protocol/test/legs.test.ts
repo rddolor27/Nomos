@@ -7,14 +7,14 @@ import {
   SITE_PLAZA,
   TOO_FAR,
   buildFields,
-  cellStepOf,
+  computeCellStep,
   createHomes,
   createShops,
   createTown,
   findNearestHub,
   planLeg,
   countSites,
-  tileOf,
+  toTile,
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
@@ -51,7 +51,7 @@ function walkRuns(ground: Ground, runs: Uint8Array, from: number, backward = fal
     const k = backward ? ((runs[2 * r] >> 5) + 4) & 7 : runs[2 * r] >> 5;
     for (let n = 0; n < runs[2 * r + 1]; n++) {
       if (!canStep(ground, walked.end, k)) walked.legal = false;
-      walked.end += cellStepOf(k, ground.width);
+      walked.end += computeCellStep(k, ground.width);
       walked.cost += CELL_DX[k] !== 0 && CELL_DY[k] !== 0 ? 2 : 1;
     }
   }
@@ -136,7 +136,7 @@ describe("Highcourt's legs", () => {
     expect([sites, errands.siteKind[22]]).toEqual([29, SITE_PLAZA]);
     expect(mean(detours)).toBeLessThan(1.1);
     // Each blob starts in its home door's tile.
-    const tiles = Array.from({ length: agents.count[0] }, (_, p) => tileOf(agents.y[p]) * ground.width + tileOf(agents.x[p]));
+    const tiles = Array.from({ length: agents.count[0] }, (_, p) => toTile(agents.y[p]) * ground.width + toTile(agents.x[p]));
     expect(Array.from(errands.homeCell.subarray(0, agents.count[0]))).toEqual(tiles);
     expect(tiles.every((tile) => homes.includes(tile))).toBe(true);
   });

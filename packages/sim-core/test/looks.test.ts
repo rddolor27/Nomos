@@ -10,8 +10,8 @@ import {
   MAX_CULTURES,
   addAgent,
   createAgentStore,
-  customOf,
-  withCustom,
+  getCustom,
+  replaceCustom,
 } from '../src/agents/store.ts';
 import { AGENT_SALT, CULTURE, LEDGER_SALT, LOOK, layerOf } from '../src/random/streams.ts';
 import { chiSquared, chiSquaredIndependence } from './chi-squared.ts';
@@ -58,7 +58,7 @@ describe('looks and cultures', () => {
         const culture = store.culture[slot];
         expect(culture).toBeLessThan(cultures);
         expect(store.birthCulture[slot]).toBe(culture);
-        for (const domain of CUSTOM_DOMAINS) expect(customOf(store.customs[slot], domain)).toBe(culture);
+        for (const domain of CUSTOM_DOMAINS) expect(getCustom(store.customs[slot], domain)).toBe(culture);
       }
     }
     const store = populate(PEOPLE, MAX_CULTURES);
@@ -74,10 +74,10 @@ describe('looks and cultures', () => {
 
   it('keeps one custom per nibble', () => {
     let customs = 3 * 0x1111;
-    customs = withCustom(customs, CUSTOM_MUSIC, 7);
-    expect(CUSTOM_DOMAINS.map((domain) => customOf(customs, domain))).toEqual([3, 3, 7, 3]);
-    customs = withCustom(customs, CUSTOM_FOOD, 0);
-    expect(CUSTOM_DOMAINS.map((domain) => customOf(customs, domain))).toEqual([0, 3, 7, 3]);
+    customs = replaceCustom(customs, CUSTOM_MUSIC, 7);
+    expect(CUSTOM_DOMAINS.map((domain) => getCustom(customs, domain))).toEqual([3, 3, 7, 3]);
+    customs = replaceCustom(customs, CUSTOM_FOOD, 0);
+    expect(CUSTOM_DOMAINS.map((domain) => getCustom(customs, domain))).toEqual([0, 3, 7, 3]);
   });
 
   it('keeps world, agent and ledger streams apart', () => {

@@ -24,7 +24,7 @@ import {
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
 import { hashState } from '../src/world/checkpoint.ts';
-import { standInGround, tileOf } from '../src/world/ground.ts';
+import { standInGround, toTile } from '../src/world/ground.ts';
 import { layoutWorld, populate, type World } from '../src/world/world.ts';
 import { fillRandomRecord } from './engines/records.ts';
 import { createFoldedRecord } from '../src/spawn/fold.ts';
@@ -89,7 +89,7 @@ function listMisplaced(world: World, homes: Homes): number[] {
   for (let h = 0; h < households.count[0]; h++) {
     const home = households.home[h];
     for (let m = 0; m < households.size[h]; m++, p++) {
-      const atDoor = tileOf(agents.x[p]) === homes.doorX[home] && tileOf(agents.y[p]) === homes.doorY[home];
+      const atDoor = toTile(agents.x[p]) === homes.doorX[home] && toTile(agents.y[p]) === homes.doorY[home];
       const idle = agents.action[p] === ACTION_IDLE && agents.vx[p] === 0 && agents.vy[p] === 0;
       if (!atDoor || !idle) wrong.push(p);
     }

@@ -8,5 +8,5 @@ export {
   draw2,
   findFirstRedraw,
   reflectOffWall,
-  wanderTo,
+  pickWanderHeading,
 } from '@nomos/sim-core';

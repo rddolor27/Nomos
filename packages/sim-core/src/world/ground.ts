@@ -20,7 +20,7 @@ export function standInGround(): Ground {
   };
 }
 
-export function tileOf(q8: number): number {
+export function toTile(q8: number): number {
   return q8 >> TILE_SHIFT;
 }
 
@@ -30,8 +30,8 @@ export function computePointInTileQ8(tile: number, bits: number): number {
 }
 
 export function isWalkableAt(ground: Ground, xQ8: number, yQ8: number): boolean {
-  const tx = tileOf(xQ8);
-  const ty = tileOf(yQ8);
+  const tx = toTile(xQ8);
+  const ty = toTile(yQ8);
   return tx >= 0 && ty >= 0 && tx < ground.width && ty < ground.height && ground.walk[ty * ground.width + tx] !== 0;
 }
 

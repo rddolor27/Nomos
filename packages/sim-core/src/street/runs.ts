@@ -1,4 +1,4 @@
-import { AT_DOOR, DIRECTIONS, UNREACHED, cellStepOf } from './fields.ts';
+import { AT_DOOR, DIRECTIONS, UNREACHED, computeCellStep } from './fields.ts';
 
 // A path is at most 32 runs of (heading, length in cells), 64 bytes; a 0 length ends the list.
 export const MAX_RUNS = 32;
@@ -22,10 +22,10 @@ export function findPathRuns(fields: Uint8Array, first: number, width: number, f
       return TOO_FAR;
     }
     const k = findWidestStep(fields, first, cell, steps, width);
-    const length = measureStraightLength(fields, first, cell, cellStepOf(k, width), k);
+    const length = measureStraightLength(fields, first, cell, computeCellStep(k, width), k);
     out[at + 2 * runs] = k << HEADING_SHIFT;
     out[at + 2 * runs + 1] = length;
-    cell += length * cellStepOf(k, width);
+    cell += length * computeCellStep(k, width);
     steps = fields[first + cell];
     runs++;
   }
@@ -50,7 +50,7 @@ function findWidestStep(fields: Uint8Array, first: number, cell: number, steps: 
   let bestCloser = 0;
   for (let k = 0; k < DIRECTIONS; k++) {
     if (((steps >> k) & 1) === 0) continue;
-    const closer = measureStraightLength(fields, first, cell, cellStepOf(k, width), k) * (1 + (k & 1));
+    const closer = measureStraightLength(fields, first, cell, computeCellStep(k, width), k) * (1 + (k & 1));
     if (closer > bestCloser) {
       best = k;
       bestCloser = closer;

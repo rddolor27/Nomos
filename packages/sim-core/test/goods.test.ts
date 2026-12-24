@@ -40,7 +40,7 @@ import {
   scaleRecord } from '../src/spawn/record.ts';
 import { spawnFromLedger } from '../src/spawn/spawn.ts';
 import { DAYS_PER_MONTH } from '../src/time/calendar.ts';
-import { checkpoint, restoreWorld, hashState, hashStateExcept } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState, hashStateExcept } from '../src/world/checkpoint.ts';
 import { standInGround } from '../src/world/ground.ts';
 import { DAY_LAYOFFS, GOODS, createWorld, layoutWorld, type World } from '../src/world/world.ts';
 import { fillRandomRecord } from './engines/records.ts';
@@ -210,7 +210,7 @@ describe('the goods flag and the state hash', () => {
     writeColumns(world, 2);
     for (const flag of [0, 1]) {
       world.globals[GOODS] = flag;
-      const restored = restoreWorld(42, 'phone', checkpoint(world));
+      const restored = restoreWorld(42, 'phone', takeCheckpoint(world));
       expect(hashState(restored), `GOODS ${flag}`).toBe(hashState(world));
       expect([restored.goods.good[2], restored.goods.ring[2 * FOOD_RING + 4], restored.goods.wasted[2]]).toEqual([FISH, 36, 378]);
     }

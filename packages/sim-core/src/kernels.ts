@@ -10,8 +10,8 @@ export {
   CUSTOM_MUSIC,
   CUSTOM_NAMING,
   MAX_CULTURES,
-  customOf,
-  withCustom,
+  getCustom,
+  replaceCustom,
 } from './agents/store.ts';
 export { CULTURE, FESTIVAL } from './random/streams.ts';
 // sim-protocol's premises table names a trade by these (M2.7).

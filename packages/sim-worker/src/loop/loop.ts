@@ -10,7 +10,7 @@ import {
   STREETS,
   SUBPIXELS,
   SYSTEM_NAMES,
-  checkpoint,
+  takeCheckpoint,
   readCurrentTick,
   firstMemberOf,
   listFriendRows,
@@ -259,7 +259,7 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   }
 
   function postCheckpoint(world: World): void {
-    const state = checkpoint(world);
+    const state = takeCheckpoint(world);
     post({ type: 'checkpoint', tick: readCurrentTick(world), state }, [state]);
   }
 

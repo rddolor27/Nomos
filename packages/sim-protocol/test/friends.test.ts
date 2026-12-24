@@ -22,7 +22,7 @@ import {
   STRENGTH_MAX,
   TICK,
   VISIT_STRENGTH,
-  checkpoint,
+  takeCheckpoint,
   createLife,
   createShops,
   createStandInTownHomes,
@@ -248,7 +248,7 @@ describe('the family at home', () => {
     const hash = hashState(world);
     life.housemates[a] = 9;
     expect(hashState(world)).toBe(hash);
-    const twin = restoreWorld(7, 'phone', checkpoint(world), GROUND);
+    const twin = restoreWorld(7, 'phone', takeCheckpoint(world), GROUND);
     expect(Array.from(twin.life.housemates.subarray(0, 60))).toEqual(Array.from(life.housemates.subarray(0, 60)));
   });
 });
@@ -520,7 +520,7 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
       return false;
     };
     while (!isAnyVisiting()) step(live);
-    const saved = checkpoint(live);
+    const saved = takeCheckpoint(live);
     const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < 2 * TICKS_PER_DAY) step(live);

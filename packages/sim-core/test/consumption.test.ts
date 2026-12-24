@@ -1,14 +1,14 @@
 import { isFestivalToday } from '@nomos/sim-culture';
 import { describe, expect, it } from 'vitest';
 import { countFestivalShoppers } from '../src/consumption/stand-in.ts';
-import { CUSTOM_FESTIVAL, customOf } from '../src/agents/store.ts';
+import { CUSTOM_FESTIVAL, getCustom } from '../src/agents/store.ts';
 import { createWorld, type World } from '../src/world/world.ts';
 
 function countShoppersByHand(world: World, day: number): number {
   const { count, customs } = world.agents;
   let shoppers = 0;
   for (let i = 0; i < count[0]; i++) {
-    const uid = world.cultureUid[customOf(customs[i], CUSTOM_FESTIVAL)];
+    const uid = world.cultureUid[getCustom(customs[i], CUSTOM_FESTIVAL)];
     if (isFestivalToday(world.seed, uid, day)) shoppers++;
   }
   return shoppers;

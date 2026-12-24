@@ -27,7 +27,7 @@ import {
   TALLY_CHECKED,
   TALLY_LOOKED,
   TICK,
-  checkpoint,
+  takeCheckpoint,
   createShops,
   createStandInTownHomes,
   createTown,
@@ -38,7 +38,7 @@ import {
   setHeading,
   hashState,
   step,
-  tileOf,
+  toTile,
   type Ground,
   type World } from '@nomos/sim-core';
 import { describe, expect, it } from 'vitest';
@@ -279,7 +279,7 @@ describe('two free walkers who meet', () => {
     expect(talked.chatTick).toBeGreaterThan(NOON);
     expect(talked.arrivals).toEqual(free.arrivals.map((arrived) => arrived + talked.length));
     for (const world of [chatting, quiet]) {
-      expect([0, 1].map((blob) => [tileOf(world.agents.x[blob]), tileOf(world.agents.y[blob])])).toEqual([[10, 10], [11, 11]]);
+      expect([0, 1].map((blob) => [toTile(world.agents.x[blob]), toTile(world.agents.y[blob])])).toEqual([[10, 10], [11, 11]]);
     }
   });
 
@@ -564,7 +564,7 @@ describe('looking', () => {
     }
 
     while (world.life.chatUntil[0] === 0) tickStreets(world);
-    const saved = checkpoint(world);
+    const saved = takeCheckpoint(world);
     const hashAtCheckpoint = hashState(world);
     for (let n = 0; n < 200; n++) tickStreets(world);
 
@@ -733,7 +733,7 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
       return false;
     };
     while (!isWalkerTalking()) step(live);
-    const saved = checkpoint(live);
+    const saved = takeCheckpoint(live);
     const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);
@@ -751,13 +751,13 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
     const { life, errands, agents } = live;
     const hasStepOff = (): boolean => {
       for (let blob = 0; blob < agents.count[0]; blob++) {
-        const cell = tileOf(agents.y[blob]) * live.ground.width + tileOf(agents.x[blob]);
+        const cell = toTile(agents.y[blob]) * live.ground.width + toTile(agents.x[blob]);
         if (errands.phase[blob] === PHASE_STAYING && life.seat[blob] !== 0 && cell !== life.seat[blob] - 1) return true;
       }
       return false;
     };
     while (!hasStepOff()) step(live);
-    const saved = checkpoint(live);
+    const saved = takeCheckpoint(live);
     const hashAtCheckpoint = hashState(live);
 
     while (readCurrentTick(live) < TICKS_PER_DAY + 600) step(live);

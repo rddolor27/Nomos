@@ -114,11 +114,11 @@ export function isLinkedBefore(suppliers: Int32Array, first: number, links: numb
 }
 
 // customs holds one culture per 4-bit nibble, a nibble per CUSTOM_* domain.
-export function customOf(customs: number, domain: number): number {
+export function getCustom(customs: number, domain: number): number {
   return (customs >>> (domain * 4)) & 0xf;
 }
 
-export function withCustom(customs: number, domain: number, culture: number): number {
+export function replaceCustom(customs: number, domain: number, culture: number): number {
   const shift = domain * 4;
   return (customs & ~(0xf << shift)) | (culture << shift);
 }

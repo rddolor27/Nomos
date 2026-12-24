@@ -11,7 +11,7 @@ import {
 } from '../src/day/slices.ts';
 import { step } from '../src/step/step.ts';
 import { TIER_AGENTS, type Tier } from '../src/memory/tiers.ts';
-import { checkpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../src/world/checkpoint.ts';
 import { RECORD_DAY, RECORD_POPULATION, RECORD_WALKING, readCommittedField, createWorld } from '../src/world/world.ts';
 import { run } from './run.ts';
 
@@ -130,7 +130,7 @@ describe('sliced day work', () => {
   it('restores a checkpoint taken mid-window', () => {
     const lastSliceTick = countDaySlices(10_000, 0, SPOILAGE_RULE, 'phone') - 1;
     const original = run(createWorld(42, 'phone'), 6);
-    const restored = restoreWorld(42, 'phone', checkpoint(original));
+    const restored = restoreWorld(42, 'phone', takeCheckpoint(original));
     for (const world of [original, restored]) {
       run(world, lastSliceTick);
       expect(readCommittedField(world, RECORD_DAY)).toBe(-1);

@@ -4,7 +4,7 @@ import { SUPPLIERS } from '../src/agents/store.ts';
 import { CITY_RECORD } from '../src/economy/city-record.ts';
 import { OK, checkInvariants } from '../src/money/invariants.ts';
 import { MINT } from '../src/money/ledger.ts';
-import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
+import { WALK_X_Q8, WALK_Y_Q8, getFacing } from '../src/movement/walk.ts';
 import { createHomes, createStandInTownHomes, type Homes } from '../src/spawn/homes.ts';
 import {
   LEDGER_EMPLOYED,
@@ -101,7 +101,7 @@ describe('the walking start', () => {
         quadrants.add(heading[p] >> 6);
       }
       const want = walks
-        ? [ACTION_WALK, heading[p], WALK_X_Q8[heading[p]], WALK_Y_Q8[heading[p]], facingFor(heading[p])]
+        ? [ACTION_WALK, heading[p], WALK_X_Q8[heading[p]], WALK_Y_Q8[heading[p]], getFacing(heading[p])]
         : [ACTION_IDLE, 0, 0, 0, FACING_DOWN];
       if ([action[p], heading[p], vx[p], vy[p], facing[p]].join() !== want.join()) wrong.push(p);
     }

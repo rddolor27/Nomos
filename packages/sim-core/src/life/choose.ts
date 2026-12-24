@@ -1,7 +1,7 @@
 import { drawBelow3 } from '../random/draw.ts';
 import { LIFE_DRAW } from '../random/streams.ts';
 import { TICKS_PER_DAY, getDay } from '../time/calendar.ts';
-import { tileOf } from '../world/ground.ts';
+import { toTile } from '../world/ground.ts';
 import { TICK, type World } from '../world/world.ts';
 import { ACTIVITY_GREEN, ACTIVITY_PLAZA, countSites } from '../street/errands.ts';
 import { UNREACHED } from '../street/fields.ts';
@@ -233,8 +233,8 @@ function decide(world: World, blob: number, tick: number): void {
   }
   const { agents, errands, life } = world;
   const sites = countSites(errands);
-  const fromX = tileOf(agents.x[blob]);
-  const fromY = tileOf(agents.y[blob]);
+  const fromX = toTile(agents.x[blob]);
+  const fromY = toTile(agents.y[blob]);
   findSites(world, sites, fromX, fromY);
   findFriend(world, blob, tick, fromX, fromY);
   optionMode[OPTION_STAY] = life.housemates[blob] > 0 ? MODE_FAMILY : MODE_HOME;

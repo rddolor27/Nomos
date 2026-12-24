@@ -6,7 +6,7 @@ import { draw2 } from '../src/random/draw.ts';
 import { isWalkableAt, type Ground } from '../src/world/ground.ts';
 import { step } from '../src/step/step.ts';
 import { WANDER } from '../src/random/streams.ts';
-import { WALK_X_Q8, WALK_Y_Q8, facingFor } from '../src/movement/walk.ts';
+import { WALK_X_Q8, WALK_Y_Q8, getFacing } from '../src/movement/walk.ts';
 import { TICK, layoutWorld, populate, type World } from '../src/world/world.ts';
 
 const TILE_Q8 = 4_096;
@@ -31,7 +31,7 @@ function setWalker(world: World, i: number, xQ8: number, yQ8: number, heading: n
   agents.heading[i] = heading;
   agents.vx[i] = WALK_X_Q8[heading];
   agents.vy[i] = WALK_Y_Q8[heading];
-  agents.facing[i] = facingFor(heading);
+  agents.facing[i] = getFacing(heading);
 }
 
 // One blob walking on the heading from the point; blob 0 redraws only on ticks divisible by 16.
@@ -51,7 +51,7 @@ function readMotion(world: World, i = 0): number[] {
 function buildWalkingMotion(xQ8: number, yQ8: number, heading: number): number[] {
   const vx = WALK_X_Q8[heading];
   const vy = WALK_Y_Q8[heading];
-  return [xQ8 + vx, yQ8 + vy, heading, vx, vy, facingFor(heading), ACTION_WALK];
+  return [xQ8 + vx, yQ8 + vy, heading, vx, vy, getFacing(heading), ACTION_WALK];
 }
 
 function computeSignedTurn(from: number, to: number): number {
@@ -140,10 +140,10 @@ describe('free-heading movement', () => {
       const y = WALK_Y_Q8[h];
       let dominant = x < 0 ? FACING_LEFT : FACING_RIGHT;
       if (Math.abs(y) > Math.abs(x)) dominant = y > 0 ? FACING_DOWN : FACING_UP;
-      if (Math.abs(y) !== Math.abs(x) && facingFor(h) !== dominant) wrong.push(h);
+      if (Math.abs(y) !== Math.abs(x) && getFacing(h) !== dominant) wrong.push(h);
     }
     expect(wrong).toEqual([]);
-    expect([0, 32, 96, 160, 224].map((h) => facingFor(h))).toEqual([
+    expect([0, 32, 96, 160, 224].map((h) => getFacing(h))).toEqual([
       FACING_DOWN,
       FACING_LEFT,
       FACING_UP,

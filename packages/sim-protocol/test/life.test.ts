@@ -19,7 +19,7 @@ import {
   SITE_PLAZA,
   STRAY_TILES,
   TICK,
-  checkpoint,
+  takeCheckpoint,
   createHomes,
   createShops,
   createStandInTownHomes,
@@ -297,7 +297,7 @@ describe("Highcourt's free time", { timeout: 60_000 }, () => {
     runTo(live, HALF_PAST_ONE);
     const out = listBlobs(live).filter((blob) => [ACTIVITY_PLAZA, ACTIVITY_GREEN].includes(live.errands.activity[blob]));
     expect(out.length).toBeGreaterThan(0);
-    const saved = checkpoint(live);
+    const saved = takeCheckpoint(live);
     const hashAtCheckpoint = hashState(live);
 
     runTo(live, TICKS_PER_DAY + 600);

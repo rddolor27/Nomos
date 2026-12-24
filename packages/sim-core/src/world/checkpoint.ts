@@ -66,7 +66,7 @@ function isViewStart(byteOffset: number, views: readonly ArrayBufferView[]): boo
   return false;
 }
 
-export function checkpoint(world: World): ArrayBuffer {
+export function takeCheckpoint(world: World): ArrayBuffer {
   return world.arena.memory.buffer.slice(0, world.arena.top);
 }
 

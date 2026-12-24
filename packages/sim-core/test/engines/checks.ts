@@ -15,7 +15,7 @@ import { LEDGER_FIELDS, fillTownRecord } from '../../src/spawn/record.ts';
 import { spawnFromLedger } from '../../src/spawn/spawn.ts';
 import { createStandInTown, createTown } from '../../src/spawn/town.ts';
 import { DAYS_PER_MONTH, TICKS_PER_DAY } from '../../src/time/calendar.ts';
-import { checkpoint, restoreWorld, hashState } from '../../src/world/checkpoint.ts';
+import { takeCheckpoint, restoreWorld, hashState } from '../../src/world/checkpoint.ts';
 import { standInGround } from '../../src/world/ground.ts';
 import { TICK, createWorld, layoutWorld } from '../../src/world/world.ts';
 import { fillRandomRecord } from './records.ts';
@@ -201,7 +201,7 @@ export function computeStreetsHash(seed: number, tier: Tier, people: number, tic
 export function computeRestoredStreetsHash(seed: number, tier: Tier, people: number, saved: number, ticks: number): string {
   const world = buildStreetTown(seed, tier, people);
   for (let tick = 0; tick < saved; tick++) step(world);
-  const twin = restoreWorld(seed, tier, checkpoint(world), world.ground);
+  const twin = restoreWorld(seed, tier, takeCheckpoint(world), world.ground);
   for (let tick = saved; tick < ticks; tick++) step(twin);
   return hashState(twin).toString(16).padStart(8, '0');
 }

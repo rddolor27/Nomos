@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { draw1, draw2 } from '../src/random/draw.ts';
 import { DESKTOP_MEMORY_BYTES, PHONE_MEMORY_BYTES, reserveArena } from '../src/memory/arena.ts';
 import { PERSON_NAME, layerOf } from '../src/random/streams.ts';
-import { CELL_SHIFT, SUBPIXELS, TILE_PX, cellOf } from '../src/world/space.ts';
+import { CELL_SHIFT, SUBPIXELS, TILE_PX, toCell } from '../src/world/space.ts';
 import { createWorld } from '../src/world/world.ts';
 import { AGENT_COLUMNS, SUPPLIERS, addAgent, createAgentStore } from '../src/agents/store.ts';
 
@@ -73,7 +73,7 @@ describe('the agent store', () => {
     expect(1 << CELL_SHIFT).toBe(8 * TILE_PX * SUBPIXELS);
     for (let id = 0; id < 10_000; id++) {
       const x = draw2(42, 7, id, 0) >>> 10;
-      expect(cellOf(x)).toBe(Math.floor(x / 32_768));
+      expect(toCell(x)).toBe(Math.floor(x / 32_768));
       expect(Math.fround(x / 256)).toBe(x / 256);
     }
   });

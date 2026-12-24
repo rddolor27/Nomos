@@ -1,9 +1,9 @@
 import { ACTION_IDLE, ACTION_WALK } from '../agents/actions.ts';
 import { draw2 } from '../random/draw.ts';
-import { tileOf, isWalkableAt } from '../world/ground.ts';
+import { toTile, isWalkableAt } from '../world/ground.ts';
 import type { AgentStore } from '../agents/store.ts';
 import { WANDER } from '../random/streams.ts';
-import { REDRAW_TICKS, STAND, findFirstRedraw, reflectOffWall, wanderTo } from './steer.ts';
+import { REDRAW_TICKS, STAND, findFirstRedraw, reflectOffWall, pickWanderHeading } from './steer.ts';
 import { setHeading } from './walk.ts';
 import { TICK, type World } from '../world/world.ts';
 
@@ -27,7 +27,7 @@ export function move(world: World): void {
   // number each time, 7.2 MB a phone day under the allocation gate.
   for (let i = findFirstRedraw(tick); i < count; i += REDRAW_TICKS) {
     const walking = action[i] === ACTION_WALK;
-    const next = wanderTo(agents.heading[i], walking, draw2(seed, WANDER, i, tick));
+    const next = pickWanderHeading(agents.heading[i], walking, draw2(seed, WANDER, i, tick));
     if (next !== STAND) {
       action[i] = ACTION_WALK;
       setHeading(agents, i, next);
@@ -60,8 +60,8 @@ function meetWall(agents: AgentStore, i: number): void {
   const y = agents.y;
   const nextX = x[i] + agents.vx[i];
   const nextY = y[i] + agents.vy[i];
-  const wallAlongX = tileOf(nextX) === tileOf(x[i]);
+  const wallAlongX = toTile(nextX) === toTile(x[i]);
   if (wallAlongX) x[i] = nextX;
-  else if (tileOf(nextY) === tileOf(y[i])) y[i] = nextY;
+  else if (toTile(nextY) === toTile(y[i])) y[i] = nextY;
   setHeading(agents, i, reflectOffWall(agents.heading[i], wallAlongX));
 }

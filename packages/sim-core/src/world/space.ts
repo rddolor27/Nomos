@@ -4,6 +4,6 @@ export const TILE_PX = 16;
 // 8 tiles = 2^15.
 export const CELL_SHIFT = 15;
 
-export function cellOf(q8: number): number {
+export function toCell(q8: number): number {
   return q8 >> CELL_SHIFT;
 }
