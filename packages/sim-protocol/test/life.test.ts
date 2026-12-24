@@ -47,9 +47,9 @@ const SEED = 42;
 const TICKS_PER_DAY = 1_440;
 const TWO_PM = 840;
 const HALF_PAST_ONE = 810;
-// 20:44, when the doorsteps are fullest.
-const EVENING_PEAK = 1_244;
-const TEN_PM = 1_320;
+// When the doorsteps are fullest.
+const EVENING_PEAK = 20 * 60 + 44;
+const TEN_PM = 22 * 60;
 const FREE_TIME = [ACTIVITY_STAY, ACTIVITY_DOORSTEP, ACTIVITY_PLAZA, ACTIVITY_GREEN];
 
 const town: MapV1 = loadTown();

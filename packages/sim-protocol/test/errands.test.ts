@@ -39,10 +39,8 @@ import { runTo } from './run.ts';
 import { loadTown } from './town.ts';
 
 const SEED = 42;
-// The streets open at 06:00, and every trip is home by 22:00.
-const MORNING = 360;
-const NIGHT = 1_320;
-// Buying takes 10 ticks at the door and eating 24 on the doorstep.
+const MORNING = 6 * 60;
+const NIGHT = 22 * 60;
 const BUY_TICKS = 10;
 const EAT_TICKS = 24;
 

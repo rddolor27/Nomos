@@ -65,11 +65,10 @@ import { getTileIndex } from './tiles.ts';
 import { buildHighcourt, loadTown } from './town.ts';
 
 const TICKS_PER_DAY = 1_440;
-// 19:10, with the evening ahead of a chat, and 04:10, when a blob wakes to plan its day.
-const EVENING = 1_150;
-const MORNING = 250;
-// A blob that sits out until 20:50, which leaves a chat every length it may have.
-const UNTIL = 1_250;
+const EVENING = 19 * 60 + 10;
+const MORNING = 4 * 60 + 10;
+// Sitting out until then leaves a chat every length it may have.
+const UNTIL = 20 * 60 + 50;
 const DOORSTEP_NEED = 30_000;
 const NEVER = 1_000_000;
 
