@@ -69,7 +69,6 @@ const NO_EMPLOYER = -1;
 const NO_PARTNER = -1;
 const NO_HOST = -1;
 
-// A site with no shops wanders, as a stand-in town does.
 export interface TownSite {
   readonly ground: Ground;
   readonly homes: Homes;
@@ -88,7 +87,6 @@ export interface LoopHost {
 interface Session {
   readonly world: World;
   readonly pool: SnapshotPool;
-  // Remade at each switch, so the panel's days start over.
   feed: EconomyMessage;
 }
 
@@ -106,14 +104,11 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
   let running = false;
   let speed: Speed = 1;
   let turnPending = false;
-  // A day ended since the feed was last posted, so the next turn posts it.
   let feedDue = false;
   let lastMs = 0;
   let accMs = 0;
-  // Start of the work the next slowed wait covers.
   let workFromMs = 0;
 
-  // Summed since the last stats message, which reports means.
   const systemMsSum = new Float64Array(SYSTEM_NAMES.length);
   let lapMs = 0;
   let ticksTimed = 0;
@@ -170,7 +165,6 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     if (cpuSlowdown > 1) waitAsSlowerCpu();
   }
 
-  // Paused time is dropped.
   function resume(): void {
     if (running) return;
     running = true;
@@ -229,7 +223,6 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     else host.yieldNow(turn);
   }
 
-  // With every buffer at the app, the loop ticks and posts nothing.
   function postSnapshot(world: World, pool: SnapshotPool): void {
     const view = takeView(pool);
     if (view === null) return;
@@ -263,7 +256,6 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     post({ type: 'checkpoint', tick: readCurrentTick(world), state }, [state]);
   }
 
-  // Indoor blobs can't be clicked.
   function postInspected(world: World, x: number, y: number): void {
     const tick = readCurrentTick(world);
     const phase = world.globals[STREETS] === 1 ? world.errands.phase : undefined;
@@ -279,9 +271,8 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     post(found ? buildBlobReply(world, tick, agent) : buildEmptyBlobReply(tick), noTransfer);
   }
 
-  // A switch lands at a day boundary (M2.2c Ruling 2), so the rest of the day runs here at once, even when paused. One turn,
-  // so no checkpoint or inspect falls between. The map is read first, so a bad one changes nothing; a refused request leaves
-  // the town that was live.
+  // A switch lands at a day boundary (M2.2c Ruling 2), so the day's rest runs here in one turn, even when paused, with no
+  // checkpoint or inspect between. The map is read first, so a bad or refused request leaves the town that was live.
   function openTown(session: Session, place: number, map: ArrayBuffer): void {
     const world = session.world;
     if (place !== world.focus[0]) {
@@ -304,7 +295,6 @@ export function createSimLoop(host: LoopHost, cpuSlowdown = 1): { handle(msg: Ap
     workFromMs = host.readNow();
   }
 
-  // Spins until a CPU cpuSlowdown times slower would be done.
   function waitAsSlowerCpu(): void {
     let nowMs = host.readNow();
     const doneAtMs = nowMs + (cpuSlowdown - 1) * (nowMs - workFromMs);
@@ -375,7 +365,6 @@ function buildEmptyLifeReply(): LifeReply {
   };
 }
 
-// Strongest first.
 function listFriends(world: World, agent: number): Friend[] {
   const rows = new Int32Array(FRIENDS_SHOWN);
   const count = listFriendRows(world.life, agent, rows);
@@ -451,7 +440,6 @@ function buildPurchase(world: World, firm: number): Purchase {
   return { good: world.goods.good[firm], firm };
 }
 
-// Household order; none when alone or homeless.
 function listHousemateKeys(world: World, household: number, agent: number): number[] {
   const keys: number[] = [];
   if (household === NO_HOUSEHOLD) return keys;
