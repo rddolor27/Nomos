@@ -63,7 +63,6 @@ import { buildHighcourt, loadTown } from './town.ts';
 
 const TICKS_PER_DAY = 1_440;
 const NOON = 720;
-// A blob whose end tick is this far off sleeps through a scene, or stands there for good.
 const NEVER = 1_000_000;
 // A run of cells east takes 4 ticks a cell, along an axis.
 const TICKS_PER_CELL = 4;
@@ -75,9 +74,7 @@ const WALKER_NEED = 14_000;
 const DOORSTEP_NEED = 30_000;
 const EVENING = 1_250;
 
-// A scene on an open ground of its own, so that blobs stand where a test puts them: a shop, a plaza, a green and a bank of water.
-// Only the walk and the chat run in it, ticked by hand, so that nothing else of the day moves a blob, and every blob sleeps
-// until a test sets it going.
+// Only the walk and the chat run in these scenes, ticked by hand, and every blob sleeps until a test sets it going.
 const GROUND: Ground = { width: 64, height: 64, walk: new Uint8Array(64 * 64).fill(1) };
 const PEOPLE = 60;
 const SHOP = 0;
@@ -103,14 +100,12 @@ function getTileCentre(tile: number): number {
   return computePointInTileQ8(tile, 2_048);
 }
 
-// Makes the blob look for company now: sociable to the top, with a company need of `need` as of this tick.
 function makeLonely(world: World, blob: number, need: number): void {
   world.life.needs[blob * NEEDS + NEED_COMPANY] = need;
   world.life.settleTick[blob] = readCurrentTick(world);
   world.life.sociable[blob] = 255;
 }
 
-// Puts a blob on the street at tile (x, y), walking east for `cells` cells on a run of its own, for the activity and to the site.
 function walkEast(world: World, blob: number, x: number, y: number, cells: number, activity: number, site: number): void {
   const { agents, errands } = world;
   agents.x[blob] = getTileCentre(x);
@@ -129,14 +124,12 @@ function walkEast(world: World, blob: number, x: number, y: number, cells: numbe
   makeLonely(world, blob, WALKER_NEED);
 }
 
-// The same blob walking home along its run backward, west.
 function walkHome(world: World, blob: number, x: number, y: number, cells: number, activity: number, site: number): void {
   walkEast(world, blob, x, y, cells, activity, site);
   setHeading(world.agents, blob, HEADING_WEST);
   world.errands.phase[blob] = PHASE_COMING;
 }
 
-// Stands a blob on its doorstep at tile (x, y), free and lonely, until `until`.
 function seatOutside(world: World, blob: number, x: number, y: number, until: number): void {
   const { agents, errands } = world;
   agents.x[blob] = getTileCentre(x);
@@ -147,7 +140,6 @@ function seatOutside(world: World, blob: number, x: number, y: number, until: nu
   makeLonely(world, blob, DOORSTEP_NEED);
 }
 
-// Two walkers a tile apart on one road to the plaza, as close as two blobs on tile centres can be and still be two tiles.
 function buildWalkersToPlaza(): World {
   const world = buildScene();
   walkEast(world, 0, 10, 10, 40, ACTIVITY_PLAZA, PLAZA);
@@ -187,8 +179,6 @@ interface Walk {
   arrivals: number[];
 }
 
-// Ticks a scene of walkers on until each of `blobs` has stopped walking, and returns when the first chat of the first blob began
-// and how long it lasted, and the tick each blob stopped on. While they stand talking, none of them has moved.
 function walkToThePlaza(world: World, blobs: number[]): Walk {
   const walk: Walk = { chatTick: -1, length: 0, arrivals: blobs.map(() => -1) };
   const { agents, errands, life } = world;
@@ -219,7 +209,6 @@ function findFacingBetween(world: World, from: number, to: number): number {
 
 describe('two free walkers who meet', () => {
   it('stop face to face under speech bubbles, then arrive exactly the length of the chat late', () => {
-    // And a twin scene where neither is lonely, so that nobody chats.
     const chatting = buildWalkersToPlaza();
     const quiet = buildWalkersToPlaza();
     quiet.life.needs.fill(0);
@@ -255,7 +244,6 @@ describe('two free walkers who meet', () => {
       expect(readIndoors(words[blob])).toBe(0);
       expect([agents.vx[blob], agents.vy[blob]]).toEqual([0, 0]);
     }
-    // One faces the other, and the other faces back.
     expect(readFacing(words[0])).not.toBe(readFacing(words[1]));
 
     // The walkers stand until the step of tick chatUntil sets them off, so the world still shows the chat as it waits to run it.
@@ -300,7 +288,6 @@ describe('two free walkers who meet', () => {
     expect([world.life.chatUntil[0], world.life.chatUntil[1], world.life.chatWith[0], world.life.chatWith[1]]).toEqual([0, 0, 0, 0]);
     expect(together.arrivals[0]).toBe(worker.arrivals[0]);
     expect(world.errands.phase[0]).toBe(PHASE_WORKING);
-    // The free walker did look, and is the cell's waiter.
     expect(world.life.mailBlob.includes(2)).toBe(true);
   });
 });
@@ -308,7 +295,6 @@ describe('two free walkers who meet', () => {
 describe('the partners of a chat', () => {
   const UNTIL = 1_200;
 
-  // Ticks a scene on until blob 1 and blob 2 chat, or 8 ticks, in which each of them looks twice.
   function runUntilTheyChat(world: World): void {
     for (let n = 0; n < 8 && world.life.chatUntil[1] === 0; n++) {
       pairChats(world);
@@ -344,7 +330,6 @@ describe('the partners of a chat', () => {
       expect(readEmote(words[1])).toBe(EMOTE_SPEECH);
       expect(readEmote(words[2])).toBe(EMOTE_SPEECH);
     }
-    // Two already a tile apart stay where they stand.
     const neighbours = buildSittersAt([20, 20], [21, 20]);
     expect(measureOffset(neighbours)).toEqual([4_096, 0]);
     expect(neighbours.agents.x[1]).toBe(getTileCentre(20));
@@ -360,7 +345,6 @@ describe('the partners of a chat', () => {
       expect(readIndoors(during[blob])).toBe(0);
     }
 
-    // Once the chat is over the bubble goes and the sitter sits on, with no sign on a doorstep.
     world.globals[TICK] = world.life.chatUntil[1] + 1;
     const after = wordsNow();
     expect([readAction(after[1]), readEmote(after[1])]).toEqual([ACTION_SIT, 0]);
@@ -383,7 +367,6 @@ describe('the partners of a chat', () => {
   });
 
   it('are never a walker under a stall awning, which cannot step out from under it, where only its head would show', () => {
-    // Two walkers a tile apart, and still, since only the chat system ticks. One stands in the tile the awning hides, or the scene has none.
     const buildWalkerScene = (hidden: { hiddenX?: number; hiddenY?: number; hiddenW?: number; hiddenH?: number }): World => {
       const shops = createShops([
         { doorX: 8, doorY: 8, goods: 0xfe, stall: false, ...hidden },
@@ -462,18 +445,15 @@ describe('the evening', () => {
   });
 
   it('cuts a chat to what leaves both home by 22:00, and starts none shorter than the least', () => {
-    // A doorstep stay that ends at 21:40 leaves 20 ticks to 22:00: the least chat, so exactly 20.
     const tight = buildDoorstepScene(1_300);
     expect(findFirstChat(tight, 1_258, 1_260)).toBe(1_259);
     expect(tight.life.chatUntil[1] - 1_259).toBe(CHAT_MIN_TICKS);
     expect([tight.errands.endTick[1], tight.errands.endTick[2]]).toEqual([1_320, 1_320]);
 
-    // One that ends at 21:45 leaves 15, so the two just stand there.
     const full = buildDoorstepScene(1_305);
     expect(findFirstChat(full, 1_258, 1_260)).toBe(-1);
     expect(full.errands.endTick[1]).toBe(1_305);
 
-    // With room to spare the chat is a keyed length, within the room, and both stays move on by it.
     const roomy = buildDoorstepScene(1_275);
     expect(findFirstChat(roomy, 1_258, 1_260)).toBe(1_259);
     const length = roomy.life.chatUntil[1] - 1_259;
@@ -482,7 +462,6 @@ describe('the evening', () => {
     expect([roomy.errands.endTick[1], roomy.errands.endTick[2]]).toEqual([1_275 + length, 1_275 + length]);
   });
 
-  // Ticks two walkers on until they chat, or `ticks` pass, and returns the length of the chat, or 0.
   function measureChatLength(world: World, ticks: number): number {
     for (let n = 0; n < ticks; n++) {
       const now = readCurrentTick(world);
@@ -495,14 +474,11 @@ describe('the evening', () => {
   it('counts the walk a walker has still to make, out to a site or home from it, against the night', () => {
     // Two walkers a tile apart on a run of 20 cells, 80 ticks. Going out, they are due home after the rest of the run, a tick at
     // the plaza and the walk back: 161 ticks from the start. Coming home, the run is all that is left: 80.
-    // Due home at 21:40, leaving 20 ticks to 22:00: exactly the least chat.
     expect(measureChatLength(buildWalkersOut(1_139), 30)).toBe(CHAT_MIN_TICKS);
     expect(measureChatLength(buildWalkersHome(1_220), 30)).toBe(CHAT_MIN_TICKS);
-    // Five ticks later they would be home too late for the least chat, so they walk on.
     expect(measureChatLength(buildWalkersOut(1_144), 30)).toBe(0);
     expect(measureChatLength(buildWalkersHome(1_225), 30)).toBe(0);
 
-    // With the evening before them, a chat moves their run's end tick on by its length.
     const world = buildWalkersHome(1_000);
     const end = world.errands.endTick[0];
     const length = measureChatLength(world, 30);
@@ -513,7 +489,6 @@ describe('the evening', () => {
 
 describe('looking', () => {
   it('lets a quarter of the blobs look in a tick, each once every four ticks, and checks no one when each stands alone', () => {
-    // 40 lonely blobs on their doorsteps, in cells of their own.
     const world = buildScene(EVENING - 100);
     for (let blob = 0; blob < 40; blob++) seatOutside(world, blob, 2 + 5 * (blob % 8), 12 + 4 * Math.floor(blob / 8), NEVER);
     const looks: number[] = [];
@@ -617,7 +592,6 @@ describe('what the snapshot shows of a blob at leisure', () => {
       // One of four neighbours shows its sign at any one tick.
       for (let at = 0; at < 128; at++) expect([0, 1, 2, 3].filter((k) => shown[first + k][at] !== 0)).toHaveLength(1);
     }
-    // The doorstep has no sign.
     expect(shown[12].every((each) => each === 0)).toBe(true);
   });
 });
@@ -640,8 +614,6 @@ interface DayOfChats {
   eligible: number;
 }
 
-// Day 0's chats, found as the ticks that give a blob a new chatUntil, with where the two partners stood, and what the chat system
-// tallied of its looks.
 function collectDayOfChats(world: World): DayOfChats {
   const { life, errands, agents } = world;
   const blobs = agents.count[0];
@@ -768,7 +740,6 @@ describe("Highcourt's day 0", { timeout: 120_000 }, () => {
 
     expect(hashState(twin)).toBe(hashState(live));
     expect(hashState(live)).not.toBe(hashAtCheckpoint);
-    // The restored twin counts each blob that holds a cell once in the cells, as the live world does.
     for (const world of [live, twin]) {
       const holders = Array.from(world.life.seat.subarray(0, world.agents.count[0])).filter((seat) => seat !== 0).length;
       expect(world.life.holds.reduce((sum, held) => sum + (held === CELL_HIDDEN ? 0 : held), 0)).toBe(holders);

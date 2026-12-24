@@ -26,7 +26,6 @@ function buildHighcourtHomes(): Homes {
   return createHomes(loadTown().entities.filter((entity) => entity.kind === ENTITY_HOME));
 }
 
-// counts[i] households of i + 1 people, smallest first.
 function buildSizes(counts: number[]): Uint8Array {
   const size = new Uint8Array(counts.reduce((total, n) => total + n, 0));
   let from = 0;
@@ -79,7 +78,6 @@ describe("Highcourt's homes", () => {
   });
 });
 
-// The people sleeping in each home, from the household rows.
 function countBedsTaken(world: World, homes: Homes): number[] {
   const { count, size, home } = world.households;
   const taken = new Array<number>(homes.count).fill(0);

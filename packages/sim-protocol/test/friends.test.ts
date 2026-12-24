@@ -136,7 +136,6 @@ function buildScene(): World {
   return world;
 }
 
-// Two blobs of different households, and two of one household, found by their door tiles.
 function findPairs(world: World): { friends: [number, number]; family: [number, number] } {
   const doors = world.errands.homeCell;
   const blobs = world.agents.count[0];
@@ -150,7 +149,6 @@ function findPairs(world: World): { friends: [number, number]; family: [number, 
   return { friends: [0, other], family };
 }
 
-// Sits the two out on their doorsteps a tile apart on day `day`, lonely, and ticks the chat system until they chat, or 8 ticks.
 function startDoorstepChat(world: World, day: number, [a, b]: [number, number]): boolean {
   const { agents, errands } = world;
   world.globals[TICK] = day * TICKS_PER_DAY + EVENING;
@@ -172,7 +170,6 @@ function startDoorstepChat(world: World, day: number, [a, b]: [number, number]):
   return world.life.chatUntil[a] !== before;
 }
 
-// The two wake at 04:10 on `day`, asleep until then, and the walk system runs their morning plan.
 function wakeBoth(world: World, day: number, blobs: number[]): void {
   world.globals[TICK] = day * TICKS_PER_DAY + MORNING;
   for (const blob of blobs) {
@@ -266,7 +263,6 @@ function placeAtDoorCentre(world: World, blob: number): void {
   world.agents.y[blob] = computePointInTileQ8(Math.floor(door / world.ground.width), 2_048);
 }
 
-// The blob of another household whose door is nearest the blob's own, so that a visit is a short walk.
 function findNeighbour(world: World, blob: number): number {
   const { homeCell } = world.errands;
   const width = world.ground.width;
@@ -303,7 +299,6 @@ function buildVisitScene(hostAt: HostAt): { world: World; visitor: number; host:
   return { world, visitor, host };
 }
 
-// Frees the visitor at home, lonely and sociable, at each tick from `from` to `to` until its choice is a visit, and returns the tick, or -1.
 function chooseVisit(world: World, blob: number, from: number, to: number): number {
   const { errands, life } = world;
   for (let at = from; at < to; at++) {
@@ -325,8 +320,6 @@ function chooseVisit(world: World, blob: number, from: number, to: number): numb
   return -1;
 }
 
-// Ticks the scene until the visitor is at the friend's door, indoors or standing there, and returns the tick it arrived on and the
-// host's company as of that tick, before the arrival wrote the host's row.
 function runUntilArrival(world: World, visitor: number, host: number): { tick: number; hostCompany: number } {
   const { errands, life } = world;
   for (let n = 0; n < 1_000; n++) {
@@ -404,7 +397,6 @@ describe('a visit to a friend', () => {
     expect([life.settleTick[b], ...life.needs.subarray(b * NEEDS, (b + 1) * NEEDS)]).toEqual(hostRow);
     expect([getFriendStrength(life, a, b), getFriendStrength(life, b, a)]).toEqual([SCENE_STRENGTH, SCENE_STRENGTH]);
 
-    // Then it turns back, the whole way home, with nothing eased.
     while (readCurrentTick(world) <= arrival + CALL_TICKS) tickStreets(world);
     expect([errands.phase[a], life.host[a]]).toEqual([PHASE_COMING, 0]);
     runUntilHome(world, a);
@@ -427,8 +419,6 @@ describe('a visit to a friend', () => {
 
 const town: MapV1 = loadTown();
 
-// What a week of Highcourt's visits came to: how many set out, were made, were turned back, and the faults found, which are a guest
-// who was no friend of its host, a host who was not indoors at home, a guest not at its host's door, and a blob not in bed at 23:00.
 interface Week {
   started: number;
   made: number;
@@ -448,7 +438,6 @@ function noteGuest(world: World, blob: number, week: Week): void {
   if (getTileIndex(world, blob) !== errands.homeCell[host]) week.wrongDoor++;
 }
 
-// A blob that has just come into a state of a visit: it set out, it stands at an empty house's door, or it is indoors with its host.
 function noteVisit(world: World, blob: number, week: Week): void {
   const phase = world.errands.phase[blob];
   if (phase === PHASE_LEAVING) week.started++;
@@ -504,7 +493,6 @@ describe("Highcourt's first week", { timeout: 120_000 }, () => {
     );
     expect(week.made).toBeGreaterThan(50);
     expect(week.turned).toBeLessThan(week.made / 4);
-    // Every visit that set out has ended in one of the two, since nobody is out at midnight.
     expect(week.started).toBe(week.made + week.turned);
     expect([week.notFriends, week.hostOut, week.wrongDoor, week.outAtNight]).toEqual([0, 0, 0, 0]);
     expect(withFriend).toBeGreaterThan(100);

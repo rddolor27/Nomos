@@ -75,7 +75,6 @@ function groupBy(blobs: number[], getKey: (blob: number) => number): Map<number,
   return groups;
 }
 
-// Of the blobs grouped by tile: how many there are, how many stand on a tile with another, and the most on one tile.
 function measureSharing(groups: Map<number, number[]>): { sitters: number; sharing: number; most: number } {
   const counts = Array.from(groups.values(), (blobs) => blobs.length);
   return {
@@ -85,7 +84,6 @@ function measureSharing(groups: Map<number, number[]>): { sitters: number; shari
   };
 }
 
-// The cells of the front of the blob's home that it can sit on: its door's tile and the walkable ones round it that no awning hides.
 function listFrontCells(world: World, blob: number): number[] {
   const { width, height, walk } = world.ground;
   const door = world.errands.homeCell[blob];
@@ -99,7 +97,6 @@ function listFrontCells(world: World, blob: number): number[] {
   return cells;
 }
 
-// Whether the blob stands at its home's door, or on its doorstep: on a tile of its front, or a chat's step from one.
 function isNearHome(world: World, blob: number): boolean {
   const door = world.errands.homeCell[blob];
   const cell = getTileIndex(world, blob);
@@ -118,7 +115,6 @@ function isOnDoorstep(world: World, blob: number): boolean {
   return world.errands.phase[blob] === PHASE_STAYING && world.errands.activity[blob] === ACTIVITY_DOORSTEP;
 }
 
-// The tile of each blob that has stood in the plaza and in a green by `until`, noted at every tick.
 function collectStanders(world: World, until: number): { atPlaza: Map<number, number>; atGreen: Map<number, number> } {
   const found = { atPlaza: new Map<number, number>(), atGreen: new Map<number, number>() };
   while (readCurrentTick(world) < until) {
@@ -132,7 +128,6 @@ function collectStanders(world: World, until: number): { atPlaza: Map<number, nu
   return found;
 }
 
-// The cells of the rows a stall's awning hides, as the map's premises list them.
 function listHiddenCells(): Set<number> {
   const cells = new Set<number>();
   for (const { hiddenX = 0, hiddenY = 0, hiddenW = 0, hiddenH = 0 } of listPremises(town)) {
@@ -143,7 +138,6 @@ function listHiddenCells(): Set<number> {
   return cells;
 }
 
-// Every tile a blob stood on in the plaza or a green, noted at every tick up to `until`.
 function collectSiteTiles(world: World, until: number): Set<number> {
   const tiles = new Set<number>();
   while (readCurrentTick(world) < until) {
@@ -156,7 +150,6 @@ function collectSiteTiles(world: World, until: number): Set<number> {
   return tiles;
 }
 
-// A blob on its doorstep at `tick` is freed again and chosen for, with the life system run for it alone.
 function findChoiceAt(tick: number): { world: World; blob: number } {
   const world = buildLifeTown();
   runTo(world, tick);

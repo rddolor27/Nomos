@@ -34,7 +34,6 @@ function isOpen(ground: Ground, x: number, y: number): boolean {
   return x >= 0 && x < ground.width && y >= 0 && y < ground.height && ground.walk[y * ground.width + x] !== 0;
 }
 
-// Whether step k from the cell is onto an open cell and, on a diagonal, between two.
 function canStep(ground: Ground, cell: number, k: number): boolean {
   const x = cell % ground.width;
   const y = (cell - x) / ground.width;
@@ -196,7 +195,6 @@ function buildGround(rows: string[]): Ground {
   return { width, height: rows.length, walk };
 }
 
-// Fields for the sites at the given tiles, and the leg between two cells of the ground.
 function planOn(ground: Ground, sites: [number, number][], from: number, to: number, via = NO_HUB): { count: number; runs: Uint8Array } {
   const cells = ground.width * ground.height;
   const fields = new Uint8Array(sites.length * cells);

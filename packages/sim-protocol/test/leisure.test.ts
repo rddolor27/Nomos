@@ -21,7 +21,6 @@ function readDoor(site: { kind: number; doorX: number; doorY: number }): [number
   return [site.kind, site.doorX, site.doorY];
 }
 
-// A size by size map of open ground in which `water` cells are river and `walls` are blocked, and whose entities are given.
 function buildMap(size: number, water: (x: number, y: number) => boolean, walls: (x: number, y: number) => boolean, entities: MapEntity[]): MapV1 {
   const terrain = new Uint8Array(size * size);
   const walk = new Uint8Array(size * size).fill(WALK_OPEN);

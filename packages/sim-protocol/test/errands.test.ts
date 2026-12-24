@@ -58,7 +58,6 @@ function buildErrandsTown(ground: Ground = town): World {
   return world;
 }
 
-// The first blob that has planned a trip and not yet set out, on the activity, and for a fetch whose good is food or is not.
 function findFirstLeaving(world: World, activity: number, food: boolean): number {
   const { phase, activity: why, good } = world.errands;
   for (let blob = 0; blob < world.agents.count[0]; blob++) {
@@ -90,7 +89,6 @@ function readStop(world: World, blob: number): Stop {
   };
 }
 
-// A blob's phases from the world's tick to `until`: each as first seen, with the tile the blob stood on and what it carried.
 function follow(world: World, blob: number, until: number): Stop[] {
   const stops = [readStop(world, blob)];
   while (readCurrentTick(world) < until) {
@@ -133,13 +131,11 @@ const WHY: Readonly<Record<number, readonly number[]>> = {
   [PHASE_COMING]: [ACTIVITY_WORK, ACTIVITY_FETCH, ...OUTINGS],
 };
 
-// A blob eats food, fetches something, and works or sleeps with its hands empty.
 function isHoldingRightGood(activity: number, good: number): boolean {
   if (activity === ACTIVITY_EAT) return isFood(good);
   return activity === ACTIVITY_FETCH ? good !== 0 : good === 0;
 }
 
-// How many blobs have an activity or a good their phase cannot have, noting each activity seen.
 function countStrayBlobs(world: World, seen: Set<number>): number {
   const { phase, activity, good } = world.errands;
   let stray = 0;
@@ -156,7 +152,6 @@ function countWalkers(world: World): number {
   return walkers;
 }
 
-// The ticks from the world's tick to `until` at which a blob of `people` is on the move, summed over the blobs.
 function countTicksWalking(world: World, people: number[], until: number): number {
   let ticks = 0;
   while (readCurrentTick(world) < until) {
@@ -166,7 +161,6 @@ function countTicksWalking(world: World, people: number[], until: number): numbe
   return ticks;
 }
 
-// Whether a tile is a door's own or one of the eight round it, where a blob sits out on its doorstep.
 function isWithinOneTile(tile: number[], door: number[]): boolean {
   return Math.abs(tile[0] - door[0]) <= 1 && Math.abs(tile[1] - door[1]) <= 1;
 }
