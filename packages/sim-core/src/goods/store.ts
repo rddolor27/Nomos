@@ -9,9 +9,7 @@ const RING_MASK = FOOD_RING - 1;
 // GOODS is 1, so worlds without goods hash as before.
 export interface GoodsStore {
   readonly capacity: number;
-  // 0 is the generic good.
   readonly good: Uint8Array;
-  // FOOD_RING slots per row; firms.stock is their sum.
   readonly ring: Int32Array;
   // Portions spoiled since the firm last decided.
   readonly wasted: Int32Array;

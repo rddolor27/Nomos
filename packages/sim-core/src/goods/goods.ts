@@ -14,7 +14,6 @@ export const FUEL = 7;
 export const GOOD_COUNT = 8;
 
 export const GOOD_NAMES: readonly string[] = ['Generic', 'Bread', 'Vegetables', 'Fish', 'Milk', 'Cloth', 'Tools', 'Fuel'];
-// What a town calls each good's shop until buildings name them.
 export const SHOP_NAMES: readonly string[] = [
   'Shop', 'Bakery', 'Greengrocer', 'Fishmonger', 'Dairy', 'Draper', 'Smithy', 'Fuel Store',
 ];
@@ -48,14 +47,12 @@ export function computeOpeningPrice(good: number, unitPriceCents: number): numbe
   return isFood(good) ? Math.floor(unitPriceCents / PORTIONS_PER_UNIT) : unitPriceCents;
 }
 
-// Rounded up.
 export function computeFoodWorkers(people: number, unitsPerWorkerDay: number): number {
   const perWorker = computeOutputPerWorkerDay(BREAD, unitsPerWorkerDay);
   return floorDiv(people * PORTIONS_PER_DAY + perWorker - 1, perWorker);
 }
 
-// Splits total over goods 1-7 by share: floors, at least `least` each, then single units to or from the good furthest
-// under or over its share, ties to the lower good.
+// At least `least` each; ties go to the lower good.
 export function splitByGood(total: number, least: number, out: Int32Array | Float64Array): void {
   splitOver(total, least, BREAD, FUEL, out);
 }
@@ -108,7 +105,6 @@ function findMostBehind(total: number, units: Int32Array | Float64Array, first: 
   return best;
 }
 
-// Only goods above least, so none drops below it.
 function findMostAhead(
   total: number,
   units: Int32Array | Float64Array,

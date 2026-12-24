@@ -11,7 +11,6 @@ export function addFood(firms: FirmStore, goods: GoodsStore, firm: number, day: 
   firms.stock[firm] += portions;
 }
 
-// Oldest batch first; returns how many it took.
 export function takeFood(firms: FirmStore, goods: GoodsStore, firm: number, day: number, portions: number): number {
   const ring = goods.ring;
   let left = portions;
@@ -25,7 +24,6 @@ export function takeFood(firms: FirmStore, goods: GoodsStore, firm: number, day:
   return portions - left;
 }
 
-// Spoiled portions count toward the firm's waste, which food hiring reads, and the day's spoiled column.
 export function spoilFood(world: World, day: number): void {
   const { firms, goods } = world;
   const stats = world.economyScratch.stats;
