@@ -11,7 +11,6 @@ const STAND_IN_TILES = 256;
 const TILE_SHIFT = 12;
 const IN_TILE_MASK = (1 << TILE_SHIFT) - 1;
 
-// The all-open square used when no map is given, as in the CLI.
 export function standInGround(): Ground {
   return {
     width: STAND_IN_TILES,

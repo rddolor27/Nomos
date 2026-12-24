@@ -11,9 +11,8 @@ export function hashState(world: World): number {
   return hashStateExcept(world, NO_SKIP);
 }
 
-// A region starting where a skipped view does is left out (R8). The goods, errand and life stores count only while their
-// globals flag is 1, so worlds without them hash as before (M2.4, M2.7, M3.2). Making a view is fine: the hash never runs
-// inside step.
+// R8: a region starting where a skipped view does is left out. Goods, errands and life count only while their flag
+// is 1, so worlds without them hash as before (M2.4, M2.7, M3.2).
 export function hashStateExcept(world: World, skip: readonly ArrayBufferView[]): number {
   const words = new Uint32Array(world.arena.memory.buffer);
   const regions = world.arena.canonical;

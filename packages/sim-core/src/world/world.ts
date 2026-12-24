@@ -26,13 +26,10 @@ export const TICK = 0;
 export const RECORD_FRONT = 1;
 export const DAY_AGENTS = 2;
 export const DAY_HOUSEHOLDS = 3;
-// 1 for a town, which runs CITY's economy (M2.2b).
 export const TOWN = 4;
 // Summed at the boundary, spent on the day's first tick; only the boundary writes it (M2.2b).
 export const DAY_LAYOFFS = 5;
-// 1 for seven goods and food; the hash mixes the goods store only then (M2.4).
 export const GOODS = 6;
-// 1 for a town with premises, whose errand store the hash mixes (M2.7).
 export const STREETS = 7;
 const GLOBAL_SLOTS = 8;
 
@@ -42,23 +39,18 @@ export const RECORD_POPULATION = 1;
 export const RECORD_WALKING = 2;
 export const RECORD_FIELDS = 3;
 
-// Stand-ins until later milestones supply settlements, cultures, loans and money.
 const SETTLEMENTS = 8;
 export const STAND_IN_CULTURES = 4;
 const LOAN_CAPACITY = 4_096;
 export const OPENING_CENTS = 100_000;
-// No settlement watched, or no town request pending.
 export const NO_PLACE = -1;
 // Settlements with a ledger row (M2.2c Ruling 3). 400 large worlds hold at most 269, the goldens 58; 512 rows take 56 KiB.
 export const MAX_TOWNS = 512;
-// Three in four spawn walking, the share walking settles at (wander.ts).
 export const WALK_START_MASK = 3;
 
-// The focus slot for the place the next boundary switches to.
 export const FOCUS_PENDING = 1;
 
-// What attachTown fills and switchTown spends (M2.2c). Inputs: the hash skips them, checkpoints don't carry them, and a
-// replay rebuilds them from the seed.
+// Inputs: unhashed and uncheckpointed, and a replay rebuilds them from the seed (M2.2c).
 export interface TownRequest {
   place: number;
   ground: Ground;
@@ -87,21 +79,15 @@ export interface World {
   // focus[0] is the watched settlement or -1; only switchTown changes a live town. Switching folds it into its ledger row, so
   // visit order shapes history (R4) and the hash covers it. focus[FOCUS_PENDING] is checkpointed but not hashed.
   readonly focus: Int32Array;
-  // A ledger row per settlement plus a scratch row (M2.2c Ruling 3); no people means unvisited. At the arena's end.
   readonly townRecords: Float64Array;
   readonly recordRow: Float64Array;
-  // Flow fields of the live town (M2.7), derived from ground and doors so the hash skips them, though checkpoints copy them.
-  // Only a tier's own layout holds them; buildFields throws for smaller ones.
+  // Derived from ground and doors, so unhashed. Only a tier's own layout holds them (M2.7).
   readonly fields: Uint8Array;
-  // Hashed only while globals[STREETS] is 1.
   readonly errands: Errands;
-  // Last in the arena; hashed after the errands, only while globals[STREETS] is 1 (M3.2).
   readonly life: Life;
-  // The arena runs a town fills, emptied by switchTown in two fills.
   readonly agentBytes: Uint8Array;
   readonly economyBytes: Uint8Array;
   readonly request: TownRequest;
-  // switchTown replaces it.
   ground: Ground;
   checks: boolean;
 }
@@ -113,7 +99,6 @@ export function createWorld(seed: number, tier: Tier, ground?: Ground, agents: n
   return world;
 }
 
-// No take is caught: a world that does not fit is dropped whole.
 export function layoutWorld(
   seed: number,
   tier: Tier,
