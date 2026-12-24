@@ -31,9 +31,8 @@ export function logFocus(world: World, settlement: number): boolean {
   return logInput(world, INPUT_FOCUS, settlement, 0);
 }
 
-// Logs the focus input and keeps the town it names in one call, so no checkpoint falls between them; a later request the
-// same day wins (M2.2c Ruling 2). Returns false when refused: no town, no ledger row, seats or streets too small, or a
-// full log. Lives here because switch.ts may not import this file.
+// One call, so no checkpoint falls between log and keep; the day's last request wins (M2.2c Ruling 2).
+// Lives here because switch.ts may not import this file.
 export function requestTown(world: World, place: number, ground: Ground, homes: Homes, shops: Shops = NO_SHOPS): boolean {
   if (world.globals[TOWN] !== 1 || !Number.isInteger(place) || place < 0 || place >= MAX_TOWNS) return false;
   if (!canSeatTown(world, place, homes) || !canFitStreets(world, ground, shops) || !logFocus(world, place)) return false;
@@ -82,7 +81,6 @@ export function runDayBoundary(world: World): void {
   openDayWindow(world);
 }
 
-// In a town the focus is a switch; elsewhere it sets the watched settlement.
 function applyFocus(world: World, place: number): void {
   if (world.globals[TOWN] === 1) switchTown(world, place);
   else world.focus[0] = place;

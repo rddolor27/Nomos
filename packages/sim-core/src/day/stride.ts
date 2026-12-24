@@ -14,8 +14,7 @@ export interface Stride {
 
 // The offset is canonical, re-keyed yearly. The change list is scratch: unhashed, but checkpoints carry it.
 export function createStride(arena: Arena, capacity: number, period: number, stream: number): Stride {
-  const slots = floorDiv(capacity + period - 1, period); // ceil(capacity / period)
-  return {
+  const slots = floorDiv(capacity + period - 1, period);  return {
     period,
     stream,
     offset: take(arena, Int32Array, 1, true),
@@ -28,7 +27,7 @@ export function rekeyStride(stride: Stride, seed: number, year: number): void {
   stride.offset[0] = draw2(seed, stride.stream, year, stride.period) % stride.period;
 }
 
-// Due when i is congruent to d - offset; floorMod because early in year 1 that is negative.
+// floorMod, since day - offset is negative early in year 1.
 export function findFirstDueAgent(stride: Stride, day: number): number {
   return floorMod(day - stride.offset[0], stride.period);
 }

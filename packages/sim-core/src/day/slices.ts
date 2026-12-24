@@ -51,8 +51,7 @@ export function fillDaySlice(
 export function openDayWindow(world: World): void {
   const globals = world.globals;
   globals[DAY_AGENTS] = world.agents.count[0];
-  globals[DAY_HOUSEHOLDS] = 0; // households arrive in M2
-  const back = findBackRecordOffset(world);
+  globals[DAY_HOUSEHOLDS] = 0;  const back = findBackRecordOffset(world);
   world.record.fill(0, back, back + RECORD_FIELDS);
 }
 
@@ -69,7 +68,6 @@ function isOnePass(rule: SpoilageRule, tier: Tier): boolean {
   return rule === 'one-pass-at-10k' && tier === 'phone';
 }
 
-// A kind with no entities gets no slice.
 function countSlices(count: number, onePass: boolean): number {
   if (onePass) return count > 0 ? 1 : 0;
   return Math.floor((count + SLICE - 1) / SLICE);
