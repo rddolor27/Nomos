@@ -1,8 +1,7 @@
 import { SITE_GREEN, SITE_PLAZA, SITE_WATER } from '@nomos/sim-core/kernels';
 import { ENTITY_GREEN, ENTITY_PLAZA, WALK_BLOCKED, WALK_OPEN, type MapEntity, type MapV1 } from './map.ts';
 
-// Where blobs go for their own sake (M3.2 Ruling 5). A leisure site is a ShopSite that sells nothing, listed after the
-// premises.
+// A leisure site (M3.2 Ruling 5) is a ShopSite that sells nothing, listed after the premises.
 export const WATER_SITES = 3;
 // Walking tiles between water edges, so each is a place of its own.
 export const WATER_APART = 12;
@@ -67,7 +66,6 @@ function isTouchingWater(map: MapV1, water: number, cell: number): boolean {
   });
 }
 
-// A bank beside water, not a road, door or bridge.
 function listBanks(map: MapV1, reach: Uint8Array): number[] {
   const water = map.kinds.findIndex((kind) => kind.name === WATER_KIND);
   const banks: number[] = [];

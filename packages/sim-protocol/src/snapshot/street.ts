@@ -25,20 +25,16 @@ import { EMOTE_BALL, EMOTE_COIN, EMOTE_HEART, EMOTE_MUSIC, EMOTE_QUESTION, EMOTE
 const SNAPSHOT_WORDS = SNAPSHOT_BYTES / Uint32Array.BYTES_PER_ELEMENT;
 const INDOORS_WORD = packVisual(0, 0, 0, 0, 0, 0, 1);
 const COIN_WORD = packVisual(0, 0, EMOTE_COIN, 0, 0, 0);
-// Halted by the sim, so these add to idle. A sitter who chats keeps sitting under its bubble; ACTION_TALK is for a
-// chatter on its feet.
+// A sitter who chats keeps sitting under its bubble; ACTION_TALK is for a chatter on its feet.
 const SIT_WORD = packVisual(0, ACTION_SIT, 0, 0, 0, 0);
 const TALK_WORD = packVisual(0, ACTION_TALK, EMOTE_SPEECH, 0, 0, 0);
 const SIT_TALK_WORD = packVisual(0, ACTION_SIT, EMOTE_SPEECH, 0, 0, 0);
-// A visitor at an empty house stands under the question.
 const QUESTION_WORD = packVisual(0, 0, EMOTE_QUESTION, 0, 0, 0);
 
-// An outing's sign by site kind: ball at the plaza, music on a green, heart by water.
 const SIGN_WORDS = new Uint32Array(SITE_WATER + 1).fill(SIT_WORD);
 SIGN_WORDS[SITE_PLAZA] = packVisual(0, ACTION_SIT, EMOTE_BALL, 0, 0, 0);
 SIGN_WORDS[SITE_GREEN] = packVisual(0, ACTION_SIT, EMOTE_MUSIC, 0, 0, 0);
 SIGN_WORDS[SITE_WATER] = packVisual(0, ACTION_SIT, EMOTE_HEART, 0, 0, 0);
-// Shown in windows of 32 ticks, a quarter of the time, staggered by blob.
 const SIGN_SHIFT = 5;
 const SIGN_STAGGER_MASK = 3;
 
@@ -63,7 +59,6 @@ function packOutdoorsWord(errands: Errands, life: Life, blob: number, phase: num
   return phase === PHASE_COMING ? packVisual(0, 0, 0, 0, 0, 0, 0, findCarriedGood(phase, errands.good[blob])) : 0;
 }
 
-// Adds to the words the base loop wrote.
 export function addStreet(world: World, view: Uint32Array, agents: number): void {
   const { errands, life } = world;
   const tick = world.globals[TICK];

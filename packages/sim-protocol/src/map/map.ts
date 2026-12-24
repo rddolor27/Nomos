@@ -24,7 +24,6 @@ const MAP_VERSION = 1;
 const MAX_SIDE = 1024;
 const MAX_KINDS = 255;
 const MINUTES_PER_DAY = 1440;
-// The file's fixed sizes.
 const HEADER_BYTES = 16;
 const KIND_BYTES = 4;
 const CELL_BYTES = 4;

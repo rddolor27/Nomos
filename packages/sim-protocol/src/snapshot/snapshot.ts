@@ -9,7 +9,6 @@ const PX_PER_SUBPIXEL = 1 / SUBPIXELS;
 
 export interface SnapshotPool {
   readonly bytes: number;
-  // null while the app holds that buffer.
   readonly free: (Uint32Array<ArrayBuffer> | null)[];
 }
 
